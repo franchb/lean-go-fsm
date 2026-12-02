@@ -2,8 +2,15 @@
 package connection
 
 import native "github.com/franchb/lean-go-fsm/examples/connection/machine/internal/native"
+import (
+	"encoding/json"
+	"fmt"
+)
 
-type State = native.State
+const machineName = "Connection"
+
+type stateValue = native.State
+type State struct{ stateValue }
 type Event = native.Event
 type Action = native.Action
 
@@ -15,20 +22,57 @@ func EventConnect() Event      { return native.EventConnect() }
 func EventReady() Event        { return native.EventReady() }
 func EventClose() Event        { return native.EventClose() }
 func EventAck() Event          { return native.EventAck() }
-func StateIdle() State         { return native.StateIdle() }
-func StateConnecting() State   { return native.StateConnecting() }
-func StateOpen() State         { return native.StateOpen() }
-func StateClosing() State      { return native.StateClosing() }
-func StateClosed() State       { return native.StateClosed() }
+func StateIdle() State         { return State{native.StateIdle()} }
+func StateConnecting() State   { return State{native.StateConnecting()} }
+func StateOpen() State         { return State{native.StateOpen()} }
+func StateClosing() State      { return State{native.StateClosing()} }
+func StateClosed() State       { return State{native.StateClosed()} }
+
+type stateSnapshot struct {
+	Version int    `json:"version"`
+	Machine string `json:"machine"`
+	State   string `json:"state"`
+}
+
+// MarshalJSON records a stable Lean constructor name and the snapshot schema.
+func (s State) MarshalJSON() ([]byte, error) {
+	return json.Marshal(stateSnapshot{1, machineName, s.String()})
+}
+
+// UnmarshalJSON restores a state only after validating the entire snapshot.
+func (s *State) UnmarshalJSON(data []byte) error {
+	var saved stateSnapshot
+	if err := json.Unmarshal(data, &saved); err != nil {
+		return err
+	}
+	if saved.Version != 1 || saved.Machine != machineName {
+		return fmt.Errorf("invalid %s snapshot: machine %q, version %d", machineName, saved.Machine, saved.Version)
+	}
+	switch saved.State {
+	case StateIdle().String():
+		*s = StateIdle()
+	case StateConnecting().String():
+		*s = StateConnecting()
+	case StateOpen().String():
+		*s = StateOpen()
+	case StateClosing().String():
+		*s = StateClosing()
+	case StateClosed().String():
+		*s = StateClosed()
+	default:
+		return fmt.Errorf("unknown %s state %q", machineName, saved.State)
+	}
+	return nil
+}
 
 // Step applies one event and returns its actions in emission order.
 func Step(state State, event Event) (State, []Action) {
-	result := native.StepResult(state, event)
+	result := native.StepResult(state.stateValue, event)
 	var actions []Action
 	for rest := result.Actions; !rest.IsNil(); {
 		head, tail, _ := rest.AsCons()
 		actions = append(actions, head)
 		rest = tail
 	}
-	return result.State, actions
+	return State{result.State}, actions
 }

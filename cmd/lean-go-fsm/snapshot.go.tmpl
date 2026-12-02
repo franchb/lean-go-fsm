@@ -1,0 +1,29 @@
+
+type stateSnapshot struct {
+	Version int    `json:"version"`
+	Machine string `json:"machine"`
+	State   string `json:"state"`
+}
+
+// MarshalJSON records a stable Lean constructor name and the snapshot schema.
+func (s State) MarshalJSON() ([]byte, error) {
+	return json.Marshal(stateSnapshot{1, machineName, s.String()})
+}
+
+// UnmarshalJSON restores a state only after validating the entire snapshot.
+func (s *State) UnmarshalJSON(data []byte) error {
+	var saved stateSnapshot
+	if err := json.Unmarshal(data, &saved); err != nil {
+		return err
+	}
+	if saved.Version != 1 || saved.Machine != machineName {
+		return fmt.Errorf("invalid %s snapshot: machine %q, version %d", machineName, saved.Machine, saved.Version)
+	}
+	switch saved.State {
+	{{range .}}case {{.}}().String():
+		*s = {{.}}()
+	{{end}}default:
+		return fmt.Errorf("unknown %s state %q", machineName, saved.State)
+	}
+	return nil
+}
