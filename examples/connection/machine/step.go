@@ -14,19 +14,19 @@ type State struct{ stateValue }
 type Event = native.Event
 type Action = native.Action
 
-func ActionDial() Action       { return native.ActionDial() }
-func ActionOpen() Action       { return native.ActionOpen() }
-func ActionBeginClose() Action { return native.ActionBeginClose() }
-func ActionRelease() Action    { return native.ActionRelease() }
-func EventConnect() Event      { return native.EventConnect() }
-func EventReady() Event        { return native.EventReady() }
-func EventClose() Event        { return native.EventClose() }
-func EventAck() Event          { return native.EventAck() }
 func StateIdle() State         { return State{native.StateIdle()} }
 func StateConnecting() State   { return State{native.StateConnecting()} }
 func StateOpen() State         { return State{native.StateOpen()} }
 func StateClosing() State      { return State{native.StateClosing()} }
 func StateClosed() State       { return State{native.StateClosed()} }
+func EventConnect() Event      { return native.EventConnect() }
+func EventReady() Event        { return native.EventReady() }
+func EventClose() Event        { return native.EventClose() }
+func EventAck() Event          { return native.EventAck() }
+func ActionDial() Action       { return native.ActionDial() }
+func ActionOpen() Action       { return native.ActionOpen() }
+func ActionBeginClose() Action { return native.ActionBeginClose() }
+func ActionRelease() Action    { return native.ActionRelease() }
 
 // Initial returns the declared initial state.
 func Initial() State { return State{native.InitialState()} }
@@ -77,11 +77,15 @@ func Step(state State, event Event) (State, []Action) {
 }
 
 func unpack(result native.Result) (State, []Action) {
+	return State{result.State}, actionSlice(result.Actions)
+}
+
+func actionSlice(rest native.Actions) []Action {
 	var actions []Action
-	for rest := result.Actions; !rest.IsNil(); {
+	for !rest.IsNil() {
 		head, tail, _ := rest.AsCons()
 		actions = append(actions, head)
 		rest = tail
 	}
-	return State{result.State}, actions
+	return actions
 }

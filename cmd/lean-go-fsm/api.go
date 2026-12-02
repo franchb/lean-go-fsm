@@ -4,7 +4,6 @@ import (
 	"bytes"
 	_ "embed"
 	"fmt"
-	"go/ast"
 	"go/format"
 	"go/parser"
 	"go/token"
@@ -71,22 +70,19 @@ func writeAPI(stage, dest string, c contract) error {
 	api.WriteString("import (\"encoding/json\"; \"fmt\")\n")
 	fmt.Fprintf(&api, "const machineName = %q\n", module)
 	api.WriteString("type stateValue = native.State\ntype State struct { stateValue }\n")
-	for _, name := range []string{"Event", "Action"} {
-		fmt.Fprintf(&api, "type %s = native.%s\n", name, name)
+	typed := slices.Contains(c.Roots, module+".stepInput")
+	states, err := writeConstructors(&api, types, typed)
+	if err != nil {
+		return err
 	}
-	var states []string
-	for _, decl := range types.Decls {
-		f, ok := decl.(*ast.FuncDecl)
-		if !ok || f.Recv != nil || !f.Name.IsExported() || f.Type.Params.NumFields() != 0 || f.Type.Results.NumFields() != 1 {
-			continue
-		}
-		t, ok := f.Type.Results.List[0].Type.(*ast.Ident)
-		if ok && t.Name == "State" {
-			states = append(states, f.Name.Name)
-			fmt.Fprintf(&api, "func %s() State { return State{native.%s()} }\n", f.Name.Name, f.Name.Name)
-		} else if ok && (t.Name == "Event" || t.Name == "Action") {
-			fmt.Fprintf(&api, "func %s() %s { return native.%s() }\n", f.Name.Name, t.Name, f.Name.Name)
-		}
+	if typed {
+		api.WriteString(`
+// StepInput classifies a typed input, advances control, and updates workflow data.
+func StepInput(s State, d Data, input Input) (State, Data, []Action) {
+ r := native.StepInput(s.stateValue, d, input)
+ return State{r.State}, r.Data, actionSlice(r.Actions)
+}
+`)
 	}
 	if slices.Contains(c.Roots, module+".initialState") {
 		api.WriteString("// Initial returns the declared initial state.\nfunc Initial() State { return State{native.InitialState()} }\n")
@@ -107,13 +103,17 @@ func Step(state State, event Event) (State, []Action) {
 }
 
 func unpack(result native.Result) (State, []Action) {
-	var actions []Action
-	for rest := result.Actions; !rest.IsNil(); {
+	return State{result.State}, actionSlice(result.Actions)
+}
+
+func actionSlice(rest native.Actions) []Action {
+ var actions []Action
+ for !rest.IsNil() {
 		head, tail, _ := rest.AsCons()
 		actions = append(actions, head)
 		rest = tail
 	}
-	return State{result.State}, actions
+	return actions
 }
 `)
 	b, err := format.Source(api.Bytes())
