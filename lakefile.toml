@@ -1,0 +1,7 @@
+name = "lean-go-fsm"
+version = "0.1.0"
+defaultTargets = ["LeanGoFsm"]
+
+[[lean_lib]]
+name = "LeanGoFsm"
+srcDir = "Lean"
