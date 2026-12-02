@@ -18,3 +18,4 @@ jobs:
           tar --zstd -xf "$RUNNER_TEMP/lean.tar.zst" -C "$RUNNER_TEMP/lean" --strip-components=1
           echo "$RUNNER_TEMP/lean/bin" >> "$GITHUB_PATH"
       - run: lake build
+      - run: lake env lean tests/DSL.lean
