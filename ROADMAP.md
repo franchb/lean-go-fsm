@@ -33,6 +33,18 @@ Ship an independently consumable example with typed acknowledgements, a parent c
 
 Parallel regions and deep history are deferred until an application requires them. Parallel regions need a transition-conflict policy. Eventless transitions would also need a termination argument to preserve a total step.
 
+## 5. Model inspection for Go services (alpha.3)
+
+An upload HTTP handler needs to list commands such as Pause and Cancel, decide whether a particular acknowledgement matches the pending part and attempt, and display the active transfer phase. Expose three read-only queries from the generated package.
+
+| Query | Release criterion |
+| --- | --- |
+| `EnabledInput(state, data, input)` | Classify the payload using the dispatch guards. Prove that the result agrees with hierarchical handler selection for every state, data value, and input. An explicit no-op counts as handled. |
+| `EnabledEvents(state)` | List handled finite event kinds once, in declaration order, including inherited handlers. |
+| `InState(state, node)` | Test membership in the active leaf's path. A paused workflow can remember Transfer while its active path excludes Transfer. |
+
+Exercise all three queries through a separate Go consumer before and after JSON restore. Include matching and stale acknowledgements, inherited commands, explicit no-ops, and an inactive remembered child.
+
 ## Research behind the milestones
 
 - Go callers use event availability, hierarchy, and explicit re-entry in [looplab/fsm](https://github.com/looplab/fsm) and [qmuntal/stateless](https://github.com/qmuntal/stateless).
