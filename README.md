@@ -38,7 +38,7 @@ The core library defines inductive reachability, event runs, and ordered action 
 
 ## Generate and verify
 
-Generation requires Go 1.27.4 and Lean/Lake 4.36.0. The Go module pins the extractor to a fixed upstream revision. The generated packages use only Go and the standard library.
+Generation requires Go 1.27.4 and Lean/Lake 4.36.0. The Go module pins the extractor to release `v0.1.0-alpha.19`. The generated packages use only Go and the standard library.
 
 ```sh
 lake build
