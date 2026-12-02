@@ -69,6 +69,17 @@ func Initial() State { return State{native.InitialState()} }
 // Enabled reports whether this pair has an explicit transition.
 func Enabled(s State, e Event) bool { return native.Enabled(s.stateValue, e) }
 
+// EnabledEvents returns explicitly handled event kinds in model declaration order.
+func EnabledEvents(s State) []Event {
+	var events []Event
+	for rest := native.EnabledEvents(s.stateValue); !rest.IsNil(); {
+		head, tail, _ := rest.AsCons()
+		events = append(events, head)
+		rest = tail
+	}
+	return events
+}
+
 // Start returns a fresh configuration and its ordered entry actions.
 func Start() (State, []Action) { return unpack(native.StartResult()) }
 

@@ -4,7 +4,7 @@
   "generator": "lean-go-nativegen/v3",
   "generator_source_sha256": "01d95e0282ca7d3159197a708bb1b44b768e165194a61cd323ffc3de4f54a186",
   "validator_source_sha256": "aa4abf81bef5bc7bb1fe0b283fa1bf27caf0c19b202ec55d6b34f85a56d03907",
-  "ir_sha256": "7531cef00eed7f5322756e3afde8638dc84afecf27f69b77d39eeab138c970b2",
+  "ir_sha256": "cdb537708277382e74094b11ed2a1f7d59e1ee6957dcd98d38456bdad8ab9faa",
   "max_depth": 10000,
   "program": {
     "schema": "lean-go-ir/v25",
@@ -15,6 +15,7 @@
     "module": "Order",
     "roots": [
       "Order.enabled",
+      "Order.enabledEvents",
       "Order.initialState",
       "Order.stepResult"
     ],
@@ -33,7 +34,7 @@
       "producer/LeanGo/Module/Reduced.lean": "59214d12ac71738687bb2009f50fadd6189cbbffffa723c3746f349d42a2dc6a",
       "source/LeanGoFsm.lean": "eb2a87ca5dab82165ad0deecafdc6991a013fe463fff7680a95b7ef3de991648",
       "source/LeanGoFsm/Core.lean": "458a6d4e73763c0e9b357a870aac44ff78152de82cccdda706a22151710fb638",
-      "source/LeanGoFsm/DSL.lean": "3d68d1557bc0dbefbf0f3dcc8ba42586618248af6144f94745cf2f1ea3ec3c72",
+      "source/LeanGoFsm/DSL.lean": "3e305edad4193b76578026639c7008cbf653540683904dfa88fd90e27ac07106",
       "source/LeanGoFsm/Inputs.lean": "3f0ac5043508635832e586c0ef5c6788af5868b1ef851422ec886a2edfa4df60",
       "source/LeanGoFsm/Properties.lean": "c1c3ea1ff99b4215dff1e3e57d04da80ce07d01d247bfaa492d3bb4230291f00",
       "source/LeanGoFsm/Specialize.lean": "646898d3dd6511ca0df4d4c5034686e85e5c4db2feaccb58f9db46d1441d7117",
@@ -136,6 +137,24 @@
         ]
       },
       {
+        "name": "Order.Events",
+        "constructors": [
+          {
+            "name": "Order.Events.nil",
+            "tag": 0,
+            "fields": []
+          },
+          {
+            "name": "Order.Events.cons",
+            "tag": 1,
+            "fields": [
+              "Order.Event",
+              "Order.Events"
+            ]
+          }
+        ]
+      },
+      {
         "name": "Order.Result",
         "constructors": [
           {
@@ -206,6 +225,11 @@
         "rewrites": []
       },
       {
+        "name": "Order.Events",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
         "name": "Order.Result",
         "dependencies": [],
         "rewrites": []
@@ -238,6 +262,23 @@
           "Order.Event",
           "Order.State",
           "Order.instReprEvent.repr.match_1",
+          "Order.instReprState.repr.match_1",
+          "Unit"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Order.enabledEvents",
+        "dependencies": [
+          "Order.Event.Cancel",
+          "Order.Event.Deliver",
+          "Order.Event.Pay",
+          "Order.Event.Refund",
+          "Order.Event.Ship",
+          "Order.Events",
+          "Order.Events.cons",
+          "Order.Events.nil",
+          "Order.State",
           "Order.instReprState.repr.match_1",
           "Unit"
         ],
@@ -806,6 +847,414 @@
                 "next": {
                   "op": "return",
                   "var": 23
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "Order.enabledEvents",
+        "params": [
+          {
+            "id": 1,
+            "type": "Order.State"
+          }
+        ],
+        "result": "Order.Events",
+        "body": {
+          "op": "cases",
+          "var": 1,
+          "type": "Order.State",
+          "result": "Order.Events",
+          "alts": [
+            {
+              "constructor": "Order.State.Created",
+              "params": [],
+              "body": {
+                "op": "let",
+                "bind": {
+                  "id": 2,
+                  "type": "Order.Event"
+                },
+                "value": {
+                  "kind": "constructor",
+                  "name": "Order.Event.Pay",
+                  "args": []
+                },
+                "next": {
+                  "op": "let",
+                  "bind": {
+                    "id": 3,
+                    "type": "Order.Event"
+                  },
+                  "value": {
+                    "kind": "constructor",
+                    "name": "Order.Event.Cancel",
+                    "args": []
+                  },
+                  "next": {
+                    "op": "let",
+                    "bind": {
+                      "id": 4,
+                      "type": "Order.Events"
+                    },
+                    "value": {
+                      "kind": "constructor",
+                      "name": "Order.Events.nil",
+                      "args": []
+                    },
+                    "next": {
+                      "op": "let",
+                      "bind": {
+                        "id": 5,
+                        "type": "Order.Events"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "Order.Events.cons",
+                        "args": [
+                          3,
+                          4
+                        ]
+                      },
+                      "next": {
+                        "op": "let",
+                        "bind": {
+                          "id": 6,
+                          "type": "Order.Events"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Order.Events.cons",
+                          "args": [
+                            2,
+                            5
+                          ]
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 6
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "constructor": "Order.State.Paid",
+              "params": [],
+              "body": {
+                "op": "let",
+                "bind": {
+                  "id": 7,
+                  "type": "Order.Event"
+                },
+                "value": {
+                  "kind": "constructor",
+                  "name": "Order.Event.Ship",
+                  "args": []
+                },
+                "next": {
+                  "op": "let",
+                  "bind": {
+                    "id": 8,
+                    "type": "Order.Event"
+                  },
+                  "value": {
+                    "kind": "constructor",
+                    "name": "Order.Event.Cancel",
+                    "args": []
+                  },
+                  "next": {
+                    "op": "let",
+                    "bind": {
+                      "id": 9,
+                      "type": "Order.Event"
+                    },
+                    "value": {
+                      "kind": "constructor",
+                      "name": "Order.Event.Refund",
+                      "args": []
+                    },
+                    "next": {
+                      "op": "let",
+                      "bind": {
+                        "id": 10,
+                        "type": "Order.Events"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "Order.Events.nil",
+                        "args": []
+                      },
+                      "next": {
+                        "op": "let",
+                        "bind": {
+                          "id": 11,
+                          "type": "Order.Events"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Order.Events.cons",
+                          "args": [
+                            9,
+                            10
+                          ]
+                        },
+                        "next": {
+                          "op": "let",
+                          "bind": {
+                            "id": 12,
+                            "type": "Order.Events"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "Order.Events.cons",
+                            "args": [
+                              8,
+                              11
+                            ]
+                          },
+                          "next": {
+                            "op": "let",
+                            "bind": {
+                              "id": 13,
+                              "type": "Order.Events"
+                            },
+                            "value": {
+                              "kind": "constructor",
+                              "name": "Order.Events.cons",
+                              "args": [
+                                7,
+                                12
+                              ]
+                            },
+                            "next": {
+                              "op": "return",
+                              "var": 13
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "constructor": "Order.State.Shipped",
+              "params": [],
+              "body": {
+                "op": "let",
+                "bind": {
+                  "id": 14,
+                  "type": "Order.Event"
+                },
+                "value": {
+                  "kind": "constructor",
+                  "name": "Order.Event.Deliver",
+                  "args": []
+                },
+                "next": {
+                  "op": "let",
+                  "bind": {
+                    "id": 15,
+                    "type": "Order.Event"
+                  },
+                  "value": {
+                    "kind": "constructor",
+                    "name": "Order.Event.Cancel",
+                    "args": []
+                  },
+                  "next": {
+                    "op": "let",
+                    "bind": {
+                      "id": 16,
+                      "type": "Order.Event"
+                    },
+                    "value": {
+                      "kind": "constructor",
+                      "name": "Order.Event.Refund",
+                      "args": []
+                    },
+                    "next": {
+                      "op": "let",
+                      "bind": {
+                        "id": 17,
+                        "type": "Order.Events"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "Order.Events.nil",
+                        "args": []
+                      },
+                      "next": {
+                        "op": "let",
+                        "bind": {
+                          "id": 18,
+                          "type": "Order.Events"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Order.Events.cons",
+                          "args": [
+                            16,
+                            17
+                          ]
+                        },
+                        "next": {
+                          "op": "let",
+                          "bind": {
+                            "id": 19,
+                            "type": "Order.Events"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "Order.Events.cons",
+                            "args": [
+                              15,
+                              18
+                            ]
+                          },
+                          "next": {
+                            "op": "let",
+                            "bind": {
+                              "id": 20,
+                              "type": "Order.Events"
+                            },
+                            "value": {
+                              "kind": "constructor",
+                              "name": "Order.Events.cons",
+                              "args": [
+                                14,
+                                19
+                              ]
+                            },
+                            "next": {
+                              "op": "return",
+                              "var": 20
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "constructor": "Order.State.Delivered",
+              "params": [],
+              "body": {
+                "op": "let",
+                "bind": {
+                  "id": 21,
+                  "type": "Order.Events"
+                },
+                "value": {
+                  "kind": "constructor",
+                  "name": "Order.Events.nil",
+                  "args": []
+                },
+                "next": {
+                  "op": "return",
+                  "var": 21
+                }
+              }
+            },
+            {
+              "constructor": "Order.State.Refunding",
+              "params": [],
+              "body": {
+                "op": "let",
+                "bind": {
+                  "id": 22,
+                  "type": "Order.Event"
+                },
+                "value": {
+                  "kind": "constructor",
+                  "name": "Order.Event.Cancel",
+                  "args": []
+                },
+                "next": {
+                  "op": "let",
+                  "bind": {
+                    "id": 23,
+                    "type": "Order.Event"
+                  },
+                  "value": {
+                    "kind": "constructor",
+                    "name": "Order.Event.Refund",
+                    "args": []
+                  },
+                  "next": {
+                    "op": "let",
+                    "bind": {
+                      "id": 24,
+                      "type": "Order.Events"
+                    },
+                    "value": {
+                      "kind": "constructor",
+                      "name": "Order.Events.nil",
+                      "args": []
+                    },
+                    "next": {
+                      "op": "let",
+                      "bind": {
+                        "id": 25,
+                        "type": "Order.Events"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "Order.Events.cons",
+                        "args": [
+                          23,
+                          24
+                        ]
+                      },
+                      "next": {
+                        "op": "let",
+                        "bind": {
+                          "id": 26,
+                          "type": "Order.Events"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Order.Events.cons",
+                          "args": [
+                            22,
+                            25
+                          ]
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 26
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "constructor": "Order.State.Cancelled",
+              "params": [],
+              "body": {
+                "op": "let",
+                "bind": {
+                  "id": 27,
+                  "type": "Order.Events"
+                },
+                "value": {
+                  "kind": "constructor",
+                  "name": "Order.Events.nil",
+                  "args": []
+                },
+                "next": {
+                  "op": "return",
+                  "var": 27
                 }
               }
             }
@@ -1830,6 +2279,9 @@
           "state",
           "event"
         ],
+        "Order.enabledEvents": [
+          ""
+        ],
         "Order.initialState": [],
         "Order.stepResult": [
           "state",
@@ -1845,9 +2297,9 @@
     }
   },
   "generated_files": {
-    "functions.go": "caa581e90322d5f3596ad8f21a1368bcddd9603bdec40c8eb187a3962c452d95",
+    "functions.go": "1edb18e3778c43183c79a41c8d01bd8b6a89294f99beada48d62352e16f619ab",
     "native.go": "8daef40961c006a4667686afa4ea6da48fb746e177a094dda05f888d4d1bb31e",
-    "types.go": "6453e1e4140a421e0c792b2064daba0d13109afdf31353b9b846a9e29060c4d1"
+    "types.go": "4c11da3a0974070d185d82430e5baf127316ec12ed7c4f7e0c6861ade3eed1e9"
   },
   "evidence": "Tested/trusted extraction; not an end-to-end proof of Go correctness. Native mode enforces no resource budgets other than MaxDepth.",
   "primitives": [],
@@ -1913,6 +2365,22 @@
         },
         "string": "String"
       },
+      "Order.Events": {
+        "go": "Events",
+        "kind": "boxed",
+        "zero": "Order.Events.nil",
+        "constructors": {
+          "Order.Events.cons": "EventsCons",
+          "Order.Events.nil": "EventsNil"
+        },
+        "is": {
+          "Order.Events.cons": "IsCons",
+          "Order.Events.nil": "IsNil"
+        },
+        "as": {
+          "Order.Events.cons": "AsCons"
+        }
+      },
       "Order.Result": {
         "go": "Result",
         "kind": "record",
@@ -1967,6 +2435,13 @@
         "params": [
           "state",
           "event"
+        ],
+        "error": false
+      },
+      "Order.enabledEvents": {
+        "go": "EnabledEvents",
+        "params": [
+          "v1"
         ],
         "error": false
       },

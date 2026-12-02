@@ -169,6 +169,54 @@ j4:
 	return false
 }
 
+// EnabledEvents is the Lean function Upload.enabledEvents.
+func EnabledEvents(v1 State) Events {
+	{
+		{
+			{
+				{
+					switch v1.tag {
+					case 1: // Upload.State.IdleFresh
+						return Events{p: &eventsNode{tag: 1, f1_0: Event{}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 6}, f1_1: Events{}}}}}
+					case 4: // Upload.State.AwaitingAckAfterSending
+						goto j2
+					case 5: // Upload.State.SendingAfterSending
+						goto j12
+					case 6: // Upload.State.PausedAfterSending
+						goto j20
+					case 7: // Upload.State.SendingAfterAwaitingAck
+						goto j12
+					case 8: // Upload.State.AwaitingAckAfterAwaitingAck
+						goto j2
+					case 9: // Upload.State.PausedAfterAwaitingAck
+						goto j20
+					case 11: // Upload.State.AwaitingAckFresh
+						goto j2
+					case 12: // Upload.State.SendingFresh
+						goto j12
+					case 0: // Upload.State.CancelledFresh
+						goto j26
+					case 2: // Upload.State.CancelledAfterSending
+						goto j26
+					case 3: // Upload.State.CancelledAfterAwaitingAck
+						goto j26
+					default: // Upload.State.DoneAfterAwaitingAck
+						goto j26
+					}
+				}
+			j26:
+				return Events{}
+			}
+		j20:
+			return Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 5}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 6}, f1_1: Events{}}}}}
+		}
+	j12:
+		return Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 1}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 4}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 6}, f1_1: Events{}}}}}}}
+	}
+j2:
+	return Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 2}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 3}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 4}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 6}, f1_1: Events{}}}}}}}}}
+}
+
 // EnabledInput is the Lean function Upload.enabledInput.
 func EnabledInput(state State, d Data, input Input) bool {
 	return Enabled(state, classify(d, input))

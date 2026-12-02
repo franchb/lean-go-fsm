@@ -27,6 +27,8 @@ Each state/event pair has one transition. Missing and duplicate entries are comp
 
 Select the additional `initialState` and `enabled` roots in the proof contract to generate `Initial()` and `Enabled(state, event)`. All three examples enable them. An explicit rule that stays in place counts as enabled, and an implicit default does not. Existing single-root contracts continue to generate `Step`.
 
+Select the `enabledEvents` root to generate `EnabledEvents(state) []Event`. It lists each explicitly handled event kind once, in model declaration order, including inherited handlers. An empty list means the state handles no events. A particular payload can still fail its guard.
+
 For a typed model, define `enabledInput state data input := enabled state (classify data input)` and select the `enabledInput` root. Go callers can then use `EnabledInput(state, data, input)` before dispatch. The upload model proves this query agrees with the innermost handler selected for every state, payload and data value.
 
 The core library defines inductive reachability, event runs, and ordered action traces. It decides four propositions with finite enumeration and kernel reduction (`by decide +kernel`).

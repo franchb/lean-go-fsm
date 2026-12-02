@@ -80,6 +80,24 @@ func Enabled(state State, event Event) bool {
 	}
 }
 
+// EnabledEvents is the Lean function Order.enabledEvents.
+func EnabledEvents(v1 State) Events {
+	switch v1.tag {
+	case 0: // Order.State.Created
+		return Events{p: &eventsNode{tag: 1, f1_0: Event{}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 3}, f1_1: Events{}}}}}
+	case 1: // Order.State.Paid
+		return Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 1}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 3}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 4}, f1_1: Events{}}}}}}}
+	case 2: // Order.State.Shipped
+		return Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 2}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 3}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 4}, f1_1: Events{}}}}}}}
+	case 3: // Order.State.Delivered
+		return Events{}
+	case 4: // Order.State.Refunding
+		return Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 3}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 4}, f1_1: Events{}}}}}
+	default: // Order.State.Cancelled
+		return Events{}
+	}
+}
+
 // InitialState is the Lean function Order.initialState.
 func InitialState() State {
 	return State{}

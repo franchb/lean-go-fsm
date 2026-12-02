@@ -70,6 +70,22 @@ func Enabled(state State, event Event) bool {
 	}
 }
 
+// EnabledEvents is the Lean function Connection.enabledEvents.
+func EnabledEvents(v1 State) Events {
+	switch v1.tag {
+	case 0: // Connection.State.Idle
+		return Events{p: &eventsNode{tag: 1, f1_0: Event{}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 2}, f1_1: Events{}}}}}
+	case 1: // Connection.State.Connecting
+		return Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 1}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 2}, f1_1: Events{}}}}}
+	case 2: // Connection.State.Open
+		return Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 2}, f1_1: Events{}}}
+	case 3: // Connection.State.Closing
+		return Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 2}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 3}, f1_1: Events{}}}}}
+	default: // Connection.State.Closed
+		return Events{}
+	}
+}
+
 // InitialState is the Lean function Connection.initialState.
 func InitialState() State {
 	return State{}

@@ -6,7 +6,8 @@
   "roots": [
     "Connection.stepResult",
     "Connection.initialState",
-    "Connection.enabled"
+    "Connection.enabled",
+    "Connection.enabledEvents"
   ],
   "claims": [
     {
