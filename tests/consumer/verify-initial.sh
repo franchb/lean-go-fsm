@@ -30,6 +30,7 @@ package orders_test
 import (
 	"testing"
 	"encoding/json"
+	"slices"
 	order "example.org/orders/machine"
 )
 
@@ -44,6 +45,9 @@ func TestDeclaredInitialAndExplicitHandler(t *testing.T) {
 	var restored order.State
 	if err := json.Unmarshal(b, &restored); err != nil { t.Fatal(err) }
 	for _, state := range []order.State{initial, restored} {
+		if got, want := order.EnabledEvents(state), []order.Event{order.EventPay(), order.EventShip(), order.EventCancel()}; !slices.Equal(got, want) {
+			t.Fatalf("EnabledEvents(%v) = %v, want %v", state, got, want)
+		}
 		data := order.Data{Part: 42}
 		if !order.EnabledInput(state, data, order.InputShip(42)) || order.EnabledInput(state, data, order.InputShip(41)) {
 			t.Fatal("typed query must distinguish an explicitly handled no-op from default stay")

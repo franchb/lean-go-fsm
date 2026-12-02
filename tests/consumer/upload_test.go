@@ -45,6 +45,28 @@ func TestEnabledInputAcrossRestore(t *testing.T) {
 	}
 }
 
+func TestEnabledEventsAcrossRestore(t *testing.T) {
+	s, _ := upload.Start()
+	check := func(want ...machine.Event) {
+		t.Helper()
+		for _, session := range originalAndRestored(t, s) {
+			got := machine.EnabledEvents(session.State)
+			if !slices.Equal(got, want) {
+				t.Errorf("EnabledEvents(%v) = %v, want %v", session.State, got, want)
+			}
+		}
+	}
+	check(machine.EventBegin(), machine.EventCancel())
+	s, _ = s.Apply(machine.InputBegin(42))
+	check(machine.EventSent(), machine.EventPause(), machine.EventCancel())
+	s, _ = s.Apply(machine.InputSent(10))
+	check(machine.EventAck(), machine.EventTimeout(), machine.EventPause(), machine.EventCancel())
+	s, _ = s.Apply(machine.InputPause())
+	check(machine.EventResume(), machine.EventCancel())
+	s, _ = s.Apply(machine.InputCancel())
+	check()
+}
+
 func TestRestartPausedUpload(t *testing.T) {
 	s, _ := upload.Start()
 	s, _ = s.Apply(machine.InputBegin(42))

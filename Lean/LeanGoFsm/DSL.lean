@@ -63,6 +63,7 @@ private def enumDecl (kind : String) (values : List String) : CommandElabM Unit 
     table := table.insert (src, event) (dest, outputs.toList)
   let mut branches := #[]
   let mut enabled := #[]
+  let mut eventLists := #[]
   for state in states do
     let mut cases := #[]
     let mut flags := #[]
@@ -72,6 +73,9 @@ private def enumDecl (kind : String) (values : List String) : CommandElabM Unit 
         | throwErrorAt name "missing transition for {state} on {event}"
       let list := outputs.foldr (fun a tail => s!"(.cons .{a} {tail})") ".nil"
       cases := cases.push s!"    | .{event} => ⟨.{dest}, {list}⟩"
+    let handled := events.filter fun e => table.contains (state, e)
+    let list := handled.foldr (fun e rest => s!"(.cons .{e} {rest})") ".nil"
+    eventLists := eventLists.push s!"  | .{state} => {list}"
     enabled := enabled.push s!"  | .{state} => match event with\n{String.intercalate "\n" flags.toList}"
     branches := branches.push s!"  | .{state} => match event with\n{String.intercalate "\n" cases.toList}"
   emit s!"namespace {machineName}"
@@ -80,11 +84,15 @@ private def enumDecl (kind : String) (values : List String) : CommandElabM Unit 
   enumDecl "Action" actions
   emit "inductive Actions where | nil | cons : Action → Actions → Actions"
   emit "def Actions.toList : Actions → List Action | .nil => [] | .cons a rest => a :: rest.toList"
+  emit "inductive Events where | nil | cons : Event → Events → Events"
+  emit "def Events.toList : Events → List Event | .nil => [] | .cons e rest => e :: rest.toList"
+  emit s!"def enabledEvents : State → Events\n{String.intercalate "\n" eventLists.toList}"
   emit "structure Result where\n  state : State\n  actions : Actions"
   emit s!"def stepResult (state : State) (event : Event) : Result :=\n  match state with\n{String.intercalate "\n" branches.toList}"
   emit "def step (state : State) (event : Event) : State × List Action :=\n  let r := stepResult state event\n  (r.state, r.actions.toList)"
   emit s!"def initialState : State := .{initial}"
   emit s!"def enabled (state : State) (event : Event) : Bool :=\n  match state with\n{String.intercalate "\n" enabled.toList}"
+  emit "theorem enabledEvents_agreement (s : State) : (enabledEvents s).toList = (LeanGoFsm.Fintype.elems (α := Event)).filter (enabled s) := by cases s <;> rfl"
   emit "def machine : LeanGoFsm.Machine State Event Action := ⟨initialState, step⟩"
   emit s!"end {machineName}"
 

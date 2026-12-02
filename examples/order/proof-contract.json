@@ -6,7 +6,8 @@
   "roots": [
     "Order.stepResult",
     "Order.initialState",
-    "Order.enabled"
+    "Order.enabled",
+    "Order.enabledEvents"
   ],
   "claims": [
     {

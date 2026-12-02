@@ -197,6 +197,57 @@ func (v Event) String() string {
 	}
 }
 
+// Events is the recursive Lean type Order.Events. It is an immutable handle to a
+// shared node; values cannot form cycles. The zero value is Order.Events.nil.
+type Events struct {
+	p *eventsNode
+}
+
+type eventsNode struct {
+	tag  uint8
+	f1_0 Event
+	f1_1 Events
+}
+
+// eventsZero is the node a zero Events denotes. It is never modified.
+var eventsZero eventsNode
+
+func (v Events) node() *eventsNode {
+	if v.p == nil {
+		return &eventsZero
+	}
+	return v.p
+}
+
+// EventsNil returns the Lean value Order.Events.nil.
+func EventsNil() Events {
+	return Events{}
+}
+
+// IsNil reports whether v was built by Order.Events.nil.
+func (v Events) IsNil() bool {
+	return v.node().tag == 0
+}
+
+// EventsCons returns the Lean value Order.Events.cons a0 a1.
+func EventsCons(a0 Event, a1 Events) Events {
+	return Events{p: &eventsNode{tag: 1, f1_0: a0, f1_1: a1}}
+}
+
+// IsCons reports whether v was built by Order.Events.cons.
+func (v Events) IsCons() bool {
+	return v.node().tag == 1
+}
+
+// AsCons returns the fields of a Order.Events.cons value and true, or zero values and false.
+func (v Events) AsCons() (Event, Events, bool) {
+	n := v.node()
+	if n.tag != 1 {
+		return Event{}, Events{}, false
+	}
+	return n.f1_0, n.f1_1, true
+}
+
 // Result is the Lean structure Order.Result, built by Order.Result.mk.
 // Every value, including the zero value, is a valid Lean value.
 type Result struct {

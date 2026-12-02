@@ -3,12 +3,13 @@
  "module": "Connection",
  "roots": [
   "Connection.enabled",
+  "Connection.enabledEvents",
   "Connection.initialState",
   "Connection.stepResult"
  ],
  "status": "completed",
  "ir_file_matches": true,
- "ir_sha256": "dc4cbb450260d3cf20b524d3b620d3b6ca712e18d0f138af8ff0aad03cc25e5d",
+ "ir_sha256": "647756f286744d2ff2a21725cceb95a38a7439e553cc1f1ca5152ae412e5813f",
  "lean_version": "4.36.0",
  "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
  "budget": {
@@ -50,6 +51,10 @@
    "status": "available"
   },
   {
+   "type": "Connection.Events",
+   "status": "available"
+  },
+  {
    "type": "Connection.State",
    "status": "available"
   },
@@ -79,6 +84,24 @@
    ]
   },
   {
+   "name": "Connection.enabledEvents",
+   "params": [
+    "Connection.State"
+   ],
+   "result": "Connection.Events",
+   "kind": "source",
+   "source_owner": "Connection.enabledEvents",
+   "specification": "Connection.enabledEvents",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_1",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec)\n    LeanGo.Validated.prog.«Connection.enabledEvents»)\n  Connection.enabledEvents",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
    "name": "Connection.initialState",
    "params": [],
    "result": "Connection.State",
@@ -86,7 +109,7 @@
    "source_owner": "Connection.initialState",
    "specification": "Connection.initialState",
    "status": "proved",
-   "theorem": "LeanGo.Validated.obl_1",
+   "theorem": "LeanGo.Validated.obl_2",
    "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec)\n    LeanGo.Validated.prog.«Connection.initialState»)\n  Connection.initialState",
    "axioms": [
     "Classical.choice",
@@ -105,7 +128,7 @@
    "source_owner": "Connection.stepResult",
    "specification": "Connection.stepResult",
    "status": "proved",
-   "theorem": "LeanGo.Validated.obl_2",
+   "theorem": "LeanGo.Validated.obl_3",
    "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec)\n    LeanGo.Validated.prog.«Connection.stepResult»)\n  Connection.stepResult",
    "axioms": [
     "Classical.choice",
@@ -159,16 +182,16 @@
    }
   },
   {
-   "root": "Connection.initialState",
+   "root": "Connection.enabledEvents",
    "closure": [
-    "Connection.initialState"
+    "Connection.enabledEvents"
    ],
    "status": "proved",
    "prefixed_theorem": "LeanGo.Validated.prefixed_1",
    "theorem": "LeanGo.Validated.sound_1",
-   "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"Connection.initialState\")\n    Connection.initialState",
+   "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"Connection.enabledEvents\")\n    Connection.enabledEvents",
    "explicit_theorem": "LeanGo.Validated.explicit_1",
-   "explicit_statement": "∀ (n : Nat) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"Connection.initialState\" [] = some v →\n    v = LeanGo.Validate.Encode.encode Connection.initialState",
+   "explicit_statement": "∀ (n : Nat) (a : Connection.State) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"Connection.enabledEvents\" [LeanGo.Validate.Encode.encode a] = some v →\n    v = LeanGo.Validate.Encode.encode (Connection.enabledEvents a)",
    "axioms": [
     "Classical.choice",
     "Quot.sound",
@@ -180,6 +203,49 @@
     "cases": [
      {
       "theorem": "LeanGo.Validated.witness_1_0",
+      "statement": "LeanGo.Validated.prog.run 64 \"Connection.enabledEvents\" [LeanGo.Validate.Encode.encode Connection.State.Idle] =\n  some (LeanGo.Validate.Encode.encode (Connection.enabledEvents Connection.State.Idle))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_1_1",
+      "statement": "LeanGo.Validated.prog.run 64 \"Connection.enabledEvents\" [LeanGo.Validate.Encode.encode Connection.State.Connecting] =\n  some (LeanGo.Validate.Encode.encode (Connection.enabledEvents Connection.State.Connecting))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_1_2",
+      "statement": "LeanGo.Validated.prog.run 64 \"Connection.enabledEvents\" [LeanGo.Validate.Encode.encode Connection.State.Open] =\n  some (LeanGo.Validate.Encode.encode (Connection.enabledEvents Connection.State.Open))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_1_3",
+      "statement": "LeanGo.Validated.prog.run 64 \"Connection.enabledEvents\" [LeanGo.Validate.Encode.encode Connection.State.Closing] =\n  some (LeanGo.Validate.Encode.encode (Connection.enabledEvents Connection.State.Closing))",
+      "status": "checked"
+     }
+    ]
+   }
+  },
+  {
+   "root": "Connection.initialState",
+   "closure": [
+    "Connection.initialState"
+   ],
+   "status": "proved",
+   "prefixed_theorem": "LeanGo.Validated.prefixed_2",
+   "theorem": "LeanGo.Validated.sound_2",
+   "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"Connection.initialState\")\n    Connection.initialState",
+   "explicit_theorem": "LeanGo.Validated.explicit_2",
+   "explicit_statement": "∀ (n : Nat) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"Connection.initialState\" [] = some v →\n    v = LeanGo.Validate.Encode.encode Connection.initialState",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "witnesses": {
+    "status": "checked",
+    "fuel": 64,
+    "cases": [
+     {
+      "theorem": "LeanGo.Validated.witness_2_0",
       "statement": "LeanGo.Validated.prog.run 64 \"Connection.initialState\" [] = some (LeanGo.Validate.Encode.encode Connection.initialState)",
       "status": "checked"
      }
@@ -192,10 +258,10 @@
     "Connection.stepResult"
    ],
    "status": "proved",
-   "prefixed_theorem": "LeanGo.Validated.prefixed_2",
-   "theorem": "LeanGo.Validated.sound_2",
+   "prefixed_theorem": "LeanGo.Validated.prefixed_3",
+   "theorem": "LeanGo.Validated.sound_3",
    "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"Connection.stepResult\")\n    Connection.stepResult",
-   "explicit_theorem": "LeanGo.Validated.explicit_2",
+   "explicit_theorem": "LeanGo.Validated.explicit_3",
    "explicit_statement": "∀ (n : Nat) (state : Connection.State) (event : Connection.Event) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"Connection.stepResult\"\n        [LeanGo.Validate.Encode.encode state, LeanGo.Validate.Encode.encode event] =\n      some v →\n    v = LeanGo.Validate.Encode.encode (Connection.stepResult state event)",
    "axioms": [
     "Classical.choice",
@@ -207,22 +273,22 @@
     "fuel": 64,
     "cases": [
      {
-      "theorem": "LeanGo.Validated.witness_2_0",
+      "theorem": "LeanGo.Validated.witness_3_0",
       "statement": "LeanGo.Validated.prog.run 64 \"Connection.stepResult\"\n    [LeanGo.Validate.Encode.encode Connection.State.Idle, LeanGo.Validate.Encode.encode Connection.Event.Ready] =\n  some (LeanGo.Validate.Encode.encode (Connection.stepResult Connection.State.Idle Connection.Event.Ready))",
       "status": "checked"
      },
      {
-      "theorem": "LeanGo.Validated.witness_2_1",
+      "theorem": "LeanGo.Validated.witness_3_1",
       "statement": "LeanGo.Validated.prog.run 64 \"Connection.stepResult\"\n    [LeanGo.Validate.Encode.encode Connection.State.Connecting, LeanGo.Validate.Encode.encode Connection.Event.Close] =\n  some (LeanGo.Validate.Encode.encode (Connection.stepResult Connection.State.Connecting Connection.Event.Close))",
       "status": "checked"
      },
      {
-      "theorem": "LeanGo.Validated.witness_2_2",
+      "theorem": "LeanGo.Validated.witness_3_2",
       "statement": "LeanGo.Validated.prog.run 64 \"Connection.stepResult\"\n    [LeanGo.Validate.Encode.encode Connection.State.Open, LeanGo.Validate.Encode.encode Connection.Event.Ack] =\n  some (LeanGo.Validate.Encode.encode (Connection.stepResult Connection.State.Open Connection.Event.Ack))",
       "status": "checked"
      },
      {
-      "theorem": "LeanGo.Validated.witness_2_3",
+      "theorem": "LeanGo.Validated.witness_3_3",
       "statement": "LeanGo.Validated.prog.run 64 \"Connection.stepResult\"\n    [LeanGo.Validate.Encode.encode Connection.State.Closing, LeanGo.Validate.Encode.encode Connection.Event.Connect] =\n  some (LeanGo.Validate.Encode.encode (Connection.stepResult Connection.State.Closing Connection.Event.Connect))",
       "status": "checked"
      }
@@ -231,12 +297,12 @@
   }
  ],
  "summary": {
-  "functions": 3,
-  "proved": 3,
+  "functions": 4,
+  "proved": 4,
   "failed": 0,
   "not_attempted": 0,
-  "roots": 3,
-  "roots_proved": 3,
-  "roots_witnessed": 3
+  "roots": 4,
+  "roots_proved": 4,
+  "roots_witnessed": 4
  }
 }

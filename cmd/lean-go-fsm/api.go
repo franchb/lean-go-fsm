@@ -94,6 +94,20 @@ func StepInput(s State, d Data, input Input) (State, Data, []Action) {
 	if slices.Contains(c.Roots, module+".enabled") {
 		api.WriteString("// Enabled reports whether this pair has an explicit transition.\nfunc Enabled(s State, e Event) bool { return native.Enabled(s.stateValue, e) }\n")
 	}
+	if slices.Contains(c.Roots, module+".enabledEvents") {
+		api.WriteString(`
+// EnabledEvents returns explicitly handled event kinds in model declaration order.
+func EnabledEvents(s State) []Event {
+	var events []Event
+	for rest := native.EnabledEvents(s.stateValue); !rest.IsNil(); {
+		head, tail, _ := rest.AsCons()
+		events = append(events, head)
+		rest = tail
+	}
+	return events
+}
+`)
+	}
 	if slices.Contains(c.Roots, module+".startResult") {
 		api.WriteString("// Start returns a fresh configuration and its ordered entry actions.\nfunc Start() (State, []Action) { return unpack(native.StartResult()) }\n")
 	}
