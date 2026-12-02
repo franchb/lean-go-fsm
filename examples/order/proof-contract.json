@@ -1,0 +1,31 @@
+{
+  "schema": "lean-go-proof-contract/v1",
+  "source_dir": "source",
+  "proof_dir": "proof",
+  "module": "Order",
+  "roots": [
+    "Order.stepResult"
+  ],
+  "claims": [
+    {
+      "theorem": "OrderProofs.no_shipped_without_paid",
+      "expected": "OrderContract.shippedAfterPaid"
+    },
+    {
+      "theorem": "OrderProofs.refund_only_after_charge",
+      "expected": "OrderContract.refundAfterCharge"
+    },
+    {
+      "theorem": "OrderProofs.cancel_terminal_in_two",
+      "expected": "OrderContract.cancelTerminates"
+    },
+    {
+      "theorem": "OrderProofs.bounded_terminal",
+      "expected": "OrderContract.boundedTermination"
+    },
+    {
+      "theorem": "OrderProofs.step_total",
+      "expected": "OrderContract.total"
+    }
+  ]
+}

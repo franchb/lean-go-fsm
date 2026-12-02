@@ -1,0 +1,23 @@
+{
+  "schema": "lean-go-proof-contract/v1",
+  "source_dir": "source",
+  "proof_dir": "proof",
+  "module": "Connection",
+  "roots": [
+    "Connection.stepResult"
+  ],
+  "claims": [
+    {
+      "theorem": "ConnectionProofs.no_double_open",
+      "expected": "ConnectionContract.noDoubleOpen"
+    },
+    {
+      "theorem": "ConnectionProofs.close_always_reachable",
+      "expected": "ConnectionContract.closeReachable"
+    },
+    {
+      "theorem": "ConnectionProofs.close_in_two",
+      "expected": "ConnectionContract.closeTerminates"
+    }
+  ]
+}

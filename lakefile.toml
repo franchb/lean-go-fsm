@@ -1,7 +1,25 @@
 name = "lean-go-fsm"
 version = "0.1.0"
-defaultTargets = ["LeanGoFsm"]
+defaultTargets = ["LeanGoFsm", "OrderProofs", "ConnectionProofs"]
 
 [[lean_lib]]
 name = "LeanGoFsm"
 srcDir = "Lean"
+
+[[lean_lib]]
+name = "Order"
+srcDir = "examples/order/source"
+
+[[lean_lib]]
+name = "Connection"
+srcDir = "examples/connection/source"
+
+[[lean_lib]]
+name = "OrderProofs"
+srcDir = "examples/order/proof"
+roots = ["OrderContract", "OrderProofs"]
+
+[[lean_lib]]
+name = "ConnectionProofs"
+srcDir = "examples/connection/proof"
+roots = ["ConnectionContract", "ConnectionProofs"]
