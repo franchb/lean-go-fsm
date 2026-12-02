@@ -32,3 +32,11 @@ example : Toggle.initialState = Toggle.State.On := rfl
 example : Toggle.machine.init = Toggle.initialState := rfl
 example : Toggle.enabled .Off .Press = true := rfl
 example : Toggle.enabled .On .Press = false := rfl
+
+def doorTable : LeanGoFsm.FlatTable := ⟨["Closed", "Open"], ["Push"], ["Click"],
+  "Closed", ["Click"], [⟨"Closed", "Push", "Open", ["Click"]⟩]⟩
+
+specialize_fsm Door from doorTable
+example : Door.startResult.actions.toList = [.Click] := rfl
+example : Door.step .Closed .Push = (.Open, [.Click]) := rfl
+example : Door.enabled .Open .Push = false := rfl

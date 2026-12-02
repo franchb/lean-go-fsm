@@ -94,13 +94,19 @@ func writeAPI(stage, dest string, c contract) error {
 	if slices.Contains(c.Roots, module+".enabled") {
 		api.WriteString("// Enabled reports whether this pair has an explicit transition.\nfunc Enabled(s State, e Event) bool { return native.Enabled(s.stateValue, e) }\n")
 	}
+	if slices.Contains(c.Roots, module+".startResult") {
+		api.WriteString("// Start returns a fresh configuration and its ordered entry actions.\nfunc Start() (State, []Action) { return unpack(native.StartResult()) }\n")
+	}
 	if err := snapshotTemplate.Execute(&api, states); err != nil {
 		return err
 	}
 	api.WriteString(`
 // Step applies one event and returns its actions in emission order.
 func Step(state State, event Event) (State, []Action) {
-	result := native.StepResult(state.stateValue, event)
+	return unpack(native.StepResult(state.stateValue, event))
+}
+
+func unpack(result native.Result) (State, []Action) {
 	var actions []Action
 	for rest := result.Actions; !rest.IsNil(); {
 		head, tail, _ := rest.AsCons()

@@ -73,7 +73,10 @@ func (s *State) UnmarshalJSON(data []byte) error {
 
 // Step applies one event and returns its actions in emission order.
 func Step(state State, event Event) (State, []Action) {
-	result := native.StepResult(state.stateValue, event)
+	return unpack(native.StepResult(state.stateValue, event))
+}
+
+func unpack(result native.Result) (State, []Action) {
 	var actions []Action
 	for rest := result.Actions; !rest.IsNil(); {
 		head, tail, _ := rest.AsCons()
