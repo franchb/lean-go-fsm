@@ -28,11 +28,12 @@ jobs:
       - run: go test -count=1 ./...
       - run: go -C tests/consumer test -count=1 ./...
       - run: bash tests/consumer/verify-initial.sh
-      - name: Extract and replay both proof contracts
+      - name: Extract and replay all example proof contracts
         run: |
           go run ./cmd/lean-go-fsm gen examples/order/source/Order.lean -o examples/order/machine
           go run ./cmd/lean-go-fsm gen examples/connection/source/Connection.lean -o examples/connection/machine
-          go test ./examples/order/machine/... ./examples/connection/machine/...
+          go run ./cmd/lean-go-fsm gen examples/upload/source/Upload.lean -o examples/upload/machine
+          go test ./examples/order/machine/... ./examples/connection/machine/... ./examples/upload/machine/...
       - name: Compare all Lean oracle rows and fuzz Go event traces
         run: |
           for model in order connection; do
@@ -40,3 +41,10 @@ jobs:
             diff -u "examples/$model/testdata/oracle.tsv" "$RUNNER_TEMP/$model.tsv"
             go test -run '^$' -fuzz '^FuzzStep$' -fuzztime=10s "./examples/$model"
           done
+      - name: Compare restored uploads with the hierarchical Lean oracle
+        run: |
+          for input in examples/upload/testdata/*.events; do
+            .lake/build/bin/uploadOracle < "$input" > "$RUNNER_TEMP/upload.txt"
+            diff -u "${input%.events}.txt" "$RUNNER_TEMP/upload.txt"
+          done
+          UPLOAD_ORACLE="$PWD/.lake/build/bin/uploadOracle" go test -count=1 -run '^$' -fuzz '^FuzzStep$' -fuzztime=10s ./examples/upload

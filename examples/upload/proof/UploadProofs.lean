@@ -1,0 +1,44 @@
+import UploadContract
+
+namespace UploadProofs
+open Upload UploadContract
+
+private theorem one_step (s : State) (e : Event) :
+    (config (step s e).1, (step s e).2.map effect) = UploadChart.chart.step (config s) (signal e) := by
+  cases s <;> cases e <;> rfl
+
+theorem flat_trace_agreement : traceAgreement := by
+  intro s es
+  induction es generalizing s with
+  | nil => rfl
+  | cons e es ih =>
+    simp only [List.map_cons, LeanGoFsm.Statechart.runFrom, ← one_step,
+      LeanGoFsm.Machine.runFrom, List.map_append]
+    have later := ih (step s e).1
+    rw [← later]
+    rfl
+
+theorem startup_agreement : startup := rfl
+
+private theorem ignore (s : State) : (stepResult s .Ignore).state = s ∧
+    (stepResult s .Ignore).actions.toList = [] ∧ enabled s .Ignore = false := by
+  cases s <;> decide
+
+theorem stale_timeout_ignored : staleTimeout := by
+  intro s d t h
+  simp [unchanged, stepInput, classify, update, Ne.symm h, (ignore s).1, (ignore s).2]
+
+theorem wrong_ack_ignored : wrongAck := by
+  intro s d p t h
+  rcases h with h | h <;>
+    simp [unchanged, stepInput, classify, update, Ne.symm h, (ignore s).1, (ignore s).2]
+
+theorem resume_rearms_pending_part : resumeWaiting := by
+  intro d t h
+  simp [stepInput, classify, h, update, stepResult, Actions.toList, enabled]
+
+theorem typed_step_refines_policy : typedRefinement := by intro s d i; rfl
+
+theorem cancel_from_every_live_phase : parentCancel := by intro s; cases s <;> decide
+
+end UploadProofs

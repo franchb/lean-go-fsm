@@ -1,0 +1,11 @@
+IdleFresh 0 0
+SendingFresh 42 0 SendPart
+AwaitingAckFresh 42 1 ArmTimer
+SendingFresh 42 1 CancelTimer SendPart
+AwaitingAckFresh 42 2 ArmTimer
+AwaitingAckFresh 42 2
+PausedAfterAwaitingAck 42 2 CancelTimer
+PausedAfterAwaitingAck 42 2
+AwaitingAckAfterAwaitingAck 42 3 ArmTimer
+CancelledAfterAwaitingAck 42 3 CancelTimer Abandon
+CancelledAfterAwaitingAck 42 3

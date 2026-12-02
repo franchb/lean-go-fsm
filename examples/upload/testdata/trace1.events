@@ -1,0 +1,10 @@
+begin 42
+sent 1
+timeout 1
+sent 2
+timeout 1
+pause
+resume 2
+resume 3
+cancel
+ack 42 3

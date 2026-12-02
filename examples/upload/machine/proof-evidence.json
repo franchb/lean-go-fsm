@@ -1,0 +1,94 @@
+{
+  "assurance": "Kernel-replayed source statements; extraction and Go execution remain tested and trusted.",
+  "claims": [
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "UploadContract.parentCancel",
+      "name": "UploadProofs.cancel_from_every_live_phase",
+      "statement": "∀ (s : Upload.State), Membership.mem UploadChart.Node (List UploadChart.Node) (List.instMembership UploadChart.Node) (LeanGoFsm.Statechart.path UploadChart.Leaf UploadChart.Node UploadChart.Signal UploadChart.Effect (OfNat.ofNat Nat 1 (instOfNatNat 1)) UploadChart.chart (Prod.fst UploadChart.Leaf (LeanGoFsm.History UploadChart.Node (OfNat.ofNat Nat 1 (instOfNatNat 1))) (UploadContract.config s))) UploadChart.Node.Live → And (Eq UploadChart.Leaf (Prod.fst UploadChart.Leaf (LeanGoFsm.History UploadChart.Node (OfNat.ofNat Nat 1 (instOfNatNat 1))) (UploadContract.config (Prod.fst Upload.State (List Upload.Action) (Upload.step s Upload.Event.Cancel)))) UploadChart.Leaf.Cancelled) (Eq (Option Upload.Action) (List.getLast? Upload.Action (Prod.snd Upload.State (List Upload.Action) (Upload.step s Upload.Event.Cancel))) (Option.some Upload.Action Upload.Action.Abandon))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "UploadContract.traceAgreement",
+      "name": "UploadProofs.flat_trace_agreement",
+      "statement": "∀ (s : Upload.State) (es : List Upload.Event), Eq (Prod UploadChart.Config (List UploadChart.Effect)) (Prod.mk UploadChart.Config (List UploadChart.Effect) (UploadContract.config (Prod.fst Upload.State (List Upload.Action) (LeanGoFsm.Machine.runFrom Upload.State Upload.Event Upload.Action Upload.instDecidableEqState Upload.instFintypeState Upload.instFintypeEvent Upload.machine s es))) (List.map Upload.Action UploadChart.Effect UploadContract.effect (Prod.snd Upload.State (List Upload.Action) (LeanGoFsm.Machine.runFrom Upload.State Upload.Event Upload.Action Upload.instDecidableEqState Upload.instFintypeState Upload.instFintypeEvent Upload.machine s es)))) (LeanGoFsm.Statechart.runFrom UploadChart.Leaf UploadChart.Node UploadChart.Signal UploadChart.Effect (OfNat.ofNat Nat 1 (instOfNatNat 1)) UploadChart.instDecidableEqNode UploadChart.chart (UploadContract.config s) (List.map Upload.Event UploadChart.Signal UploadContract.signal es))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "UploadContract.resumeWaiting",
+      "name": "UploadProofs.resume_rearms_pending_part",
+      "statement": "∀ (d : Upload.Data) (t : UInt64), LT.lt UInt64 instLTUInt64 (Upload.Data.attempt d) t → And (Eq Upload.State (Upload.InputResult.state (Upload.stepInput Upload.State.PausedAfterAwaitingAck d (Upload.Input.Resume t))) Upload.State.AwaitingAckAfterAwaitingAck) (And (Eq (List Upload.Action) (Upload.Actions.toList (Upload.InputResult.actions (Upload.stepInput Upload.State.PausedAfterAwaitingAck d (Upload.Input.Resume t)))) (List.cons Upload.Action Upload.Action.ArmTimer (List.nil Upload.Action))) (Eq Upload.Data (Upload.InputResult.data (Upload.stepInput Upload.State.PausedAfterAwaitingAck d (Upload.Input.Resume t))) (Upload.Data.mk (Upload.Data.part d) t)))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "UploadContract.staleTimeout",
+      "name": "UploadProofs.stale_timeout_ignored",
+      "statement": "∀ (s : Upload.State) (d : Upload.Data) (t : UInt64), Ne UInt64 t (Upload.Data.attempt d) → UploadContract.unchanged s d (Upload.Input.Timeout t)"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "UploadContract.startup",
+      "name": "UploadProofs.startup_agreement",
+      "statement": "Eq (Prod UploadChart.Config (List UploadChart.Effect)) (Prod.mk UploadChart.Config (List UploadChart.Effect) (UploadContract.config (Upload.Result.state Upload.startResult)) (List.map Upload.Action UploadChart.Effect UploadContract.effect (Upload.Actions.toList (Upload.Result.actions Upload.startResult)))) (LeanGoFsm.Statechart.start UploadChart.Leaf UploadChart.Node UploadChart.Signal UploadChart.Effect (OfNat.ofNat Nat 1 (instOfNatNat 1)) UploadChart.chart)"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "UploadContract.typedRefinement",
+      "name": "UploadProofs.typed_step_refines_policy",
+      "statement": "∀ (s : Upload.State) (d : Upload.Data) (i : Upload.Input), let actual : Upload.InputResult := Upload.stepInput s d i; Eq (Prod (Prod Upload.State Upload.Data) (List Upload.Action)) (Prod.mk (Prod Upload.State Upload.Data) (List Upload.Action) (Prod.mk Upload.State Upload.Data (Upload.InputResult.state actual) (Upload.InputResult.data actual)) (Upload.Actions.toList (Upload.InputResult.actions actual))) (LeanGoFsm.Machine.stepInput Upload.State Upload.Event Upload.Action Upload.Data Upload.Input Upload.instDecidableEqState Upload.instFintypeState Upload.instFintypeEvent Upload.machine UploadContract.policy s d i)"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "UploadContract.wrongAck",
+      "name": "UploadProofs.wrong_ack_ignored",
+      "statement": "∀ (s : Upload.State) (d : Upload.Data) (p : UInt32) (t : UInt64), Or (Ne UInt32 p (Upload.Data.part d)) (Ne UInt64 t (Upload.Data.attempt d)) → UploadContract.unchanged s d (Upload.Input.Ack p t)"
+    }
+  ],
+  "contract_sha256": "83e5872474d253a0469685335c997fed10a381acec9f9c3937ec2d8e5cb19c6e",
+  "generated_manifest_sha256": "dfbf60d7497391edae5e06faf5ed848e5dfdd1af74b6cd5ae2084b8d1b4ceb13",
+  "generated_mode": "native",
+  "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+  "lean_version": "4.36.0",
+  "module": "Upload",
+  "project_inputs": {
+    "proof/UploadContract.lean": "5511cc39ea964505f1c37a6625f06f5938bb5ee110ea2625fade9593af57f515",
+    "proof/UploadProofs.lean": "6d58b8fbfcdd251ff0ef8f69b59177374ae7bdb17f7af2410296e1c5d601c340",
+    "source/LeanGoFsm.lean": "eb2a87ca5dab82165ad0deecafdc6991a013fe463fff7680a95b7ef3de991648",
+    "source/LeanGoFsm/Core.lean": "458a6d4e73763c0e9b357a870aac44ff78152de82cccdda706a22151710fb638",
+    "source/LeanGoFsm/DSL.lean": "3d68d1557bc0dbefbf0f3dcc8ba42586618248af6144f94745cf2f1ea3ec3c72",
+    "source/LeanGoFsm/Inputs.lean": "3f0ac5043508635832e586c0ef5c6788af5868b1ef851422ec886a2edfa4df60",
+    "source/LeanGoFsm/Properties.lean": "c1c3ea1ff99b4215dff1e3e57d04da80ce07d01d247bfaa492d3bb4230291f00",
+    "source/LeanGoFsm/Specialize.lean": "6c7114f51c572ce64f5b61ad9f3c1119793910a3739ec6debe714b2b0e5b96a4",
+    "source/LeanGoFsm/Statechart.lean": "c97f90b6ad471a406fe9fbc7ee2e7ba535e6da1aca5f9bfe009c925fad11bced",
+    "source/Upload.lean": "6734bf424a799125b976a088eee6675e83c0430dd0f98ce9bca8a0fa802a3063",
+    "source/UploadChart.lean": "4bd0c666e4c71196a8a746b7eb21b4fdcdce0f62063f8097d0ef2c4fbdd976e1"
+  },
+  "roots": [
+    "Upload.enabled",
+    "Upload.initialState",
+    "Upload.startResult",
+    "Upload.stepInput",
+    "Upload.stepResult"
+  ],
+  "schema": "lean-go-proof-evidence/v3",
+  "tool_inputs": {
+    "producer/LeanGo/Proofs/Check.lean": "18424adfd8114a2d3ded2f064a4be53199d3c3f2b06b2da3ab73d9394c3b3fbd",
+    "producer/lean-toolchain": "582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a",
+    "tool/lean-go/pipeline": "0ab58ea43c0002036916072da849b4880bc297598e8a2ce6fd23fa79e62cf335",
+    "tool/lean-go/proofcheck": "1028c76cec315fee431dec9519cfdca41e8cc8898ca2b1ccd4e7db57efed1ad7"
+  }
+}

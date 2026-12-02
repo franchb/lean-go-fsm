@@ -1,0 +1,7 @@
+IdleFresh 0 0
+SendingFresh 4294967295 0 SendPart
+PausedAfterSending 4294967295 0
+SendingAfterSending 4294967295 1 SendPart
+AwaitingAckAfterSending 4294967295 18446744073709551615 ArmTimer
+AwaitingAckAfterSending 4294967295 18446744073709551615
+DoneAfterAwaitingAck 4294967295 18446744073709551615 CancelTimer Commit

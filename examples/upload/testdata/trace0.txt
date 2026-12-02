@@ -1,0 +1,10 @@
+IdleFresh 0 0
+SendingFresh 7 0 SendPart
+AwaitingAckFresh 7 10 ArmTimer
+PausedAfterAwaitingAck 7 10 CancelTimer
+AwaitingAckAfterAwaitingAck 7 11 ArmTimer
+AwaitingAckAfterAwaitingAck 7 11
+AwaitingAckAfterAwaitingAck 7 11
+AwaitingAckAfterAwaitingAck 7 11
+DoneAfterAwaitingAck 7 11 CancelTimer Commit
+DoneAfterAwaitingAck 7 11

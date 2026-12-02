@@ -13,15 +13,21 @@ Released in [v0.1.0-alpha.1](https://github.com/franchb/lean-go-fsm/releases/tag
 
 ## 2. Hierarchical state machines
 
+Implemented in the [interpreter and flattening proofs](Lean/LeanGoFsm/Statechart.lean) and the [specializer](Lean/LeanGoFsm/Specialize.lean). The [executable hierarchy cases](tests/Statechart.lean) check the chosen semantics.
+
 Define a tree with one active leaf, explicit initial children, and child-before-parent transition lookup. Specify the least common ancestor used for exit and entry, explicit re-entry, transition actions, and shallow history with a first-use default. Document the supported subset and its differences from UML and SCXML.
 
 Prove in Lean that flattening preserves the final configuration and the ordered action trace for every event stream. Include history in the configuration and expose startup entry actions. Restoring a snapshot resumes the saved configuration without replaying startup actions. Extract the flat transition function and compare it against the hierarchical interpreter.
 
 ## 3. Typed events, guards, and timers
 
+Implemented in the [typed-input policy](Lean/LeanGoFsm/Inputs.lean). The [upload proofs](examples/upload/proof/UploadProofs.lean) bind the payload checks and timer behavior to the extracted example.
+
 Support events carrying application data and pure guards over that data. Keep finite control and the event classes used by exhaustive proofs separate from payload values. Make guard coverage and determinism checkable. Represent timer operations as ordered actions and timeout delivery as an event with an attempt identifier. Prove that a late timeout from a previous attempt cannot advance the workflow.
 
 ## 4. Resumable upload in a Go application
+
+Implemented in the [resumable upload](examples/upload/README.md). The [separate Go consumer](tests/consumer/upload_test.go) tests a paused upload across a restart.
 
 Ship an independently consumable example with typed acknowledgements, a parent cancellation handler, pause/resume using shallow history, and a cancelled timer firing late. Compare Go runs with Lean at each event and at every snapshot boundary in the test traces. Check that restart preserves pending work and action order. Document how the Go caller persists effects and handles retries.
 
