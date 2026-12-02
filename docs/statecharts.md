@@ -9,3 +9,9 @@ A `LeanGoFsm.Statechart` has one active leaf. The `path` of a leaf lists its anc
 - **Flattening.** `chart.flatten` builds a finite table indexed by the active leaf, all history slots, and the event. `flatten_step`, `flatten_runFrom`, and `flatten_trace` prove agreement with the interpreter, including ordered entry and exit actions. Table size grows with the number of independently remembered composites.
 
 The supported subset shares innermost-first dispatch and direct-child history with [SCXML](https://www.w3.org/TR/scxml/#history). Every event takes one step. There are no parallel regions, completion events, eventless microsteps, deferred events, or UML transition conflicts. External and targetless transitions are explicit. The first history target always uses the composite's default descent. Timer delivery, storage, and execution of emitted actions belong to the Go application.
+
+## Generate a Go package
+
+Define a named table with `def table := chart.table wellFormed stateName eventName actionName`. Give each reachable configuration a unique, stable identifier that includes its history. Declare `specialize_fsm Workflow from table` in the extraction module. It emits the ordinary flat DSL definitions for reachable configurations, and a `Workflow.startResult` root. Include that root in the proof contract to expose `Start() (State, []Action)` in Go. Use `Start` once when creating a workflow. Resume from the saved state with `Step`.
+
+Specialization runs while elaborating the machine. The extracted transition contains a flat case table. Bind the particular specialized table back to the statechart in the model's proof contract, so changing the generated table also requires passing its correspondence proof.
