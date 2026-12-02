@@ -31,6 +31,9 @@ def classify (d : Data) (input : Input) : Event :=
   | .Resume token => if d.attempt < token then .Resume else .Ignore
   | .Cancel => .Cancel
 
+def enabledInput (state : State) (d : Data) (input : Input) : Bool :=
+  enabled state (classify d input)
+
 def update (state : State) (d : Data) (input : Input) (event : Event) : Data :=
   if enabled state event then
     match input with

@@ -84,15 +84,19 @@ private def remember (c : Statechart L N E A k) : List N → History N k → His
     remember c (child :: rest) next
   | _, h => h
 
+/-- The innermost explicit handler, including a handler that stays and emits nothing. -/
+def selectHandler (c : Statechart L N E A k) (leaf : L) (e : E) : Option (N × Transition N A) :=
+  (c.path leaf).reverse.findSome? (fun n => (c.handle n e).map (n, ·))
+
 /-- Consume one external event. An external transition retains only the common
 strict ancestors of the declaring source and target nodes, even on re-entry. -/
 def step (c : Statechart L N E A k) (s : Config L N k) (e : E) : Config L N k × List A := Id.run do
-  let old := c.path s.1
-  let some (source, rule) := old.reverse.findSome? (fun n => (c.handle n e).map (n, ·))
+  let some (source, rule) := c.selectHandler s.1 e
     | return (s, [])
   match rule with
   | .stay actions => return (s, actions)
   | .external target actions =>
+    let old := c.path s.1
     let node := match target with | .direct n | .history n => n
     let retained := common (old.takeWhile (· != source)) ((c.path (c.initialLeaf node)).takeWhile (· != node))
     let exited := old.drop retained.length

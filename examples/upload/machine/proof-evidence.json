@@ -13,6 +13,14 @@
       "axioms": [
         "propext"
       ],
+      "expected": "UploadContract.inputHandlerAgreement",
+      "name": "UploadProofs.enabled_input_iff_handler_selected",
+      "statement": "∀ (s : Upload.State) (d : Upload.Data) (i : Upload.Input), Eq Bool (Upload.enabledInput s d i) (Option.isSome (Prod UploadChart.Node (LeanGoFsm.Transition UploadChart.Node UploadChart.Effect)) (LeanGoFsm.Statechart.selectHandler UploadChart.Leaf UploadChart.Node UploadChart.Signal UploadChart.Effect (OfNat.ofNat Nat 1 (instOfNatNat 1)) UploadChart.chart (Prod.fst UploadChart.Leaf (LeanGoFsm.History UploadChart.Node (OfNat.ofNat Nat 1 (instOfNatNat 1))) (UploadContract.config s)) (UploadContract.signal (Upload.classify d i))))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
       "expected": "UploadContract.traceAgreement",
       "name": "UploadProofs.flat_trace_agreement",
       "statement": "∀ (s : Upload.State) (es : List Upload.Event), Eq (Prod UploadChart.Config (List UploadChart.Effect)) (Prod.mk UploadChart.Config (List UploadChart.Effect) (UploadContract.config (Prod.fst Upload.State (List Upload.Action) (LeanGoFsm.Machine.runFrom Upload.State Upload.Event Upload.Action Upload.instDecidableEqState Upload.instFintypeState Upload.instFintypeEvent Upload.machine s es))) (List.map Upload.Action UploadChart.Effect UploadContract.effect (Prod.snd Upload.State (List Upload.Action) (LeanGoFsm.Machine.runFrom Upload.State Upload.Event Upload.Action Upload.instDecidableEqState Upload.instFintypeState Upload.instFintypeEvent Upload.machine s es)))) (LeanGoFsm.Statechart.runFrom UploadChart.Leaf UploadChart.Node UploadChart.Signal UploadChart.Effect (OfNat.ofNat Nat 1 (instOfNatNat 1)) UploadChart.instDecidableEqNode UploadChart.chart (UploadContract.config s) (List.map Upload.Event UploadChart.Signal UploadContract.signal es))"
@@ -58,27 +66,28 @@
       "statement": "∀ (s : Upload.State) (d : Upload.Data) (p : UInt32) (t : UInt64), Or (Ne UInt32 p (Upload.Data.part d)) (Ne UInt64 t (Upload.Data.attempt d)) → UploadContract.unchanged s d (Upload.Input.Ack p t)"
     }
   ],
-  "contract_sha256": "83e5872474d253a0469685335c997fed10a381acec9f9c3937ec2d8e5cb19c6e",
-  "generated_manifest_sha256": "dfbf60d7497391edae5e06faf5ed848e5dfdd1af74b6cd5ae2084b8d1b4ceb13",
+  "contract_sha256": "a1478e98ee2a1207e8d6b3d06cb0a8c573aa92105d66a6eeb13652a4d95be183",
+  "generated_manifest_sha256": "21cc517f5a90715b692036caa5c898e60a745c07b7cd01c64d3384ded9f7f9a9",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
   "lean_version": "4.36.0",
   "module": "Upload",
   "project_inputs": {
-    "proof/UploadContract.lean": "5511cc39ea964505f1c37a6625f06f5938bb5ee110ea2625fade9593af57f515",
-    "proof/UploadProofs.lean": "6d58b8fbfcdd251ff0ef8f69b59177374ae7bdb17f7af2410296e1c5d601c340",
+    "proof/UploadContract.lean": "88a8d58af2f2e468159b4e2c38e3140041dceddafa0ec4d4bb60ad932d3f63c9",
+    "proof/UploadProofs.lean": "2bbf5b5f839042adc17f3a54c0bc50d0e3b44c011fab760880fd7ae442d0f425",
     "source/LeanGoFsm.lean": "eb2a87ca5dab82165ad0deecafdc6991a013fe463fff7680a95b7ef3de991648",
     "source/LeanGoFsm/Core.lean": "458a6d4e73763c0e9b357a870aac44ff78152de82cccdda706a22151710fb638",
     "source/LeanGoFsm/DSL.lean": "3d68d1557bc0dbefbf0f3dcc8ba42586618248af6144f94745cf2f1ea3ec3c72",
     "source/LeanGoFsm/Inputs.lean": "3f0ac5043508635832e586c0ef5c6788af5868b1ef851422ec886a2edfa4df60",
     "source/LeanGoFsm/Properties.lean": "c1c3ea1ff99b4215dff1e3e57d04da80ce07d01d247bfaa492d3bb4230291f00",
-    "source/LeanGoFsm/Specialize.lean": "6c7114f51c572ce64f5b61ad9f3c1119793910a3739ec6debe714b2b0e5b96a4",
-    "source/LeanGoFsm/Statechart.lean": "c97f90b6ad471a406fe9fbc7ee2e7ba535e6da1aca5f9bfe009c925fad11bced",
-    "source/Upload.lean": "6734bf424a799125b976a088eee6675e83c0430dd0f98ce9bca8a0fa802a3063",
+    "source/LeanGoFsm/Specialize.lean": "646898d3dd6511ca0df4d4c5034686e85e5c4db2feaccb58f9db46d1441d7117",
+    "source/LeanGoFsm/Statechart.lean": "558ff1275edab438aa0d61386c66ca6fcdf9c4e336d3c6c2ce7d8c21b25d438e",
+    "source/Upload.lean": "9b0d7df9cbc0b003f934bdba5c7ad51feb4e7bfdcf1265c5fcbb310a79240aa4",
     "source/UploadChart.lean": "4bd0c666e4c71196a8a746b7eb21b4fdcdce0f62063f8097d0ef2c4fbdd976e1"
   },
   "roots": [
     "Upload.enabled",
+    "Upload.enabledInput",
     "Upload.initialState",
     "Upload.startResult",
     "Upload.stepInput",

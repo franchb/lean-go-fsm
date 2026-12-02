@@ -4,7 +4,7 @@
   "generator": "lean-go-nativegen/v3",
   "generator_source_sha256": "01d95e0282ca7d3159197a708bb1b44b768e165194a61cd323ffc3de4f54a186",
   "validator_source_sha256": "aa4abf81bef5bc7bb1fe0b283fa1bf27caf0c19b202ec55d6b34f85a56d03907",
-  "ir_sha256": "25a89b16ec4273bac4dc0594081719069f4329d78c3edb172bb9f3c4acd91958",
+  "ir_sha256": "a23dce6ea08dd36f19124eea3646816d6c16d72065dcd3e02d6778b4ab21fedf",
   "max_depth": 10000,
   "program": {
     "schema": "lean-go-ir/v25",
@@ -15,6 +15,7 @@
     "module": "Upload",
     "roots": [
       "Upload.enabled",
+      "Upload.enabledInput",
       "Upload.initialState",
       "Upload.startResult",
       "Upload.stepInput",
@@ -40,9 +41,9 @@
       "source/LeanGoFsm/DSL.lean": "3d68d1557bc0dbefbf0f3dcc8ba42586618248af6144f94745cf2f1ea3ec3c72",
       "source/LeanGoFsm/Inputs.lean": "3f0ac5043508635832e586c0ef5c6788af5868b1ef851422ec886a2edfa4df60",
       "source/LeanGoFsm/Properties.lean": "c1c3ea1ff99b4215dff1e3e57d04da80ce07d01d247bfaa492d3bb4230291f00",
-      "source/LeanGoFsm/Specialize.lean": "6c7114f51c572ce64f5b61ad9f3c1119793910a3739ec6debe714b2b0e5b96a4",
-      "source/LeanGoFsm/Statechart.lean": "c97f90b6ad471a406fe9fbc7ee2e7ba535e6da1aca5f9bfe009c925fad11bced",
-      "source/Upload.lean": "6734bf424a799125b976a088eee6675e83c0430dd0f98ce9bca8a0fa802a3063",
+      "source/LeanGoFsm/Specialize.lean": "646898d3dd6511ca0df4d4c5034686e85e5c4db2feaccb58f9db46d1441d7117",
+      "source/LeanGoFsm/Statechart.lean": "558ff1275edab438aa0d61386c66ca6fcdf9c4e336d3c6c2ce7d8c21b25d438e",
+      "source/Upload.lean": "9b0d7df9cbc0b003f934bdba5c7ad51feb4e7bfdcf1265c5fcbb310a79240aa4",
       "source/UploadChart.lean": "4bd0c666e4c71196a8a746b7eb21b4fdcdce0f62063f8097d0ef2c4fbdd976e1",
       "tool/lean-go/pipeline": "0ab58ea43c0002036916072da849b4880bc297598e8a2ce6fd23fa79e62cf335"
     },
@@ -478,6 +479,17 @@
           "Upload.State",
           "Upload.instReprEvent.repr.match_1",
           "Upload.instReprState.repr.match_1"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Upload.enabledInput",
+        "dependencies": [
+          "Upload.Data",
+          "Upload.Input",
+          "Upload.State",
+          "Upload.classify",
+          "Upload.enabled"
         ],
         "rewrites": []
       },
@@ -1918,6 +1930,58 @@
                   }
                 }
               }
+            }
+          }
+        }
+      },
+      {
+        "name": "Upload.enabledInput",
+        "params": [
+          {
+            "id": 1,
+            "type": "Upload.State"
+          },
+          {
+            "id": 2,
+            "type": "Upload.Data"
+          },
+          {
+            "id": 3,
+            "type": "Upload.Input"
+          }
+        ],
+        "result": "Bool",
+        "body": {
+          "op": "let",
+          "bind": {
+            "id": 4,
+            "type": "Upload.Event"
+          },
+          "value": {
+            "kind": "call",
+            "name": "Upload.classify",
+            "args": [
+              2,
+              3
+            ]
+          },
+          "next": {
+            "op": "let",
+            "bind": {
+              "id": 5,
+              "type": "Bool"
+            },
+            "value": {
+              "kind": "call",
+              "name": "Upload.enabled",
+              "args": [
+                1,
+                4
+              ]
+            },
+            "next": {
+              "op": "return",
+              "var": 5
             }
           }
         }
@@ -5474,6 +5538,11 @@
           "state",
           "event"
         ],
+        "Upload.enabledInput": [
+          "state",
+          "d",
+          "input"
+        ],
         "Upload.initialState": [],
         "Upload.startResult": [],
         "Upload.stepInput": [
@@ -5504,7 +5573,7 @@
     }
   },
   "generated_files": {
-    "functions.go": "b1e09f8c294b0ed7f65f0889d700f2763425f4a06f2ed8a7f445cbb7b73e8697",
+    "functions.go": "721e2432bbd242c8580eaa164b4df34728ffb9755f30ff409d8df48b4448f2ea",
     "native.go": "3dc69d07f8f1abf3172fa1e945354ccf34305271f427176a8fbeff5182bee968",
     "types.go": "e4b8ce60da636a2b9f6f64bedc4c6a6f7744f74ae0ca87abb3e1aa4817684122"
   },
@@ -5723,6 +5792,15 @@
         "params": [
           "state",
           "event"
+        ],
+        "error": false
+      },
+      "Upload.enabledInput": {
+        "go": "EnabledInput",
+        "params": [
+          "state",
+          "d",
+          "input"
         ],
         "error": false
       },

@@ -28,7 +28,7 @@ def Statechart.table [DecidableEq L] [Fintype L] [DecidableEq N] [Fintype N]
   let states := c.flatten.reachableStates.val.eraseDups
   let events := (Fintype.elems (α := E)).eraseDups
   let rows := states.flatMap fun s => events.filterMap fun e => Id.run do
-    unless (c.path s.1).any (fun n => (c.handle n e).isSome) do return none
+    unless (c.selectHandler s.1 e).isSome do return none
     let (next, emitted) := c.step s e
     return some ⟨stateName s, eventName e, stateName next, emitted.map actionName⟩
   return ⟨states.map stateName, events.map eventName, (Fintype.elems (α := A)).eraseDups.map actionName,

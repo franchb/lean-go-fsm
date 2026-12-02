@@ -52,6 +52,11 @@ func InputPause() Input                   { return native.InputPause() }
 func InputResume(a0 uint64) Input         { return native.InputResume(a0) }
 func InputCancel() Input                  { return native.InputCancel() }
 
+// EnabledInput checks the classified input for an explicit handler.
+func EnabledInput(s State, d Data, input Input) bool {
+	return native.EnabledInput(s.stateValue, d, input)
+}
+
 // StepInput classifies a typed input, advances control, and updates workflow data.
 func StepInput(s State, d Data, input Input) (State, Data, []Action) {
 	r := native.StepInput(s.stateValue, d, input)

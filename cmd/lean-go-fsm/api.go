@@ -71,9 +71,13 @@ func writeAPI(stage, dest string, c contract) error {
 	fmt.Fprintf(&api, "const machineName = %q\n", module)
 	api.WriteString("type stateValue = native.State\ntype State struct { stateValue }\n")
 	typed := slices.Contains(c.Roots, module+".stepInput")
-	states, err := writeConstructors(&api, types, typed)
+	inspectInput := slices.Contains(c.Roots, module+".enabledInput")
+	states, err := writeConstructors(&api, types, typed || inspectInput)
 	if err != nil {
 		return err
+	}
+	if inspectInput {
+		api.WriteString("// EnabledInput checks the classified input for an explicit handler.\nfunc EnabledInput(s State, d Data, input Input) bool { return native.EnabledInput(s.stateValue, d, input) }\n")
 	}
 	if typed {
 		api.WriteString(`

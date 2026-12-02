@@ -39,6 +39,12 @@ theorem resume_rearms_pending_part : resumeWaiting := by
 
 theorem typed_step_refines_policy : typedRefinement := by intro s d i; rfl
 
+theorem enabled_input_iff_handler_selected : inputHandlerAgreement := by
+  have finiteAgreement (s : State) (e : Event) :
+      enabled s e = (UploadChart.chart.selectHandler (config s).1 (signal e)).isSome := by
+    cases s <;> cases e <;> rfl
+  exact fun s d i => finiteAgreement s (classify d i)
+
 theorem cancel_from_every_live_phase : parentCancel := by intro s; cases s <;> decide
 
 end UploadProofs

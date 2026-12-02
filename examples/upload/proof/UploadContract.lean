@@ -50,6 +50,9 @@ def typedRefinement : Prop := ∀ s d i,
   let actual := stepInput s d i
   ((actual.state, actual.data), actual.actions.toList) = machine.stepInput policy s d i
 
+def inputHandlerAgreement : Prop := ∀ s d i,
+  enabledInput s d i = (UploadChart.chart.selectHandler (config s).1 (signal (classify d i))).isSome
+
 def parentCancel : Prop := ∀ s, UploadChart.Node.Live ∈ UploadChart.chart.path (config s).1 →
   (config (step s .Cancel).1).1 = .Cancelled ∧ (step s .Cancel).2.getLast? = some .Abandon
 

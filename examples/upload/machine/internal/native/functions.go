@@ -169,6 +169,11 @@ j4:
 	return false
 }
 
+// EnabledInput is the Lean function Upload.enabledInput.
+func EnabledInput(state State, d Data, input Input) bool {
+	return Enabled(state, classify(d, input))
+}
+
 // InitialState is the Lean function Upload.initialState.
 func InitialState() State {
 	return State{tag: 1}
