@@ -8,7 +8,8 @@
     "Upload.initialState",
     "Upload.enabled",
     "Upload.startResult",
-    "Upload.stepInput"
+    "Upload.stepInput",
+    "Upload.enabledInput"
   ],
   "claims": [
     {
@@ -38,6 +39,10 @@
     {
       "theorem": "UploadProofs.cancel_from_every_live_phase",
       "expected": "UploadContract.parentCancel"
+    },
+    {
+      "theorem": "UploadProofs.enabled_input_iff_handler_selected",
+      "expected": "UploadContract.inputHandlerAgreement"
     }
   ]
 }

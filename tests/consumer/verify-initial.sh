@@ -7,6 +7,20 @@ go build -o "$work/lean-go-fsm" ./cmd/lean-go-fsm
 cp -R examples/order/{source,proof,proof-contract.json} "$work/"
 # The existing order theorems still apply to this reordered, observably identical model.
 sed -i 's/states \[Created, Paid/states [Paid, Created/; /Created on Pay/i\    Created on Ship => Created emits [],' "$work/source/Order.lean"
+cat >> "$work/source/Order.lean" <<'LEAN'
+namespace Order
+structure Data where
+  part : UInt32
+  attempt : UInt64
+inductive Input where
+  | Ship (part : UInt32)
+  | Deliver
+def enabledInput (s : State) (d : Data) (i : Input) : Bool :=
+  enabled s (match i with | .Ship part => if d.part = part then .Ship else .Deliver | .Deliver => .Deliver)
+end Order
+LEAN
+jq '.roots += ["Order.enabledInput"]' "$work/proof-contract.json" > "$work/typed.json"
+mv "$work/typed.json" "$work/proof-contract.json"
 cd "$work"
 go mod init example.org/orders
 ./lean-go-fsm gen source/Order.lean -o machine
@@ -15,6 +29,7 @@ package orders_test
 
 import (
 	"testing"
+	"encoding/json"
 	order "example.org/orders/machine"
 )
 
@@ -22,6 +37,17 @@ func TestDeclaredInitialAndExplicitHandler(t *testing.T) {
 	var zero order.State
 	if zero == order.Initial() || !order.Initial().IsCreated() {
 		t.Fatalf("initial %v, zero %v", order.Initial(), zero)
+	}
+	initial := order.Initial()
+	b, err := json.Marshal(initial)
+	if err != nil { t.Fatal(err) }
+	var restored order.State
+	if err := json.Unmarshal(b, &restored); err != nil { t.Fatal(err) }
+	for _, state := range []order.State{initial, restored} {
+		data := order.Data{Part: 42}
+		if !order.EnabledInput(state, data, order.InputShip(42)) || order.EnabledInput(state, data, order.InputShip(41)) {
+			t.Fatal("typed query must distinguish an explicitly handled no-op from default stay")
+		}
 	}
 	if !order.Enabled(order.Initial(), order.EventShip()) || order.Enabled(order.Initial(), order.EventDeliver()) {
 		t.Fatal("explicit no-op and default stay have different availability")

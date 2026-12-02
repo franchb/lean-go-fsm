@@ -28,7 +28,7 @@
     }
   ],
   "contract_sha256": "52a726adb97d459cf70fbc25283c07b0ad21a46f51c3b7b63c9dcad73b206c15",
-  "generated_manifest_sha256": "cde9ed4da74e847da9adfd4d5329ab3f59f548afb3f78bb6e8e057d7a7210f23",
+  "generated_manifest_sha256": "8e91f5edb39bd23f3295a1d7a10757f501902eaeebefe23568d42e25e70f340d",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
   "lean_version": "4.36.0",
@@ -42,8 +42,8 @@
     "source/LeanGoFsm/DSL.lean": "3d68d1557bc0dbefbf0f3dcc8ba42586618248af6144f94745cf2f1ea3ec3c72",
     "source/LeanGoFsm/Inputs.lean": "3f0ac5043508635832e586c0ef5c6788af5868b1ef851422ec886a2edfa4df60",
     "source/LeanGoFsm/Properties.lean": "c1c3ea1ff99b4215dff1e3e57d04da80ce07d01d247bfaa492d3bb4230291f00",
-    "source/LeanGoFsm/Specialize.lean": "6c7114f51c572ce64f5b61ad9f3c1119793910a3739ec6debe714b2b0e5b96a4",
-    "source/LeanGoFsm/Statechart.lean": "c97f90b6ad471a406fe9fbc7ee2e7ba535e6da1aca5f9bfe009c925fad11bced"
+    "source/LeanGoFsm/Specialize.lean": "646898d3dd6511ca0df4d4c5034686e85e5c4db2feaccb58f9db46d1441d7117",
+    "source/LeanGoFsm/Statechart.lean": "558ff1275edab438aa0d61386c66ca6fcdf9c4e336d3c6c2ce7d8c21b25d438e"
   },
   "roots": [
     "Connection.enabled",
