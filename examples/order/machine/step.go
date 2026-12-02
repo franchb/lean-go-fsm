@@ -14,22 +14,22 @@ type State struct{ stateValue }
 type Event = native.Event
 type Action = native.Action
 
-func ActionCharge() Action     { return native.ActionCharge() }
-func ActionDispatch() Action   { return native.ActionDispatch() }
-func ActionConfirm() Action    { return native.ActionConfirm() }
-func ActionRefund() Action     { return native.ActionRefund() }
-func ActionCloseOrder() Action { return native.ActionCloseOrder() }
-func EventPay() Event          { return native.EventPay() }
-func EventShip() Event         { return native.EventShip() }
-func EventDeliver() Event      { return native.EventDeliver() }
-func EventCancel() Event       { return native.EventCancel() }
-func EventRefund() Event       { return native.EventRefund() }
 func StateCreated() State      { return State{native.StateCreated()} }
 func StatePaid() State         { return State{native.StatePaid()} }
 func StateShipped() State      { return State{native.StateShipped()} }
 func StateDelivered() State    { return State{native.StateDelivered()} }
 func StateRefunding() State    { return State{native.StateRefunding()} }
 func StateCancelled() State    { return State{native.StateCancelled()} }
+func EventPay() Event          { return native.EventPay() }
+func EventShip() Event         { return native.EventShip() }
+func EventDeliver() Event      { return native.EventDeliver() }
+func EventCancel() Event       { return native.EventCancel() }
+func EventRefund() Event       { return native.EventRefund() }
+func ActionCharge() Action     { return native.ActionCharge() }
+func ActionDispatch() Action   { return native.ActionDispatch() }
+func ActionConfirm() Action    { return native.ActionConfirm() }
+func ActionRefund() Action     { return native.ActionRefund() }
+func ActionCloseOrder() Action { return native.ActionCloseOrder() }
 
 // Initial returns the declared initial state.
 func Initial() State { return State{native.InitialState()} }
@@ -82,11 +82,15 @@ func Step(state State, event Event) (State, []Action) {
 }
 
 func unpack(result native.Result) (State, []Action) {
+	return State{result.State}, actionSlice(result.Actions)
+}
+
+func actionSlice(rest native.Actions) []Action {
 	var actions []Action
-	for rest := result.Actions; !rest.IsNil(); {
+	for !rest.IsNil() {
 		head, tail, _ := rest.AsCons()
 		actions = append(actions, head)
 		rest = tail
 	}
-	return State{result.State}, actions
+	return actions
 }
