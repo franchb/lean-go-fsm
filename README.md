@@ -51,6 +51,10 @@ To define another machine, copy an example's `source/`, `proof/` and `proof-cont
 
 The CLI runs native extraction with required translation validation, then runs `lean-go check-proofs --require-validation ... --revalidate`. It publishes the Go package, `machine.ir.json`, `machine.validation.json`, and `proof-evidence.json` together after every check succeeds. A directory outside an existing Go module also receives a standalone `go.mod`.
 
+## Hierarchical machines
+
+Define a statechart in Lean and compile it to a flat transition table. The [statechart semantics](docs/statecharts.md) specify entry and exit order, shallow history, and the trace preservation theorems.
+
 ## Persist a state
 
 Pass the public state directly to `encoding/json`. Its snapshot records a schema version, machine name, and fully qualified Lean state constructor. Restore with `json.Unmarshal(data, &state)`, check the returned error, then pass the restored state to the runner. Reordering constructors preserves existing snapshots. Renaming a constructor or machine requires an application migration. Older `{}` encodings lack a state identifier and are rejected.

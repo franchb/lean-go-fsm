@@ -4,6 +4,8 @@ The flat FSM, Lean proofs, Go extraction, and oracle tests are available on the 
 
 ## 1. Start, inspect, and restore a flat machine
 
+Released in [v0.1.0-alpha.1](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.1).
+
 - Generate `Initial()` from the declared Lean initial state. Expose which state/event pairs have explicit handlers, including handlers that deliberately stay in place and emit nothing.
 - Give snapshots a machine identity, schema version, and stable symbolic state identifiers. Reject unknown versions, machines, and states. Exercise JSON persistence through the public Go API.
 - In a separate Go module, restore every state and run the rest of an event stream. Compare with uninterrupted execution. Include a model whose initial state is the second constructor.
