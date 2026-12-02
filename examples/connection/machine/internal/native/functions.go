@@ -2,6 +2,79 @@
 
 package extracted
 
+// Enabled is the Lean function Connection.enabled.
+func Enabled(state State, event Event) bool {
+	switch state.tag {
+	case 0: // Connection.State.Idle
+		{
+			switch event.tag {
+			case 1: // Connection.Event.Ready
+				return false
+			case 3: // Connection.Event.Ack
+				return false
+			case 0: // Connection.Event.Connect
+				goto j3
+			default: // Connection.Event.Close
+				goto j3
+			}
+		}
+	j3:
+		return true
+	case 1: // Connection.State.Connecting
+		{
+			switch event.tag {
+			case 1: // Connection.Event.Ready
+				return true
+			case 2: // Connection.Event.Close
+				return true
+			case 0: // Connection.Event.Connect
+				goto j7
+			default: // Connection.Event.Ack
+				goto j7
+			}
+		}
+	j7:
+		return false
+	case 2: // Connection.State.Open
+		{
+			switch event.tag {
+			case 2: // Connection.Event.Close
+				return true
+			case 0: // Connection.Event.Connect
+				goto j11
+			case 1: // Connection.Event.Ready
+				goto j11
+			default: // Connection.Event.Ack
+				goto j11
+			}
+		}
+	j11:
+		return false
+	case 3: // Connection.State.Closing
+		{
+			switch event.tag {
+			case 2: // Connection.Event.Close
+				return true
+			case 3: // Connection.Event.Ack
+				return true
+			case 0: // Connection.Event.Connect
+				goto j14
+			default: // Connection.Event.Ready
+				goto j14
+			}
+		}
+	j14:
+		return false
+	default: // Connection.State.Closed
+		return false
+	}
+}
+
+// InitialState is the Lean function Connection.initialState.
+func InitialState() State {
+	return State{}
+}
+
 // StepResult is the Lean function Connection.stepResult.
 func StepResult(state State, event Event) Result {
 	{

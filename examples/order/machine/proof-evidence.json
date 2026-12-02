@@ -42,8 +42,8 @@
       "statement": "∀ (s : Order.State) (e : Order.Event), Exists Order.State (fun (t : Order.State) => Exists (List Order.Action) (fun (as : List Order.Action) => Eq (Prod Order.State (List Order.Action)) (Order.step s e) (Prod.mk Order.State (List Order.Action) t as)))"
     }
   ],
-  "contract_sha256": "d54bfd675a000427f430d731b830eee5b7a2efa992e52834b533fa11b8576969",
-  "generated_manifest_sha256": "451b35a6fd922bb1b50a82e8189276b404f56dadb1a1533f6c9bf3dbe532a341",
+  "contract_sha256": "26b4f7f96f51daf9090782ec016a431a05ed1a56b0ed5d483a2dcd56415fb874",
+  "generated_manifest_sha256": "f3b9ef51790726df0c32d1cd805020b3b87c3dd92358f716362205db748659f1",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
   "lean_version": "4.36.0",
@@ -53,11 +53,13 @@
     "proof/OrderProofs.lean": "b604e4e1d7ff6e312168274d3733a21a5d54dda166ee9a7505e5c2dcbb7506ea",
     "source/LeanGoFsm.lean": "58bd3452387c497a83d1eb3e13e872440edc39c318ce3c3d2f259c1151715fb3",
     "source/LeanGoFsm/Core.lean": "458a6d4e73763c0e9b357a870aac44ff78152de82cccdda706a22151710fb638",
-    "source/LeanGoFsm/DSL.lean": "6283f5c41d73ffbd08fb65920c46c3914412aaa33cca531511dd44e8e7cbd53a",
+    "source/LeanGoFsm/DSL.lean": "3d68d1557bc0dbefbf0f3dcc8ba42586618248af6144f94745cf2f1ea3ec3c72",
     "source/LeanGoFsm/Properties.lean": "c1c3ea1ff99b4215dff1e3e57d04da80ce07d01d247bfaa492d3bb4230291f00",
     "source/Order.lean": "846346b7dd83ad2f01afeb42264daaf130309236792f61ce4b187c3350e4a003"
   },
   "roots": [
+    "Order.enabled",
+    "Order.initialState",
     "Order.stepResult"
   ],
   "schema": "lean-go-proof-evidence/v3",

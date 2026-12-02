@@ -31,6 +31,12 @@ func StateDelivered() State    { return State{native.StateDelivered()} }
 func StateRefunding() State    { return State{native.StateRefunding()} }
 func StateCancelled() State    { return State{native.StateCancelled()} }
 
+// Initial returns the declared initial state.
+func Initial() State { return State{native.InitialState()} }
+
+// Enabled reports whether this pair has an explicit transition.
+func Enabled(s State, e Event) bool { return native.Enabled(s.stateValue, e) }
+
 type stateSnapshot struct {
 	Version int    `json:"version"`
 	Machine string `json:"machine"`

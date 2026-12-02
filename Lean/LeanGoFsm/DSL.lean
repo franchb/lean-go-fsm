@@ -62,13 +62,17 @@ private def enumDecl (kind : String) (values : List String) : CommandElabM Unit 
     if table.contains (src, event) then throwErrorAt row "duplicate transition for {src} on {event}"
     table := table.insert (src, event) (dest, outputs.toList)
   let mut branches := #[]
+  let mut enabled := #[]
   for state in states do
     let mut cases := #[]
+    let mut flags := #[]
     for event in events do
+      flags := flags.push s!"    | .{event} => {table.contains (state, event)}"
       let some (dest, outputs) := table.get? (state, event) <|> (fallback.map fun _ => (state, []))
         | throwErrorAt name "missing transition for {state} on {event}"
       let list := outputs.foldr (fun a tail => s!"(.cons .{a} {tail})") ".nil"
       cases := cases.push s!"    | .{event} => ⟨.{dest}, {list}⟩"
+    enabled := enabled.push s!"  | .{state} => match event with\n{String.intercalate "\n" flags.toList}"
     branches := branches.push s!"  | .{state} => match event with\n{String.intercalate "\n" cases.toList}"
   emit s!"namespace {machineName}"
   enumDecl "State" states
@@ -79,7 +83,9 @@ private def enumDecl (kind : String) (values : List String) : CommandElabM Unit 
   emit "structure Result where\n  state : State\n  actions : Actions"
   emit s!"def stepResult (state : State) (event : Event) : Result :=\n  match state with\n{String.intercalate "\n" branches.toList}"
   emit "def step (state : State) (event : Event) : State × List Action :=\n  let r := stepResult state event\n  (r.state, r.actions.toList)"
-  emit s!"def machine : LeanGoFsm.Machine State Event Action := ⟨.{initial}, step⟩"
+  emit s!"def initialState : State := .{initial}"
+  emit s!"def enabled (state : State) (event : Event) : Bool :=\n  match state with\n{String.intercalate "\n" enabled.toList}"
+  emit "def machine : LeanGoFsm.Machine State Event Action := ⟨initialState, step⟩"
   emit s!"end {machineName}"
 
 end LeanGoFsm.DSL
