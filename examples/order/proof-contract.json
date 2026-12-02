@@ -7,7 +7,8 @@
     "Order.stepResult",
     "Order.initialState",
     "Order.enabled",
-    "Order.enabledEvents"
+    "Order.enabledEvents",
+    "Order.inState"
   ],
   "claims": [
     {

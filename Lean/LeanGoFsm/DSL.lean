@@ -36,7 +36,30 @@ private def enumDecl (kind : String) (values : List String) : CommandElabM Unit 
   let all := String.intercalate ", " (values.map ("." ++ ·))
   emit s!"instance : LeanGoFsm.Fintype {kind} where\n  elems := [{all}]\n  complete := by intro x; cases x <;> decide"
 
-@[command_elab fsmDecl] def elabFsm : CommandElab := fun stx => do
+/-- Named active paths for a specialized configuration table. -/
+structure NodePaths where
+  nodes : List String
+  paths : List (String × List String)
+  deriving Inhabited
+
+private def emitMembership (states : List String) (hierarchy : Option NodePaths) : CommandElabM Unit := do
+  let layout := hierarchy.getD ⟨states, states.map fun s => (s, [s])⟩
+  unless layout.nodes.Nodup && !layout.nodes.isEmpty &&
+      layout.nodes.all (fun s => !s.isEmpty && s.toList.all (fun c => c.isAlphanum || c == '_')) do
+    throwError "expected unique, bare node names"
+  let sources := layout.paths.map Prod.fst
+  unless sources.Nodup && sources.length == states.length && states.all sources.contains do
+    throwError "expected an active path for each state"
+  enumDecl "Node" layout.nodes
+  let mut branches := #[]
+  for (s, path) in layout.paths do
+    unless !path.isEmpty && path.Nodup && path.all layout.nodes.contains do
+      throwError "invalid active node path for {s}"
+    let flags := layout.nodes.map fun n => s!"    | .{n} => {path.contains n}"
+    branches := branches.push s!"  | .{s} => match node with\n{String.intercalate "\n" flags}"
+  emit s!"def inState (state : State) (node : Node) : Bool :=\n  match state with\n{String.intercalate "\n" branches.toList}"
+
+def declareFsm (stx : Syntax) (hierarchy : Option NodePaths := none) : CommandElabM Unit := do
   let `(fsm $name where states [$ss,*] events [$ee,*] actions [$aa,*] initial $init
       transitions { $rows,* } $[default%$fallback stay]?) := stx
     | throwUnsupportedSyntax
@@ -82,6 +105,7 @@ private def enumDecl (kind : String) (values : List String) : CommandElabM Unit 
   enumDecl "State" states
   enumDecl "Event" events
   enumDecl "Action" actions
+  emitMembership states hierarchy
   emit "inductive Actions where | nil | cons : Action → Actions → Actions"
   emit "def Actions.toList : Actions → List Action | .nil => [] | .cons a rest => a :: rest.toList"
   emit "inductive Events where | nil | cons : Event → Events → Events"
@@ -95,5 +119,7 @@ private def enumDecl (kind : String) (values : List String) : CommandElabM Unit 
   emit "theorem enabledEvents_agreement (s : State) : (enabledEvents s).toList = (LeanGoFsm.Fintype.elems (α := Event)).filter (enabled s) := by cases s <;> rfl"
   emit "def machine : LeanGoFsm.Machine State Event Action := ⟨initialState, step⟩"
   emit s!"end {machineName}"
+
+@[command_elab fsmDecl] def elabFsm : CommandElab := fun stx => declareFsm stx
 
 end LeanGoFsm.DSL

@@ -248,6 +248,90 @@ func (v Events) AsCons() (Event, Events, bool) {
 	return n.f1_0, n.f1_1, true
 }
 
+// Node is the Lean enumeration Order.Node. Its fields are unexported, so every value
+// is a valid constructor application. The zero value is Order.Node.Created.
+type Node struct {
+	tag uint8
+}
+
+// NodeCreated returns the Lean value Order.Node.Created.
+func NodeCreated() Node {
+	return Node{}
+}
+
+// IsCreated reports whether v was built by Order.Node.Created.
+func (v Node) IsCreated() bool {
+	return v.tag == 0
+}
+
+// NodePaid returns the Lean value Order.Node.Paid.
+func NodePaid() Node {
+	return Node{tag: 1}
+}
+
+// IsPaid reports whether v was built by Order.Node.Paid.
+func (v Node) IsPaid() bool {
+	return v.tag == 1
+}
+
+// NodeShipped returns the Lean value Order.Node.Shipped.
+func NodeShipped() Node {
+	return Node{tag: 2}
+}
+
+// IsShipped reports whether v was built by Order.Node.Shipped.
+func (v Node) IsShipped() bool {
+	return v.tag == 2
+}
+
+// NodeDelivered returns the Lean value Order.Node.Delivered.
+func NodeDelivered() Node {
+	return Node{tag: 3}
+}
+
+// IsDelivered reports whether v was built by Order.Node.Delivered.
+func (v Node) IsDelivered() bool {
+	return v.tag == 3
+}
+
+// NodeRefunding returns the Lean value Order.Node.Refunding.
+func NodeRefunding() Node {
+	return Node{tag: 4}
+}
+
+// IsRefunding reports whether v was built by Order.Node.Refunding.
+func (v Node) IsRefunding() bool {
+	return v.tag == 4
+}
+
+// NodeCancelled returns the Lean value Order.Node.Cancelled.
+func NodeCancelled() Node {
+	return Node{tag: 5}
+}
+
+// IsCancelled reports whether v was built by Order.Node.Cancelled.
+func (v Node) IsCancelled() bool {
+	return v.tag == 5
+}
+
+// String returns the full Lean constructor name.
+func (v Node) String() string {
+	switch v.tag {
+	case 0:
+		return "Order.Node.Created"
+	case 1:
+		return "Order.Node.Paid"
+	case 2:
+		return "Order.Node.Shipped"
+	case 3:
+		return "Order.Node.Delivered"
+	case 4:
+		return "Order.Node.Refunding"
+	default:
+		return "Order.Node.Cancelled"
+	}
+}
+
 // Result is the Lean structure Order.Result, built by Order.Result.mk.
 // Every value, including the zero value, is a valid Lean value.
 type Result struct {

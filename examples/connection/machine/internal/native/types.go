@@ -224,6 +224,78 @@ func (v Events) AsCons() (Event, Events, bool) {
 	return n.f1_0, n.f1_1, true
 }
 
+// Node is the Lean enumeration Connection.Node. Its fields are unexported, so every value
+// is a valid constructor application. The zero value is Connection.Node.Idle.
+type Node struct {
+	tag uint8
+}
+
+// NodeIdle returns the Lean value Connection.Node.Idle.
+func NodeIdle() Node {
+	return Node{}
+}
+
+// IsIdle reports whether v was built by Connection.Node.Idle.
+func (v Node) IsIdle() bool {
+	return v.tag == 0
+}
+
+// NodeConnecting returns the Lean value Connection.Node.Connecting.
+func NodeConnecting() Node {
+	return Node{tag: 1}
+}
+
+// IsConnecting reports whether v was built by Connection.Node.Connecting.
+func (v Node) IsConnecting() bool {
+	return v.tag == 1
+}
+
+// NodeOpen returns the Lean value Connection.Node.Open.
+func NodeOpen() Node {
+	return Node{tag: 2}
+}
+
+// IsOpen reports whether v was built by Connection.Node.Open.
+func (v Node) IsOpen() bool {
+	return v.tag == 2
+}
+
+// NodeClosing returns the Lean value Connection.Node.Closing.
+func NodeClosing() Node {
+	return Node{tag: 3}
+}
+
+// IsClosing reports whether v was built by Connection.Node.Closing.
+func (v Node) IsClosing() bool {
+	return v.tag == 3
+}
+
+// NodeClosed returns the Lean value Connection.Node.Closed.
+func NodeClosed() Node {
+	return Node{tag: 4}
+}
+
+// IsClosed reports whether v was built by Connection.Node.Closed.
+func (v Node) IsClosed() bool {
+	return v.tag == 4
+}
+
+// String returns the full Lean constructor name.
+func (v Node) String() string {
+	switch v.tag {
+	case 0:
+		return "Connection.Node.Idle"
+	case 1:
+		return "Connection.Node.Connecting"
+	case 2:
+		return "Connection.Node.Open"
+	case 3:
+		return "Connection.Node.Closing"
+	default:
+		return "Connection.Node.Closed"
+	}
+}
+
 // Result is the Lean structure Connection.Result, built by Connection.Result.mk.
 // Every value, including the zero value, is a valid Lean value.
 type Result struct {

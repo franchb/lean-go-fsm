@@ -10,7 +10,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"slices"
 	"strconv"
 	"strings"
 	"text/template"
@@ -48,6 +47,10 @@ func importPath(stage, dest, pkg string) (string, error) {
 //go:embed snapshot.go.tmpl
 var snapshotSource string
 
+//go:embed operations.go.tmpl
+var operationsSource string
+
+var operationsTemplate = template.Must(template.New("operations").Parse(operationsSource))
 var snapshotTemplate = template.Must(template.New("snapshot").Parse(snapshotSource))
 
 func writeAPI(stage, dest string, c contract) error {
@@ -70,46 +73,25 @@ func writeAPI(stage, dest string, c contract) error {
 	api.WriteString("import (\"encoding/json\"; \"fmt\")\n")
 	fmt.Fprintf(&api, "const machineName = %q\n", module)
 	api.WriteString("type stateValue = native.State\ntype State struct { stateValue }\n")
-	typed := slices.Contains(c.Roots, module+".stepInput")
-	inspectInput := slices.Contains(c.Roots, module+".enabledInput")
-	states, err := writeConstructors(&api, types, typed || inspectInput)
+	roots := make(map[string]bool, len(c.Roots))
+	for _, root := range c.Roots {
+		if name, ok := strings.CutPrefix(root, module+"."); ok {
+			roots[name] = true
+		}
+	}
+	var extraTypes []string
+	if roots["stepInput"] || roots["enabledInput"] {
+		extraTypes = append(extraTypes, "Input", "Data")
+	}
+	if roots["inState"] {
+		extraTypes = append(extraTypes, "Node")
+	}
+	states, err := writeConstructors(&api, types, extraTypes...)
 	if err != nil {
 		return err
 	}
-	if inspectInput {
-		api.WriteString("// EnabledInput checks the classified input for an explicit handler.\nfunc EnabledInput(s State, d Data, input Input) bool { return native.EnabledInput(s.stateValue, d, input) }\n")
-	}
-	if typed {
-		api.WriteString(`
-// StepInput classifies a typed input, advances control, and updates workflow data.
-func StepInput(s State, d Data, input Input) (State, Data, []Action) {
- r := native.StepInput(s.stateValue, d, input)
- return State{r.State}, r.Data, actionSlice(r.Actions)
-}
-`)
-	}
-	if slices.Contains(c.Roots, module+".initialState") {
-		api.WriteString("// Initial returns the declared initial state.\nfunc Initial() State { return State{native.InitialState()} }\n")
-	}
-	if slices.Contains(c.Roots, module+".enabled") {
-		api.WriteString("// Enabled reports whether this pair has an explicit transition.\nfunc Enabled(s State, e Event) bool { return native.Enabled(s.stateValue, e) }\n")
-	}
-	if slices.Contains(c.Roots, module+".enabledEvents") {
-		api.WriteString(`
-// EnabledEvents returns explicitly handled event kinds in model declaration order.
-func EnabledEvents(s State) []Event {
-	var events []Event
-	for rest := native.EnabledEvents(s.stateValue); !rest.IsNil(); {
-		head, tail, _ := rest.AsCons()
-		events = append(events, head)
-		rest = tail
-	}
-	return events
-}
-`)
-	}
-	if slices.Contains(c.Roots, module+".startResult") {
-		api.WriteString("// Start returns a fresh configuration and its ordered entry actions.\nfunc Start() (State, []Action) { return unpack(native.StartResult()) }\n")
+	if err := operationsTemplate.Execute(&api, roots); err != nil {
+		return err
 	}
 	if err := snapshotTemplate.Execute(&api, states); err != nil {
 		return err

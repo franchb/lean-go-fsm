@@ -42,8 +42,8 @@
       "statement": "∀ (s : Order.State) (e : Order.Event), Exists Order.State (fun (t : Order.State) => Exists (List Order.Action) (fun (as : List Order.Action) => Eq (Prod Order.State (List Order.Action)) (Order.step s e) (Prod.mk Order.State (List Order.Action) t as)))"
     }
   ],
-  "contract_sha256": "99df2d62f4f55b35e3c5464e192a5cd953193e92ff46b2fb1d0432bc092e9404",
-  "generated_manifest_sha256": "d33338ecbf994a3403dd7e24fa67d8dbaa5357be3e0380705ed57693c34911a0",
+  "contract_sha256": "adcd2950a14c693d80c03946bf10a60a327d26dc5beed502ab7dece5106a6de8",
+  "generated_manifest_sha256": "166b6db7673e6de4facf98f9d96f17cb38d0abdfc276cd84613d3a4d3b187642",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
   "lean_version": "4.36.0",
@@ -53,16 +53,17 @@
     "proof/OrderProofs.lean": "b604e4e1d7ff6e312168274d3733a21a5d54dda166ee9a7505e5c2dcbb7506ea",
     "source/LeanGoFsm.lean": "eb2a87ca5dab82165ad0deecafdc6991a013fe463fff7680a95b7ef3de991648",
     "source/LeanGoFsm/Core.lean": "458a6d4e73763c0e9b357a870aac44ff78152de82cccdda706a22151710fb638",
-    "source/LeanGoFsm/DSL.lean": "3e305edad4193b76578026639c7008cbf653540683904dfa88fd90e27ac07106",
+    "source/LeanGoFsm/DSL.lean": "7fd510eed9e727d53a75a0189cf051ff9a1959cf95ae8b256f926b43a4807330",
     "source/LeanGoFsm/Inputs.lean": "3f0ac5043508635832e586c0ef5c6788af5868b1ef851422ec886a2edfa4df60",
     "source/LeanGoFsm/Properties.lean": "c1c3ea1ff99b4215dff1e3e57d04da80ce07d01d247bfaa492d3bb4230291f00",
-    "source/LeanGoFsm/Specialize.lean": "646898d3dd6511ca0df4d4c5034686e85e5c4db2feaccb58f9db46d1441d7117",
+    "source/LeanGoFsm/Specialize.lean": "2d82ae2725a22e03198c81a332692b5fef12448086889947a85d4ea08fe8ce72",
     "source/LeanGoFsm/Statechart.lean": "558ff1275edab438aa0d61386c66ca6fcdf9c4e336d3c6c2ce7d8c21b25d438e",
     "source/Order.lean": "846346b7dd83ad2f01afeb42264daaf130309236792f61ce4b187c3350e4a003"
   },
   "roots": [
     "Order.enabled",
     "Order.enabledEvents",
+    "Order.inState",
     "Order.initialState",
     "Order.stepResult"
   ],

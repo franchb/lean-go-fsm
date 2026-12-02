@@ -27,8 +27,8 @@
       "statement": "∀ (es : List Connection.Event), LE.le Nat instLENat (List.count Connection.Action (instBEqOfDecidableEq Connection.Action Connection.instDecidableEqAction) Connection.Action.Open (LeanGoFsm.Machine.trace Connection.State Connection.Event Connection.Action Connection.instDecidableEqState Connection.instFintypeState Connection.instFintypeEvent Connection.machine es)) (OfNat.ofNat Nat 1 (instOfNatNat 1))"
     }
   ],
-  "contract_sha256": "310c735eb5dc795863ba538ea8a0f9688b982f312f2e4b61542d26008adf0441",
-  "generated_manifest_sha256": "08bfbb9806a07de498f8ebbf6b1553c14889069335c14c12bba1dde022c592d6",
+  "contract_sha256": "8884ab722a15aca1abf36bba6732cdb2c25c4a761886d63910d01426663014db",
+  "generated_manifest_sha256": "1e24851767377c6eac9fa5920dcdd735d4381dbf21efb984c6ca227b10715c24",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
   "lean_version": "4.36.0",
@@ -39,15 +39,16 @@
     "source/Connection.lean": "e8455aa4594e1f5ffcedfd0f2dd1d14ca3b69577dc435b53bd58d47b9d2879ee",
     "source/LeanGoFsm.lean": "eb2a87ca5dab82165ad0deecafdc6991a013fe463fff7680a95b7ef3de991648",
     "source/LeanGoFsm/Core.lean": "458a6d4e73763c0e9b357a870aac44ff78152de82cccdda706a22151710fb638",
-    "source/LeanGoFsm/DSL.lean": "3e305edad4193b76578026639c7008cbf653540683904dfa88fd90e27ac07106",
+    "source/LeanGoFsm/DSL.lean": "7fd510eed9e727d53a75a0189cf051ff9a1959cf95ae8b256f926b43a4807330",
     "source/LeanGoFsm/Inputs.lean": "3f0ac5043508635832e586c0ef5c6788af5868b1ef851422ec886a2edfa4df60",
     "source/LeanGoFsm/Properties.lean": "c1c3ea1ff99b4215dff1e3e57d04da80ce07d01d247bfaa492d3bb4230291f00",
-    "source/LeanGoFsm/Specialize.lean": "646898d3dd6511ca0df4d4c5034686e85e5c4db2feaccb58f9db46d1441d7117",
+    "source/LeanGoFsm/Specialize.lean": "2d82ae2725a22e03198c81a332692b5fef12448086889947a85d4ea08fe8ce72",
     "source/LeanGoFsm/Statechart.lean": "558ff1275edab438aa0d61386c66ca6fcdf9c4e336d3c6c2ce7d8c21b25d438e"
   },
   "roots": [
     "Connection.enabled",
     "Connection.enabledEvents",
+    "Connection.inState",
     "Connection.initialState",
     "Connection.stepResult"
   ],

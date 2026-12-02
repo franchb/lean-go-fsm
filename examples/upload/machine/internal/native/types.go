@@ -421,6 +421,114 @@ type InputResult struct {
 	Actions Actions
 }
 
+// Node is the Lean enumeration Upload.Node. Its fields are unexported, so every value
+// is a valid constructor application. The zero value is Upload.Node.Live.
+type Node struct {
+	tag uint8
+}
+
+// NodeLive returns the Lean value Upload.Node.Live.
+func NodeLive() Node {
+	return Node{}
+}
+
+// IsLive reports whether v was built by Upload.Node.Live.
+func (v Node) IsLive() bool {
+	return v.tag == 0
+}
+
+// NodeIdle returns the Lean value Upload.Node.Idle.
+func NodeIdle() Node {
+	return Node{tag: 1}
+}
+
+// IsIdle reports whether v was built by Upload.Node.Idle.
+func (v Node) IsIdle() bool {
+	return v.tag == 1
+}
+
+// NodeTransfer returns the Lean value Upload.Node.Transfer.
+func NodeTransfer() Node {
+	return Node{tag: 2}
+}
+
+// IsTransfer reports whether v was built by Upload.Node.Transfer.
+func (v Node) IsTransfer() bool {
+	return v.tag == 2
+}
+
+// NodeSending returns the Lean value Upload.Node.Sending.
+func NodeSending() Node {
+	return Node{tag: 3}
+}
+
+// IsSending reports whether v was built by Upload.Node.Sending.
+func (v Node) IsSending() bool {
+	return v.tag == 3
+}
+
+// NodeAwaitingAck returns the Lean value Upload.Node.AwaitingAck.
+func NodeAwaitingAck() Node {
+	return Node{tag: 4}
+}
+
+// IsAwaitingAck reports whether v was built by Upload.Node.AwaitingAck.
+func (v Node) IsAwaitingAck() bool {
+	return v.tag == 4
+}
+
+// NodePaused returns the Lean value Upload.Node.Paused.
+func NodePaused() Node {
+	return Node{tag: 5}
+}
+
+// IsPaused reports whether v was built by Upload.Node.Paused.
+func (v Node) IsPaused() bool {
+	return v.tag == 5
+}
+
+// NodeDone returns the Lean value Upload.Node.Done.
+func NodeDone() Node {
+	return Node{tag: 6}
+}
+
+// IsDone reports whether v was built by Upload.Node.Done.
+func (v Node) IsDone() bool {
+	return v.tag == 6
+}
+
+// NodeCancelled returns the Lean value Upload.Node.Cancelled.
+func NodeCancelled() Node {
+	return Node{tag: 7}
+}
+
+// IsCancelled reports whether v was built by Upload.Node.Cancelled.
+func (v Node) IsCancelled() bool {
+	return v.tag == 7
+}
+
+// String returns the full Lean constructor name.
+func (v Node) String() string {
+	switch v.tag {
+	case 0:
+		return "Upload.Node.Live"
+	case 1:
+		return "Upload.Node.Idle"
+	case 2:
+		return "Upload.Node.Transfer"
+	case 3:
+		return "Upload.Node.Sending"
+	case 4:
+		return "Upload.Node.AwaitingAck"
+	case 5:
+		return "Upload.Node.Paused"
+	case 6:
+		return "Upload.Node.Done"
+	default:
+		return "Upload.Node.Cancelled"
+	}
+}
+
 // Result is the Lean structure Upload.Result, built by Upload.Result.mk.
 // Every value, including the zero value, is a valid Lean value.
 type Result struct {

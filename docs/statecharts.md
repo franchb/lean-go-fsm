@@ -15,3 +15,13 @@ The supported subset shares innermost-first dispatch and direct-child history wi
 Define a named table with `def table := chart.table wellFormed stateName eventName actionName`. Give each reachable configuration a unique, stable identifier that includes its history. Declare `specialize_fsm Workflow from table` in the extraction module. It emits the ordinary flat DSL definitions for reachable configurations, and a `Workflow.startResult` root. Include that root in the proof contract to expose `Start() (State, []Action)` in Go. Use `Start` once when creating a workflow. Resume from the saved state with `Step`.
 
 Specialization runs while elaborating the machine. The extracted transition contains a flat case table. Bind the particular specialized table back to the statechart in the model's proof contract, so changing the generated table also requires passing its correspondence proof.
+
+The upload model supplies node names alongside its flat table to expose membership queries in Go.
+
+```lean
+def nodes := chart.nodePaths stateName shortName
+-- In the extraction module:
+specialize_fsm Upload from UploadChart.table with_nodes UploadChart.nodes
+```
+
+Select the `Upload.inState` root in the proof contract. The resulting `InState(state, node)` tests the root-to-leaf path for the active configuration. Shallow history only determines which leaf to restore on a later transition. The upload contract proves membership for every configuration and node using the original chart's path.

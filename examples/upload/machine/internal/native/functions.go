@@ -222,6 +222,180 @@ func EnabledInput(state State, d Data, input Input) bool {
 	return Enabled(state, classify(d, input))
 }
 
+// InState is the Lean function Upload.inState.
+func InState(state State, node Node) bool {
+	{
+		{
+			{
+				{
+					switch state.tag {
+					case 1: // Upload.State.IdleFresh
+						{
+							switch node.tag {
+							case 2: // Upload.Node.Transfer
+								return false
+							case 3: // Upload.Node.Sending
+								return false
+							case 4: // Upload.Node.AwaitingAck
+								return false
+							case 5: // Upload.Node.Paused
+								return false
+							case 6: // Upload.Node.Done
+								return false
+							case 7: // Upload.Node.Cancelled
+								return false
+							case 0: // Upload.Node.Live
+								goto j32
+							default: // Upload.Node.Idle
+								goto j32
+							}
+						}
+					j32:
+						return true
+					case 4: // Upload.State.AwaitingAckAfterSending
+						goto j3
+					case 5: // Upload.State.SendingAfterSending
+						goto j11
+					case 6: // Upload.State.PausedAfterSending
+						goto j19
+					case 7: // Upload.State.SendingAfterAwaitingAck
+						goto j11
+					case 8: // Upload.State.AwaitingAckAfterAwaitingAck
+						goto j3
+					case 9: // Upload.State.PausedAfterAwaitingAck
+						goto j19
+					case 10: // Upload.State.DoneAfterAwaitingAck
+						{
+							switch node.tag {
+							case 6: // Upload.Node.Done
+								return true
+							case 0: // Upload.Node.Live
+								goto j40
+							case 1: // Upload.Node.Idle
+								goto j40
+							case 2: // Upload.Node.Transfer
+								goto j40
+							case 3: // Upload.Node.Sending
+								goto j40
+							case 4: // Upload.Node.AwaitingAck
+								goto j40
+							case 5: // Upload.Node.Paused
+								goto j40
+							default: // Upload.Node.Cancelled
+								goto j40
+							}
+						}
+					j40:
+						return false
+					case 11: // Upload.State.AwaitingAckFresh
+						goto j3
+					case 12: // Upload.State.SendingFresh
+						goto j11
+					case 0: // Upload.State.CancelledFresh
+						goto j28
+					case 2: // Upload.State.CancelledAfterSending
+						goto j28
+					default: // Upload.State.CancelledAfterAwaitingAck
+						goto j28
+					}
+				}
+			j28:
+				{
+					switch node.tag {
+					case 7: // Upload.Node.Cancelled
+						return true
+					case 0: // Upload.Node.Live
+						goto j29
+					case 1: // Upload.Node.Idle
+						goto j29
+					case 2: // Upload.Node.Transfer
+						goto j29
+					case 3: // Upload.Node.Sending
+						goto j29
+					case 4: // Upload.Node.AwaitingAck
+						goto j29
+					case 5: // Upload.Node.Paused
+						goto j29
+					default: // Upload.Node.Done
+						goto j29
+					}
+				}
+			j29:
+				return false
+			}
+		j19:
+			{
+				switch node.tag {
+				case 1: // Upload.Node.Idle
+					return false
+				case 2: // Upload.Node.Transfer
+					return false
+				case 3: // Upload.Node.Sending
+					return false
+				case 4: // Upload.Node.AwaitingAck
+					return false
+				case 6: // Upload.Node.Done
+					return false
+				case 7: // Upload.Node.Cancelled
+					return false
+				case 0: // Upload.Node.Live
+					goto j20
+				default: // Upload.Node.Paused
+					goto j20
+				}
+			}
+		j20:
+			return true
+		}
+	j11:
+		{
+			switch node.tag {
+			case 1: // Upload.Node.Idle
+				return false
+			case 4: // Upload.Node.AwaitingAck
+				return false
+			case 5: // Upload.Node.Paused
+				return false
+			case 6: // Upload.Node.Done
+				return false
+			case 7: // Upload.Node.Cancelled
+				return false
+			case 0: // Upload.Node.Live
+				goto j12
+			case 2: // Upload.Node.Transfer
+				goto j12
+			default: // Upload.Node.Sending
+				goto j12
+			}
+		}
+	j12:
+		return true
+	}
+j3:
+	{
+		switch node.tag {
+		case 1: // Upload.Node.Idle
+			return false
+		case 3: // Upload.Node.Sending
+			return false
+		case 5: // Upload.Node.Paused
+			return false
+		case 6: // Upload.Node.Done
+			return false
+		case 7: // Upload.Node.Cancelled
+			return false
+		case 0: // Upload.Node.Live
+			goto j4
+		case 2: // Upload.Node.Transfer
+			goto j4
+		default: // Upload.Node.AwaitingAck
+			goto j4
+		}
+	}
+j4:
+	return true
+}
+
 // InitialState is the Lean function Upload.initialState.
 func InitialState() State {
 	return State{tag: 1}

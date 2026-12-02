@@ -4,7 +4,7 @@
   "generator": "lean-go-nativegen/v3",
   "generator_source_sha256": "01d95e0282ca7d3159197a708bb1b44b768e165194a61cd323ffc3de4f54a186",
   "validator_source_sha256": "aa4abf81bef5bc7bb1fe0b283fa1bf27caf0c19b202ec55d6b34f85a56d03907",
-  "ir_sha256": "8b36286b64239c77f072050ca54ed4c021bde869bf9a2713ab2d8b344777b725",
+  "ir_sha256": "d4222877d6734ef75e73fa5939fdb5d3748119560490d2d905540aafe893af64",
   "max_depth": 10000,
   "program": {
     "schema": "lean-go-ir/v25",
@@ -17,6 +17,7 @@
       "Upload.enabled",
       "Upload.enabledEvents",
       "Upload.enabledInput",
+      "Upload.inState",
       "Upload.initialState",
       "Upload.startResult",
       "Upload.stepInput",
@@ -39,13 +40,13 @@
       "producer/LeanGo/Module/Reduced.lean": "59214d12ac71738687bb2009f50fadd6189cbbffffa723c3746f349d42a2dc6a",
       "source/LeanGoFsm.lean": "eb2a87ca5dab82165ad0deecafdc6991a013fe463fff7680a95b7ef3de991648",
       "source/LeanGoFsm/Core.lean": "458a6d4e73763c0e9b357a870aac44ff78152de82cccdda706a22151710fb638",
-      "source/LeanGoFsm/DSL.lean": "3e305edad4193b76578026639c7008cbf653540683904dfa88fd90e27ac07106",
+      "source/LeanGoFsm/DSL.lean": "7fd510eed9e727d53a75a0189cf051ff9a1959cf95ae8b256f926b43a4807330",
       "source/LeanGoFsm/Inputs.lean": "3f0ac5043508635832e586c0ef5c6788af5868b1ef851422ec886a2edfa4df60",
       "source/LeanGoFsm/Properties.lean": "c1c3ea1ff99b4215dff1e3e57d04da80ce07d01d247bfaa492d3bb4230291f00",
-      "source/LeanGoFsm/Specialize.lean": "646898d3dd6511ca0df4d4c5034686e85e5c4db2feaccb58f9db46d1441d7117",
+      "source/LeanGoFsm/Specialize.lean": "2d82ae2725a22e03198c81a332692b5fef12448086889947a85d4ea08fe8ce72",
       "source/LeanGoFsm/Statechart.lean": "558ff1275edab438aa0d61386c66ca6fcdf9c4e336d3c6c2ce7d8c21b25d438e",
-      "source/Upload.lean": "9b0d7df9cbc0b003f934bdba5c7ad51feb4e7bfdcf1265c5fcbb310a79240aa4",
-      "source/UploadChart.lean": "4bd0c666e4c71196a8a746b7eb21b4fdcdce0f62063f8097d0ef2c4fbdd976e1",
+      "source/Upload.lean": "9a3a4916afa892a1d046d94c7e36a38dc9ddbcc9b7681e7ae7b2d64f4b029f16",
+      "source/UploadChart.lean": "873424bd5ec3324c38710f8434bf0b5934f012d4090d6a6746cfca0f4c22cc49",
       "tool/lean-go/pipeline": "0ab58ea43c0002036916072da849b4880bc297598e8a2ce6fd23fa79e62cf335"
     },
     "types": [
@@ -254,6 +255,51 @@
         ]
       },
       {
+        "name": "Upload.Node",
+        "constructors": [
+          {
+            "name": "Upload.Node.Live",
+            "tag": 0,
+            "fields": []
+          },
+          {
+            "name": "Upload.Node.Idle",
+            "tag": 1,
+            "fields": []
+          },
+          {
+            "name": "Upload.Node.Transfer",
+            "tag": 2,
+            "fields": []
+          },
+          {
+            "name": "Upload.Node.Sending",
+            "tag": 3,
+            "fields": []
+          },
+          {
+            "name": "Upload.Node.AwaitingAck",
+            "tag": 4,
+            "fields": []
+          },
+          {
+            "name": "Upload.Node.Paused",
+            "tag": 5,
+            "fields": []
+          },
+          {
+            "name": "Upload.Node.Done",
+            "tag": 6,
+            "fields": []
+          },
+          {
+            "name": "Upload.Node.Cancelled",
+            "tag": 7,
+            "fields": []
+          }
+        ]
+      },
+      {
         "name": "Upload.Result",
         "constructors": [
           {
@@ -418,6 +464,27 @@
         "rewrites": []
       },
       {
+        "name": "Upload.Node",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "Upload.Node.casesOn",
+        "dependencies": [
+          "Upload.Node",
+          "Upload.Node.AwaitingAck",
+          "Upload.Node.Cancelled",
+          "Upload.Node.Done",
+          "Upload.Node.Idle",
+          "Upload.Node.Live",
+          "Upload.Node.Paused",
+          "Upload.Node.Sending",
+          "Upload.Node.Transfer",
+          "Upload.Node.rec"
+        ],
+        "rewrites": []
+      },
+      {
         "name": "Upload.Result",
         "dependencies": [],
         "rewrites": []
@@ -537,6 +604,20 @@
         "rewrites": []
       },
       {
+        "name": "Upload.inState",
+        "dependencies": [
+          "Bool",
+          "Bool.false",
+          "Bool.true",
+          "Unit",
+          "Upload.Node",
+          "Upload.State",
+          "Upload.instReprNode.repr.match_1",
+          "Upload.instReprState.repr.match_1"
+        ],
+        "rewrites": []
+      },
+      {
         "name": "Upload.initialState",
         "dependencies": [
           "Upload.State.IdleFresh"
@@ -577,6 +658,24 @@
           "Upload.Input.Sent",
           "Upload.Input.Timeout",
           "Upload.Input.casesOn"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Upload.instReprNode.repr.match_1",
+        "dependencies": [
+          "Unit",
+          "Unit.unit",
+          "Upload.Node",
+          "Upload.Node.AwaitingAck",
+          "Upload.Node.Cancelled",
+          "Upload.Node.Done",
+          "Upload.Node.Idle",
+          "Upload.Node.Live",
+          "Upload.Node.Paused",
+          "Upload.Node.Sending",
+          "Upload.Node.Transfer",
+          "Upload.Node.casesOn"
         ],
         "rewrites": []
       },
@@ -2560,6 +2659,1045 @@
             "next": {
               "op": "return",
               "var": 5
+            }
+          }
+        }
+      },
+      {
+        "name": "Upload.inState",
+        "params": [
+          {
+            "id": 1,
+            "type": "Upload.State"
+          },
+          {
+            "id": 2,
+            "type": "Upload.Node"
+          }
+        ],
+        "result": "Bool",
+        "body": {
+          "op": "join",
+          "next": {
+            "op": "join",
+            "next": {
+              "op": "join",
+              "next": {
+                "op": "join",
+                "next": {
+                  "op": "cases",
+                  "var": 1,
+                  "type": "Upload.State",
+                  "result": "Bool",
+                  "alts": [
+                    {
+                      "constructor": "Upload.State.IdleFresh",
+                      "params": [],
+                      "body": {
+                        "op": "join",
+                        "next": {
+                          "op": "cases",
+                          "var": 2,
+                          "type": "Upload.Node",
+                          "result": "Bool",
+                          "alts": [
+                            {
+                              "constructor": "Upload.Node.Transfer",
+                              "params": [],
+                              "body": {
+                                "op": "let",
+                                "bind": {
+                                  "id": 34,
+                                  "type": "Bool"
+                                },
+                                "value": {
+                                  "kind": "constructor",
+                                  "name": "Bool.false",
+                                  "args": []
+                                },
+                                "next": {
+                                  "op": "return",
+                                  "var": 34
+                                }
+                              }
+                            },
+                            {
+                              "constructor": "Upload.Node.Sending",
+                              "params": [],
+                              "body": {
+                                "op": "let",
+                                "bind": {
+                                  "id": 35,
+                                  "type": "Bool"
+                                },
+                                "value": {
+                                  "kind": "constructor",
+                                  "name": "Bool.false",
+                                  "args": []
+                                },
+                                "next": {
+                                  "op": "return",
+                                  "var": 35
+                                }
+                              }
+                            },
+                            {
+                              "constructor": "Upload.Node.AwaitingAck",
+                              "params": [],
+                              "body": {
+                                "op": "let",
+                                "bind": {
+                                  "id": 36,
+                                  "type": "Bool"
+                                },
+                                "value": {
+                                  "kind": "constructor",
+                                  "name": "Bool.false",
+                                  "args": []
+                                },
+                                "next": {
+                                  "op": "return",
+                                  "var": 36
+                                }
+                              }
+                            },
+                            {
+                              "constructor": "Upload.Node.Paused",
+                              "params": [],
+                              "body": {
+                                "op": "let",
+                                "bind": {
+                                  "id": 37,
+                                  "type": "Bool"
+                                },
+                                "value": {
+                                  "kind": "constructor",
+                                  "name": "Bool.false",
+                                  "args": []
+                                },
+                                "next": {
+                                  "op": "return",
+                                  "var": 37
+                                }
+                              }
+                            },
+                            {
+                              "constructor": "Upload.Node.Done",
+                              "params": [],
+                              "body": {
+                                "op": "let",
+                                "bind": {
+                                  "id": 38,
+                                  "type": "Bool"
+                                },
+                                "value": {
+                                  "kind": "constructor",
+                                  "name": "Bool.false",
+                                  "args": []
+                                },
+                                "next": {
+                                  "op": "return",
+                                  "var": 38
+                                }
+                              }
+                            },
+                            {
+                              "constructor": "Upload.Node.Cancelled",
+                              "params": [],
+                              "body": {
+                                "op": "let",
+                                "bind": {
+                                  "id": 39,
+                                  "type": "Bool"
+                                },
+                                "value": {
+                                  "kind": "constructor",
+                                  "name": "Bool.false",
+                                  "args": []
+                                },
+                                "next": {
+                                  "op": "return",
+                                  "var": 39
+                                }
+                              }
+                            },
+                            {
+                              "constructor": "Upload.Node.Live",
+                              "params": [],
+                              "body": {
+                                "op": "jump",
+                                "target": 32,
+                                "args": []
+                              }
+                            },
+                            {
+                              "constructor": "Upload.Node.Idle",
+                              "params": [],
+                              "body": {
+                                "op": "jump",
+                                "target": 32,
+                                "args": []
+                              }
+                            }
+                          ]
+                        },
+                        "join": {
+                          "id": 32,
+                          "params": [],
+                          "body": {
+                            "op": "let",
+                            "bind": {
+                              "id": 33,
+                              "type": "Bool"
+                            },
+                            "value": {
+                              "kind": "constructor",
+                              "name": "Bool.true",
+                              "args": []
+                            },
+                            "next": {
+                              "op": "return",
+                              "var": 33
+                            }
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Upload.State.AwaitingAckAfterSending",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 3,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Upload.State.SendingAfterSending",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 11,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Upload.State.PausedAfterSending",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 19,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Upload.State.SendingAfterAwaitingAck",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 11,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Upload.State.AwaitingAckAfterAwaitingAck",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 3,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Upload.State.PausedAfterAwaitingAck",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 19,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Upload.State.DoneAfterAwaitingAck",
+                      "params": [],
+                      "body": {
+                        "op": "join",
+                        "next": {
+                          "op": "cases",
+                          "var": 2,
+                          "type": "Upload.Node",
+                          "result": "Bool",
+                          "alts": [
+                            {
+                              "constructor": "Upload.Node.Done",
+                              "params": [],
+                              "body": {
+                                "op": "let",
+                                "bind": {
+                                  "id": 42,
+                                  "type": "Bool"
+                                },
+                                "value": {
+                                  "kind": "constructor",
+                                  "name": "Bool.true",
+                                  "args": []
+                                },
+                                "next": {
+                                  "op": "return",
+                                  "var": 42
+                                }
+                              }
+                            },
+                            {
+                              "constructor": "Upload.Node.Live",
+                              "params": [],
+                              "body": {
+                                "op": "jump",
+                                "target": 40,
+                                "args": []
+                              }
+                            },
+                            {
+                              "constructor": "Upload.Node.Idle",
+                              "params": [],
+                              "body": {
+                                "op": "jump",
+                                "target": 40,
+                                "args": []
+                              }
+                            },
+                            {
+                              "constructor": "Upload.Node.Transfer",
+                              "params": [],
+                              "body": {
+                                "op": "jump",
+                                "target": 40,
+                                "args": []
+                              }
+                            },
+                            {
+                              "constructor": "Upload.Node.Sending",
+                              "params": [],
+                              "body": {
+                                "op": "jump",
+                                "target": 40,
+                                "args": []
+                              }
+                            },
+                            {
+                              "constructor": "Upload.Node.AwaitingAck",
+                              "params": [],
+                              "body": {
+                                "op": "jump",
+                                "target": 40,
+                                "args": []
+                              }
+                            },
+                            {
+                              "constructor": "Upload.Node.Paused",
+                              "params": [],
+                              "body": {
+                                "op": "jump",
+                                "target": 40,
+                                "args": []
+                              }
+                            },
+                            {
+                              "constructor": "Upload.Node.Cancelled",
+                              "params": [],
+                              "body": {
+                                "op": "jump",
+                                "target": 40,
+                                "args": []
+                              }
+                            }
+                          ]
+                        },
+                        "join": {
+                          "id": 40,
+                          "params": [],
+                          "body": {
+                            "op": "let",
+                            "bind": {
+                              "id": 41,
+                              "type": "Bool"
+                            },
+                            "value": {
+                              "kind": "constructor",
+                              "name": "Bool.false",
+                              "args": []
+                            },
+                            "next": {
+                              "op": "return",
+                              "var": 41
+                            }
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Upload.State.AwaitingAckFresh",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 3,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Upload.State.SendingFresh",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 11,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Upload.State.CancelledFresh",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 28,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Upload.State.CancelledAfterSending",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 28,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Upload.State.CancelledAfterAwaitingAck",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 28,
+                        "args": []
+                      }
+                    }
+                  ]
+                },
+                "join": {
+                  "id": 28,
+                  "params": [],
+                  "body": {
+                    "op": "join",
+                    "next": {
+                      "op": "cases",
+                      "var": 2,
+                      "type": "Upload.Node",
+                      "result": "Bool",
+                      "alts": [
+                        {
+                          "constructor": "Upload.Node.Cancelled",
+                          "params": [],
+                          "body": {
+                            "op": "let",
+                            "bind": {
+                              "id": 31,
+                              "type": "Bool"
+                            },
+                            "value": {
+                              "kind": "constructor",
+                              "name": "Bool.true",
+                              "args": []
+                            },
+                            "next": {
+                              "op": "return",
+                              "var": 31
+                            }
+                          }
+                        },
+                        {
+                          "constructor": "Upload.Node.Live",
+                          "params": [],
+                          "body": {
+                            "op": "jump",
+                            "target": 29,
+                            "args": []
+                          }
+                        },
+                        {
+                          "constructor": "Upload.Node.Idle",
+                          "params": [],
+                          "body": {
+                            "op": "jump",
+                            "target": 29,
+                            "args": []
+                          }
+                        },
+                        {
+                          "constructor": "Upload.Node.Transfer",
+                          "params": [],
+                          "body": {
+                            "op": "jump",
+                            "target": 29,
+                            "args": []
+                          }
+                        },
+                        {
+                          "constructor": "Upload.Node.Sending",
+                          "params": [],
+                          "body": {
+                            "op": "jump",
+                            "target": 29,
+                            "args": []
+                          }
+                        },
+                        {
+                          "constructor": "Upload.Node.AwaitingAck",
+                          "params": [],
+                          "body": {
+                            "op": "jump",
+                            "target": 29,
+                            "args": []
+                          }
+                        },
+                        {
+                          "constructor": "Upload.Node.Paused",
+                          "params": [],
+                          "body": {
+                            "op": "jump",
+                            "target": 29,
+                            "args": []
+                          }
+                        },
+                        {
+                          "constructor": "Upload.Node.Done",
+                          "params": [],
+                          "body": {
+                            "op": "jump",
+                            "target": 29,
+                            "args": []
+                          }
+                        }
+                      ]
+                    },
+                    "join": {
+                      "id": 29,
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 30,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.false",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 30
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "join": {
+                "id": 19,
+                "params": [],
+                "body": {
+                  "op": "join",
+                  "next": {
+                    "op": "cases",
+                    "var": 2,
+                    "type": "Upload.Node",
+                    "result": "Bool",
+                    "alts": [
+                      {
+                        "constructor": "Upload.Node.Idle",
+                        "params": [],
+                        "body": {
+                          "op": "let",
+                          "bind": {
+                            "id": 22,
+                            "type": "Bool"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "Bool.false",
+                            "args": []
+                          },
+                          "next": {
+                            "op": "return",
+                            "var": 22
+                          }
+                        }
+                      },
+                      {
+                        "constructor": "Upload.Node.Transfer",
+                        "params": [],
+                        "body": {
+                          "op": "let",
+                          "bind": {
+                            "id": 23,
+                            "type": "Bool"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "Bool.false",
+                            "args": []
+                          },
+                          "next": {
+                            "op": "return",
+                            "var": 23
+                          }
+                        }
+                      },
+                      {
+                        "constructor": "Upload.Node.Sending",
+                        "params": [],
+                        "body": {
+                          "op": "let",
+                          "bind": {
+                            "id": 24,
+                            "type": "Bool"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "Bool.false",
+                            "args": []
+                          },
+                          "next": {
+                            "op": "return",
+                            "var": 24
+                          }
+                        }
+                      },
+                      {
+                        "constructor": "Upload.Node.AwaitingAck",
+                        "params": [],
+                        "body": {
+                          "op": "let",
+                          "bind": {
+                            "id": 25,
+                            "type": "Bool"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "Bool.false",
+                            "args": []
+                          },
+                          "next": {
+                            "op": "return",
+                            "var": 25
+                          }
+                        }
+                      },
+                      {
+                        "constructor": "Upload.Node.Done",
+                        "params": [],
+                        "body": {
+                          "op": "let",
+                          "bind": {
+                            "id": 26,
+                            "type": "Bool"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "Bool.false",
+                            "args": []
+                          },
+                          "next": {
+                            "op": "return",
+                            "var": 26
+                          }
+                        }
+                      },
+                      {
+                        "constructor": "Upload.Node.Cancelled",
+                        "params": [],
+                        "body": {
+                          "op": "let",
+                          "bind": {
+                            "id": 27,
+                            "type": "Bool"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "Bool.false",
+                            "args": []
+                          },
+                          "next": {
+                            "op": "return",
+                            "var": 27
+                          }
+                        }
+                      },
+                      {
+                        "constructor": "Upload.Node.Live",
+                        "params": [],
+                        "body": {
+                          "op": "jump",
+                          "target": 20,
+                          "args": []
+                        }
+                      },
+                      {
+                        "constructor": "Upload.Node.Paused",
+                        "params": [],
+                        "body": {
+                          "op": "jump",
+                          "target": 20,
+                          "args": []
+                        }
+                      }
+                    ]
+                  },
+                  "join": {
+                    "id": 20,
+                    "params": [],
+                    "body": {
+                      "op": "let",
+                      "bind": {
+                        "id": 21,
+                        "type": "Bool"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "Bool.true",
+                        "args": []
+                      },
+                      "next": {
+                        "op": "return",
+                        "var": 21
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "join": {
+              "id": 11,
+              "params": [],
+              "body": {
+                "op": "join",
+                "next": {
+                  "op": "cases",
+                  "var": 2,
+                  "type": "Upload.Node",
+                  "result": "Bool",
+                  "alts": [
+                    {
+                      "constructor": "Upload.Node.Idle",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 14,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.false",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 14
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Upload.Node.AwaitingAck",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 15,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.false",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 15
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Upload.Node.Paused",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 16,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.false",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 16
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Upload.Node.Done",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 17,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.false",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 17
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Upload.Node.Cancelled",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 18,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.false",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 18
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Upload.Node.Live",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 12,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Upload.Node.Transfer",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 12,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Upload.Node.Sending",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 12,
+                        "args": []
+                      }
+                    }
+                  ]
+                },
+                "join": {
+                  "id": 12,
+                  "params": [],
+                  "body": {
+                    "op": "let",
+                    "bind": {
+                      "id": 13,
+                      "type": "Bool"
+                    },
+                    "value": {
+                      "kind": "constructor",
+                      "name": "Bool.true",
+                      "args": []
+                    },
+                    "next": {
+                      "op": "return",
+                      "var": 13
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "join": {
+            "id": 3,
+            "params": [],
+            "body": {
+              "op": "join",
+              "next": {
+                "op": "cases",
+                "var": 2,
+                "type": "Upload.Node",
+                "result": "Bool",
+                "alts": [
+                  {
+                    "constructor": "Upload.Node.Idle",
+                    "params": [],
+                    "body": {
+                      "op": "let",
+                      "bind": {
+                        "id": 6,
+                        "type": "Bool"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "Bool.false",
+                        "args": []
+                      },
+                      "next": {
+                        "op": "return",
+                        "var": 6
+                      }
+                    }
+                  },
+                  {
+                    "constructor": "Upload.Node.Sending",
+                    "params": [],
+                    "body": {
+                      "op": "let",
+                      "bind": {
+                        "id": 7,
+                        "type": "Bool"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "Bool.false",
+                        "args": []
+                      },
+                      "next": {
+                        "op": "return",
+                        "var": 7
+                      }
+                    }
+                  },
+                  {
+                    "constructor": "Upload.Node.Paused",
+                    "params": [],
+                    "body": {
+                      "op": "let",
+                      "bind": {
+                        "id": 8,
+                        "type": "Bool"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "Bool.false",
+                        "args": []
+                      },
+                      "next": {
+                        "op": "return",
+                        "var": 8
+                      }
+                    }
+                  },
+                  {
+                    "constructor": "Upload.Node.Done",
+                    "params": [],
+                    "body": {
+                      "op": "let",
+                      "bind": {
+                        "id": 9,
+                        "type": "Bool"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "Bool.false",
+                        "args": []
+                      },
+                      "next": {
+                        "op": "return",
+                        "var": 9
+                      }
+                    }
+                  },
+                  {
+                    "constructor": "Upload.Node.Cancelled",
+                    "params": [],
+                    "body": {
+                      "op": "let",
+                      "bind": {
+                        "id": 10,
+                        "type": "Bool"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "Bool.false",
+                        "args": []
+                      },
+                      "next": {
+                        "op": "return",
+                        "var": 10
+                      }
+                    }
+                  },
+                  {
+                    "constructor": "Upload.Node.Live",
+                    "params": [],
+                    "body": {
+                      "op": "jump",
+                      "target": 4,
+                      "args": []
+                    }
+                  },
+                  {
+                    "constructor": "Upload.Node.Transfer",
+                    "params": [],
+                    "body": {
+                      "op": "jump",
+                      "target": 4,
+                      "args": []
+                    }
+                  },
+                  {
+                    "constructor": "Upload.Node.AwaitingAck",
+                    "params": [],
+                    "body": {
+                      "op": "jump",
+                      "target": 4,
+                      "args": []
+                    }
+                  }
+                ]
+              },
+              "join": {
+                "id": 4,
+                "params": [],
+                "body": {
+                  "op": "let",
+                  "bind": {
+                    "id": 5,
+                    "type": "Bool"
+                  },
+                  "value": {
+                    "kind": "constructor",
+                    "name": "Bool.true",
+                    "args": []
+                  },
+                  "next": {
+                    "op": "return",
+                    "var": 5
+                  }
+                }
+              }
             }
           }
         }
@@ -6124,6 +7262,10 @@
           "d",
           "input"
         ],
+        "Upload.inState": [
+          "state",
+          "node"
+        ],
         "Upload.initialState": [],
         "Upload.startResult": [],
         "Upload.stepInput": [
@@ -6154,9 +7296,9 @@
     }
   },
   "generated_files": {
-    "functions.go": "2dc3f81ca1e4fa0e61ef7ac834adfc21e8466a19d82ea7424d09e8f1df699fc6",
+    "functions.go": "2fc76008984eacf38044fa1f15a964c2bf25d72a2277742e9b47e334b57dc01a",
     "native.go": "3dc69d07f8f1abf3172fa1e945354ccf34305271f427176a8fbeff5182bee968",
-    "types.go": "f5d2c39d32cc9449236414f2e4e6d2f671a38450d7e3eec18b0d911fc983a0cf"
+    "types.go": "cd411c2e52c119c7f71303694d1d70d270efff73c9bcec20c47f6430011cf2a7"
   },
   "evidence": "Tested/trusted extraction; not an end-to-end proof of Go correctness. Native mode enforces no resource budgets other than MaxDepth.",
   "primitives": [
@@ -6337,6 +7479,32 @@
           "Actions"
         ]
       },
+      "Upload.Node": {
+        "go": "Node",
+        "kind": "sum",
+        "zero": "Upload.Node.Live",
+        "constructors": {
+          "Upload.Node.AwaitingAck": "NodeAwaitingAck",
+          "Upload.Node.Cancelled": "NodeCancelled",
+          "Upload.Node.Done": "NodeDone",
+          "Upload.Node.Idle": "NodeIdle",
+          "Upload.Node.Live": "NodeLive",
+          "Upload.Node.Paused": "NodePaused",
+          "Upload.Node.Sending": "NodeSending",
+          "Upload.Node.Transfer": "NodeTransfer"
+        },
+        "is": {
+          "Upload.Node.AwaitingAck": "IsAwaitingAck",
+          "Upload.Node.Cancelled": "IsCancelled",
+          "Upload.Node.Done": "IsDone",
+          "Upload.Node.Idle": "IsIdle",
+          "Upload.Node.Live": "IsLive",
+          "Upload.Node.Paused": "IsPaused",
+          "Upload.Node.Sending": "IsSending",
+          "Upload.Node.Transfer": "IsTransfer"
+        },
+        "string": "String"
+      },
       "Upload.Result": {
         "go": "Result",
         "kind": "record",
@@ -6405,6 +7573,14 @@
           "state",
           "d",
           "input"
+        ],
+        "error": false
+      },
+      "Upload.inState": {
+        "go": "InState",
+        "params": [
+          "state",
+          "node"
         ],
         "error": false
       },

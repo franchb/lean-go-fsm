@@ -13,6 +13,7 @@ type stateValue = native.State
 type State struct{ stateValue }
 type Event = native.Event
 type Action = native.Action
+type Node = native.Node
 
 func StateCreated() State      { return State{native.StateCreated()} }
 func StatePaid() State         { return State{native.StatePaid()} }
@@ -30,6 +31,15 @@ func ActionDispatch() Action   { return native.ActionDispatch() }
 func ActionConfirm() Action    { return native.ActionConfirm() }
 func ActionRefund() Action     { return native.ActionRefund() }
 func ActionCloseOrder() Action { return native.ActionCloseOrder() }
+func NodeCreated() Node        { return native.NodeCreated() }
+func NodePaid() Node           { return native.NodePaid() }
+func NodeShipped() Node        { return native.NodeShipped() }
+func NodeDelivered() Node      { return native.NodeDelivered() }
+func NodeRefunding() Node      { return native.NodeRefunding() }
+func NodeCancelled() Node      { return native.NodeCancelled() }
+
+// InState reports whether node is on the active path, including the leaf.
+func InState(s State, node Node) bool { return native.InState(s.stateValue, node) }
 
 // Initial returns the declared initial state.
 func Initial() State { return State{native.InitialState()} }

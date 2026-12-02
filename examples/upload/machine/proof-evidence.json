@@ -29,6 +29,14 @@
       "axioms": [
         "propext"
       ],
+      "expected": "UploadContract.activePathAgreement",
+      "name": "UploadProofs.in_state_iff_active_path",
+      "statement": "∀ (s : Upload.State) (n : Upload.Node), Eq Bool (Upload.inState s n) (List.contains UploadChart.Node (instBEqOfDecidableEq UploadChart.Node UploadChart.instDecidableEqNode) (LeanGoFsm.Statechart.path UploadChart.Leaf UploadChart.Node UploadChart.Signal UploadChart.Effect (OfNat.ofNat Nat 1 (instOfNatNat 1)) UploadChart.chart (Prod.fst UploadChart.Leaf (LeanGoFsm.History UploadChart.Node (OfNat.ofNat Nat 1 (instOfNatNat 1))) (UploadContract.config s))) (UploadContract.sourceNode n))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
       "expected": "UploadContract.resumeWaiting",
       "name": "UploadProofs.resume_rearms_pending_part",
       "statement": "∀ (d : Upload.Data) (t : UInt64), LT.lt UInt64 instLTUInt64 (Upload.Data.attempt d) t → And (Eq Upload.State (Upload.InputResult.state (Upload.stepInput Upload.State.PausedAfterAwaitingAck d (Upload.Input.Resume t))) Upload.State.AwaitingAckAfterAwaitingAck) (And (Eq (List Upload.Action) (Upload.Actions.toList (Upload.InputResult.actions (Upload.stepInput Upload.State.PausedAfterAwaitingAck d (Upload.Input.Resume t)))) (List.cons Upload.Action Upload.Action.ArmTimer (List.nil Upload.Action))) (Eq Upload.Data (Upload.InputResult.data (Upload.stepInput Upload.State.PausedAfterAwaitingAck d (Upload.Input.Resume t))) (Upload.Data.mk (Upload.Data.part d) t)))"
@@ -66,29 +74,30 @@
       "statement": "∀ (s : Upload.State) (d : Upload.Data) (p : UInt32) (t : UInt64), Or (Ne UInt32 p (Upload.Data.part d)) (Ne UInt64 t (Upload.Data.attempt d)) → UploadContract.unchanged s d (Upload.Input.Ack p t)"
     }
   ],
-  "contract_sha256": "9b65facd7cd3054567ba5e6d0ebb4692f7e7b685f8f2f1b3b7b04d5f86ef46ee",
-  "generated_manifest_sha256": "c37db7cb5ca651d27b7128c1df1582ee3a4d8e1704aca09b889bb23566b6d9b5",
+  "contract_sha256": "81fdab8f122cc50b64d00ab7bd34f0faef38066cf096e4498ad4dd379a16bced",
+  "generated_manifest_sha256": "1a2007b308f780b9ca04109ca94ed75981a4aae2757a1048f1b4b522d66e80ab",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
   "lean_version": "4.36.0",
   "module": "Upload",
   "project_inputs": {
-    "proof/UploadContract.lean": "88a8d58af2f2e468159b4e2c38e3140041dceddafa0ec4d4bb60ad932d3f63c9",
-    "proof/UploadProofs.lean": "2bbf5b5f839042adc17f3a54c0bc50d0e3b44c011fab760880fd7ae442d0f425",
+    "proof/UploadContract.lean": "0ad4e2e687ba3bc19ce75e77016f8dca7c13847dde0472979aa8968c10ae17bc",
+    "proof/UploadProofs.lean": "f81b588e623228c05c759f9f41dc8037f207d7586ee57ce0ec36088e76def78b",
     "source/LeanGoFsm.lean": "eb2a87ca5dab82165ad0deecafdc6991a013fe463fff7680a95b7ef3de991648",
     "source/LeanGoFsm/Core.lean": "458a6d4e73763c0e9b357a870aac44ff78152de82cccdda706a22151710fb638",
-    "source/LeanGoFsm/DSL.lean": "3e305edad4193b76578026639c7008cbf653540683904dfa88fd90e27ac07106",
+    "source/LeanGoFsm/DSL.lean": "7fd510eed9e727d53a75a0189cf051ff9a1959cf95ae8b256f926b43a4807330",
     "source/LeanGoFsm/Inputs.lean": "3f0ac5043508635832e586c0ef5c6788af5868b1ef851422ec886a2edfa4df60",
     "source/LeanGoFsm/Properties.lean": "c1c3ea1ff99b4215dff1e3e57d04da80ce07d01d247bfaa492d3bb4230291f00",
-    "source/LeanGoFsm/Specialize.lean": "646898d3dd6511ca0df4d4c5034686e85e5c4db2feaccb58f9db46d1441d7117",
+    "source/LeanGoFsm/Specialize.lean": "2d82ae2725a22e03198c81a332692b5fef12448086889947a85d4ea08fe8ce72",
     "source/LeanGoFsm/Statechart.lean": "558ff1275edab438aa0d61386c66ca6fcdf9c4e336d3c6c2ce7d8c21b25d438e",
-    "source/Upload.lean": "9b0d7df9cbc0b003f934bdba5c7ad51feb4e7bfdcf1265c5fcbb310a79240aa4",
-    "source/UploadChart.lean": "4bd0c666e4c71196a8a746b7eb21b4fdcdce0f62063f8097d0ef2c4fbdd976e1"
+    "source/Upload.lean": "9a3a4916afa892a1d046d94c7e36a38dc9ddbcc9b7681e7ae7b2d64f4b029f16",
+    "source/UploadChart.lean": "873424bd5ec3324c38710f8434bf0b5934f012d4090d6a6746cfca0f4c22cc49"
   },
   "roots": [
     "Upload.enabled",
     "Upload.enabledEvents",
     "Upload.enabledInput",
+    "Upload.inState",
     "Upload.initialState",
     "Upload.startResult",
     "Upload.stepInput",

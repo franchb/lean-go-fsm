@@ -53,6 +53,13 @@ def typedRefinement : Prop := ∀ s d i,
 def inputHandlerAgreement : Prop := ∀ s d i,
   enabledInput s d i = (UploadChart.chart.selectHandler (config s).1 (signal (classify d i))).isSome
 
+def sourceNode : Node → UploadChart.Node
+  | .Live => .Live | .Idle => .Idle | .Transfer => .Transfer | .Sending => .Sending
+  | .AwaitingAck => .AwaitingAck | .Paused => .Paused | .Done => .Done | .Cancelled => .Cancelled
+
+def activePathAgreement : Prop := ∀ s n,
+  inState s n = (UploadChart.chart.path (config s).1).contains (sourceNode n)
+
 def parentCancel : Prop := ∀ s, UploadChart.Node.Live ∈ UploadChart.chart.path (config s).1 →
   (config (step s .Cancel).1).1 = .Cancelled ∧ (step s .Cancel).2.getLast? = some .Abandon
 
