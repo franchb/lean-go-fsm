@@ -1,0 +1,210 @@
+// Command lean-go-fsm extracts a machine and checks its proof contract.
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"io/fs"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+
+	"github.com/franchb/lean-go-fsm"
+	library "github.com/franchb/lean-go-fsm/Lean"
+)
+
+const usage = "usage: lean-go-fsm gen <machine.lean> -o <dir>"
+
+func main() {
+	if len(os.Args) != 5 || os.Args[1] != "gen" || os.Args[3] != "-o" {
+		fmt.Fprintln(os.Stderr, usage)
+		os.Exit(2)
+	}
+	if err := generate(os.Args[2], os.Args[4]); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
+
+type contract struct {
+	Module string
+	Roots  []string
+	Source string `json:"source_dir"`
+	Proof  string `json:"proof_dir"`
+}
+
+func stageProject(machine, work string) (contract, error) {
+	var c contract
+	if filepath.Ext(machine) != ".lean" {
+		return c, fmt.Errorf("expected a .lean module: %s", machine)
+	}
+	for dir := filepath.Dir(machine); ; dir = filepath.Dir(dir) {
+		data, err := os.ReadFile(filepath.Join(dir, "proof-contract.json"))
+		if err == nil {
+			if err := json.Unmarshal(data, &c); err != nil {
+				return c, err
+			}
+			if !fs.ValidPath(c.Source) || !fs.ValidPath(c.Proof) || c.Source == "." || c.Proof == "." ||
+				!filepath.IsLocal(c.Source) || !filepath.IsLocal(c.Proof) {
+				return c, fmt.Errorf("expected local source_dir and proof_dir in %s", dir)
+			}
+			source := filepath.Join(dir, c.Source)
+			expected := filepath.Join(source, strings.ReplaceAll(c.Module, ".", "/")+".lean")
+			if machine != expected || len(c.Roots) != 1 || c.Roots[0] != c.Module+".stepResult" {
+				return c, fmt.Errorf("contract must select the given machine module and its stepResult root")
+			}
+			for _, sub := range []string{c.Source, c.Proof} {
+				if err := copyLean(filepath.Join(dir, sub), filepath.Join(work, sub)); err != nil {
+					return c, err
+				}
+			}
+			if err := os.CopyFS(filepath.Join(work, c.Source), library.Sources); err != nil {
+				return c, err
+			}
+			return c, os.WriteFile(filepath.Join(work, "proof-contract.json"), data, 0644)
+		}
+		if !os.IsNotExist(err) {
+			return c, err
+		}
+		if filepath.Dir(dir) == dir {
+			return c, fmt.Errorf("no proof-contract.json above %s", machine)
+		}
+	}
+}
+
+func copyLean(source, dest string) error {
+	tree := os.DirFS(source)
+	return fs.WalkDir(tree, ".", func(name string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		out := filepath.Join(dest, filepath.FromSlash(name))
+		if entry.IsDir() {
+			return os.MkdirAll(out, 0755)
+		}
+		if !strings.HasSuffix(name, ".lean") {
+			return nil
+		}
+		if !entry.Type().IsRegular() {
+			return fmt.Errorf("expected regular Lean source: %s", name)
+		}
+		b, err := fs.ReadFile(tree, name)
+		if err != nil {
+			return err
+		}
+		return os.WriteFile(out, b, 0644)
+	})
+}
+
+func runExtractor(toolDir string, args ...string) error {
+	cmd := exec.Command("go", append([]string{"tool", "lean-go"}, args...)...)
+	cmd.Dir = toolDir
+	cmd.Env = append(os.Environ(), "GOWORK=off", "GOTOOLCHAIN=local", "GOFLAGS=-mod=readonly")
+	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
+	return cmd.Run()
+}
+
+func generate(machine, dest string) error {
+	machine, err := filepath.Abs(machine)
+	if err != nil {
+		return err
+	}
+	dest, err = filepath.Abs(dest)
+	if err != nil {
+		return err
+	}
+	info, err := os.Stat(machine)
+	if err != nil {
+		return err
+	}
+	if !info.Mode().IsRegular() {
+		return fmt.Errorf("expected regular file: %s", machine)
+	}
+	parent := filepath.Dir(dest)
+	if err := os.MkdirAll(parent, 0755); err != nil {
+		return err
+	}
+	// Publish only a finished tree. A failed proof cannot replace a working package.
+	stage, err := os.MkdirTemp(parent, ".lean-go-fsm-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(stage)
+	work, err := os.MkdirTemp("", "fsm-proof-project-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(work)
+	toolDir := filepath.Join(work, ".toolchain")
+	if err := os.CopyFS(toolDir, fsm.Toolchain); err != nil {
+		return err
+	}
+	c, err := stageProject(machine, work)
+	if err != nil {
+		return err
+	}
+	native := filepath.Join(stage, "internal", "native")
+	if err := os.MkdirAll(filepath.Dir(native), 0755); err != nil {
+		return err
+	}
+	ir := filepath.Join(stage, "machine.ir.json")
+	report := filepath.Join(stage, "machine.validation.json")
+	if err := runExtractor(toolDir, "generate", "--mode", "native", "--strict-go", "--source-dir", filepath.Join(work, c.Source),
+		"--module", c.Module, "--root", c.Roots[0], "--out", native, "--ir-output", ir, "--validate", "require"); err != nil {
+		return err
+	}
+	if err := runExtractor(toolDir, "check-proofs", "--contract", filepath.Join(work, "proof-contract.json"),
+		"--manifest", filepath.Join(native, "manifest.json"), "--require-validation", report, "--revalidate",
+		"--output", filepath.Join(stage, "proof-evidence.json")); err != nil {
+		return err
+	}
+	if err := writeAPI(stage, dest, c.Module); err != nil {
+		return err
+	}
+	if _, err := os.Lstat(dest); err == nil {
+		return verifyExisting(stage, dest)
+	} else if !os.IsNotExist(err) {
+		return err
+	}
+	if err := os.Chmod(stage, 0755); err != nil {
+		return err
+	}
+	return os.Rename(stage, dest)
+}
+
+// Compare both inventories so user files and stale generated files are preserved.
+func verifyExisting(stage, dest string) error {
+	for _, pair := range [][2]string{{stage, dest}, {dest, stage}} {
+		err := fs.WalkDir(os.DirFS(pair[0]), ".", func(name string, d fs.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			target := filepath.Join(pair[1], name)
+			info, err := os.Lstat(target)
+			if err != nil || info.IsDir() != d.IsDir() || (!info.IsDir() && !info.Mode().IsRegular()) {
+				return fmt.Errorf("existing output differs at %s; generate into a fresh directory", name)
+			}
+			if d.IsDir() {
+				return nil
+			}
+			a, err := fs.ReadFile(os.DirFS(pair[0]), name)
+			if err != nil {
+				return err
+			}
+			b, err := os.ReadFile(target)
+			if err != nil {
+				return err
+			}
+			if !bytes.Equal(a, b) {
+				return fmt.Errorf("existing output differs at %s; generate into a fresh directory", name)
+			}
+			return nil
+		})
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
