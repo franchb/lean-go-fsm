@@ -45,6 +45,9 @@ func TestDeclaredInitialAndExplicitHandler(t *testing.T) {
 	var restored order.State
 	if err := json.Unmarshal(b, &restored); err != nil { t.Fatal(err) }
 	for _, state := range []order.State{initial, restored} {
+		if !order.InState(state, order.NodeCreated()) || order.InState(state, order.NodePaid()) {
+			t.Fatal("flat membership must identify the active state")
+		}
 		if got, want := order.EnabledEvents(state), []order.Event{order.EventPay(), order.EventShip(), order.EventCancel()}; !slices.Equal(got, want) {
 			t.Fatalf("EnabledEvents(%v) = %v, want %v", state, got, want)
 		}

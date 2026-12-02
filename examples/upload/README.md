@@ -21,4 +21,14 @@ resumed, actions = resumed.Apply(machine.InputAck(42, 11))   // CancelTimer, Com
 
 For durable delivery, persist the proposed session and its ordered actions in one transaction with a sequence number. Have a worker deliver pending actions using a stable idempotency key such as upload ID, sequence, and action index. Cancel the previous attempt's timer and arm the new attempt's timer from their respective session data. If the process crashes after performing an effect, the worker may deliver it again. The Go adapter, database, clock, and external effect handlers are outside the Lean proofs.
 
+After restoring a session, an HTTP handler can inspect it before dispatching another event.
+
+```go
+commands := machine.EnabledEvents(resumed.State)
+canAck := machine.EnabledInput(resumed.State, resumed.Data, machine.InputAck(42, 11))
+transferring := machine.InState(resumed.State, machine.NodeTransfer())
+```
+
+While paused, the available commands are Resume and Cancel. After resuming an upload that was awaiting an acknowledgement, Transfer is active again and the acknowledgement must match the pending part and attempt.
+
 The [statechart](source/UploadChart.lean) defines the hierarchy. The [input policy](source/Upload.lean) classifies payloads and updates data. The [proof contract](proof-contract.json) binds the specialized flat table to the hierarchical interpreter and checks stale inputs and restart behavior. CI builds the Lean reference executable and compares the Go observations after every event in fuzzed traces.

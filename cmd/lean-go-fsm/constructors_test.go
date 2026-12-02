@@ -20,7 +20,7 @@ func InputFrame(h Header) Input { return Input{} }
 		t.Fatal(err)
 	}
 	var api bytes.Buffer
-	if _, err := writeConstructors(&api, f, true); err != nil {
+	if _, err := writeConstructors(&api, f, "Input", "Data"); err != nil {
 		t.Fatal(err)
 	}
 	for _, fragment := range []string{"type Header = native.Header", "InputAck(part uint32, attempt uint64) Input { return native.InputAck(part, attempt) }", "InputFrame(h Header) Input { return native.InputFrame(h) }"} {

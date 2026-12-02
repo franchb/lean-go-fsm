@@ -35,7 +35,7 @@ Parallel regions and deep history are deferred until an application requires the
 
 ## 5. Model inspection for Go services (alpha.3)
 
-An upload HTTP handler needs to list commands such as Pause and Cancel, decide whether a particular acknowledgement matches the pending part and attempt, and display the active transfer phase. Expose three read-only queries from the generated package.
+An upload HTTP handler needs to list commands such as Pause and Cancel, decide whether a particular acknowledgement matches the pending part and attempt, and display the active transfer phase. The generated package exposes three read-only queries.
 
 | Query | Release criterion |
 | --- | --- |
@@ -43,7 +43,7 @@ An upload HTTP handler needs to list commands such as Pause and Cancel, decide w
 | `EnabledEvents(state)` | List handled finite event kinds once, in declaration order, including inherited handlers. |
 | `InState(state, node)` | Test membership in the active leaf's path. A paused workflow can remember Transfer while its active path excludes Transfer. |
 
-Exercise all three queries through a separate Go consumer before and after JSON restore. Include matching and stale acknowledgements, inherited commands, explicit no-ops, and an inactive remembered child.
+The [Go consumer tests](tests/consumer/upload_test.go) exercise all three queries before and after JSON restore, including matching and stale acknowledgements, inherited commands, and an inactive remembered child. A [generated order fixture](tests/consumer/verify-initial.sh) checks an explicitly handled no-op. The [upload proof contract](examples/upload/proof-contract.json) records the handler-selection and active-path theorems.
 
 ## Research behind the milestones
 

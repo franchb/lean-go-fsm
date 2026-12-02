@@ -66,4 +66,6 @@ def stateName (s : Config) : String :=
 
 def table := chart.table wellFormed stateName shortName shortName
 
+def nodes := chart.nodePaths stateName shortName
+
 end UploadChart

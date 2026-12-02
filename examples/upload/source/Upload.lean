@@ -1,6 +1,6 @@
 import UploadChart
 
-specialize_fsm Upload from UploadChart.table
+specialize_fsm Upload from UploadChart.table with_nodes UploadChart.nodes
 
 namespace Upload
 

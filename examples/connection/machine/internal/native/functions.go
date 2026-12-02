@@ -86,6 +86,93 @@ func EnabledEvents(v1 State) Events {
 	}
 }
 
+// InState is the Lean function Connection.inState.
+func InState(state State, node Node) bool {
+	switch state.tag {
+	case 0: // Connection.State.Idle
+		switch node.tag {
+		case 0: // Connection.Node.Idle
+			return true
+		case 1: // Connection.Node.Connecting
+			return false
+		case 2: // Connection.Node.Open
+			return false
+		case 3: // Connection.Node.Closing
+			return false
+		default: // Connection.Node.Closed
+			return false
+		}
+	case 1: // Connection.State.Connecting
+		{
+			switch node.tag {
+			case 1: // Connection.Node.Connecting
+				return true
+			case 0: // Connection.Node.Idle
+				goto j8
+			case 2: // Connection.Node.Open
+				goto j8
+			case 3: // Connection.Node.Closing
+				goto j8
+			default: // Connection.Node.Closed
+				goto j8
+			}
+		}
+	j8:
+		return false
+	case 2: // Connection.State.Open
+		{
+			switch node.tag {
+			case 2: // Connection.Node.Open
+				return true
+			case 0: // Connection.Node.Idle
+				goto j11
+			case 1: // Connection.Node.Connecting
+				goto j11
+			case 3: // Connection.Node.Closing
+				goto j11
+			default: // Connection.Node.Closed
+				goto j11
+			}
+		}
+	j11:
+		return false
+	case 3: // Connection.State.Closing
+		{
+			switch node.tag {
+			case 3: // Connection.Node.Closing
+				return true
+			case 0: // Connection.Node.Idle
+				goto j14
+			case 1: // Connection.Node.Connecting
+				goto j14
+			case 2: // Connection.Node.Open
+				goto j14
+			default: // Connection.Node.Closed
+				goto j14
+			}
+		}
+	j14:
+		return false
+	default: // Connection.State.Closed
+		{
+			switch node.tag {
+			case 4: // Connection.Node.Closed
+				return true
+			case 0: // Connection.Node.Idle
+				goto j17
+			case 1: // Connection.Node.Connecting
+				goto j17
+			case 2: // Connection.Node.Open
+				goto j17
+			default: // Connection.Node.Closing
+				goto j17
+			}
+		}
+	j17:
+		return false
+	}
+}
+
 // InitialState is the Lean function Connection.initialState.
 func InitialState() State {
 	return State{}

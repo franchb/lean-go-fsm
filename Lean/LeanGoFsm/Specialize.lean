@@ -34,6 +34,14 @@ def Statechart.table [DecidableEq L] [Fintype L] [DecidableEq N] [Fintype N]
   return ⟨states.map stateName, events.map eventName, (Fintype.elems (α := A)).eraseDups.map actionName,
     stateName c.start.1, c.start.2.map actionName, rows⟩
 
+/-- Name active nodes from the same reachable configurations as the flat table.
+Shallow-history slots affect the configuration ID, but membership uses only its active leaf. -/
+def Statechart.nodePaths [DecidableEq L] [Fintype L] [DecidableEq N] [Fintype N]
+    [DecidableEq E] [Fintype E] (c : Statechart L N E A k)
+    (stateName : Statechart.Config L N k → String) (nodeName : N → String) : DSL.NodePaths :=
+  ⟨(Fintype.elems (α := N)).eraseDups.map nodeName,
+   c.flatten.reachableStates.val.eraseDups.map fun s => (stateName s, (c.path s.1).map nodeName)⟩
+
 open Lean Elab Command
 
 private def safeName (s : String) : Bool :=
@@ -41,12 +49,13 @@ private def safeName (s : String) : Bool :=
 
 /-- Generate a concrete, nonrecursive extraction root for a finite table. The command
 evaluates model data during elaboration. Its output consists of ordinary Lean definitions. -/
-syntax (name := specializeFsm) "specialize_fsm " ident " from " term : command
+syntax (name := specializeFsm) "specialize_fsm " ident " from " term (" with_nodes " term)? : command
 
 @[command_elab specializeFsm] unsafe def elabSpecialize : CommandElab := fun stx => do
-  let `(specialize_fsm $id from $spec) := stx | throwUnsupportedSyntax
+  let `(specialize_fsm $id from $spec $[with_nodes $paths]?) := stx | throwUnsupportedSyntax
   let .str .anonymous name := id.getId | throwErrorAt id "expected a single machine name"
   let t ← liftTermElabM <| Term.evalTerm FlatTable (mkConst ``FlatTable) spec
+  let hierarchy ← paths.mapM fun p => liftTermElabM <| Term.evalTerm DSL.NodePaths (mkConst ``DSL.NodePaths) p
   let identifiers := [name, t.initial] ++ t.states ++ t.events ++ t.actions ++ t.startup ++
     t.rows.flatMap (fun r => [r.source, r.event, r.target] ++ r.actions)
   unless identifiers.all safeName do throwErrorAt spec "expected bare identifiers in the flat table"
@@ -54,9 +63,11 @@ syntax (name := specializeFsm) "specialize_fsm " ident " from " term : command
   let rows := t.rows.map fun r => s!"{r.source} on {r.event} => {r.target} emits [{list r.actions}]"
   let declaration := s!"fsm {name} where states [{list t.states}] events [{list t.events}] actions [{list t.actions}] initial {t.initial} transitions " ++ "{" ++ list rows ++ "} default stay"
   let startup := t.startup.foldr (fun a tail => s!"(.cons .{a} {tail})") ".nil"
-  for command in [declaration, s!"def {name}.startResult : {name}.Result := ⟨{name}.initialState, {startup}⟩"] do
+  let parse (command : String) : CommandElabM Syntax := do
     match Parser.runParserCategory (← getEnv) `command command with
-    | .ok syntaxTree => elabCommand syntaxTree
+    | .ok syntaxTree => return syntaxTree
     | .error msg => throwErrorAt spec "invalid flat table: {msg}"
+  DSL.declareFsm (← parse declaration) hierarchy
+  elabCommand (← parse s!"def {name}.startResult : {name}.Result := ⟨{name}.initialState, {startup}⟩")
 
 end LeanGoFsm

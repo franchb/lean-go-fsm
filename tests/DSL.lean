@@ -40,3 +40,23 @@ specialize_fsm Door from doorTable
 example : Door.startResult.actions.toList = [.Click] := rfl
 example : Door.step .Closed .Push = (.Open, [.Click]) := rfl
 example : Door.enabled .Open .Push = false := rfl
+
+example : Door.inState .Open .Open = true := rfl
+example : Door.inState .Open .Closed = false := rfl
+
+def doorPaths : LeanGoFsm.DSL.NodePaths :=
+  ⟨["Room", "Shut", "Ajar"], [("Closed", ["Room", "Shut"]), ("Open", ["Room", "Ajar"])]⟩
+
+specialize_fsm NestedDoor from doorTable with_nodes doorPaths
+example : NestedDoor.inState .Open .Room = true := rfl
+example : NestedDoor.inState .Open .Shut = false := rfl
+
+/-- error: expected an active path for each state -/
+#guard_msgs in
+specialize_fsm MissingPath from doorTable with_nodes
+  ({ doorPaths with paths := [("Closed", ["Shut"])] } : LeanGoFsm.DSL.NodePaths)
+
+/-- error: invalid active node path for Open -/
+#guard_msgs in
+specialize_fsm UnknownNode from doorTable with_nodes
+  ({ doorPaths with paths := [("Closed", ["Shut"]), ("Open", ["Missing"])] } : LeanGoFsm.DSL.NodePaths)

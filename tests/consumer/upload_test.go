@@ -67,6 +67,33 @@ func TestEnabledEventsAcrossRestore(t *testing.T) {
 	check()
 }
 
+func TestInStateAcrossRestore(t *testing.T) {
+	s, _ := upload.Start()
+	nodes := []machine.Node{machine.NodeLive(), machine.NodeIdle(), machine.NodeTransfer(), machine.NodeSending(),
+		machine.NodeAwaitingAck(), machine.NodePaused(), machine.NodeDone(), machine.NodeCancelled()}
+	check := func(active ...machine.Node) {
+		t.Helper()
+		for _, session := range originalAndRestored(t, s) {
+			for _, node := range nodes {
+				if got, want := machine.InState(session.State, node), slices.Contains(active, node); got != want {
+					t.Errorf("InState(%v, %v) = %v, want %v", session.State, node, got, want)
+				}
+			}
+		}
+	}
+	check(machine.NodeLive(), machine.NodeIdle())
+	s, _ = s.Apply(machine.InputBegin(42))
+	check(machine.NodeLive(), machine.NodeTransfer(), machine.NodeSending())
+	s, _ = s.Apply(machine.InputSent(10))
+	check(machine.NodeLive(), machine.NodeTransfer(), machine.NodeAwaitingAck())
+	s, _ = s.Apply(machine.InputPause())
+	check(machine.NodeLive(), machine.NodePaused())
+	s, _ = s.Apply(machine.InputResume(11))
+	check(machine.NodeLive(), machine.NodeTransfer(), machine.NodeAwaitingAck())
+	s, _ = s.Apply(machine.InputAck(42, 11))
+	check(machine.NodeDone())
+}
+
 func TestRestartPausedUpload(t *testing.T) {
 	s, _ := upload.Start()
 	s, _ = s.Apply(machine.InputBegin(42))

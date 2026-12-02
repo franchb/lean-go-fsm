@@ -13,6 +13,7 @@ type stateValue = native.State
 type State struct{ stateValue }
 type Event = native.Event
 type Action = native.Action
+type Node = native.Node
 
 func StateIdle() State         { return State{native.StateIdle()} }
 func StateConnecting() State   { return State{native.StateConnecting()} }
@@ -27,6 +28,14 @@ func ActionDial() Action       { return native.ActionDial() }
 func ActionOpen() Action       { return native.ActionOpen() }
 func ActionBeginClose() Action { return native.ActionBeginClose() }
 func ActionRelease() Action    { return native.ActionRelease() }
+func NodeIdle() Node           { return native.NodeIdle() }
+func NodeConnecting() Node     { return native.NodeConnecting() }
+func NodeOpen() Node           { return native.NodeOpen() }
+func NodeClosing() Node        { return native.NodeClosing() }
+func NodeClosed() Node         { return native.NodeClosed() }
+
+// InState reports whether node is on the active path, including the leaf.
+func InState(s State, node Node) bool { return native.InState(s.stateValue, node) }
 
 // Initial returns the declared initial state.
 func Initial() State { return State{native.InitialState()} }

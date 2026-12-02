@@ -1,0 +1,45 @@
+{{if .inState}}
+// InState reports whether node is on the active path, including the leaf.
+func InState(s State, node Node) bool { return native.InState(s.stateValue, node) }
+{{end}}
+
+{{if .enabledInput}}
+// EnabledInput checks the classified input for an explicit handler.
+func EnabledInput(s State, d Data, input Input) bool { return native.EnabledInput(s.stateValue, d, input) }
+{{end}}
+
+{{if .stepInput}}
+// StepInput classifies a typed input, advances control, and updates workflow data.
+func StepInput(s State, d Data, input Input) (State, Data, []Action) {
+	r := native.StepInput(s.stateValue, d, input)
+	return State{r.State}, r.Data, actionSlice(r.Actions)
+}
+{{end}}
+
+{{if .initialState}}
+// Initial returns the declared initial state.
+func Initial() State { return State{native.InitialState()} }
+{{end}}
+
+{{if .enabled}}
+// Enabled reports whether this pair has an explicit transition.
+func Enabled(s State, e Event) bool { return native.Enabled(s.stateValue, e) }
+{{end}}
+
+{{if .enabledEvents}}
+// EnabledEvents returns explicitly handled event kinds in model declaration order.
+func EnabledEvents(s State) []Event {
+	var events []Event
+	for rest := native.EnabledEvents(s.stateValue); !rest.IsNil(); {
+		head, tail, _ := rest.AsCons()
+		events = append(events, head)
+		rest = tail
+	}
+	return events
+}
+{{end}}
+
+{{if .startResult}}
+// Start returns a fresh configuration and its ordered entry actions.
+func Start() (State, []Action) { return unpack(native.StartResult()) }
+{{end}}

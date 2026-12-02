@@ -11,11 +11,8 @@ import (
 
 // Native constructor functions are declared in types.go. Follow payload types
 // so callers can construct named records and sum values through the public API.
-func writeConstructors(api *bytes.Buffer, file *ast.File, typed bool) ([]string, error) {
-	exports := []string{"State", "Event", "Action"}
-	if typed {
-		exports = append(exports, "Input", "Data")
-	}
+func writeConstructors(api *bytes.Buffer, file *ast.File, extraTypes ...string) ([]string, error) {
+	exports := append([]string{"State", "Event", "Action"}, extraTypes...)
 	type factory struct {
 		name, result          string
 		parameters, arguments []string

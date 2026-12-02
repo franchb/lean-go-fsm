@@ -10,7 +10,8 @@
     "Upload.startResult",
     "Upload.stepInput",
     "Upload.enabledInput",
-    "Upload.enabledEvents"
+    "Upload.enabledEvents",
+    "Upload.inState"
   ],
   "claims": [
     {
@@ -44,6 +45,10 @@
     {
       "theorem": "UploadProofs.enabled_input_iff_handler_selected",
       "expected": "UploadContract.inputHandlerAgreement"
+    },
+    {
+      "theorem": "UploadProofs.in_state_iff_active_path",
+      "expected": "UploadContract.activePathAgreement"
     }
   ]
 }

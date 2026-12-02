@@ -27,6 +27,8 @@ Each state/event pair has one transition. Missing and duplicate entries are comp
 
 Select the additional `initialState` and `enabled` roots in the proof contract to generate `Initial()` and `Enabled(state, event)`. All three examples enable them. An explicit rule that stays in place counts as enabled, and an implicit default does not. Existing single-root contracts continue to generate `Step`.
 
+Select the `inState` root for `InState(state, node)`. A flat machine has a node for each state. A hierarchy can expose its ancestors and leaves by supplying `chart.nodePaths` when specializing the machine. For example, `InState(s, upload.NodeTransfer())` is true while sending or waiting for an acknowledgement and false while paused.
+
 Select the `enabledEvents` root to generate `EnabledEvents(state) []Event`. It lists each explicitly handled event kind once, in model declaration order, including inherited handlers. An empty list means the state handles no events. A particular payload can still fail its guard.
 
 For a typed model, define `enabledInput state data input := enabled state (classify data input)` and select the `enabledInput` root. Go callers can then use `EnabledInput(state, data, input)` before dispatch. The upload model proves this query agrees with the innermost handler selected for every state, payload and data value.
@@ -74,7 +76,7 @@ Pass the public state directly to `encoding/json`. Its snapshot records a schema
 | Example | Kernel-checked claims |
 | --- | --- |
 | [Order](examples/order/proof/OrderProofs.lean) | `no_shipped_without_paid`, `refund_only_after_charge`, `cancel_terminal_in_two`, `bounded_terminal`, `step_total` |
-| [Resumable upload](examples/upload/README.md) | `flat_trace_agreement`, `startup_agreement`, `stale_timeout_ignored`, `wrong_ack_ignored`, `resume_rearms_pending_part`, `typed_step_refines_policy`, `enabled_input_iff_handler_selected`, `cancel_from_every_live_phase` |
+| [Resumable upload](examples/upload/README.md) | `flat_trace_agreement`, `startup_agreement`, `stale_timeout_ignored`, `wrong_ack_ignored`, `resume_rearms_pending_part`, `typed_step_refines_policy`, `enabled_input_iff_handler_selected`, `in_state_iff_active_path`, `cancel_from_every_live_phase` |
 | [Connection](examples/connection/proof/ConnectionProofs.lean) | `no_double_open`, `close_always_reachable`, `close_in_two` |
 
 The order proof requires a visit to Paid before reaching Shipped. In the connection model the Open action occurs at most once over the entire trace. Two Cancel events from any reachable order state suffice to reach Delivered or Cancelled. Two Close events from any reachable connection state suffice to reach Closed. These event-specific claims are stronger than the existential bounded-reach checks.

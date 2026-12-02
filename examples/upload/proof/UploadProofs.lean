@@ -45,6 +45,9 @@ theorem enabled_input_iff_handler_selected : inputHandlerAgreement := by
     cases s <;> cases e <;> rfl
   exact fun s d i => finiteAgreement s (classify d i)
 
+theorem in_state_iff_active_path : activePathAgreement := by
+  intro s n; cases s <;> cases n <;> rfl
+
 theorem cancel_from_every_live_phase : parentCancel := by intro s; cases s <;> decide
 
 end UploadProofs

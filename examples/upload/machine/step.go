@@ -15,6 +15,7 @@ type Event = native.Event
 type Action = native.Action
 type Input = native.Input
 type Data = native.Data
+type Node = native.Node
 
 func StateCancelledFresh() State            { return State{native.StateCancelledFresh()} }
 func StateIdleFresh() State                 { return State{native.StateIdleFresh()} }
@@ -51,6 +52,17 @@ func InputTimeout(a0 uint64) Input        { return native.InputTimeout(a0) }
 func InputPause() Input                   { return native.InputPause() }
 func InputResume(a0 uint64) Input         { return native.InputResume(a0) }
 func InputCancel() Input                  { return native.InputCancel() }
+func NodeLive() Node                      { return native.NodeLive() }
+func NodeIdle() Node                      { return native.NodeIdle() }
+func NodeTransfer() Node                  { return native.NodeTransfer() }
+func NodeSending() Node                   { return native.NodeSending() }
+func NodeAwaitingAck() Node               { return native.NodeAwaitingAck() }
+func NodePaused() Node                    { return native.NodePaused() }
+func NodeDone() Node                      { return native.NodeDone() }
+func NodeCancelled() Node                 { return native.NodeCancelled() }
+
+// InState reports whether node is on the active path, including the leaf.
+func InState(s State, node Node) bool { return native.InState(s.stateValue, node) }
 
 // EnabledInput checks the classified input for an explicit handler.
 func EnabledInput(s State, d Data, input Input) bool {

@@ -98,6 +98,122 @@ func EnabledEvents(v1 State) Events {
 	}
 }
 
+// InState is the Lean function Order.inState.
+func InState(state State, node Node) bool {
+	switch state.tag {
+	case 0: // Order.State.Created
+		switch node.tag {
+		case 0: // Order.Node.Created
+			return true
+		case 1: // Order.Node.Paid
+			return false
+		case 2: // Order.Node.Shipped
+			return false
+		case 3: // Order.Node.Delivered
+			return false
+		case 4: // Order.Node.Refunding
+			return false
+		default: // Order.Node.Cancelled
+			return false
+		}
+	case 1: // Order.State.Paid
+		{
+			switch node.tag {
+			case 1: // Order.Node.Paid
+				return true
+			case 0: // Order.Node.Created
+				goto j9
+			case 2: // Order.Node.Shipped
+				goto j9
+			case 3: // Order.Node.Delivered
+				goto j9
+			case 4: // Order.Node.Refunding
+				goto j9
+			default: // Order.Node.Cancelled
+				goto j9
+			}
+		}
+	j9:
+		return false
+	case 2: // Order.State.Shipped
+		{
+			switch node.tag {
+			case 2: // Order.Node.Shipped
+				return true
+			case 0: // Order.Node.Created
+				goto j12
+			case 1: // Order.Node.Paid
+				goto j12
+			case 3: // Order.Node.Delivered
+				goto j12
+			case 4: // Order.Node.Refunding
+				goto j12
+			default: // Order.Node.Cancelled
+				goto j12
+			}
+		}
+	j12:
+		return false
+	case 3: // Order.State.Delivered
+		{
+			switch node.tag {
+			case 3: // Order.Node.Delivered
+				return true
+			case 0: // Order.Node.Created
+				goto j15
+			case 1: // Order.Node.Paid
+				goto j15
+			case 2: // Order.Node.Shipped
+				goto j15
+			case 4: // Order.Node.Refunding
+				goto j15
+			default: // Order.Node.Cancelled
+				goto j15
+			}
+		}
+	j15:
+		return false
+	case 4: // Order.State.Refunding
+		{
+			switch node.tag {
+			case 4: // Order.Node.Refunding
+				return true
+			case 0: // Order.Node.Created
+				goto j18
+			case 1: // Order.Node.Paid
+				goto j18
+			case 2: // Order.Node.Shipped
+				goto j18
+			case 3: // Order.Node.Delivered
+				goto j18
+			default: // Order.Node.Cancelled
+				goto j18
+			}
+		}
+	j18:
+		return false
+	default: // Order.State.Cancelled
+		{
+			switch node.tag {
+			case 5: // Order.Node.Cancelled
+				return true
+			case 0: // Order.Node.Created
+				goto j21
+			case 1: // Order.Node.Paid
+				goto j21
+			case 2: // Order.Node.Shipped
+				goto j21
+			case 3: // Order.Node.Delivered
+				goto j21
+			default: // Order.Node.Refunding
+				goto j21
+			}
+		}
+	j21:
+		return false
+	}
+}
+
 // InitialState is the Lean function Order.initialState.
 func InitialState() State {
 	return State{}

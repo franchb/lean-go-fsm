@@ -4,7 +4,7 @@
   "generator": "lean-go-nativegen/v3",
   "generator_source_sha256": "01d95e0282ca7d3159197a708bb1b44b768e165194a61cd323ffc3de4f54a186",
   "validator_source_sha256": "aa4abf81bef5bc7bb1fe0b283fa1bf27caf0c19b202ec55d6b34f85a56d03907",
-  "ir_sha256": "cdb537708277382e74094b11ed2a1f7d59e1ee6957dcd98d38456bdad8ab9faa",
+  "ir_sha256": "b0f671dfcfaa7b081cec8c02b04540d4a91adf0978475a6a6e75b0a36af6d29f",
   "max_depth": 10000,
   "program": {
     "schema": "lean-go-ir/v25",
@@ -16,6 +16,7 @@
     "roots": [
       "Order.enabled",
       "Order.enabledEvents",
+      "Order.inState",
       "Order.initialState",
       "Order.stepResult"
     ],
@@ -34,10 +35,10 @@
       "producer/LeanGo/Module/Reduced.lean": "59214d12ac71738687bb2009f50fadd6189cbbffffa723c3746f349d42a2dc6a",
       "source/LeanGoFsm.lean": "eb2a87ca5dab82165ad0deecafdc6991a013fe463fff7680a95b7ef3de991648",
       "source/LeanGoFsm/Core.lean": "458a6d4e73763c0e9b357a870aac44ff78152de82cccdda706a22151710fb638",
-      "source/LeanGoFsm/DSL.lean": "3e305edad4193b76578026639c7008cbf653540683904dfa88fd90e27ac07106",
+      "source/LeanGoFsm/DSL.lean": "7fd510eed9e727d53a75a0189cf051ff9a1959cf95ae8b256f926b43a4807330",
       "source/LeanGoFsm/Inputs.lean": "3f0ac5043508635832e586c0ef5c6788af5868b1ef851422ec886a2edfa4df60",
       "source/LeanGoFsm/Properties.lean": "c1c3ea1ff99b4215dff1e3e57d04da80ce07d01d247bfaa492d3bb4230291f00",
-      "source/LeanGoFsm/Specialize.lean": "646898d3dd6511ca0df4d4c5034686e85e5c4db2feaccb58f9db46d1441d7117",
+      "source/LeanGoFsm/Specialize.lean": "2d82ae2725a22e03198c81a332692b5fef12448086889947a85d4ea08fe8ce72",
       "source/LeanGoFsm/Statechart.lean": "558ff1275edab438aa0d61386c66ca6fcdf9c4e336d3c6c2ce7d8c21b25d438e",
       "source/Order.lean": "846346b7dd83ad2f01afeb42264daaf130309236792f61ce4b187c3350e4a003",
       "tool/lean-go/pipeline": "0ab58ea43c0002036916072da849b4880bc297598e8a2ce6fd23fa79e62cf335"
@@ -155,6 +156,41 @@
         ]
       },
       {
+        "name": "Order.Node",
+        "constructors": [
+          {
+            "name": "Order.Node.Created",
+            "tag": 0,
+            "fields": []
+          },
+          {
+            "name": "Order.Node.Paid",
+            "tag": 1,
+            "fields": []
+          },
+          {
+            "name": "Order.Node.Shipped",
+            "tag": 2,
+            "fields": []
+          },
+          {
+            "name": "Order.Node.Delivered",
+            "tag": 3,
+            "fields": []
+          },
+          {
+            "name": "Order.Node.Refunding",
+            "tag": 4,
+            "fields": []
+          },
+          {
+            "name": "Order.Node.Cancelled",
+            "tag": 5,
+            "fields": []
+          }
+        ]
+      },
+      {
         "name": "Order.Result",
         "constructors": [
           {
@@ -230,6 +266,25 @@
         "rewrites": []
       },
       {
+        "name": "Order.Node",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "Order.Node.casesOn",
+        "dependencies": [
+          "Order.Node",
+          "Order.Node.Cancelled",
+          "Order.Node.Created",
+          "Order.Node.Delivered",
+          "Order.Node.Paid",
+          "Order.Node.Refunding",
+          "Order.Node.Shipped",
+          "Order.Node.rec"
+        ],
+        "rewrites": []
+      },
+      {
         "name": "Order.Result",
         "dependencies": [],
         "rewrites": []
@@ -285,6 +340,20 @@
         "rewrites": []
       },
       {
+        "name": "Order.inState",
+        "dependencies": [
+          "Bool",
+          "Bool.false",
+          "Bool.true",
+          "Order.Node",
+          "Order.State",
+          "Order.instReprNode.repr.match_1",
+          "Order.instReprState.repr.match_1",
+          "Unit"
+        ],
+        "rewrites": []
+      },
+      {
         "name": "Order.initialState",
         "dependencies": [
           "Order.State.Created"
@@ -301,6 +370,22 @@
           "Order.Event.Refund",
           "Order.Event.Ship",
           "Order.Event.casesOn",
+          "Unit",
+          "Unit.unit"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Order.instReprNode.repr.match_1",
+        "dependencies": [
+          "Order.Node",
+          "Order.Node.Cancelled",
+          "Order.Node.Created",
+          "Order.Node.Delivered",
+          "Order.Node.Paid",
+          "Order.Node.Refunding",
+          "Order.Node.Shipped",
+          "Order.Node.casesOn",
           "Unit",
           "Unit.unit"
         ],
@@ -1255,6 +1340,660 @@
                 "next": {
                   "op": "return",
                   "var": 27
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "Order.inState",
+        "params": [
+          {
+            "id": 1,
+            "type": "Order.State"
+          },
+          {
+            "id": 2,
+            "type": "Order.Node"
+          }
+        ],
+        "result": "Bool",
+        "body": {
+          "op": "cases",
+          "var": 1,
+          "type": "Order.State",
+          "result": "Bool",
+          "alts": [
+            {
+              "constructor": "Order.State.Created",
+              "params": [],
+              "body": {
+                "op": "cases",
+                "var": 2,
+                "type": "Order.Node",
+                "result": "Bool",
+                "alts": [
+                  {
+                    "constructor": "Order.Node.Created",
+                    "params": [],
+                    "body": {
+                      "op": "let",
+                      "bind": {
+                        "id": 3,
+                        "type": "Bool"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "Bool.true",
+                        "args": []
+                      },
+                      "next": {
+                        "op": "return",
+                        "var": 3
+                      }
+                    }
+                  },
+                  {
+                    "constructor": "Order.Node.Paid",
+                    "params": [],
+                    "body": {
+                      "op": "let",
+                      "bind": {
+                        "id": 4,
+                        "type": "Bool"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "Bool.false",
+                        "args": []
+                      },
+                      "next": {
+                        "op": "return",
+                        "var": 4
+                      }
+                    }
+                  },
+                  {
+                    "constructor": "Order.Node.Shipped",
+                    "params": [],
+                    "body": {
+                      "op": "let",
+                      "bind": {
+                        "id": 5,
+                        "type": "Bool"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "Bool.false",
+                        "args": []
+                      },
+                      "next": {
+                        "op": "return",
+                        "var": 5
+                      }
+                    }
+                  },
+                  {
+                    "constructor": "Order.Node.Delivered",
+                    "params": [],
+                    "body": {
+                      "op": "let",
+                      "bind": {
+                        "id": 6,
+                        "type": "Bool"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "Bool.false",
+                        "args": []
+                      },
+                      "next": {
+                        "op": "return",
+                        "var": 6
+                      }
+                    }
+                  },
+                  {
+                    "constructor": "Order.Node.Refunding",
+                    "params": [],
+                    "body": {
+                      "op": "let",
+                      "bind": {
+                        "id": 7,
+                        "type": "Bool"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "Bool.false",
+                        "args": []
+                      },
+                      "next": {
+                        "op": "return",
+                        "var": 7
+                      }
+                    }
+                  },
+                  {
+                    "constructor": "Order.Node.Cancelled",
+                    "params": [],
+                    "body": {
+                      "op": "let",
+                      "bind": {
+                        "id": 8,
+                        "type": "Bool"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "Bool.false",
+                        "args": []
+                      },
+                      "next": {
+                        "op": "return",
+                        "var": 8
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "constructor": "Order.State.Paid",
+              "params": [],
+              "body": {
+                "op": "join",
+                "next": {
+                  "op": "cases",
+                  "var": 2,
+                  "type": "Order.Node",
+                  "result": "Bool",
+                  "alts": [
+                    {
+                      "constructor": "Order.Node.Paid",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 11,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.true",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 11
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Order.Node.Created",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 9,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Order.Node.Shipped",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 9,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Order.Node.Delivered",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 9,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Order.Node.Refunding",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 9,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Order.Node.Cancelled",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 9,
+                        "args": []
+                      }
+                    }
+                  ]
+                },
+                "join": {
+                  "id": 9,
+                  "params": [],
+                  "body": {
+                    "op": "let",
+                    "bind": {
+                      "id": 10,
+                      "type": "Bool"
+                    },
+                    "value": {
+                      "kind": "constructor",
+                      "name": "Bool.false",
+                      "args": []
+                    },
+                    "next": {
+                      "op": "return",
+                      "var": 10
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "constructor": "Order.State.Shipped",
+              "params": [],
+              "body": {
+                "op": "join",
+                "next": {
+                  "op": "cases",
+                  "var": 2,
+                  "type": "Order.Node",
+                  "result": "Bool",
+                  "alts": [
+                    {
+                      "constructor": "Order.Node.Shipped",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 14,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.true",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 14
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Order.Node.Created",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 12,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Order.Node.Paid",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 12,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Order.Node.Delivered",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 12,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Order.Node.Refunding",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 12,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Order.Node.Cancelled",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 12,
+                        "args": []
+                      }
+                    }
+                  ]
+                },
+                "join": {
+                  "id": 12,
+                  "params": [],
+                  "body": {
+                    "op": "let",
+                    "bind": {
+                      "id": 13,
+                      "type": "Bool"
+                    },
+                    "value": {
+                      "kind": "constructor",
+                      "name": "Bool.false",
+                      "args": []
+                    },
+                    "next": {
+                      "op": "return",
+                      "var": 13
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "constructor": "Order.State.Delivered",
+              "params": [],
+              "body": {
+                "op": "join",
+                "next": {
+                  "op": "cases",
+                  "var": 2,
+                  "type": "Order.Node",
+                  "result": "Bool",
+                  "alts": [
+                    {
+                      "constructor": "Order.Node.Delivered",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 17,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.true",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 17
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Order.Node.Created",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 15,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Order.Node.Paid",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 15,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Order.Node.Shipped",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 15,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Order.Node.Refunding",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 15,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Order.Node.Cancelled",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 15,
+                        "args": []
+                      }
+                    }
+                  ]
+                },
+                "join": {
+                  "id": 15,
+                  "params": [],
+                  "body": {
+                    "op": "let",
+                    "bind": {
+                      "id": 16,
+                      "type": "Bool"
+                    },
+                    "value": {
+                      "kind": "constructor",
+                      "name": "Bool.false",
+                      "args": []
+                    },
+                    "next": {
+                      "op": "return",
+                      "var": 16
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "constructor": "Order.State.Refunding",
+              "params": [],
+              "body": {
+                "op": "join",
+                "next": {
+                  "op": "cases",
+                  "var": 2,
+                  "type": "Order.Node",
+                  "result": "Bool",
+                  "alts": [
+                    {
+                      "constructor": "Order.Node.Refunding",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 20,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.true",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 20
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Order.Node.Created",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 18,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Order.Node.Paid",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 18,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Order.Node.Shipped",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 18,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Order.Node.Delivered",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 18,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Order.Node.Cancelled",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 18,
+                        "args": []
+                      }
+                    }
+                  ]
+                },
+                "join": {
+                  "id": 18,
+                  "params": [],
+                  "body": {
+                    "op": "let",
+                    "bind": {
+                      "id": 19,
+                      "type": "Bool"
+                    },
+                    "value": {
+                      "kind": "constructor",
+                      "name": "Bool.false",
+                      "args": []
+                    },
+                    "next": {
+                      "op": "return",
+                      "var": 19
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "constructor": "Order.State.Cancelled",
+              "params": [],
+              "body": {
+                "op": "join",
+                "next": {
+                  "op": "cases",
+                  "var": 2,
+                  "type": "Order.Node",
+                  "result": "Bool",
+                  "alts": [
+                    {
+                      "constructor": "Order.Node.Cancelled",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 23,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.true",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 23
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Order.Node.Created",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 21,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Order.Node.Paid",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 21,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Order.Node.Shipped",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 21,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Order.Node.Delivered",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 21,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Order.Node.Refunding",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 21,
+                        "args": []
+                      }
+                    }
+                  ]
+                },
+                "join": {
+                  "id": 21,
+                  "params": [],
+                  "body": {
+                    "op": "let",
+                    "bind": {
+                      "id": 22,
+                      "type": "Bool"
+                    },
+                    "value": {
+                      "kind": "constructor",
+                      "name": "Bool.false",
+                      "args": []
+                    },
+                    "next": {
+                      "op": "return",
+                      "var": 22
+                    }
+                  }
                 }
               }
             }
@@ -2282,6 +3021,10 @@
         "Order.enabledEvents": [
           ""
         ],
+        "Order.inState": [
+          "state",
+          "node"
+        ],
         "Order.initialState": [],
         "Order.stepResult": [
           "state",
@@ -2297,9 +3040,9 @@
     }
   },
   "generated_files": {
-    "functions.go": "1edb18e3778c43183c79a41c8d01bd8b6a89294f99beada48d62352e16f619ab",
+    "functions.go": "dc04b714d60032a80396937ad1cc76ee25d5287bc1224d065d027a862d4d1f4e",
     "native.go": "8daef40961c006a4667686afa4ea6da48fb746e177a094dda05f888d4d1bb31e",
-    "types.go": "4c11da3a0974070d185d82430e5baf127316ec12ed7c4f7e0c6861ade3eed1e9"
+    "types.go": "2872c7141c2880aa54d311d3f2c2ceecc2b14b73fcbb3ef4e8acde6002ea84ee"
   },
   "evidence": "Tested/trusted extraction; not an end-to-end proof of Go correctness. Native mode enforces no resource budgets other than MaxDepth.",
   "primitives": [],
@@ -2381,6 +3124,28 @@
           "Order.Events.cons": "AsCons"
         }
       },
+      "Order.Node": {
+        "go": "Node",
+        "kind": "sum",
+        "zero": "Order.Node.Created",
+        "constructors": {
+          "Order.Node.Cancelled": "NodeCancelled",
+          "Order.Node.Created": "NodeCreated",
+          "Order.Node.Delivered": "NodeDelivered",
+          "Order.Node.Paid": "NodePaid",
+          "Order.Node.Refunding": "NodeRefunding",
+          "Order.Node.Shipped": "NodeShipped"
+        },
+        "is": {
+          "Order.Node.Cancelled": "IsCancelled",
+          "Order.Node.Created": "IsCreated",
+          "Order.Node.Delivered": "IsDelivered",
+          "Order.Node.Paid": "IsPaid",
+          "Order.Node.Refunding": "IsRefunding",
+          "Order.Node.Shipped": "IsShipped"
+        },
+        "string": "String"
+      },
       "Order.Result": {
         "go": "Result",
         "kind": "record",
@@ -2442,6 +3207,14 @@
         "go": "EnabledEvents",
         "params": [
           "v1"
+        ],
+        "error": false
+      },
+      "Order.inState": {
+        "go": "InState",
+        "params": [
+          "state",
+          "node"
         ],
         "error": false
       },
