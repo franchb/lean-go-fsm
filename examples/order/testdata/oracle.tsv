@@ -1,0 +1,30 @@
+Order.State.Created	Order.Event.Pay	Order.State.Paid	Order.Action.Charge
+Order.State.Created	Order.Event.Ship	Order.State.Created
+Order.State.Created	Order.Event.Deliver	Order.State.Created
+Order.State.Created	Order.Event.Cancel	Order.State.Cancelled	Order.Action.CloseOrder
+Order.State.Created	Order.Event.Refund	Order.State.Created
+Order.State.Paid	Order.Event.Pay	Order.State.Paid
+Order.State.Paid	Order.Event.Ship	Order.State.Shipped	Order.Action.Dispatch
+Order.State.Paid	Order.Event.Deliver	Order.State.Paid
+Order.State.Paid	Order.Event.Cancel	Order.State.Refunding	Order.Action.Refund
+Order.State.Paid	Order.Event.Refund	Order.State.Refunding	Order.Action.Refund
+Order.State.Shipped	Order.Event.Pay	Order.State.Shipped
+Order.State.Shipped	Order.Event.Ship	Order.State.Shipped
+Order.State.Shipped	Order.Event.Deliver	Order.State.Delivered	Order.Action.Confirm	Order.Action.CloseOrder
+Order.State.Shipped	Order.Event.Cancel	Order.State.Refunding	Order.Action.Refund
+Order.State.Shipped	Order.Event.Refund	Order.State.Refunding	Order.Action.Refund
+Order.State.Delivered	Order.Event.Pay	Order.State.Delivered
+Order.State.Delivered	Order.Event.Ship	Order.State.Delivered
+Order.State.Delivered	Order.Event.Deliver	Order.State.Delivered
+Order.State.Delivered	Order.Event.Cancel	Order.State.Delivered
+Order.State.Delivered	Order.Event.Refund	Order.State.Delivered
+Order.State.Refunding	Order.Event.Pay	Order.State.Refunding
+Order.State.Refunding	Order.Event.Ship	Order.State.Refunding
+Order.State.Refunding	Order.Event.Deliver	Order.State.Refunding
+Order.State.Refunding	Order.Event.Cancel	Order.State.Cancelled	Order.Action.CloseOrder
+Order.State.Refunding	Order.Event.Refund	Order.State.Cancelled	Order.Action.CloseOrder
+Order.State.Cancelled	Order.Event.Pay	Order.State.Cancelled
+Order.State.Cancelled	Order.Event.Ship	Order.State.Cancelled
+Order.State.Cancelled	Order.Event.Deliver	Order.State.Cancelled
+Order.State.Cancelled	Order.Event.Cancel	Order.State.Cancelled
+Order.State.Cancelled	Order.Event.Refund	Order.State.Cancelled

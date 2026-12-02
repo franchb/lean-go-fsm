@@ -1,0 +1,55 @@
+{
+  "assurance": "Kernel-replayed source statements; extraction and Go execution remain tested and trusted.",
+  "claims": [
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "ConnectionContract.closeReachable",
+      "name": "ConnectionProofs.close_always_reachable",
+      "statement": "LeanGoFsm.Machine.bounded_reach Connection.State Connection.Event Connection.Action Connection.instDecidableEqState Connection.instFintypeState Connection.instFintypeEvent Connection.machine (fun (x : Connection.State) => BEq.beq Connection.State (instBEqOfDecidableEq Connection.State Connection.instDecidableEqState) x Connection.State.Closed) (OfNat.ofNat Nat 2 (instOfNatNat 2))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "ConnectionContract.closeTerminates",
+      "name": "ConnectionProofs.close_in_two",
+      "statement": "∀ (s : Connection.State), LeanGoFsm.Machine.Reachable Connection.State Connection.Event Connection.Action Connection.instDecidableEqState Connection.instFintypeState Connection.instFintypeEvent Connection.machine s → Eq Connection.State (Prod.fst Connection.State (List Connection.Action) (LeanGoFsm.Machine.runFrom Connection.State Connection.Event Connection.Action Connection.instDecidableEqState Connection.instFintypeState Connection.instFintypeEvent Connection.machine s (List.cons Connection.Event Connection.Event.Close (List.cons Connection.Event Connection.Event.Close (List.nil Connection.Event))))) Connection.State.Closed"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "ConnectionContract.noDoubleOpen",
+      "name": "ConnectionProofs.no_double_open",
+      "statement": "∀ (es : List Connection.Event), LE.le Nat instLENat (List.count Connection.Action (instBEqOfDecidableEq Connection.Action Connection.instDecidableEqAction) Connection.Action.Open (LeanGoFsm.Machine.trace Connection.State Connection.Event Connection.Action Connection.instDecidableEqState Connection.instFintypeState Connection.instFintypeEvent Connection.machine es)) (OfNat.ofNat Nat 1 (instOfNatNat 1))"
+    }
+  ],
+  "contract_sha256": "1389e8d79f474e720492dc797cfe94ad265a53ae132d24fe6c2ca8ec7b0fdf7e",
+  "generated_manifest_sha256": "178476c06590b7bcbfac790da7104503daadfb38b1c24170ab6f0965656a48f6",
+  "generated_mode": "native",
+  "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+  "lean_version": "4.36.0",
+  "module": "Connection",
+  "project_inputs": {
+    "proof/ConnectionContract.lean": "b3acf25b6df31e8e03a2c4d3aaf069c2c8b6b51f668a654698a3d8bfb0292d00",
+    "proof/ConnectionProofs.lean": "10225bf3977d6dda854571fcb4f81d8d71ccbb9e94258452e2fe86b82cc533e1",
+    "source/Connection.lean": "e8455aa4594e1f5ffcedfd0f2dd1d14ca3b69577dc435b53bd58d47b9d2879ee",
+    "source/LeanGoFsm.lean": "58bd3452387c497a83d1eb3e13e872440edc39c318ce3c3d2f259c1151715fb3",
+    "source/LeanGoFsm/Core.lean": "458a6d4e73763c0e9b357a870aac44ff78152de82cccdda706a22151710fb638",
+    "source/LeanGoFsm/DSL.lean": "6283f5c41d73ffbd08fb65920c46c3914412aaa33cca531511dd44e8e7cbd53a",
+    "source/LeanGoFsm/Properties.lean": "c1c3ea1ff99b4215dff1e3e57d04da80ce07d01d247bfaa492d3bb4230291f00"
+  },
+  "roots": [
+    "Connection.stepResult"
+  ],
+  "schema": "lean-go-proof-evidence/v3",
+  "tool_inputs": {
+    "producer/LeanGo/Proofs/Check.lean": "18424adfd8114a2d3ded2f064a4be53199d3c3f2b06b2da3ab73d9394c3b3fbd",
+    "producer/lean-toolchain": "582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a",
+    "tool/lean-go/pipeline": "0ab58ea43c0002036916072da849b4880bc297598e8a2ce6fd23fa79e62cf335",
+    "tool/lean-go/proofcheck": "1028c76cec315fee431dec9519cfdca41e8cc8898ca2b1ccd4e7db57efed1ad7"
+  }
+}
