@@ -1,0 +1,70 @@
+{
+  "assurance": "Kernel-replayed source statements; extraction and Go execution remain tested and trusted.",
+  "claims": [
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "OrderContract.boundedTermination",
+      "name": "OrderProofs.bounded_terminal",
+      "statement": "LeanGoFsm.Machine.bounded_reach Order.State Order.Event Order.Action Order.instDecidableEqState Order.instFintypeState Order.instFintypeEvent Order.machine OrderContract.terminal (OfNat.ofNat Nat 2 (instOfNatNat 2))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "OrderContract.cancelTerminates",
+      "name": "OrderProofs.cancel_terminal_in_two",
+      "statement": "∀ (s : Order.State), LeanGoFsm.Machine.Reachable Order.State Order.Event Order.Action Order.instDecidableEqState Order.instFintypeState Order.instFintypeEvent Order.machine s → Eq Bool (OrderContract.terminal (Prod.fst Order.State (List Order.Action) (LeanGoFsm.Machine.runFrom Order.State Order.Event Order.Action Order.instDecidableEqState Order.instFintypeState Order.instFintypeEvent Order.machine s (List.cons Order.Event Order.Event.Cancel (List.cons Order.Event Order.Event.Cancel (List.nil Order.Event)))))) Bool.true"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "OrderContract.shippedAfterPaid",
+      "name": "OrderProofs.no_shipped_without_paid",
+      "statement": "∀ (es : List Order.Event), Eq Order.State (Prod.fst Order.State (List Order.Action) (LeanGoFsm.Machine.run Order.State Order.Event Order.Action Order.instDecidableEqState Order.instFintypeState Order.instFintypeEvent Order.machine es)) Order.State.Shipped → Membership.mem Order.State (List Order.State) (List.instMembership Order.State) (OrderContract.beforeStates (LeanGoFsm.Machine.init Order.State Order.Event Order.Action Order.instDecidableEqState Order.instFintypeState Order.instFintypeEvent Order.machine) es) Order.State.Paid"
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "OrderContract.refundAfterCharge",
+      "name": "OrderProofs.refund_only_after_charge",
+      "statement": "LeanGoFsm.Machine.precedes Order.State Order.Event Order.Action Order.instDecidableEqState Order.instFintypeState Order.instFintypeEvent Order.machine Order.instDecidableEqAction Order.Action.Charge Order.Action.Refund"
+    },
+    {
+      "axioms": [],
+      "expected": "OrderContract.total",
+      "name": "OrderProofs.step_total",
+      "statement": "∀ (s : Order.State) (e : Order.Event), Exists Order.State (fun (t : Order.State) => Exists (List Order.Action) (fun (as : List Order.Action) => Eq (Prod Order.State (List Order.Action)) (Order.step s e) (Prod.mk Order.State (List Order.Action) t as)))"
+    }
+  ],
+  "contract_sha256": "d54bfd675a000427f430d731b830eee5b7a2efa992e52834b533fa11b8576969",
+  "generated_manifest_sha256": "451b35a6fd922bb1b50a82e8189276b404f56dadb1a1533f6c9bf3dbe532a341",
+  "generated_mode": "native",
+  "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+  "lean_version": "4.36.0",
+  "module": "Order",
+  "project_inputs": {
+    "proof/OrderContract.lean": "c57fd1b44a8488b1ed179437fdbb4228455e1bf8f61bd24bf38a5c8330005d5e",
+    "proof/OrderProofs.lean": "b604e4e1d7ff6e312168274d3733a21a5d54dda166ee9a7505e5c2dcbb7506ea",
+    "source/LeanGoFsm.lean": "58bd3452387c497a83d1eb3e13e872440edc39c318ce3c3d2f259c1151715fb3",
+    "source/LeanGoFsm/Core.lean": "458a6d4e73763c0e9b357a870aac44ff78152de82cccdda706a22151710fb638",
+    "source/LeanGoFsm/DSL.lean": "6283f5c41d73ffbd08fb65920c46c3914412aaa33cca531511dd44e8e7cbd53a",
+    "source/LeanGoFsm/Properties.lean": "c1c3ea1ff99b4215dff1e3e57d04da80ce07d01d247bfaa492d3bb4230291f00",
+    "source/Order.lean": "846346b7dd83ad2f01afeb42264daaf130309236792f61ce4b187c3350e4a003"
+  },
+  "roots": [
+    "Order.stepResult"
+  ],
+  "schema": "lean-go-proof-evidence/v3",
+  "tool_inputs": {
+    "producer/LeanGo/Proofs/Check.lean": "18424adfd8114a2d3ded2f064a4be53199d3c3f2b06b2da3ab73d9394c3b3fbd",
+    "producer/lean-toolchain": "582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a",
+    "tool/lean-go/pipeline": "0ab58ea43c0002036916072da849b4880bc297598e8a2ce6fd23fa79e62cf335",
+    "tool/lean-go/proofcheck": "1028c76cec315fee431dec9519cfdca41e8cc8898ca2b1ccd4e7db57efed1ad7"
+  }
+}

@@ -1,0 +1,1401 @@
+{
+  "schema": "lean-go-native-manifest/v2",
+  "mode": "native",
+  "generator": "lean-go-nativegen/v3",
+  "generator_source_sha256": "01d95e0282ca7d3159197a708bb1b44b768e165194a61cd323ffc3de4f54a186",
+  "validator_source_sha256": "aa4abf81bef5bc7bb1fe0b283fa1bf27caf0c19b202ec55d6b34f85a56d03907",
+  "ir_sha256": "8ca4975d624021214324613a405839dd4d2d9ca33e36bab9364d5cca630d09f8",
+  "max_depth": 10000,
+  "program": {
+    "schema": "lean-go-ir/v25",
+    "profile": "pure-module/v22",
+    "stage": "pure-mono",
+    "lean_version": "4.36.0",
+    "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+    "module": "Order",
+    "roots": [
+      "Order.stepResult"
+    ],
+    "features": [
+      "join"
+    ],
+    "inputs": {
+      "producer/LeanGo/Module/Audit.lean": "5f4fa0a55452f23d95e39cce0a9f3754969cc5af110b2b2b1ca6cb08e4e82191",
+      "producer/LeanGo/Module/Diagnostics.lean": "f0c088bc2d62384fcaaf89c371e15d36d2cb974c37b4f87415e9529a27e689e7",
+      "producer/LeanGo/Module/Export.lean": "2102d9070c9c5efd77bfbd67f27a4572b97f532a7b043f3c5134ab5e1ae57397",
+      "producer/LeanGo/Module/Local.lean": "d6627c4d0914845b1b0a0d4649dddae2a26de3a227a6191102fcd3fc238a5e41",
+      "producer/LeanGo/Module/LocalObserve.lean": "e4de5b26e9771e848eb1cd511b0a8b0ba649eb8caddee38b7f66e4a1c6ff193b",
+      "producer/LeanGo/Module/LocalSource.lean": "e9b972aefa251c13302cd57841f0eb8dc0c4a70b7d8b188b46cf6e9ebd78c092",
+      "producer/LeanGo/Module/Primitives.lean": "fc57dc3e82c4a90f2f390a67655eaac8e96891779bc31d99bc3b0afd2925e018",
+      "producer/LeanGo/Module/Records.lean": "773eb71197429cbbb401a06a6cce6957a4114b2823a0e8dc99f36821df6d3f6b",
+      "producer/LeanGo/Module/Reduced.lean": "59214d12ac71738687bb2009f50fadd6189cbbffffa723c3746f349d42a2dc6a",
+      "source/LeanGoFsm.lean": "58bd3452387c497a83d1eb3e13e872440edc39c318ce3c3d2f259c1151715fb3",
+      "source/LeanGoFsm/Core.lean": "458a6d4e73763c0e9b357a870aac44ff78152de82cccdda706a22151710fb638",
+      "source/LeanGoFsm/DSL.lean": "6283f5c41d73ffbd08fb65920c46c3914412aaa33cca531511dd44e8e7cbd53a",
+      "source/LeanGoFsm/Properties.lean": "c1c3ea1ff99b4215dff1e3e57d04da80ce07d01d247bfaa492d3bb4230291f00",
+      "source/Order.lean": "846346b7dd83ad2f01afeb42264daaf130309236792f61ce4b187c3350e4a003",
+      "tool/lean-go/pipeline": "0ab58ea43c0002036916072da849b4880bc297598e8a2ce6fd23fa79e62cf335"
+    },
+    "types": [
+      {
+        "name": "Order.Action",
+        "constructors": [
+          {
+            "name": "Order.Action.Charge",
+            "tag": 0,
+            "fields": []
+          },
+          {
+            "name": "Order.Action.Dispatch",
+            "tag": 1,
+            "fields": []
+          },
+          {
+            "name": "Order.Action.Confirm",
+            "tag": 2,
+            "fields": []
+          },
+          {
+            "name": "Order.Action.Refund",
+            "tag": 3,
+            "fields": []
+          },
+          {
+            "name": "Order.Action.CloseOrder",
+            "tag": 4,
+            "fields": []
+          }
+        ]
+      },
+      {
+        "name": "Order.Actions",
+        "constructors": [
+          {
+            "name": "Order.Actions.nil",
+            "tag": 0,
+            "fields": []
+          },
+          {
+            "name": "Order.Actions.cons",
+            "tag": 1,
+            "fields": [
+              "Order.Action",
+              "Order.Actions"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Order.Event",
+        "constructors": [
+          {
+            "name": "Order.Event.Pay",
+            "tag": 0,
+            "fields": []
+          },
+          {
+            "name": "Order.Event.Ship",
+            "tag": 1,
+            "fields": []
+          },
+          {
+            "name": "Order.Event.Deliver",
+            "tag": 2,
+            "fields": []
+          },
+          {
+            "name": "Order.Event.Cancel",
+            "tag": 3,
+            "fields": []
+          },
+          {
+            "name": "Order.Event.Refund",
+            "tag": 4,
+            "fields": []
+          }
+        ]
+      },
+      {
+        "name": "Order.Result",
+        "constructors": [
+          {
+            "name": "Order.Result.mk",
+            "tag": 0,
+            "fields": [
+              "Order.State",
+              "Order.Actions"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Order.State",
+        "constructors": [
+          {
+            "name": "Order.State.Created",
+            "tag": 0,
+            "fields": []
+          },
+          {
+            "name": "Order.State.Paid",
+            "tag": 1,
+            "fields": []
+          },
+          {
+            "name": "Order.State.Shipped",
+            "tag": 2,
+            "fields": []
+          },
+          {
+            "name": "Order.State.Delivered",
+            "tag": 3,
+            "fields": []
+          },
+          {
+            "name": "Order.State.Refunding",
+            "tag": 4,
+            "fields": []
+          },
+          {
+            "name": "Order.State.Cancelled",
+            "tag": 5,
+            "fields": []
+          }
+        ]
+      }
+    ],
+    "claims": [],
+    "rewrites": [],
+    "provenance": [
+      {
+        "name": "Order.Event",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "Order.Event.casesOn",
+        "dependencies": [
+          "Order.Event",
+          "Order.Event.Cancel",
+          "Order.Event.Deliver",
+          "Order.Event.Pay",
+          "Order.Event.Refund",
+          "Order.Event.Ship",
+          "Order.Event.rec"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Order.Result",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "Order.State",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "Order.State.casesOn",
+        "dependencies": [
+          "Order.State",
+          "Order.State.Cancelled",
+          "Order.State.Created",
+          "Order.State.Delivered",
+          "Order.State.Paid",
+          "Order.State.Refunding",
+          "Order.State.Shipped",
+          "Order.State.rec"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Order.instReprEvent.repr.match_1",
+        "dependencies": [
+          "Order.Event",
+          "Order.Event.Cancel",
+          "Order.Event.Deliver",
+          "Order.Event.Pay",
+          "Order.Event.Refund",
+          "Order.Event.Ship",
+          "Order.Event.casesOn",
+          "Unit",
+          "Unit.unit"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Order.instReprState.repr.match_1",
+        "dependencies": [
+          "Order.State",
+          "Order.State.Cancelled",
+          "Order.State.Created",
+          "Order.State.Delivered",
+          "Order.State.Paid",
+          "Order.State.Refunding",
+          "Order.State.Shipped",
+          "Order.State.casesOn",
+          "Unit",
+          "Unit.unit"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Order.stepResult",
+        "dependencies": [
+          "Order.Action.Charge",
+          "Order.Action.CloseOrder",
+          "Order.Action.Confirm",
+          "Order.Action.Dispatch",
+          "Order.Action.Refund",
+          "Order.Actions.cons",
+          "Order.Actions.nil",
+          "Order.Event",
+          "Order.Result",
+          "Order.Result.mk",
+          "Order.State",
+          "Order.State.Cancelled",
+          "Order.State.Created",
+          "Order.State.Delivered",
+          "Order.State.Paid",
+          "Order.State.Refunding",
+          "Order.State.Shipped",
+          "Order.instReprEvent.repr.match_1",
+          "Order.instReprState.repr.match_1",
+          "Unit"
+        ],
+        "rewrites": []
+      }
+    ],
+    "functions": [
+      {
+        "name": "Order.stepResult",
+        "params": [
+          {
+            "id": 1,
+            "type": "Order.State"
+          },
+          {
+            "id": 2,
+            "type": "Order.Event"
+          }
+        ],
+        "result": "Order.Result",
+        "body": {
+          "op": "join",
+          "next": {
+            "op": "join",
+            "next": {
+              "op": "join",
+              "next": {
+                "op": "join",
+                "next": {
+                  "op": "cases",
+                  "var": 1,
+                  "type": "Order.State",
+                  "result": "Order.Result",
+                  "alts": [
+                    {
+                      "constructor": "Order.State.Created",
+                      "params": [],
+                      "body": {
+                        "op": "cases",
+                        "var": 2,
+                        "type": "Order.Event",
+                        "result": "Order.Result",
+                        "alts": [
+                          {
+                            "constructor": "Order.Event.Pay",
+                            "params": [],
+                            "body": {
+                              "op": "let",
+                              "bind": {
+                                "id": 24,
+                                "type": "Order.State"
+                              },
+                              "value": {
+                                "kind": "constructor",
+                                "name": "Order.State.Paid",
+                                "args": []
+                              },
+                              "next": {
+                                "op": "let",
+                                "bind": {
+                                  "id": 25,
+                                  "type": "Order.Action"
+                                },
+                                "value": {
+                                  "kind": "constructor",
+                                  "name": "Order.Action.Charge",
+                                  "args": []
+                                },
+                                "next": {
+                                  "op": "let",
+                                  "bind": {
+                                    "id": 26,
+                                    "type": "Order.Actions"
+                                  },
+                                  "value": {
+                                    "kind": "constructor",
+                                    "name": "Order.Actions.nil",
+                                    "args": []
+                                  },
+                                  "next": {
+                                    "op": "let",
+                                    "bind": {
+                                      "id": 27,
+                                      "type": "Order.Actions"
+                                    },
+                                    "value": {
+                                      "kind": "constructor",
+                                      "name": "Order.Actions.cons",
+                                      "args": [
+                                        25,
+                                        26
+                                      ]
+                                    },
+                                    "next": {
+                                      "op": "let",
+                                      "bind": {
+                                        "id": 28,
+                                        "type": "Order.Result"
+                                      },
+                                      "value": {
+                                        "kind": "constructor",
+                                        "name": "Order.Result.mk",
+                                        "args": [
+                                          24,
+                                          27
+                                        ]
+                                      },
+                                      "next": {
+                                        "op": "return",
+                                        "var": 28
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "constructor": "Order.Event.Ship",
+                            "params": [],
+                            "body": {
+                              "op": "jump",
+                              "target": 3,
+                              "args": []
+                            }
+                          },
+                          {
+                            "constructor": "Order.Event.Deliver",
+                            "params": [],
+                            "body": {
+                              "op": "jump",
+                              "target": 3,
+                              "args": []
+                            }
+                          },
+                          {
+                            "constructor": "Order.Event.Cancel",
+                            "params": [],
+                            "body": {
+                              "op": "let",
+                              "bind": {
+                                "id": 29,
+                                "type": "Order.State"
+                              },
+                              "value": {
+                                "kind": "constructor",
+                                "name": "Order.State.Cancelled",
+                                "args": []
+                              },
+                              "next": {
+                                "op": "let",
+                                "bind": {
+                                  "id": 30,
+                                  "type": "Order.Action"
+                                },
+                                "value": {
+                                  "kind": "constructor",
+                                  "name": "Order.Action.CloseOrder",
+                                  "args": []
+                                },
+                                "next": {
+                                  "op": "let",
+                                  "bind": {
+                                    "id": 31,
+                                    "type": "Order.Actions"
+                                  },
+                                  "value": {
+                                    "kind": "constructor",
+                                    "name": "Order.Actions.nil",
+                                    "args": []
+                                  },
+                                  "next": {
+                                    "op": "let",
+                                    "bind": {
+                                      "id": 32,
+                                      "type": "Order.Actions"
+                                    },
+                                    "value": {
+                                      "kind": "constructor",
+                                      "name": "Order.Actions.cons",
+                                      "args": [
+                                        30,
+                                        31
+                                      ]
+                                    },
+                                    "next": {
+                                      "op": "let",
+                                      "bind": {
+                                        "id": 33,
+                                        "type": "Order.Result"
+                                      },
+                                      "value": {
+                                        "kind": "constructor",
+                                        "name": "Order.Result.mk",
+                                        "args": [
+                                          29,
+                                          32
+                                        ]
+                                      },
+                                      "next": {
+                                        "op": "return",
+                                        "var": 33
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "constructor": "Order.Event.Refund",
+                            "params": [],
+                            "body": {
+                              "op": "jump",
+                              "target": 3,
+                              "args": []
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "constructor": "Order.State.Paid",
+                      "params": [],
+                      "body": {
+                        "op": "join",
+                        "next": {
+                          "op": "cases",
+                          "var": 2,
+                          "type": "Order.Event",
+                          "result": "Order.Result",
+                          "alts": [
+                            {
+                              "constructor": "Order.Event.Ship",
+                              "params": [],
+                              "body": {
+                                "op": "let",
+                                "bind": {
+                                  "id": 37,
+                                  "type": "Order.State"
+                                },
+                                "value": {
+                                  "kind": "constructor",
+                                  "name": "Order.State.Shipped",
+                                  "args": []
+                                },
+                                "next": {
+                                  "op": "let",
+                                  "bind": {
+                                    "id": 38,
+                                    "type": "Order.Action"
+                                  },
+                                  "value": {
+                                    "kind": "constructor",
+                                    "name": "Order.Action.Dispatch",
+                                    "args": []
+                                  },
+                                  "next": {
+                                    "op": "let",
+                                    "bind": {
+                                      "id": 39,
+                                      "type": "Order.Actions"
+                                    },
+                                    "value": {
+                                      "kind": "constructor",
+                                      "name": "Order.Actions.nil",
+                                      "args": []
+                                    },
+                                    "next": {
+                                      "op": "let",
+                                      "bind": {
+                                        "id": 40,
+                                        "type": "Order.Actions"
+                                      },
+                                      "value": {
+                                        "kind": "constructor",
+                                        "name": "Order.Actions.cons",
+                                        "args": [
+                                          38,
+                                          39
+                                        ]
+                                      },
+                                      "next": {
+                                        "op": "let",
+                                        "bind": {
+                                          "id": 41,
+                                          "type": "Order.Result"
+                                        },
+                                        "value": {
+                                          "kind": "constructor",
+                                          "name": "Order.Result.mk",
+                                          "args": [
+                                            37,
+                                            40
+                                          ]
+                                        },
+                                        "next": {
+                                          "op": "return",
+                                          "var": 41
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "constructor": "Order.Event.Cancel",
+                              "params": [],
+                              "body": {
+                                "op": "jump",
+                                "target": 6,
+                                "args": []
+                              }
+                            },
+                            {
+                              "constructor": "Order.Event.Refund",
+                              "params": [],
+                              "body": {
+                                "op": "jump",
+                                "target": 6,
+                                "args": []
+                              }
+                            },
+                            {
+                              "constructor": "Order.Event.Pay",
+                              "params": [],
+                              "body": {
+                                "op": "jump",
+                                "target": 34,
+                                "args": []
+                              }
+                            },
+                            {
+                              "constructor": "Order.Event.Deliver",
+                              "params": [],
+                              "body": {
+                                "op": "jump",
+                                "target": 34,
+                                "args": []
+                              }
+                            }
+                          ]
+                        },
+                        "join": {
+                          "id": 34,
+                          "params": [],
+                          "body": {
+                            "op": "let",
+                            "bind": {
+                              "id": 35,
+                              "type": "Order.Actions"
+                            },
+                            "value": {
+                              "kind": "constructor",
+                              "name": "Order.Actions.nil",
+                              "args": []
+                            },
+                            "next": {
+                              "op": "let",
+                              "bind": {
+                                "id": 36,
+                                "type": "Order.Result"
+                              },
+                              "value": {
+                                "kind": "constructor",
+                                "name": "Order.Result.mk",
+                                "args": [
+                                  1,
+                                  35
+                                ]
+                              },
+                              "next": {
+                                "op": "return",
+                                "var": 36
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Order.State.Shipped",
+                      "params": [],
+                      "body": {
+                        "op": "join",
+                        "next": {
+                          "op": "cases",
+                          "var": 2,
+                          "type": "Order.Event",
+                          "result": "Order.Result",
+                          "alts": [
+                            {
+                              "constructor": "Order.Event.Deliver",
+                              "params": [],
+                              "body": {
+                                "op": "let",
+                                "bind": {
+                                  "id": 45,
+                                  "type": "Order.State"
+                                },
+                                "value": {
+                                  "kind": "constructor",
+                                  "name": "Order.State.Delivered",
+                                  "args": []
+                                },
+                                "next": {
+                                  "op": "let",
+                                  "bind": {
+                                    "id": 46,
+                                    "type": "Order.Action"
+                                  },
+                                  "value": {
+                                    "kind": "constructor",
+                                    "name": "Order.Action.Confirm",
+                                    "args": []
+                                  },
+                                  "next": {
+                                    "op": "let",
+                                    "bind": {
+                                      "id": 47,
+                                      "type": "Order.Action"
+                                    },
+                                    "value": {
+                                      "kind": "constructor",
+                                      "name": "Order.Action.CloseOrder",
+                                      "args": []
+                                    },
+                                    "next": {
+                                      "op": "let",
+                                      "bind": {
+                                        "id": 48,
+                                        "type": "Order.Actions"
+                                      },
+                                      "value": {
+                                        "kind": "constructor",
+                                        "name": "Order.Actions.nil",
+                                        "args": []
+                                      },
+                                      "next": {
+                                        "op": "let",
+                                        "bind": {
+                                          "id": 49,
+                                          "type": "Order.Actions"
+                                        },
+                                        "value": {
+                                          "kind": "constructor",
+                                          "name": "Order.Actions.cons",
+                                          "args": [
+                                            47,
+                                            48
+                                          ]
+                                        },
+                                        "next": {
+                                          "op": "let",
+                                          "bind": {
+                                            "id": 50,
+                                            "type": "Order.Actions"
+                                          },
+                                          "value": {
+                                            "kind": "constructor",
+                                            "name": "Order.Actions.cons",
+                                            "args": [
+                                              46,
+                                              49
+                                            ]
+                                          },
+                                          "next": {
+                                            "op": "let",
+                                            "bind": {
+                                              "id": 51,
+                                              "type": "Order.Result"
+                                            },
+                                            "value": {
+                                              "kind": "constructor",
+                                              "name": "Order.Result.mk",
+                                              "args": [
+                                                45,
+                                                50
+                                              ]
+                                            },
+                                            "next": {
+                                              "op": "return",
+                                              "var": 51
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "constructor": "Order.Event.Cancel",
+                              "params": [],
+                              "body": {
+                                "op": "jump",
+                                "target": 12,
+                                "args": []
+                              }
+                            },
+                            {
+                              "constructor": "Order.Event.Refund",
+                              "params": [],
+                              "body": {
+                                "op": "jump",
+                                "target": 12,
+                                "args": []
+                              }
+                            },
+                            {
+                              "constructor": "Order.Event.Pay",
+                              "params": [],
+                              "body": {
+                                "op": "jump",
+                                "target": 42,
+                                "args": []
+                              }
+                            },
+                            {
+                              "constructor": "Order.Event.Ship",
+                              "params": [],
+                              "body": {
+                                "op": "jump",
+                                "target": 42,
+                                "args": []
+                              }
+                            }
+                          ]
+                        },
+                        "join": {
+                          "id": 42,
+                          "params": [],
+                          "body": {
+                            "op": "let",
+                            "bind": {
+                              "id": 43,
+                              "type": "Order.Actions"
+                            },
+                            "value": {
+                              "kind": "constructor",
+                              "name": "Order.Actions.nil",
+                              "args": []
+                            },
+                            "next": {
+                              "op": "let",
+                              "bind": {
+                                "id": 44,
+                                "type": "Order.Result"
+                              },
+                              "value": {
+                                "kind": "constructor",
+                                "name": "Order.Result.mk",
+                                "args": [
+                                  1,
+                                  43
+                                ]
+                              },
+                              "next": {
+                                "op": "return",
+                                "var": 44
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Order.State.Delivered",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 52,
+                          "type": "Order.Actions"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Order.Actions.nil",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "let",
+                          "bind": {
+                            "id": 53,
+                            "type": "Order.Result"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "Order.Result.mk",
+                            "args": [
+                              1,
+                              52
+                            ]
+                          },
+                          "next": {
+                            "op": "return",
+                            "var": 53
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Order.State.Refunding",
+                      "params": [],
+                      "body": {
+                        "op": "join",
+                        "next": {
+                          "op": "cases",
+                          "var": 2,
+                          "type": "Order.Event",
+                          "result": "Order.Result",
+                          "alts": [
+                            {
+                              "constructor": "Order.Event.Cancel",
+                              "params": [],
+                              "body": {
+                                "op": "jump",
+                                "target": 18,
+                                "args": []
+                              }
+                            },
+                            {
+                              "constructor": "Order.Event.Refund",
+                              "params": [],
+                              "body": {
+                                "op": "jump",
+                                "target": 18,
+                                "args": []
+                              }
+                            },
+                            {
+                              "constructor": "Order.Event.Pay",
+                              "params": [],
+                              "body": {
+                                "op": "jump",
+                                "target": 54,
+                                "args": []
+                              }
+                            },
+                            {
+                              "constructor": "Order.Event.Ship",
+                              "params": [],
+                              "body": {
+                                "op": "jump",
+                                "target": 54,
+                                "args": []
+                              }
+                            },
+                            {
+                              "constructor": "Order.Event.Deliver",
+                              "params": [],
+                              "body": {
+                                "op": "jump",
+                                "target": 54,
+                                "args": []
+                              }
+                            }
+                          ]
+                        },
+                        "join": {
+                          "id": 54,
+                          "params": [],
+                          "body": {
+                            "op": "let",
+                            "bind": {
+                              "id": 55,
+                              "type": "Order.Actions"
+                            },
+                            "value": {
+                              "kind": "constructor",
+                              "name": "Order.Actions.nil",
+                              "args": []
+                            },
+                            "next": {
+                              "op": "let",
+                              "bind": {
+                                "id": 56,
+                                "type": "Order.Result"
+                              },
+                              "value": {
+                                "kind": "constructor",
+                                "name": "Order.Result.mk",
+                                "args": [
+                                  1,
+                                  55
+                                ]
+                              },
+                              "next": {
+                                "op": "return",
+                                "var": 56
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Order.State.Cancelled",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 57,
+                          "type": "Order.Actions"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Order.Actions.nil",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "let",
+                          "bind": {
+                            "id": 58,
+                            "type": "Order.Result"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "Order.Result.mk",
+                            "args": [
+                              1,
+                              57
+                            ]
+                          },
+                          "next": {
+                            "op": "return",
+                            "var": 58
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                "join": {
+                  "id": 18,
+                  "params": [],
+                  "body": {
+                    "op": "let",
+                    "bind": {
+                      "id": 19,
+                      "type": "Order.State"
+                    },
+                    "value": {
+                      "kind": "constructor",
+                      "name": "Order.State.Cancelled",
+                      "args": []
+                    },
+                    "next": {
+                      "op": "let",
+                      "bind": {
+                        "id": 20,
+                        "type": "Order.Action"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "Order.Action.CloseOrder",
+                        "args": []
+                      },
+                      "next": {
+                        "op": "let",
+                        "bind": {
+                          "id": 21,
+                          "type": "Order.Actions"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Order.Actions.nil",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "let",
+                          "bind": {
+                            "id": 22,
+                            "type": "Order.Actions"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "Order.Actions.cons",
+                            "args": [
+                              20,
+                              21
+                            ]
+                          },
+                          "next": {
+                            "op": "let",
+                            "bind": {
+                              "id": 23,
+                              "type": "Order.Result"
+                            },
+                            "value": {
+                              "kind": "constructor",
+                              "name": "Order.Result.mk",
+                              "args": [
+                                19,
+                                22
+                              ]
+                            },
+                            "next": {
+                              "op": "return",
+                              "var": 23
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "join": {
+                "id": 12,
+                "params": [],
+                "body": {
+                  "op": "let",
+                  "bind": {
+                    "id": 13,
+                    "type": "Order.State"
+                  },
+                  "value": {
+                    "kind": "constructor",
+                    "name": "Order.State.Refunding",
+                    "args": []
+                  },
+                  "next": {
+                    "op": "let",
+                    "bind": {
+                      "id": 14,
+                      "type": "Order.Action"
+                    },
+                    "value": {
+                      "kind": "constructor",
+                      "name": "Order.Action.Refund",
+                      "args": []
+                    },
+                    "next": {
+                      "op": "let",
+                      "bind": {
+                        "id": 15,
+                        "type": "Order.Actions"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "Order.Actions.nil",
+                        "args": []
+                      },
+                      "next": {
+                        "op": "let",
+                        "bind": {
+                          "id": 16,
+                          "type": "Order.Actions"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Order.Actions.cons",
+                          "args": [
+                            14,
+                            15
+                          ]
+                        },
+                        "next": {
+                          "op": "let",
+                          "bind": {
+                            "id": 17,
+                            "type": "Order.Result"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "Order.Result.mk",
+                            "args": [
+                              13,
+                              16
+                            ]
+                          },
+                          "next": {
+                            "op": "return",
+                            "var": 17
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "join": {
+              "id": 6,
+              "params": [],
+              "body": {
+                "op": "let",
+                "bind": {
+                  "id": 7,
+                  "type": "Order.State"
+                },
+                "value": {
+                  "kind": "constructor",
+                  "name": "Order.State.Refunding",
+                  "args": []
+                },
+                "next": {
+                  "op": "let",
+                  "bind": {
+                    "id": 8,
+                    "type": "Order.Action"
+                  },
+                  "value": {
+                    "kind": "constructor",
+                    "name": "Order.Action.Refund",
+                    "args": []
+                  },
+                  "next": {
+                    "op": "let",
+                    "bind": {
+                      "id": 9,
+                      "type": "Order.Actions"
+                    },
+                    "value": {
+                      "kind": "constructor",
+                      "name": "Order.Actions.nil",
+                      "args": []
+                    },
+                    "next": {
+                      "op": "let",
+                      "bind": {
+                        "id": 10,
+                        "type": "Order.Actions"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "Order.Actions.cons",
+                        "args": [
+                          8,
+                          9
+                        ]
+                      },
+                      "next": {
+                        "op": "let",
+                        "bind": {
+                          "id": 11,
+                          "type": "Order.Result"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Order.Result.mk",
+                          "args": [
+                            7,
+                            10
+                          ]
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 11
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "join": {
+            "id": 3,
+            "params": [],
+            "body": {
+              "op": "let",
+              "bind": {
+                "id": 4,
+                "type": "Order.Actions"
+              },
+              "value": {
+                "kind": "constructor",
+                "name": "Order.Actions.nil",
+                "args": []
+              },
+              "next": {
+                "op": "let",
+                "bind": {
+                  "id": 5,
+                  "type": "Order.Result"
+                },
+                "value": {
+                  "kind": "constructor",
+                  "name": "Order.Result.mk",
+                  "args": [
+                    1,
+                    4
+                  ]
+                },
+                "next": {
+                  "op": "return",
+                  "var": 5
+                }
+              }
+            }
+          }
+        }
+      }
+    ],
+    "api": {
+      "parameters": {
+        "Order.stepResult": [
+          "state",
+          "event"
+        ]
+      },
+      "records": {
+        "Order.Result": [
+          "state",
+          "actions"
+        ]
+      }
+    }
+  },
+  "generated_files": {
+    "functions.go": "5ab05cbdc8186d6236238c1a5d97c260c182f538b588b7034feeca389c12873c",
+    "native.go": "8daef40961c006a4667686afa4ea6da48fb746e177a094dda05f888d4d1bb31e",
+    "types.go": "6453e1e4140a421e0c792b2064daba0d13109afdf31353b9b846a9e29060c4d1"
+  },
+  "evidence": "Tested/trusted extraction; not an end-to-end proof of Go correctness. Native mode enforces no resource budgets other than MaxDepth.",
+  "primitives": [],
+  "go_api": {
+    "types": {
+      "Order.Action": {
+        "go": "Action",
+        "kind": "sum",
+        "zero": "Order.Action.Charge",
+        "constructors": {
+          "Order.Action.Charge": "ActionCharge",
+          "Order.Action.CloseOrder": "ActionCloseOrder",
+          "Order.Action.Confirm": "ActionConfirm",
+          "Order.Action.Dispatch": "ActionDispatch",
+          "Order.Action.Refund": "ActionRefund"
+        },
+        "is": {
+          "Order.Action.Charge": "IsCharge",
+          "Order.Action.CloseOrder": "IsCloseOrder",
+          "Order.Action.Confirm": "IsConfirm",
+          "Order.Action.Dispatch": "IsDispatch",
+          "Order.Action.Refund": "IsRefund"
+        },
+        "string": "String"
+      },
+      "Order.Actions": {
+        "go": "Actions",
+        "kind": "boxed",
+        "zero": "Order.Actions.nil",
+        "constructors": {
+          "Order.Actions.cons": "ActionsCons",
+          "Order.Actions.nil": "ActionsNil"
+        },
+        "is": {
+          "Order.Actions.cons": "IsCons",
+          "Order.Actions.nil": "IsNil"
+        },
+        "as": {
+          "Order.Actions.cons": "AsCons"
+        }
+      },
+      "Order.Event": {
+        "go": "Event",
+        "kind": "sum",
+        "zero": "Order.Event.Pay",
+        "constructors": {
+          "Order.Event.Cancel": "EventCancel",
+          "Order.Event.Deliver": "EventDeliver",
+          "Order.Event.Pay": "EventPay",
+          "Order.Event.Refund": "EventRefund",
+          "Order.Event.Ship": "EventShip"
+        },
+        "is": {
+          "Order.Event.Cancel": "IsCancel",
+          "Order.Event.Deliver": "IsDeliver",
+          "Order.Event.Pay": "IsPay",
+          "Order.Event.Refund": "IsRefund",
+          "Order.Event.Ship": "IsShip"
+        },
+        "string": "String"
+      },
+      "Order.Result": {
+        "go": "Result",
+        "kind": "record",
+        "zero": "Order.Result.mk",
+        "fields": [
+          "State",
+          "Actions"
+        ]
+      },
+      "Order.State": {
+        "go": "State",
+        "kind": "sum",
+        "zero": "Order.State.Created",
+        "constructors": {
+          "Order.State.Cancelled": "StateCancelled",
+          "Order.State.Created": "StateCreated",
+          "Order.State.Delivered": "StateDelivered",
+          "Order.State.Paid": "StatePaid",
+          "Order.State.Refunding": "StateRefunding",
+          "Order.State.Shipped": "StateShipped"
+        },
+        "is": {
+          "Order.State.Cancelled": "IsCancelled",
+          "Order.State.Created": "IsCreated",
+          "Order.State.Delivered": "IsDelivered",
+          "Order.State.Paid": "IsPaid",
+          "Order.State.Refunding": "IsRefunding",
+          "Order.State.Shipped": "IsShipped"
+        },
+        "string": "String"
+      },
+      "UInt16": {
+        "go": "uint16",
+        "kind": "scalar"
+      },
+      "UInt32": {
+        "go": "uint32",
+        "kind": "scalar"
+      },
+      "UInt64": {
+        "go": "uint64",
+        "kind": "scalar"
+      },
+      "UInt8": {
+        "go": "uint8",
+        "kind": "scalar"
+      }
+    },
+    "functions": {
+      "Order.stepResult": {
+        "go": "StepResult",
+        "params": [
+          "state",
+          "event"
+        ],
+        "error": false
+      }
+    }
+  }
+}
