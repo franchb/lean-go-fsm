@@ -9,6 +9,7 @@ state, actions := order.Step(order.StateCreated(), order.EventPay())
 // state is Paid. The single returned action is Charge.
 ```
 
+See the [roadmap](ROADMAP.md) for Go persistence, hierarchical machines, typed events, and the resumable upload example.
 ## Declare a flat machine
 
 ```lean

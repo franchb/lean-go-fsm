@@ -1,0 +1,33 @@
+# Roadmap
+
+The flat FSM, Lean proofs, Go extraction, and oracle tests are available on the default branch. The next milestones cover adoption by Go services that restart, handle nested workflows, and receive data from the outside world. Each milestone below has a release criterion.
+
+## 1. Start, inspect, and restore a flat machine
+
+- Generate `Initial()` from the declared Lean initial state. Expose which state/event pairs have explicit handlers, including handlers that deliberately stay in place and emit nothing.
+- Give snapshots a machine identity, schema version, and stable symbolic state identifiers. Reject unknown versions, machines, and states. Exercise JSON persistence through the public Go API.
+- In a separate Go module, restore every state and run the rest of an event stream. Compare with uninterrupted execution. Include a model whose initial state is the second constructor.
+- Publish the first tagged FSM module after the consumer and proof checks pass.
+
+## 2. Hierarchical state machines
+
+Define a tree with one active leaf, explicit initial children, and child-before-parent transition lookup. Specify the least common ancestor used for exit and entry, explicit re-entry, transition actions, and shallow history with a first-use default. Document the supported subset and its differences from UML and SCXML.
+
+Prove in Lean that flattening preserves the final configuration and the ordered action trace for every event stream. Include history in the configuration and expose startup entry actions. Restoring a snapshot resumes the saved configuration without replaying startup actions. Extract the flat transition function and compare it against the hierarchical interpreter.
+
+## 3. Typed events, guards, and timers
+
+Support events carrying application data and pure guards over that data. Keep finite control and the event classes used by exhaustive proofs separate from payload values. Make guard coverage and determinism checkable. Represent timer operations as ordered actions and timeout delivery as an event with an attempt identifier. Prove that a late timeout from a previous attempt cannot advance the workflow.
+
+## 4. Resumable upload in a Go application
+
+Ship an independently consumable example with typed acknowledgements, a parent cancellation handler, pause/resume using shallow history, and a cancelled timer firing late. Compare Go runs with Lean at each event and at every snapshot boundary in the test traces. Check that restart preserves pending work and action order. Document how the Go caller persists effects and handles retries.
+
+Parallel regions and deep history are deferred until an application requires them. Parallel regions need a transition-conflict policy. Eventless transitions would also need a termination argument to preserve a total step.
+
+## Research behind the milestones
+
+- Go callers use event availability, hierarchy, and explicit re-entry in [looplab/fsm](https://github.com/looplab/fsm) and [qmuntal/stateless](https://github.com/qmuntal/stateless).
+- [stateforward/hsm.go](https://github.com/stateforward/hsm.go) provides Go examples of history and timers. [SCXML](https://www.w3.org/TR/scxml/#history) specifies shallow history.
+- [XState pure transitions](https://github.com/statelyai/xstate/blob/7a3d82beb766fdc34c183b93e60bc0e867794183/packages/core/src/transition.ts) return the initial configuration and actions. Its [persistence documentation](https://stately.ai/docs/xstate/v5/persistence) distinguishes startup from restoration.
+- The [Lotus sealing workflow](https://github.com/filecoin-project/lotus/blob/ba38db3175aa13e7b2a21c17e2e407e7706ab1f1/storage/pipeline/fsm_events.go) illustrates real Go events carrying data.
