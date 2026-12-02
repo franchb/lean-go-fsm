@@ -2,11 +2,13 @@
  "schema": "lean-go-validation/v3",
  "module": "Order",
  "roots": [
+  "Order.enabled",
+  "Order.initialState",
   "Order.stepResult"
  ],
  "status": "completed",
  "ir_file_matches": true,
- "ir_sha256": "6d9a46efc9ed3487d66838ba71c31585e623c8b1e309604eb8a32a41d6a1499a",
+ "ir_sha256": "f0287a5f9165ed4bedb5d22f939fbcd099656fe9052e5b5bb12b003d859191a2",
  "lean_version": "4.36.0",
  "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
  "budget": {
@@ -58,6 +60,41 @@
  ],
  "functions": [
   {
+   "name": "Order.enabled",
+   "params": [
+    "Order.State",
+    "Order.Event"
+   ],
+   "result": "Bool",
+   "kind": "source",
+   "source_owner": "Order.enabled",
+   "specification": "Order.enabled",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_0",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec) LeanGo.Validated.prog.«Order.enabled»)\n  Order.enabled",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "Order.initialState",
+   "params": [],
+   "result": "Order.State",
+   "kind": "source",
+   "source_owner": "Order.initialState",
+   "specification": "Order.initialState",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_1",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec) LeanGo.Validated.prog.«Order.initialState»)\n  Order.initialState",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
    "name": "Order.stepResult",
    "params": [
     "Order.State",
@@ -68,7 +105,7 @@
    "source_owner": "Order.stepResult",
    "specification": "Order.stepResult",
    "status": "proved",
-   "theorem": "LeanGo.Validated.obl_0",
+   "theorem": "LeanGo.Validated.obl_2",
    "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec) LeanGo.Validated.prog.«Order.stepResult»)\n  Order.stepResult",
    "axioms": [
     "Classical.choice",
@@ -79,16 +116,16 @@
  ],
  "programs": [
   {
-   "root": "Order.stepResult",
+   "root": "Order.enabled",
    "closure": [
-    "Order.stepResult"
+    "Order.enabled"
    ],
    "status": "proved",
    "prefixed_theorem": "LeanGo.Validated.prefixed_0",
    "theorem": "LeanGo.Validated.sound_0",
-   "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"Order.stepResult\") Order.stepResult",
+   "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"Order.enabled\") Order.enabled",
    "explicit_theorem": "LeanGo.Validated.explicit_0",
-   "explicit_statement": "∀ (n : Nat) (state : Order.State) (event : Order.Event) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"Order.stepResult\"\n        [LeanGo.Validate.Encode.encode state, LeanGo.Validate.Encode.encode event] =\n      some v →\n    v = LeanGo.Validate.Encode.encode (Order.stepResult state event)",
+   "explicit_statement": "∀ (n : Nat) (state : Order.State) (event : Order.Event) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"Order.enabled\"\n        [LeanGo.Validate.Encode.encode state, LeanGo.Validate.Encode.encode event] =\n      some v →\n    v = LeanGo.Validate.Encode.encode (Order.enabled state event)",
    "axioms": [
     "Classical.choice",
     "Quot.sound",
@@ -100,21 +137,92 @@
     "cases": [
      {
       "theorem": "LeanGo.Validated.witness_0_0",
-      "statement": "LeanGo.Validated.prog.run 64 \"Order.stepResult\"\n    [LeanGo.Validate.Encode.encode Order.State.Created, LeanGo.Validate.Encode.encode Order.Event.Ship] =\n  some (LeanGo.Validate.Encode.encode (Order.stepResult Order.State.Created Order.Event.Ship))",
+      "statement": "LeanGo.Validated.prog.run 64 \"Order.enabled\"\n    [LeanGo.Validate.Encode.encode Order.State.Created, LeanGo.Validate.Encode.encode Order.Event.Ship] =\n  some (LeanGo.Validate.Encode.encode (Order.enabled Order.State.Created Order.Event.Ship))",
       "status": "checked"
      },
      {
       "theorem": "LeanGo.Validated.witness_0_1",
-      "statement": "LeanGo.Validated.prog.run 64 \"Order.stepResult\"\n    [LeanGo.Validate.Encode.encode Order.State.Paid, LeanGo.Validate.Encode.encode Order.Event.Deliver] =\n  some (LeanGo.Validate.Encode.encode (Order.stepResult Order.State.Paid Order.Event.Deliver))",
+      "statement": "LeanGo.Validated.prog.run 64 \"Order.enabled\"\n    [LeanGo.Validate.Encode.encode Order.State.Paid, LeanGo.Validate.Encode.encode Order.Event.Deliver] =\n  some (LeanGo.Validate.Encode.encode (Order.enabled Order.State.Paid Order.Event.Deliver))",
       "status": "checked"
      },
      {
       "theorem": "LeanGo.Validated.witness_0_2",
-      "statement": "LeanGo.Validated.prog.run 64 \"Order.stepResult\"\n    [LeanGo.Validate.Encode.encode Order.State.Shipped, LeanGo.Validate.Encode.encode Order.Event.Cancel] =\n  some (LeanGo.Validate.Encode.encode (Order.stepResult Order.State.Shipped Order.Event.Cancel))",
+      "statement": "LeanGo.Validated.prog.run 64 \"Order.enabled\"\n    [LeanGo.Validate.Encode.encode Order.State.Shipped, LeanGo.Validate.Encode.encode Order.Event.Cancel] =\n  some (LeanGo.Validate.Encode.encode (Order.enabled Order.State.Shipped Order.Event.Cancel))",
       "status": "checked"
      },
      {
       "theorem": "LeanGo.Validated.witness_0_3",
+      "statement": "LeanGo.Validated.prog.run 64 \"Order.enabled\"\n    [LeanGo.Validate.Encode.encode Order.State.Delivered, LeanGo.Validate.Encode.encode Order.Event.Pay] =\n  some (LeanGo.Validate.Encode.encode (Order.enabled Order.State.Delivered Order.Event.Pay))",
+      "status": "checked"
+     }
+    ]
+   }
+  },
+  {
+   "root": "Order.initialState",
+   "closure": [
+    "Order.initialState"
+   ],
+   "status": "proved",
+   "prefixed_theorem": "LeanGo.Validated.prefixed_1",
+   "theorem": "LeanGo.Validated.sound_1",
+   "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"Order.initialState\")\n    Order.initialState",
+   "explicit_theorem": "LeanGo.Validated.explicit_1",
+   "explicit_statement": "∀ (n : Nat) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"Order.initialState\" [] = some v → v = LeanGo.Validate.Encode.encode Order.initialState",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "witnesses": {
+    "status": "checked",
+    "fuel": 64,
+    "cases": [
+     {
+      "theorem": "LeanGo.Validated.witness_1_0",
+      "statement": "LeanGo.Validated.prog.run 64 \"Order.initialState\" [] = some (LeanGo.Validate.Encode.encode Order.initialState)",
+      "status": "checked"
+     }
+    ]
+   }
+  },
+  {
+   "root": "Order.stepResult",
+   "closure": [
+    "Order.stepResult"
+   ],
+   "status": "proved",
+   "prefixed_theorem": "LeanGo.Validated.prefixed_2",
+   "theorem": "LeanGo.Validated.sound_2",
+   "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"Order.stepResult\") Order.stepResult",
+   "explicit_theorem": "LeanGo.Validated.explicit_2",
+   "explicit_statement": "∀ (n : Nat) (state : Order.State) (event : Order.Event) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"Order.stepResult\"\n        [LeanGo.Validate.Encode.encode state, LeanGo.Validate.Encode.encode event] =\n      some v →\n    v = LeanGo.Validate.Encode.encode (Order.stepResult state event)",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "witnesses": {
+    "status": "checked",
+    "fuel": 64,
+    "cases": [
+     {
+      "theorem": "LeanGo.Validated.witness_2_0",
+      "statement": "LeanGo.Validated.prog.run 64 \"Order.stepResult\"\n    [LeanGo.Validate.Encode.encode Order.State.Created, LeanGo.Validate.Encode.encode Order.Event.Ship] =\n  some (LeanGo.Validate.Encode.encode (Order.stepResult Order.State.Created Order.Event.Ship))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_2_1",
+      "statement": "LeanGo.Validated.prog.run 64 \"Order.stepResult\"\n    [LeanGo.Validate.Encode.encode Order.State.Paid, LeanGo.Validate.Encode.encode Order.Event.Deliver] =\n  some (LeanGo.Validate.Encode.encode (Order.stepResult Order.State.Paid Order.Event.Deliver))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_2_2",
+      "statement": "LeanGo.Validated.prog.run 64 \"Order.stepResult\"\n    [LeanGo.Validate.Encode.encode Order.State.Shipped, LeanGo.Validate.Encode.encode Order.Event.Cancel] =\n  some (LeanGo.Validate.Encode.encode (Order.stepResult Order.State.Shipped Order.Event.Cancel))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_2_3",
       "statement": "LeanGo.Validated.prog.run 64 \"Order.stepResult\"\n    [LeanGo.Validate.Encode.encode Order.State.Delivered, LeanGo.Validate.Encode.encode Order.Event.Pay] =\n  some (LeanGo.Validate.Encode.encode (Order.stepResult Order.State.Delivered Order.Event.Pay))",
       "status": "checked"
      }
@@ -123,12 +231,12 @@
   }
  ],
  "summary": {
-  "functions": 1,
-  "proved": 1,
+  "functions": 3,
+  "proved": 3,
   "failed": 0,
   "not_attempted": 0,
-  "roots": 1,
-  "roots_proved": 1,
-  "roots_witnessed": 1
+  "roots": 3,
+  "roots_proved": 3,
+  "roots_witnessed": 3
  }
 }

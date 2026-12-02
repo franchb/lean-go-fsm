@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/franchb/lean-go-fsm"
@@ -52,8 +53,8 @@ func stageProject(machine, work string) (contract, error) {
 			}
 			source := filepath.Join(dir, c.Source)
 			expected := filepath.Join(source, strings.ReplaceAll(c.Module, ".", "/")+".lean")
-			if machine != expected || len(c.Roots) != 1 || c.Roots[0] != c.Module+".stepResult" {
-				return c, fmt.Errorf("contract must select the given machine module and its stepResult root")
+			if machine != expected || !slices.Contains(c.Roots, c.Module+".stepResult") {
+				return c, fmt.Errorf("contract must select the given machine module and include its stepResult root")
 			}
 			for _, sub := range []string{c.Source, c.Proof} {
 				if err := copyLean(filepath.Join(dir, sub), filepath.Join(work, sub)); err != nil {
@@ -151,8 +152,11 @@ func generate(machine, dest string) error {
 	}
 	ir := filepath.Join(stage, "machine.ir.json")
 	report := filepath.Join(stage, "machine.validation.json")
-	if err := runExtractor(toolDir, "generate", "--mode", "native", "--strict-go", "--source-dir", filepath.Join(work, c.Source),
-		"--module", c.Module, "--root", c.Roots[0], "--out", native, "--ir-output", ir, "--validate", "require"); err != nil {
+	args := []string{"generate", "--mode", "native", "--strict-go", "--source-dir", filepath.Join(work, c.Source), "--module", c.Module, "--out", native, "--ir-output", ir, "--validate", "require"}
+	for _, root := range c.Roots {
+		args = append(args, "--root", root)
+	}
+	if err := runExtractor(toolDir, args...); err != nil {
 		return err
 	}
 	if err := runExtractor(toolDir, "check-proofs", "--contract", filepath.Join(work, "proof-contract.json"),
@@ -160,7 +164,7 @@ func generate(machine, dest string) error {
 		"--output", filepath.Join(stage, "proof-evidence.json")); err != nil {
 		return err
 	}
-	if err := writeAPI(stage, dest, c.Module); err != nil {
+	if err := writeAPI(stage, dest, c); err != nil {
 		return err
 	}
 	if _, err := os.Lstat(dest); err == nil {

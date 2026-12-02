@@ -4,7 +4,7 @@
   "generator": "lean-go-nativegen/v3",
   "generator_source_sha256": "01d95e0282ca7d3159197a708bb1b44b768e165194a61cd323ffc3de4f54a186",
   "validator_source_sha256": "aa4abf81bef5bc7bb1fe0b283fa1bf27caf0c19b202ec55d6b34f85a56d03907",
-  "ir_sha256": "4e7bb7268e85bf423503104f6244bbc68e23d3c1da9047798c3f3893ef3c4a68",
+  "ir_sha256": "4e4ca73321ade742a259142b647f529721ad2e3b6f742aac33c9945e8aaa6b86",
   "max_depth": 10000,
   "program": {
     "schema": "lean-go-ir/v25",
@@ -14,6 +14,8 @@
     "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
     "module": "Connection",
     "roots": [
+      "Connection.enabled",
+      "Connection.initialState",
       "Connection.stepResult"
     ],
     "features": [
@@ -32,11 +34,26 @@
       "source/Connection.lean": "e8455aa4594e1f5ffcedfd0f2dd1d14ca3b69577dc435b53bd58d47b9d2879ee",
       "source/LeanGoFsm.lean": "58bd3452387c497a83d1eb3e13e872440edc39c318ce3c3d2f259c1151715fb3",
       "source/LeanGoFsm/Core.lean": "458a6d4e73763c0e9b357a870aac44ff78152de82cccdda706a22151710fb638",
-      "source/LeanGoFsm/DSL.lean": "6283f5c41d73ffbd08fb65920c46c3914412aaa33cca531511dd44e8e7cbd53a",
+      "source/LeanGoFsm/DSL.lean": "3d68d1557bc0dbefbf0f3dcc8ba42586618248af6144f94745cf2f1ea3ec3c72",
       "source/LeanGoFsm/Properties.lean": "c1c3ea1ff99b4215dff1e3e57d04da80ce07d01d247bfaa492d3bb4230291f00",
       "tool/lean-go/pipeline": "0ab58ea43c0002036916072da849b4880bc297598e8a2ce6fd23fa79e62cf335"
     },
     "types": [
+      {
+        "name": "Bool",
+        "constructors": [
+          {
+            "name": "Bool.false",
+            "tag": 0,
+            "fields": []
+          },
+          {
+            "name": "Bool.true",
+            "tag": 1,
+            "fields": []
+          }
+        ]
+      },
       {
         "name": "Connection.Action",
         "constructors": [
@@ -193,6 +210,27 @@
         "rewrites": []
       },
       {
+        "name": "Connection.enabled",
+        "dependencies": [
+          "Bool",
+          "Bool.false",
+          "Bool.true",
+          "Connection.Event",
+          "Connection.State",
+          "Connection.instReprEvent.repr.match_1",
+          "Connection.instReprState.repr.match_1",
+          "Unit"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Connection.initialState",
+        "dependencies": [
+          "Connection.State.Idle"
+        ],
+        "rewrites": []
+      },
+      {
         "name": "Connection.instReprEvent.repr.match_1",
         "dependencies": [
           "Connection.Event",
@@ -247,6 +285,430 @@
       }
     ],
     "functions": [
+      {
+        "name": "Connection.enabled",
+        "params": [
+          {
+            "id": 1,
+            "type": "Connection.State"
+          },
+          {
+            "id": 2,
+            "type": "Connection.Event"
+          }
+        ],
+        "result": "Bool",
+        "body": {
+          "op": "cases",
+          "var": 1,
+          "type": "Connection.State",
+          "result": "Bool",
+          "alts": [
+            {
+              "constructor": "Connection.State.Idle",
+              "params": [],
+              "body": {
+                "op": "join",
+                "next": {
+                  "op": "cases",
+                  "var": 2,
+                  "type": "Connection.Event",
+                  "result": "Bool",
+                  "alts": [
+                    {
+                      "constructor": "Connection.Event.Ready",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 5,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.false",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 5
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Connection.Event.Ack",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 6,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.false",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 6
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Connection.Event.Connect",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 3,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Connection.Event.Close",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 3,
+                        "args": []
+                      }
+                    }
+                  ]
+                },
+                "join": {
+                  "id": 3,
+                  "params": [],
+                  "body": {
+                    "op": "let",
+                    "bind": {
+                      "id": 4,
+                      "type": "Bool"
+                    },
+                    "value": {
+                      "kind": "constructor",
+                      "name": "Bool.true",
+                      "args": []
+                    },
+                    "next": {
+                      "op": "return",
+                      "var": 4
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "constructor": "Connection.State.Connecting",
+              "params": [],
+              "body": {
+                "op": "join",
+                "next": {
+                  "op": "cases",
+                  "var": 2,
+                  "type": "Connection.Event",
+                  "result": "Bool",
+                  "alts": [
+                    {
+                      "constructor": "Connection.Event.Ready",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 9,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.true",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 9
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Connection.Event.Close",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 10,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.true",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 10
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Connection.Event.Connect",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 7,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Connection.Event.Ack",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 7,
+                        "args": []
+                      }
+                    }
+                  ]
+                },
+                "join": {
+                  "id": 7,
+                  "params": [],
+                  "body": {
+                    "op": "let",
+                    "bind": {
+                      "id": 8,
+                      "type": "Bool"
+                    },
+                    "value": {
+                      "kind": "constructor",
+                      "name": "Bool.false",
+                      "args": []
+                    },
+                    "next": {
+                      "op": "return",
+                      "var": 8
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "constructor": "Connection.State.Open",
+              "params": [],
+              "body": {
+                "op": "join",
+                "next": {
+                  "op": "cases",
+                  "var": 2,
+                  "type": "Connection.Event",
+                  "result": "Bool",
+                  "alts": [
+                    {
+                      "constructor": "Connection.Event.Close",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 13,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.true",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 13
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Connection.Event.Connect",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 11,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Connection.Event.Ready",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 11,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Connection.Event.Ack",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 11,
+                        "args": []
+                      }
+                    }
+                  ]
+                },
+                "join": {
+                  "id": 11,
+                  "params": [],
+                  "body": {
+                    "op": "let",
+                    "bind": {
+                      "id": 12,
+                      "type": "Bool"
+                    },
+                    "value": {
+                      "kind": "constructor",
+                      "name": "Bool.false",
+                      "args": []
+                    },
+                    "next": {
+                      "op": "return",
+                      "var": 12
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "constructor": "Connection.State.Closing",
+              "params": [],
+              "body": {
+                "op": "join",
+                "next": {
+                  "op": "cases",
+                  "var": 2,
+                  "type": "Connection.Event",
+                  "result": "Bool",
+                  "alts": [
+                    {
+                      "constructor": "Connection.Event.Close",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 16,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.true",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 16
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Connection.Event.Ack",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 17,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.true",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 17
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Connection.Event.Connect",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 14,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Connection.Event.Ready",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 14,
+                        "args": []
+                      }
+                    }
+                  ]
+                },
+                "join": {
+                  "id": 14,
+                  "params": [],
+                  "body": {
+                    "op": "let",
+                    "bind": {
+                      "id": 15,
+                      "type": "Bool"
+                    },
+                    "value": {
+                      "kind": "constructor",
+                      "name": "Bool.false",
+                      "args": []
+                    },
+                    "next": {
+                      "op": "return",
+                      "var": 15
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "constructor": "Connection.State.Closed",
+              "params": [],
+              "body": {
+                "op": "let",
+                "bind": {
+                  "id": 18,
+                  "type": "Bool"
+                },
+                "value": {
+                  "kind": "constructor",
+                  "name": "Bool.false",
+                  "args": []
+                },
+                "next": {
+                  "op": "return",
+                  "var": 18
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "Connection.initialState",
+        "params": [],
+        "result": "Connection.State",
+        "body": {
+          "op": "let",
+          "bind": {
+            "id": 1,
+            "type": "Connection.State"
+          },
+          "value": {
+            "kind": "constructor",
+            "name": "Connection.State.Idle",
+            "args": []
+          },
+          "next": {
+            "op": "return",
+            "var": 1
+          }
+        }
+      },
       {
         "name": "Connection.stepResult",
         "params": [
@@ -1053,6 +1515,11 @@
     ],
     "api": {
       "parameters": {
+        "Connection.enabled": [
+          "state",
+          "event"
+        ],
+        "Connection.initialState": [],
         "Connection.stepResult": [
           "state",
           "event"
@@ -1067,7 +1534,7 @@
     }
   },
   "generated_files": {
-    "functions.go": "8d00c04c2a11bd427bc5adb8bd478df7f80df5c20a4147dfd1b77f845201c350",
+    "functions.go": "ca08672b621b4edf7fd3e00eab85147b91d10762b197e3baa968d5cfee8675b3",
     "native.go": "df537f57508026a45d3c6ea7aa0045e4ca66f87277804b89ed497d5187f2c84f",
     "types.go": "7e92f927a07b27fa2f9e06c5f738804c362e74fe39dc160f59efbaab06597cb0"
   },
@@ -1075,6 +1542,10 @@
   "primitives": [],
   "go_api": {
     "types": {
+      "Bool": {
+        "go": "bool",
+        "kind": "bool"
+      },
       "Connection.Action": {
         "go": "Action",
         "kind": "sum",
@@ -1174,6 +1645,19 @@
       }
     },
     "functions": {
+      "Connection.enabled": {
+        "go": "Enabled",
+        "params": [
+          "state",
+          "event"
+        ],
+        "error": false
+      },
+      "Connection.initialState": {
+        "go": "InitialState",
+        "params": [],
+        "error": false
+      },
       "Connection.stepResult": {
         "go": "StepResult",
         "params": [

@@ -23,3 +23,12 @@ fsm Missing where
 fsm Duplicate where
   states [Off] events [Press] actions [Click] initial Off
   transitions { Off on Press => Off emits [], Off on Press => Off emits [Click] }
+
+fsm Toggle where
+  states [Off, On] events [Press] actions [Click] initial On
+  transitions { Off on Press => Off emits [] } default stay
+
+example : Toggle.initialState = Toggle.State.On := rfl
+example : Toggle.machine.init = Toggle.initialState := rfl
+example : Toggle.enabled .Off .Press = true := rfl
+example : Toggle.enabled .On .Press = false := rfl

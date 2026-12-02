@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"text/template"
@@ -50,7 +51,8 @@ var snapshotSource string
 
 var snapshotTemplate = template.Must(template.New("snapshot").Parse(snapshotSource))
 
-func writeAPI(stage, dest, module string) error {
+func writeAPI(stage, dest string, c contract) error {
+	module := c.Module
 	parts := strings.Split(module, ".")
 	pkg := strings.ToLower(parts[len(parts)-1])
 	if !token.IsIdentifier(pkg) || pkg == "_" {
@@ -85,6 +87,12 @@ func writeAPI(stage, dest, module string) error {
 		} else if ok && (t.Name == "Event" || t.Name == "Action") {
 			fmt.Fprintf(&api, "func %s() %s { return native.%s() }\n", f.Name.Name, t.Name, f.Name.Name)
 		}
+	}
+	if slices.Contains(c.Roots, module+".initialState") {
+		api.WriteString("// Initial returns the declared initial state.\nfunc Initial() State { return State{native.InitialState()} }\n")
+	}
+	if slices.Contains(c.Roots, module+".enabled") {
+		api.WriteString("// Enabled reports whether this pair has an explicit transition.\nfunc Enabled(s State, e Event) bool { return native.Enabled(s.stateValue, e) }\n")
 	}
 	if err := snapshotTemplate.Execute(&api, states); err != nil {
 		return err

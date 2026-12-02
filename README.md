@@ -5,7 +5,7 @@ Use a verified workflow or protocol state machine in a Go application. Write one
 ```go
 import order "github.com/franchb/lean-go-fsm/examples/order/machine"
 
-state, actions := order.Step(order.StateCreated(), order.EventPay())
+state, actions := order.Step(order.Initial(), order.EventPay())
 // state is Paid. The single returned action is Charge.
 ```
 
@@ -24,6 +24,8 @@ fsm Light where
 ```
 
 Each state/event pair has one transition. Missing and duplicate entries are compile errors. An explicit `default stay` fills missing entries with a self-loop and an empty action list. The generated Lean declarations include `Light.machine`, `Light.step` and the concrete extraction root `Light.stepResult`.
+
+Select the additional `initialState` and `enabled` roots in the proof contract to generate `Initial()` and `Enabled(state, event)`. Both examples enable them. An explicit rule that stays in place counts as enabled, and an implicit default does not. Existing single-root contracts continue to generate `Step`.
 
 The core library defines inductive reachability, event runs, and ordered action traces. It decides four propositions with finite enumeration and kernel reduction (`by decide +kernel`).
 

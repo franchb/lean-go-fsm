@@ -2,6 +2,89 @@
 
 package extracted
 
+// Enabled is the Lean function Order.enabled.
+func Enabled(state State, event Event) bool {
+	switch state.tag {
+	case 0: // Order.State.Created
+		{
+			switch event.tag {
+			case 1: // Order.Event.Ship
+				return false
+			case 2: // Order.Event.Deliver
+				return false
+			case 4: // Order.Event.Refund
+				return false
+			case 0: // Order.Event.Pay
+				goto j3
+			default: // Order.Event.Cancel
+				goto j3
+			}
+		}
+	j3:
+		return true
+	case 1: // Order.State.Paid
+		{
+			switch event.tag {
+			case 1: // Order.Event.Ship
+				return true
+			case 3: // Order.Event.Cancel
+				return true
+			case 4: // Order.Event.Refund
+				return true
+			case 0: // Order.Event.Pay
+				goto j8
+			default: // Order.Event.Deliver
+				goto j8
+			}
+		}
+	j8:
+		return false
+	case 2: // Order.State.Shipped
+		{
+			switch event.tag {
+			case 2: // Order.Event.Deliver
+				return true
+			case 3: // Order.Event.Cancel
+				return true
+			case 4: // Order.Event.Refund
+				return true
+			case 0: // Order.Event.Pay
+				goto j13
+			default: // Order.Event.Ship
+				goto j13
+			}
+		}
+	j13:
+		return false
+	case 3: // Order.State.Delivered
+		return false
+	case 4: // Order.State.Refunding
+		{
+			switch event.tag {
+			case 3: // Order.Event.Cancel
+				return true
+			case 4: // Order.Event.Refund
+				return true
+			case 0: // Order.Event.Pay
+				goto j19
+			case 1: // Order.Event.Ship
+				goto j19
+			default: // Order.Event.Deliver
+				goto j19
+			}
+		}
+	j19:
+		return false
+	default: // Order.State.Cancelled
+		return false
+	}
+}
+
+// InitialState is the Lean function Order.initialState.
+func InitialState() State {
+	return State{}
+}
+
 // StepResult is the Lean function Order.stepResult.
 func StepResult(state State, event Event) Result {
 	{

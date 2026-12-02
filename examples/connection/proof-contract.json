@@ -4,7 +4,9 @@
   "proof_dir": "proof",
   "module": "Connection",
   "roots": [
-    "Connection.stepResult"
+    "Connection.stepResult",
+    "Connection.initialState",
+    "Connection.enabled"
   ],
   "claims": [
     {

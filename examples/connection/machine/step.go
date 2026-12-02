@@ -28,6 +28,12 @@ func StateOpen() State         { return State{native.StateOpen()} }
 func StateClosing() State      { return State{native.StateClosing()} }
 func StateClosed() State       { return State{native.StateClosed()} }
 
+// Initial returns the declared initial state.
+func Initial() State { return State{native.InitialState()} }
+
+// Enabled reports whether this pair has an explicit transition.
+func Enabled(s State, e Event) bool { return native.Enabled(s.stateValue, e) }
+
 type stateSnapshot struct {
 	Version int    `json:"version"`
 	Machine string `json:"machine"`

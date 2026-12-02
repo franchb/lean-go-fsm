@@ -4,7 +4,9 @@
   "proof_dir": "proof",
   "module": "Order",
   "roots": [
-    "Order.stepResult"
+    "Order.stepResult",
+    "Order.initialState",
+    "Order.enabled"
   ],
   "claims": [
     {
