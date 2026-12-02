@@ -4,4 +4,4 @@ go 1.27.4
 
 tool github.com/franchb/lean-go/cmd/lean-go
 
-require github.com/franchb/lean-go v0.1.0-alpha.18 // indirect
+require github.com/franchb/lean-go v0.1.0-alpha.19 // indirect

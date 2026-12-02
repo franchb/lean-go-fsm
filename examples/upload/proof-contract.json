@@ -1,0 +1,43 @@
+{
+  "schema": "lean-go-proof-contract/v1",
+  "source_dir": "source",
+  "proof_dir": "proof",
+  "module": "Upload",
+  "roots": [
+    "Upload.stepResult",
+    "Upload.initialState",
+    "Upload.enabled",
+    "Upload.startResult",
+    "Upload.stepInput"
+  ],
+  "claims": [
+    {
+      "theorem": "UploadProofs.flat_trace_agreement",
+      "expected": "UploadContract.traceAgreement"
+    },
+    {
+      "theorem": "UploadProofs.startup_agreement",
+      "expected": "UploadContract.startup"
+    },
+    {
+      "theorem": "UploadProofs.stale_timeout_ignored",
+      "expected": "UploadContract.staleTimeout"
+    },
+    {
+      "theorem": "UploadProofs.wrong_ack_ignored",
+      "expected": "UploadContract.wrongAck"
+    },
+    {
+      "theorem": "UploadProofs.resume_rearms_pending_part",
+      "expected": "UploadContract.resumeWaiting"
+    },
+    {
+      "theorem": "UploadProofs.typed_step_refines_policy",
+      "expected": "UploadContract.typedRefinement"
+    },
+    {
+      "theorem": "UploadProofs.cancel_from_every_live_phase",
+      "expected": "UploadContract.parentCancel"
+    }
+  ]
+}

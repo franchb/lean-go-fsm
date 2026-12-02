@@ -1,0 +1,56 @@
+import Upload
+import LeanGoFsm.Inputs
+
+namespace UploadContract
+open Upload
+
+def config : State → UploadChart.Config
+  | .IdleFresh => (.Idle, none, ())
+  | .CancelledFresh => (.Cancelled, none, ())
+  | .SendingFresh => (.Sending, none, ())
+  | .AwaitingAckFresh => (.AwaitingAck, none, ())
+  | .SendingAfterSending => (.Sending, some .Sending, ())
+  | .AwaitingAckAfterSending => (.AwaitingAck, some .Sending, ())
+  | .PausedAfterSending => (.Paused, some .Sending, ())
+  | .CancelledAfterSending => (.Cancelled, some .Sending, ())
+  | .SendingAfterAwaitingAck => (.Sending, some .AwaitingAck, ())
+  | .AwaitingAckAfterAwaitingAck => (.AwaitingAck, some .AwaitingAck, ())
+  | .PausedAfterAwaitingAck => (.Paused, some .AwaitingAck, ())
+  | .CancelledAfterAwaitingAck => (.Cancelled, some .AwaitingAck, ())
+  | .DoneAfterAwaitingAck => (.Done, some .AwaitingAck, ())
+
+def signal : Event → UploadChart.Signal
+  | .Begin => .Begin | .Sent => .Sent | .Ack => .Ack | .Timeout => .Timeout
+  | .Pause => .Pause | .Resume => .Resume | .Cancel => .Cancel | .Ignore => .Ignore
+
+def effect : Action → UploadChart.Effect
+  | .SendPart => .SendPart | .ArmTimer => .ArmTimer | .CancelTimer => .CancelTimer
+  | .Commit => .Commit | .Abandon => .Abandon
+
+def traceAgreement : Prop := ∀ s es,
+  (config (machine.runFrom s es).1, (machine.runFrom s es).2.map effect) =
+    UploadChart.chart.runFrom (config s) (es.map signal)
+
+def startup : Prop :=
+  (config startResult.state, startResult.actions.toList.map effect) = UploadChart.chart.start
+
+def unchanged (s : State) (d : Data) (i : Input) : Prop :=
+  (stepInput s d i).state = s ∧ (stepInput s d i).data = d ∧ (stepInput s d i).actions.toList = []
+
+def staleTimeout : Prop := ∀ s d t, t ≠ d.attempt → unchanged s d (.Timeout t)
+def wrongAck : Prop := ∀ s d p t, p ≠ d.part ∨ t ≠ d.attempt → unchanged s d (.Ack p t)
+def resumeWaiting : Prop := ∀ d t, d.attempt < t →
+  (stepInput .PausedAfterAwaitingAck d (.Resume t)).state = .AwaitingAckAfterAwaitingAck ∧
+  (stepInput .PausedAfterAwaitingAck d (.Resume t)).actions.toList = [.ArmTimer] ∧
+  (stepInput .PausedAfterAwaitingAck d (.Resume t)).data = {d with attempt := t}
+
+def policy : LeanGoFsm.InputPolicy State Data Input Event := ⟨classify, update⟩
+
+def typedRefinement : Prop := ∀ s d i,
+  let actual := stepInput s d i
+  ((actual.state, actual.data), actual.actions.toList) = machine.stepInput policy s d i
+
+def parentCancel : Prop := ∀ s, UploadChart.Node.Live ∈ UploadChart.chart.path (config s).1 →
+  (config (step s .Cancel).1).1 = .Cancelled ∧ (step s .Cancel).2.getLast? = some .Abandon
+
+end UploadContract

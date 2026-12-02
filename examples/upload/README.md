@@ -1,0 +1,24 @@
+# Resumable upload
+
+The Go caller uploads one part at a time. The verified machine owns the pending part, attempt identifier, active phase, and shallow history. A service supplies typed inputs and executes the returned actions in order.
+
+```go
+session, _ := upload.Start()
+session, actions := session.Apply(machine.InputBegin(42)) // SendPart
+session, actions = session.Apply(machine.InputSent(10))   // ArmTimer
+session, actions = session.Apply(machine.InputPause())     // CancelTimer
+saved, err := json.Marshal(session)
+if err != nil { return err }
+// After the application has read the saved bytes from durable storage.
+var resumed upload.Session
+if err := json.Unmarshal(saved, &resumed); err != nil { return err }
+resumed, actions = resumed.Apply(machine.InputResume(11))    // ArmTimer
+resumed, actions = resumed.Apply(machine.InputTimeout(10))   // no actions
+resumed, actions = resumed.Apply(machine.InputAck(42, 11))   // CancelTimer, Commit
+```
+
+`Live` handles cancellation for Idle, both transfer phases, and Paused. `Transfer` remembers whether it exited Sending or AwaitingAck. Resume follows that history. Fresh sent/resume identifiers must exceed the last accepted identifier. An acknowledgement must match both the pending part and attempt. A late timeout can trigger a retry only while its attempt is current and the machine is waiting. At the maximum identifier, the caller can still acknowledge or cancel.
+
+For durable delivery, persist the proposed session and its ordered actions in one transaction with a sequence number. Have a worker deliver pending actions using a stable idempotency key such as upload ID, sequence, and action index. Cancel the previous attempt's timer and arm the new attempt's timer from their respective session data. If the process crashes after performing an effect, the worker may deliver it again. The Go adapter, database, clock, and external effect handlers are outside the Lean proofs.
+
+The [statechart](source/UploadChart.lean) defines the hierarchy. The [input policy](source/Upload.lean) classifies payloads and updates data. The [proof contract](proof-contract.json) binds the specialized flat table to the hierarchical interpreter and checks stale inputs and restart behavior. CI builds the Lean reference executable and compares the Go observations after every event in fuzzed traces.
