@@ -51,6 +51,12 @@ An upload can reach Done and still owe its caller a Commit action. The [SQLite e
 
 The [crash tests](examples/upload/durable/crash_test.go) kill a worker before transaction commit, after commit but before delivery, and after an external effect but before its acknowledgement. On restart, pending effects must reach an idempotent destination in emission order, with one logical Commit. Lean proves the modeled transitions and action order. Go integration tests cover SQLite, delivery and restart.
 
+## 7. Recover acknowledgement deadlines (alpha.5)
+
+An upload waiting for an acknowledgement needs to retry even when the service is offline at its deadline. Persist the absolute deadline and its attempt ID with the upload transition. A worker should scan overdue deadlines on startup and commit the timeout, next snapshot and ordered actions atomically.
+
+The release test stops the worker one second before expiry and restarts it ten minutes later. A still-waiting attempt must emit one retry. An acknowledged or superseded attempt must emit none. Use a controlled clock, competing workers and process kills to exercise the boundary.
+
 ## Research behind the milestones
 
 - Go callers use event availability, hierarchy, and explicit re-entry in [looplab/fsm](https://github.com/looplab/fsm) and [qmuntal/stateless](https://github.com/qmuntal/stateless).

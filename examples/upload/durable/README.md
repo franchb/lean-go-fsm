@@ -6,6 +6,10 @@ Call `DeliverNext` until it reports an empty queue. Each delivery includes the s
 
 This example holds SQLite’s writer lock while the handler runs. That serializes all writers sharing the file, including independent uploads. Use bounded handlers and a separate destination for effects. The application owns retry scheduling and resumes draining after restart.
 
+Each ArmTimer persists an absolute acknowledgement deadline with the transition. The default delay is 30 seconds. Use `OpenWithOptions` to set the delay for new attempts or supply a clock. Relaying the outbox or reopening the store preserves the saved deadline. CancelTimer removes the matching attempt’s deadline in the same transaction.
+
+Stop alpha.4 writers before opening a database with alpha.5. Alpha.4 saved no arm timestamps, so an active legacy waiter becomes due on first upgrade. Paused and completed uploads keep their existing snapshots.
+
 The verified upload supplies the session and the action order. The store, database and handler are covered by Go integration tests. Running the SQLite example requires Go with CGO enabled and a C compiler.
 
 ```sh
