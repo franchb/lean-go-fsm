@@ -1,6 +1,6 @@
 name = "lean-go-fsm"
 version = "0.1.0"
-defaultTargets = ["LeanGoFsm", "OrderProofs", "ConnectionProofs", "UploadProofs", "uploadOracle"]
+defaultTargets = ["LeanGoFsm", "OrderProofs", "ConnectionProofs", "UploadProofs", "RolloutProofs", "uploadOracle"]
 
 [[lean_lib]]
 name = "LeanGoFsm"
@@ -33,6 +33,15 @@ roots = ["UploadChart", "Upload"]
 name = "UploadProofs"
 srcDir = "examples/upload/proof"
 roots = ["UploadContract", "UploadProofs"]
+
+[[lean_lib]]
+name = "Rollout"
+srcDir = "examples/rollout/source"
+
+[[lean_lib]]
+name = "RolloutProofs"
+srcDir = "examples/rollout/proof"
+roots = ["RolloutContract", "RolloutProofs"]
 
 [[lean_exe]]
 name = "uploadOracle"
