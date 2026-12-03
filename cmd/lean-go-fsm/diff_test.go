@@ -69,7 +69,7 @@ func TestDiffValidatesBothFilesBeforeReporting(t *testing.T) {
 	}
 	for _, pair := range [][2]string{{valid, invalid}, {invalid, valid}} {
 		var out bytes.Buffer
-		if err := writeDiff(&out, pair[0], pair[1], true); err == nil || out.Len() != 0 {
+		if err := writeDiff(&out, pair[0], pair[1], true, ""); err == nil || out.Len() != 0 {
 			t.Fatalf("invalid input: err=%v, output=%q", err, out.String())
 		}
 	}

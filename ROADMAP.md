@@ -69,6 +69,10 @@ A paused upload can span a deployment. Compare two finite-control exports by sta
 
 The [upgrade consumer](tests/upgrade/verify.sh) pins the old public Go module to alpha.6. Its revised model resends a pending part on resume and renames the other paused configuration. CI checks that the former snapshot restores with the reported new behavior, the latter requires migration, and both versions’ action sequences match the diff.
 
+## 10. Migrate renamed states across deployments (alpha.8)
+
+Review a one-to-one map for every removed state ID, compare both models under those names, and migrate the generated v1 control snapshot in Go. The release criterion is to restore an old paused upload and an old connecting socket with the same helper, then check the first resumed transition and ordered actions in each revised package. Applications choose when to persist the result after retiring old writers.
+
 ## Research behind the milestones
 
 - Go callers use event availability, hierarchy, and explicit re-entry in [looplab/fsm](https://github.com/looplab/fsm) and [qmuntal/stateless](https://github.com/qmuntal/stateless).

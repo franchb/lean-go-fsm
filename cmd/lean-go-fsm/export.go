@@ -11,41 +11,25 @@ import (
 	"strings"
 
 	fsm "github.com/franchb/lean-go-fsm"
+	"github.com/franchb/lean-go-fsm/internal/modeltable"
 )
 
 //go:embed export.lean.tmpl
 var exportDriver string
 
-const tableSchema = "lean-go-fsm/table/v1"
+const tableSchema = modeltable.Schema
 
-type transition struct {
-	Source  string   `json:"source"`
-	Event   string   `json:"event"`
-	Target  string   `json:"target"`
-	Actions []string `json:"actions"`
-}
-
-type modelTable struct {
-	Schema      string       `json:"schema"`
-	Machine     string       `json:"machine"`
-	Initial     string       `json:"initial"`
-	States      []string     `json:"states"`
-	Events      []string     `json:"events"`
-	Actions     []string     `json:"actions"`
-	Transitions []transition `json:"transitions"`
-}
+type modelTable = modeltable.Table
+type transition = modeltable.Transition
 
 func readTable(path string) (modelTable, error) {
-	var table modelTable
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return table, err
+		return modelTable{}, err
 	}
-	if err := json.Unmarshal(data, &table); err != nil {
-		return table, fmt.Errorf("%s: %w", path, err)
-	}
-	if err := table.validate(); err != nil {
-		return table, fmt.Errorf("%s: %w", path, err)
+	table, err := modeltable.Decode(data)
+	if err != nil {
+		return modelTable{}, fmt.Errorf("%s: %w", path, err)
 	}
 	return table, nil
 }

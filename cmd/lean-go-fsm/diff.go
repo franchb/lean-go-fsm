@@ -8,7 +8,10 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"os"
 	"slices"
+
+	"github.com/franchb/lean-go-fsm/internal/modeltable"
 )
 
 var errSnapshotMigration = errors.New("state snapshot migration required")
@@ -16,7 +19,10 @@ var errSnapshotMigration = errors.New("state snapshot migration required")
 func runDiff(args []string, out, diagnostics io.Writer) int {
 	flags := flag.NewFlagSet("diff", flag.ContinueOnError)
 	flags.SetOutput(diagnostics)
-	flags.Usage = func() { fmt.Fprintln(diagnostics, "usage: lean-go-fsm diff [--check-snapshots] <old.json> <new.json>") }
+	flags.Usage = func() {
+		fmt.Fprintln(diagnostics, "usage: lean-go-fsm diff [--check-snapshots] [--renames file.json] <old.json> <new.json>")
+	}
+	renameFile := flags.String("renames", "", "JSON file of state rename pairs")
 	check := flags.Bool("check-snapshots", false, "exit 3 when old state snapshots need migration")
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
@@ -28,7 +34,7 @@ func runDiff(args []string, out, diagnostics io.Writer) int {
 		flags.Usage()
 		return 2
 	}
-	if err := writeDiff(out, flags.Arg(0), flags.Arg(1), *check); err != nil {
+	if err := writeDiff(out, flags.Arg(0), flags.Arg(1), *check, *renameFile); err != nil {
 		fmt.Fprintln(diagnostics, err)
 		if errors.Is(err, errSnapshotMigration) {
 			return 3
@@ -38,7 +44,7 @@ func runDiff(args []string, out, diagnostics io.Writer) int {
 	return 0
 }
 
-func writeDiff(out io.Writer, oldPath, newPath string, checkSnapshots bool) error {
+func writeDiff(out io.Writer, oldPath, newPath string, checkSnapshots bool, renameFile string) error {
 	old, err := readTable(oldPath)
 	if err != nil {
 		return err
@@ -47,7 +53,26 @@ func writeDiff(out io.Writer, oldPath, newPath string, checkSnapshots bool) erro
 	if err != nil {
 		return err
 	}
-	if _, err := fmt.Fprint(out, finiteDiff(old, next)); err != nil {
+	var renames map[string]string
+	if renameFile != "" {
+		data, err := os.ReadFile(renameFile)
+		if err != nil {
+			return err
+		}
+		renames, err = modeltable.Renames(old, next, data)
+		if err != nil {
+			return fmt.Errorf("%s: %w", renameFile, err)
+		}
+	}
+	var report bytes.Buffer
+	for _, id := range slices.Sorted(maps.Keys(renames)) {
+		fmt.Fprintf(&report, "rename state %q -> %q\n", id, renames[id])
+	}
+	if len(renames) > 0 {
+		old = alignStates(old, renames)
+	}
+	report.WriteString(finiteDiff(old, next))
+	if _, err := report.WriteTo(out); err != nil {
 		return err
 	}
 	if checkSnapshots && !preservesSnapshotIDs(old, next) {
@@ -56,13 +81,34 @@ func writeDiff(out io.Writer, oldPath, newPath string, checkSnapshots bool) erro
 	return nil
 }
 
+// Compare handler keys, destinations and the initial state using the reviewed IDs.
+func alignStates(t modelTable, renames map[string]string) modelTable {
+	rename := func(id string) string {
+		if dest, ok := renames[id]; ok {
+			return dest
+		}
+		return id
+	}
+	t.Initial = rename(t.Initial)
+	t.States = slices.Clone(t.States)
+	for i, id := range t.States {
+		t.States[i] = rename(id)
+	}
+	t.Transitions = slices.Clone(t.Transitions)
+	for i, row := range t.Transitions {
+		t.Transitions[i].Source = rename(row.Source)
+		t.Transitions[i].Target = rename(row.Target)
+	}
+	return t
+}
+
 // The generated v1 state decoder checks the machine identity and one symbolic
 // state ID. A caller may have persisted any state, including a history leaf.
 func preservesSnapshotIDs(old, next modelTable) bool {
 	if old.Machine != next.Machine {
 		return false
 	}
-	states := nameSet(next.States)
+	states := modeltable.Names(next.States)
 	for _, id := range old.States {
 		if !states[id] {
 			return false
@@ -87,8 +133,8 @@ func finiteDiff(old, next modelTable) string {
 		{"event", old.Events, next.Events},
 		{"action", old.Actions, next.Actions},
 	} {
-		before := nameSet(group.before)
-		after := nameSet(group.after)
+		before := modeltable.Names(group.before)
+		after := modeltable.Names(group.after)
 		for _, id := range slices.Sorted(maps.Keys(before)) {
 			if !after[id] {
 				fmt.Fprintf(&b, "- %s %q\n", group.name, id)
@@ -103,8 +149,8 @@ func finiteDiff(old, next modelTable) string {
 
 	// EnabledEvents exposes declaration order. Compare the shared event kinds
 	// so adding or removing a kind alone doesn't also produce an order change.
-	oldOrder := sharedNames(old.Events, nameSet(next.Events))
-	newOrder := sharedNames(next.Events, nameSet(old.Events))
+	oldOrder := sharedNames(old.Events, modeltable.Names(next.Events))
+	newOrder := sharedNames(next.Events, modeltable.Names(old.Events))
 	if !slices.Equal(oldOrder, newOrder) {
 		fmt.Fprintf(&b, "event order %q -> %q\n", oldOrder, newOrder)
 	}
@@ -113,14 +159,6 @@ func finiteDiff(old, next modelTable) string {
 		return "No finite-control changes.\n"
 	}
 	return "Finite-control changes\n" + b.String()
-}
-
-func nameSet(ids []string) map[string]bool {
-	names := make(map[string]bool, len(ids))
-	for _, id := range ids {
-		names[id] = true
-	}
-	return names
 }
 
 func sharedNames(ids []string, keep map[string]bool) []string {
