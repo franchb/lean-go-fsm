@@ -3,13 +3,42 @@ package main
 import (
 	"bytes"
 	"cmp"
+	"errors"
+	"flag"
 	"fmt"
 	"io"
 	"maps"
 	"slices"
 )
 
-func writeDiff(out io.Writer, oldPath, newPath string) error {
+var errSnapshotMigration = errors.New("state snapshot migration required")
+
+func runDiff(args []string, out, diagnostics io.Writer) int {
+	flags := flag.NewFlagSet("diff", flag.ContinueOnError)
+	flags.SetOutput(diagnostics)
+	flags.Usage = func() { fmt.Fprintln(diagnostics, "usage: lean-go-fsm diff [--check-snapshots] <old.json> <new.json>") }
+	check := flags.Bool("check-snapshots", false, "exit 3 when old state snapshots need migration")
+	if err := flags.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return 0
+		}
+		return 2
+	}
+	if flags.NArg() != 2 {
+		flags.Usage()
+		return 2
+	}
+	if err := writeDiff(out, flags.Arg(0), flags.Arg(1), *check); err != nil {
+		fmt.Fprintln(diagnostics, err)
+		if errors.Is(err, errSnapshotMigration) {
+			return 3
+		}
+		return 1
+	}
+	return 0
+}
+
+func writeDiff(out io.Writer, oldPath, newPath string, checkSnapshots bool) error {
 	old, err := readTable(oldPath)
 	if err != nil {
 		return err
@@ -18,8 +47,28 @@ func writeDiff(out io.Writer, oldPath, newPath string) error {
 	if err != nil {
 		return err
 	}
-	_, err = fmt.Fprint(out, finiteDiff(old, next))
-	return err
+	if _, err := fmt.Fprint(out, finiteDiff(old, next)); err != nil {
+		return err
+	}
+	if checkSnapshots && !preservesSnapshotIDs(old, next) {
+		return errSnapshotMigration
+	}
+	return nil
+}
+
+// The generated v1 state decoder checks the machine identity and one symbolic
+// state ID. A caller may have persisted any state, including a history leaf.
+func preservesSnapshotIDs(old, next modelTable) bool {
+	if old.Machine != next.Machine {
+		return false
+	}
+	states := nameSet(next.States)
+	for _, id := range old.States {
+		if !states[id] {
+			return false
+		}
+	}
+	return true
 }
 
 func finiteDiff(old, next modelTable) string {
