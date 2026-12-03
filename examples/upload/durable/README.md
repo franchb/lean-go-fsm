@@ -1,0 +1,17 @@
+# Delivering upload actions with SQLite
+
+The store puts a versioned upload snapshot and its ordered actions in one SQLite transaction. Load the session and pass its version to `Apply`. If two callers submit against the same version, one succeeds and the other receives `ErrConflict`. After a lost response, reload the snapshot to reconcile the command.
+
+Call `DeliverNext` until it reports an empty queue. Each delivery includes the saved part and attempt, plus an ID made from the upload ID, transition version and action index. On failure the oldest action remains pending. A receiving system must record the ID and apply the logical effect atomically to make repeated deliveries harmless.
+
+This example holds SQLite’s writer lock while the handler runs. That serializes all writers sharing the file, including independent uploads. Use bounded handlers and a separate destination for effects. The application owns retry scheduling and resumes draining after restart.
+
+The verified upload supplies the session and the action order. The store, database and handler are covered by Go integration tests. Running the SQLite example requires Go with CGO enabled and a C compiler.
+
+```sh
+dir=$(mktemp -d)
+go run ./examples/upload/durable/demo prepare "$dir"
+go run ./examples/upload/durable/demo drain "$dir"
+go run ./examples/upload/durable/demo drain "$dir"  # empty queue
+go test -count=1 ./examples/upload/durable
+```
