@@ -35,6 +35,21 @@ type modelTable struct {
 	Transitions []transition `json:"transitions"`
 }
 
+func readTable(path string) (modelTable, error) {
+	var table modelTable
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return table, err
+	}
+	if err := json.Unmarshal(data, &table); err != nil {
+		return table, fmt.Errorf("%s: %w", path, err)
+	}
+	if err := table.validate(); err != nil {
+		return table, fmt.Errorf("%s: %w", path, err)
+	}
+	return table, nil
+}
+
 func exportTable(machine string) (modelTable, error) {
 	var table modelTable
 	machine, err := filepath.Abs(machine)

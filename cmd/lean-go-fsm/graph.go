@@ -3,10 +3,8 @@ package main
 import (
 	"bytes"
 	"cmp"
-	"encoding/json"
 	"fmt"
 	"io"
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -15,28 +13,22 @@ import (
 
 func writeGraph(out io.Writer, path string) error {
 	var table modelTable
+	var err error
 	switch filepath.Ext(path) {
 	case ".lean":
-		var err error
 		table, err = exportTable(path)
-		if err != nil {
-			return err
+		if err == nil {
+			err = table.validate()
 		}
 	case ".json":
-		data, err := os.ReadFile(path)
-		if err != nil {
-			return err
-		}
-		if err := json.Unmarshal(data, &table); err != nil {
-			return fmt.Errorf("read transition table: %w", err)
-		}
+		table, err = readTable(path)
 	default:
 		return fmt.Errorf("graph expects a .lean model or an exported .json table")
 	}
-	if err := table.validate(); err != nil {
+	if err != nil {
 		return err
 	}
-	_, err := out.Write(table.dot())
+	_, err = out.Write(table.dot())
 	return err
 }
 

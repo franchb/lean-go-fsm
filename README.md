@@ -86,6 +86,16 @@ The example graphs are checked into [order](examples/order/model.dot), [connecti
 
 With Graphviz installed, run `go test -tags graphcheck -count=1 ./tests/graphs` to regenerate the three diagrams, parse their DOT, and compare every state and event with the generated Go API.
 
+## Review changes between model versions
+
+Save the exported JSON from each version and compare the two files in deployment order.
+
+```sh
+lean-go-fsm diff old.json new.json
+```
+
+The report uses fully qualified IDs. It lists machine and initial-state changes, inventory additions and removals, changes to the relative declaration order of shared events, and explicit handlers gained or lost. A changed handler shows its old and new target or ordered actions. Reordering rows alone produces an empty diff. Both tables must use `lean-go-fsm/table/v1`. This comparison covers finite control. Typed guards, application data and startup actions require separate review.
+
 ## Hierarchical machines
 
 Define a statechart in Lean and compile it to a flat transition table. The [statechart semantics](docs/statecharts.md) specify entry and exit order, shallow history, and the trace preservation theorems.
