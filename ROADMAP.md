@@ -57,6 +57,12 @@ An upload waiting for an acknowledgement needs to retry even when the service is
 
 The [restart tests](examples/upload/durable/timer_restart_test.go) stop the worker one second before expiry and restart it ten minutes later. A still-waiting attempt emits one retry. Acknowledged and superseded attempts emit none. The suite also kills the worker inside the retry transaction and after its commit.
 
+## 8. Review the finite control model (alpha.6)
+
+A Go reviewer should be able to inspect a workflow change in a pull request. Export stable constructor IDs, the initial state, and one transition per explicitly handled state/event pair with its target and ordered actions. Keep shallow-history configurations distinct and preserve explicit no-ops.
+
+Render the exported table as deterministic Graphviz DOT. Commit example graphs and check their edges against the public Go machines in CI. The upload graph must distinguish the two resume targets and show CancelTimer before SendPart on retry.
+
 ## Research behind the milestones
 
 - Go callers use event availability, hierarchy, and explicit re-entry in [looplab/fsm](https://github.com/looplab/fsm) and [qmuntal/stateless](https://github.com/qmuntal/stateless).

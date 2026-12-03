@@ -24,6 +24,13 @@ mv "$work/typed.json" "$work/proof-contract.json"
 cd "$work"
 go mod init example.org/orders
 ./lean-go-fsm gen source/Order.lean -o machine
+./lean-go-fsm export source/Order.lean > table.json
+jq -e '
+  .schema == "lean-go-fsm/table/v1" and
+  .initial == "Order.State.Created" and .states[0] == "Order.State.Paid" and
+  ([.transitions[] | select(.source == .target and .source == "Order.State.Created" and .event == "Order.Event.Ship" and .actions == [])] | length == 1) and
+  ([.transitions[] | select(.source == "Order.State.Created" and .event == "Order.Event.Deliver")] | length == 0)
+' table.json >/dev/null
 cat > consumer_test.go <<'GO'
 package orders_test
 

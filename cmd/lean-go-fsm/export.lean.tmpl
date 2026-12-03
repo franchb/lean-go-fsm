@@ -1,0 +1,26 @@
+import @MODULE@
+import Lean
+
+open Lean LeanGoFsm
+
+-- Evaluate the elaborated predicates and transition, including specialized history.
+private def reviewTable : Json := Id.run do
+  let states := Fintype.elems (α := @MODULE@.State)
+  let events := Fintype.elems (α := @MODULE@.Event)
+  let actions := Fintype.elems (α := @MODULE@.Action)
+  let mut rows := #[]
+  for s in states do
+    for e in events do
+      if @MODULE@.enabled s e then
+        let (t, outputs) := @MODULE@.step s e
+        rows := rows.push <| Json.mkObj [
+          ("source", toJson (reprStr s)), ("event", toJson (reprStr e)),
+          ("target", toJson (reprStr t)), ("actions", toJson (outputs.map reprStr))]
+  return Json.mkObj [
+    ("states", toJson (states.map reprStr)), ("events", toJson (events.map reprStr)),
+    ("actions", toJson (actions.map reprStr)), ("initial", toJson (reprStr @MODULE@.initialState)),
+    ("transitions", Json.arr rows)]
+
+#eval show IO Unit from do
+  let some output ← IO.getEnv "LEAN_GO_FSM_TABLE" | throw (IO.userError "missing export path")
+  IO.FS.writeFile output reviewTable.compress

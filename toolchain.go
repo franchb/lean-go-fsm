@@ -5,3 +5,8 @@ import "embed"
 
 //go:embed go.mod go.sum
 var Toolchain embed.FS
+
+// LeanToolchain selects the same Lean release for standalone model export.
+//
+//go:embed lean-toolchain
+var LeanToolchain string
