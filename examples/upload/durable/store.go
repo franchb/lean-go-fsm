@@ -1,0 +1,164 @@
+// Package durable persists the verified upload's decisions in SQLite. Its Go
+// transaction and delivery code is exercised by integration tests.
+package durable
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/url"
+	"path/filepath"
+
+	"github.com/franchb/lean-go-fsm/examples/upload"
+	machine "github.com/franchb/lean-go-fsm/examples/upload/machine"
+	_ "github.com/mattn/go-sqlite3"
+)
+
+const schema = `CREATE TABLE IF NOT EXISTS uploads (
+	id TEXT PRIMARY KEY NOT NULL,
+	version INTEGER NOT NULL CHECK (typeof(version) = 'integer' AND version >= 0),
+	snapshot BLOB NOT NULL
+);
+CREATE TABLE IF NOT EXISTS outbox (
+	upload_id TEXT NOT NULL REFERENCES uploads(id),
+	version INTEGER NOT NULL,
+	action_index INTEGER NOT NULL,
+	kind TEXT NOT NULL,
+	payload BLOB NOT NULL,
+	PRIMARY KEY (upload_id, version, action_index)
+);`
+
+type Store struct {
+	db *sql.DB
+}
+
+// Open uses an immediate write transaction so competing workers read the latest
+// committed version before applying an input.
+func Open(path string) (*Store, error) {
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return nil, err
+	}
+	u := url.URL{Scheme: "file", Path: filepath.ToSlash(abs)}
+	u.RawQuery = "_busy_timeout=5000&_foreign_keys=on&_synchronous=FULL&_txlock=immediate"
+	db, err := sql.Open("sqlite3", u.String())
+	if err != nil {
+		return nil, err
+	}
+	if _, err := db.Exec(schema); err != nil {
+		db.Close()
+		return nil, err
+	}
+	return &Store{db: db}, nil
+}
+
+func (s *Store) Close() error { return s.db.Close() }
+
+func (s *Store) transaction(ctx context.Context, work func(*sql.Tx) error) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if err := work(tx); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+type Snapshot struct {
+	Version int64
+	Session upload.Session
+}
+
+type queryer interface {
+	QueryRowContext(context.Context, string, ...any) *sql.Row
+}
+
+func load(ctx context.Context, db queryer, id string) (Snapshot, error) {
+	var snap Snapshot
+	var data []byte
+	if err := db.QueryRowContext(ctx, "SELECT version, snapshot FROM uploads WHERE id = ?", id).Scan(&snap.Version, &data); err != nil {
+		return Snapshot{}, err
+	}
+	if err := json.Unmarshal(data, &snap.Session); err != nil {
+		return Snapshot{}, err
+	}
+	return snap, nil
+}
+
+func (s *Store) Load(ctx context.Context, id string) (Snapshot, error) {
+	return load(ctx, s.db, id)
+}
+
+// Create stores version zero together with any initial entry actions.
+func (s *Store) Create(ctx context.Context, id string) error {
+	session, actions := upload.Start()
+	data, err := json.Marshal(session)
+	if err != nil {
+		return err
+	}
+	return s.transaction(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, "INSERT INTO uploads(id, version, snapshot) VALUES (?, 0, ?)", id, data); err != nil {
+			return err
+		}
+		return enqueue(ctx, tx, id, 0, session, session, actions)
+	})
+}
+
+// ErrConflict means that another input has already consumed the expected version.
+var ErrConflict = errors.New("upload version conflict")
+
+// Apply advances the version once for every accepted submission, including inputs
+// the machine ignores. Callers can retry the same expected version after losing a reply.
+func (s *Store) Apply(ctx context.Context, id string, expected int64, input machine.Input) error {
+	return s.transaction(ctx, func(tx *sql.Tx) error {
+		old, err := load(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		if old.Version != expected {
+			return fmt.Errorf("%w: expected %d, found %d", ErrConflict, expected, old.Version)
+		}
+		next, actions := old.Session.Apply(input)
+		data, err := json.Marshal(next)
+		if err != nil {
+			return err
+		}
+		version := old.Version + 1
+		if _, err := tx.ExecContext(ctx, "UPDATE uploads SET version = ?, snapshot = ? WHERE id = ?", version, data, id); err != nil {
+			return err
+		}
+		return enqueue(ctx, tx, id, version, old.Session, next, actions)
+	})
+}
+
+func enqueue(ctx context.Context, tx *sql.Tx, id string, version int64, old, next upload.Session, actions []machine.Action) error {
+	for index, action := range actions {
+		kind, data := "", next.Data
+		switch action {
+		case machine.ActionSendPart():
+			kind = "SendPart"
+		case machine.ActionArmTimer():
+			kind = "ArmTimer"
+		case machine.ActionCancelTimer():
+			kind, data = "CancelTimer", old.Data
+		case machine.ActionCommit():
+			kind = "Commit"
+		case machine.ActionAbandon():
+			kind = "Abandon"
+		default:
+			return fmt.Errorf("unknown upload action %v", action)
+		}
+		payload, err := json.Marshal(data)
+		if err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, "INSERT INTO outbox(upload_id, version, action_index, kind, payload) VALUES (?, ?, ?, ?, ?)", id, version, index, kind, payload); err != nil {
+			return err
+		}
+	}
+	return nil
+}
