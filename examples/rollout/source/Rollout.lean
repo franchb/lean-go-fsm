@@ -19,7 +19,8 @@ def handlers : Machine.Handlers Condition.machine :=
   ⟨Condition.enabled, by intro s e h; cases s <;> cases e <;> first | rfl | contradiction⟩
 abbrev Pair := Condition.State × Condition.State
 abbrev Signal := Condition.Event ⊕ Condition.Event
-abbrev Effect := Condition.Action ⊕ Condition.Action
+abbrev ComponentEffect := Condition.Action ⊕ Condition.Action
+abbrev Effect := ComponentEffect ⊕ PredicateChange
 
 def configuration : Pair → String
   | (.Down, .Down) => "NeitherReady" | (.Up, .Down) => "ContainersOnly"
@@ -28,10 +29,15 @@ def signal : Signal → String
   | .inl .Positive => "ContainersReady" | .inl .Negative => "ContainersNotReady"
   | .inr .Positive => "TargetHealthy" | .inr .Negative => "TargetUnhealthy"
 def effect : Effect → String
-  | .inl .Changed => "ContainersChanged" | .inr .Changed => "TargetChanged"
+  | .inl (.inl .Changed) => "ContainersChanged" | .inl (.inr .Changed) => "TargetChanged"
+  | .inr .becameTrue => "BecameReady" | .inr .becameFalse => "LostReady"
 
-def model := Condition.machine.product Condition.machine
-def table := Condition.machine.productTable Condition.machine handlers handlers configuration signal effect
+def ready (s : Pair) := s.1 == .Up && s.2 == .Up
+def base := Condition.machine.product Condition.machine
+def model := base.onChange ready
+def table := model.toFlatTable
+  ((Condition.machine.productHandlers Condition.machine handlers handlers).onChange ready)
+  configuration signal effect
 end RolloutModel
 
 specialize_fsm Rollout from RolloutModel.table

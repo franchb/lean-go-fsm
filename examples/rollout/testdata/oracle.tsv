@@ -2,15 +2,15 @@ Rollout.State.NeitherReady	Rollout.Event.ContainersReady	Rollout.State.Container
 Rollout.State.NeitherReady	Rollout.Event.ContainersNotReady	Rollout.State.NeitherReady
 Rollout.State.NeitherReady	Rollout.Event.TargetHealthy	Rollout.State.TargetOnly	Rollout.Action.TargetChanged
 Rollout.State.NeitherReady	Rollout.Event.TargetUnhealthy	Rollout.State.NeitherReady
-Rollout.State.TargetOnly	Rollout.Event.ContainersReady	Rollout.State.BothReady	Rollout.Action.ContainersChanged
+Rollout.State.TargetOnly	Rollout.Event.ContainersReady	Rollout.State.BothReady	Rollout.Action.ContainersChanged	Rollout.Action.BecameReady
 Rollout.State.TargetOnly	Rollout.Event.ContainersNotReady	Rollout.State.TargetOnly
 Rollout.State.TargetOnly	Rollout.Event.TargetHealthy	Rollout.State.TargetOnly
 Rollout.State.TargetOnly	Rollout.Event.TargetUnhealthy	Rollout.State.NeitherReady	Rollout.Action.TargetChanged
 Rollout.State.ContainersOnly	Rollout.Event.ContainersReady	Rollout.State.ContainersOnly
 Rollout.State.ContainersOnly	Rollout.Event.ContainersNotReady	Rollout.State.NeitherReady	Rollout.Action.ContainersChanged
-Rollout.State.ContainersOnly	Rollout.Event.TargetHealthy	Rollout.State.BothReady	Rollout.Action.TargetChanged
+Rollout.State.ContainersOnly	Rollout.Event.TargetHealthy	Rollout.State.BothReady	Rollout.Action.TargetChanged	Rollout.Action.BecameReady
 Rollout.State.ContainersOnly	Rollout.Event.TargetUnhealthy	Rollout.State.ContainersOnly
 Rollout.State.BothReady	Rollout.Event.ContainersReady	Rollout.State.BothReady
-Rollout.State.BothReady	Rollout.Event.ContainersNotReady	Rollout.State.TargetOnly	Rollout.Action.ContainersChanged
+Rollout.State.BothReady	Rollout.Event.ContainersNotReady	Rollout.State.TargetOnly	Rollout.Action.ContainersChanged	Rollout.Action.LostReady
 Rollout.State.BothReady	Rollout.Event.TargetHealthy	Rollout.State.BothReady
-Rollout.State.BothReady	Rollout.Event.TargetUnhealthy	Rollout.State.ContainersOnly	Rollout.Action.TargetChanged
+Rollout.State.BothReady	Rollout.Event.TargetUnhealthy	Rollout.State.ContainersOnly	Rollout.Action.TargetChanged	Rollout.Action.LostReady

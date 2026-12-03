@@ -28,13 +28,37 @@ func (v Action) IsTargetChanged() bool {
 	return v.tag == 1
 }
 
+// ActionBecameReady returns the Lean value Rollout.Action.BecameReady.
+func ActionBecameReady() Action {
+	return Action{tag: 2}
+}
+
+// IsBecameReady reports whether v was built by Rollout.Action.BecameReady.
+func (v Action) IsBecameReady() bool {
+	return v.tag == 2
+}
+
+// ActionLostReady returns the Lean value Rollout.Action.LostReady.
+func ActionLostReady() Action {
+	return Action{tag: 3}
+}
+
+// IsLostReady reports whether v was built by Rollout.Action.LostReady.
+func (v Action) IsLostReady() bool {
+	return v.tag == 3
+}
+
 // String returns the full Lean constructor name.
 func (v Action) String() string {
 	switch v.tag {
 	case 0:
 		return "Rollout.Action.ContainersChanged"
-	default:
+	case 1:
 		return "Rollout.Action.TargetChanged"
+	case 2:
+		return "Rollout.Action.BecameReady"
+	default:
+		return "Rollout.Action.LostReady"
 	}
 }
 

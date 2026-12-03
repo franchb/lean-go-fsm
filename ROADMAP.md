@@ -85,6 +85,8 @@ The [rollout model](examples/rollout/README.md) exports one flat Go package for 
 
 A rollout controller needs one notification when both observations become positive and another when readiness is lost. Append a tagged action after the base actions on each predicate change. Prove that erasing those actions recovers the original run, and that the remaining notifications are exactly the crossings from the starting state. Restore a ready snapshot, replay a duplicate observation, then revoke and regain readiness. The entire run must emit `BecameReady`, `LostReady`, and `BecameReady` in that order without an additional persisted flag.
 
+The [rollout consumer](tests/consumer/rollout_test.go) checks both component actions and readiness actions across a v1 JSON restore. The [proof contract](examples/rollout/proof-contract.json) covers every starting pair and event list.
+
 ## Research behind the milestones
 
 - Go callers use event availability, hierarchy, and explicit re-entry in [looplab/fsm](https://github.com/looplab/fsm) and [qmuntal/stateless](https://github.com/qmuntal/stateless).
