@@ -75,6 +75,10 @@ Review a one-to-one map for every removed state ID, compare both models under th
 
 The [two-version consumer](tests/upgrade/testdata/migration_test.go) checks the same public helper against both models. It also checks byte-for-byte idempotence and verifies that the upload’s independent change from rearming a timer to resending a part still appears in the reviewed diff.
 
+## 11. Compose two independent machines (alpha.9)
+
+A Go rollout controller tracks two observations for the same pod: container readiness and load-balancer target health. Compose two machines with a pair of states and disjoint event and action tags. Prove that each component's final state and ordered actions agree with its own run on the projected input stream, starting from any saved pair. Extract the product as one Go package and check readiness across a restart in both observation orders and after either condition is revoked.
+
 ## Research behind the milestones
 
 - Go callers use event availability, hierarchy, and explicit re-entry in [looplab/fsm](https://github.com/looplab/fsm) and [qmuntal/stateless](https://github.com/qmuntal/stateless).
