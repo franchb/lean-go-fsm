@@ -110,6 +110,24 @@ lean-go-fsm diff --check-snapshots --renames renames.json old.json new.json
 
 The report lists the declared renames and compares handlers and destinations using the new IDs. Independent behavior changes still appear. An invalid or incomplete map exits 1. Exit 0 with a map means old state IDs are covered **after applying that map**. The default check still reports snapshots requiring migration with exit 3.
 
+### Apply a rename in Go
+
+Build a plan once from the same exported JSON and rename file used in CI. Pass it the JSON produced by the generated state's `MarshalJSON`. For a larger application record, decode its control field as `json.RawMessage` and pass just that field.
+
+```go
+plan, err := migration.New(oldExport, newExport, renameJSON)
+if err != nil {
+	return err
+}
+control, err := plan.Migrate(savedControl)
+if err != nil {
+	return err
+}
+return json.Unmarshal(control, &restoredState)
+```
+
+Import `github.com/franchb/lean-go-fsm/migration`. The helper changes only the state string and returns a separate byte slice. Reapplying the plan preserves the bytes. Unknown IDs, foreign machines and unsupported snapshot versions return an error. Retire old writers before persisting new IDs. The application owns persistence and any changes to data, deadlines or queued effects.
+
 ## Hierarchical machines
 
 Define a statechart in Lean and compile it to a flat transition table. The [statechart semantics](docs/statecharts.md) specify entry and exit order, shallow history, and the trace preservation theorems.
