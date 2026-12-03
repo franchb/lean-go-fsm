@@ -13,7 +13,7 @@ See the [roadmap](ROADMAP.md) for Go persistence, hierarchical machines, typed e
 
 ## Ragel or lean-go-fsm?
 
-Ragel is a good fit for recognizing messages in a byte stream. Consider lean-go-fsm when your Go service has rules that must hold across a sequence of events. The order model proves that every `Refund` action has an earlier `Charge`. Adding a transition that violates this rule fails the proof check. [Ragel vs lean-go-fsm](docs/ragel-vs-lean-go-fsm.md) walks through an upload acknowledgement, what the proofs cover, and the cost of adopting the toolchain.
+Ragel can recognize wire formats and drive event-based workflows. With lean-go-fsm, you can state a rule separately from the transition table and have Lean recheck it whenever the table changes. In the order example, every `Refund` action in a run from the initial state must have an earlier `Charge`. A Go service can also use Ragel to decode messages and pass typed events to lean-go-fsm. [Ragel vs lean-go-fsm](docs/ragel-vs-lean-go-fsm.md) walks through this choice and the cost of maintaining the proofs.
 
 ## Declare a flat machine
 
