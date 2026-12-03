@@ -7,7 +7,7 @@ import (
 
 // Renames validates a complete, one-to-one map from removed IDs to new IDs.
 // Both arguments must be validated v1 tables.
-func ReNames(old, next Table, document []byte) (map[string]string, error) {
+func Renames(old, next Table, document []byte) (map[string]string, error) {
 	if old.Machine != next.Machine {
 		return nil, fmt.Errorf("cannot rename states across machines %q and %q", old.Machine, next.Machine)
 	}
