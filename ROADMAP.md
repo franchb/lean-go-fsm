@@ -81,6 +81,10 @@ A Go rollout controller tracks two observations for the same pod: container read
 
 The [rollout model](examples/rollout/README.md) exports one flat Go package for the pair. Its proof contract binds both projections and readiness to the extracted model. CI checks every generated transition against the component model, fuzzes interleavings, and restores the partially ready state in a separate Go consumer.
 
+## 12. Emit actions when a state predicate changes (alpha.10)
+
+A rollout controller needs one notification when both observations become positive and another when readiness is lost. Append a tagged action after the base actions on each predicate change. Prove that erasing those actions recovers the original run, and that the remaining notifications are exactly the crossings from the starting state. Restore a ready snapshot, replay a duplicate observation, then revoke and regain readiness. The entire run must emit `BecameReady`, `LostReady`, and `BecameReady` in that order without an additional persisted flag.
+
 ## Research behind the milestones
 
 - Go callers use event availability, hierarchy, and explicit re-entry in [looplab/fsm](https://github.com/looplab/fsm) and [qmuntal/stateless](https://github.com/qmuntal/stateless).

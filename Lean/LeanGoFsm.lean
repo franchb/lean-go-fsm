@@ -4,3 +4,4 @@ import LeanGoFsm.Statechart
 import LeanGoFsm.Specialize
 import LeanGoFsm.Inputs
 import LeanGoFsm.ProductTable
+import LeanGoFsm.OnChange
