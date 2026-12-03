@@ -10,13 +10,14 @@ import (
 
 	candidate "example.org/upload-upgrade/revised"
 	next "example.org/upload-upgrade/revised/machine"
+	conn "github.com/franchb/lean-go-fsm/examples/connection/machine"
 	"github.com/franchb/lean-go-fsm/examples/upload"
 	old "github.com/franchb/lean-go-fsm/examples/upload/machine"
 )
 
-func snapshot(t *testing.T, session upload.Session) []byte {
+func snapshot(t *testing.T, value any) []byte {
 	t.Helper()
-	data, err := json.Marshal(session)
+	data, err := json.Marshal(value)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -42,6 +43,7 @@ func TestPausedAcknowledgementSpansUpgrade(t *testing.T) {
 	if previous.State != old.StatePausedAfterAwaitingAck() {
 		t.Fatal(previous)
 	}
+	save(t, "retained-snapshot.json", previous)
 	var restored candidate.Session
 	if err := json.Unmarshal(snapshot(t, previous), &restored); err != nil {
 		t.Fatal(err)
@@ -65,10 +67,18 @@ func TestPausedAcknowledgementSpansUpgrade(t *testing.T) {
 func TestRenamedPausedStateNeedsMigration(t *testing.T) {
 	previous, _ := upload.Start()
 	previous, _ = previous.Apply(old.InputBegin(42))
+	previous, _ = previous.Apply(old.InputSent(9))
+	previous, _ = previous.Apply(old.InputTimeout(9))
 	previous, _ = previous.Apply(old.InputPause())
 	if previous.State != old.StatePausedAfterSending() {
 		t.Fatal(previous)
 	}
+	save(t, "upload-snapshot.json", previous)
+	resumed, actions := previous.Apply(old.InputResume(10))
+	if resumed.State != old.StateSendingAfterSending() || !slices.Equal(actions, []old.Action{old.ActionSendPart()}) {
+		t.Fatalf("old upload resume: %v, %v", resumed, actions)
+	}
+	save(t, "upload-step.json", []string{resumed.State.String(), actions[0].String()})
 	session, _ := candidate.Start()
 	initial := session
 	err := json.Unmarshal(snapshot(t, previous), &session)
@@ -77,4 +87,24 @@ func TestRenamedPausedStateNeedsMigration(t *testing.T) {
 	}
 	requireLine(t, fmt.Sprintf("- state %q", previous.State.String()))
 	requireLine(t, fmt.Sprintf("+ state %q", next.StateSuspendedAfterSending().String()))
+}
+
+func save(t *testing.T, name string, value any) {
+	t.Helper()
+	if err := os.WriteFile(name, snapshot(t, value), 0600); err != nil {
+		t.Fatalf("write baseline %s: %v", name, err)
+	}
+}
+
+func TestSaveFlatConnectionForUpgrade(t *testing.T) {
+	s, actions := conn.Step(conn.Initial(), conn.EventConnect())
+	if s != conn.StateConnecting() || !slices.Equal(actions, []conn.Action{conn.ActionDial()}) {
+		t.Fatalf("connect: %v, %v", s, actions)
+	}
+	save(t, "connection-snapshot.json", s)
+	next, actions := conn.Step(s, conn.EventReady())
+	if next != conn.StateOpen() || !slices.Equal(actions, []conn.Action{conn.ActionOpen()}) {
+		t.Fatalf("ready: %v, %v", next, actions)
+	}
+	save(t, "connection-step.json", []string{next.String(), actions[0].String()})
 }

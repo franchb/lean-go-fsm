@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Build a candidate model and restore real state snapshots from the alpha.6 module.
+# Save control snapshots with alpha.6 and restore them with two revised models.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 export GOWORK=off
-(cd "$here/../.." && go build -o "$work/lean-go-fsm" ./cmd/lean-go-fsm)
+root=$(cd "$here/../.." && pwd)
+(cd "$root" && go build -buildvcs=false -o "$work/lean-go-fsm" ./cmd/lean-go-fsm)
 cd "$work"
 go mod init example.org/upload-upgrade
 mod=github.com/franchb/lean-go-fsm
@@ -31,3 +32,24 @@ if [[ $status != 3 ]]; then
 fi
 cp "$here/testdata/upgrade_test.go" .
 go test -v -count=1 .
+
+conn=$(dirname "$old")/connection
+./lean-go-fsm export "$conn/source/Connection.lean" > connection-old.json
+mkdir connection
+cp -R "$conn/source" "$conn/proof" "$conn/proof-contract.json" connection/
+chmod -R u+w connection
+sed -i 's/Connecting/Dialing/g' connection/source/Connection.lean connection/proof/ConnectionProofs.lean
+./lean-go-fsm export connection/source/Connection.lean > connection-new.json
+./lean-go-fsm gen connection/source/Connection.lean -o revised/connection
+cp "$here/testdata/"*-renames.json .
+./lean-go-fsm diff --check-snapshots --renames connection-renames.json connection-old.json connection-new.json > connection-report.txt
+./lean-go-fsm diff --check-snapshots --renames upload-renames.json old.json new.json > upload-report.txt
+
+# The first process wrote snapshots with the tagged packages. The second
+# imports the candidate migration helper and both revised generated packages.
+cp go.mod current.mod
+cp go.sum current.sum
+go mod edit -modfile=current.mod -replace "$mod=$root"
+mkdir consumer
+cp "$here/testdata/migration_test.go" consumer/
+go test -v -count=1 -modfile=current.mod ./consumer

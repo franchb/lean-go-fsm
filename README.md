@@ -128,6 +128,8 @@ return json.Unmarshal(control, &restoredState)
 
 Import `github.com/franchb/lean-go-fsm/migration`. The helper changes only the state string and returns a separate byte slice. Reapplying the plan preserves the bytes. Unknown IDs, foreign machines and unsupported snapshot versions return an error. Retire old writers before persisting new IDs. The application owns persistence and any changes to data, deadlines or queued effects.
 
+The [upgrade test](tests/upgrade/verify.sh) uses this same Go helper for a multipart upload and a flat connection protocol. A migrated upload retains part 42 and attempt 9, then emits one `SendPart` on resume. A saved `Connecting` connection restores as `Dialing`, then reaches `Open` and emits one `Open` on `Ready`. Run `bash tests/upgrade/verify.sh` from the checkout to reproduce both upgrades.
+
 ## Hierarchical machines
 
 Define a statechart in Lean and compile it to a flat transition table. The [statechart semantics](docs/statecharts.md) specify entry and exit order, shallow history, and the trace preservation theorems.
