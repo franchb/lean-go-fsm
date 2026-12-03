@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"net/url"
 	"path/filepath"
+	"time"
 
 	"github.com/franchb/lean-go-fsm/examples/upload"
 	machine "github.com/franchb/lean-go-fsm/examples/upload/machine"
@@ -31,12 +32,30 @@ CREATE TABLE IF NOT EXISTS outbox (
 );`
 
 type Store struct {
-	db *sql.DB
+	db      *sql.DB
+	options Options
+}
+
+// Options configures newly armed upload timers. Zero values use 30 seconds and time.Now.
+type Options struct {
+	AckTimeout time.Duration
+	Now        func() time.Time
 }
 
 // Open uses an immediate write transaction so competing workers read the latest
 // committed version before applying an input.
-func Open(path string) (*Store, error) {
+func Open(path string) (*Store, error) { return OpenWithOptions(path, Options{}) }
+
+func OpenWithOptions(path string, opts Options) (*Store, error) {
+	if opts.AckTimeout < 0 {
+		return nil, errors.New("negative acknowledgement timeout")
+	}
+	if opts.AckTimeout == 0 {
+		opts.AckTimeout = 30 * time.Second
+	}
+	if opts.Now == nil {
+		opts.Now = time.Now
+	}
 	abs, err := filepath.Abs(path)
 	if err != nil {
 		return nil, err
@@ -47,11 +66,12 @@ func Open(path string) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
-	if _, err := db.Exec(schema); err != nil {
+	s := &Store{db: db, options: opts}
+	if err := s.transaction(context.Background(), s.initialize); err != nil {
 		db.Close()
 		return nil, err
 	}
-	return &Store{db: db}, nil
+	return s, nil
 }
 
 func (s *Store) Close() error { return s.db.Close() }
@@ -104,7 +124,7 @@ func (s *Store) Create(ctx context.Context, id string) error {
 		if _, err := tx.ExecContext(ctx, "INSERT INTO uploads(id, version, snapshot) VALUES (?, 0, ?)", id, data); err != nil {
 			return err
 		}
-		return enqueue(ctx, tx, id, 0, session, session, actions)
+		return s.enqueue(ctx, tx, id, 0, session, session, actions)
 	})
 }
 
@@ -131,11 +151,11 @@ func (s *Store) Apply(ctx context.Context, id string, expected int64, input mach
 		if _, err := tx.ExecContext(ctx, "UPDATE uploads SET version = ?, snapshot = ? WHERE id = ?", version, data, id); err != nil {
 			return err
 		}
-		return enqueue(ctx, tx, id, version, old.Session, next, actions)
+		return s.enqueue(ctx, tx, id, version, old.Session, next, actions)
 	})
 }
 
-func enqueue(ctx context.Context, tx *sql.Tx, id string, version int64, old, next upload.Session, actions []machine.Action) error {
+func (s *Store) enqueue(ctx context.Context, tx *sql.Tx, id string, version int64, old, next upload.Session, actions []machine.Action) error {
 	for index, action := range actions {
 		kind, data := "", next.Data
 		switch action {
@@ -143,8 +163,14 @@ func enqueue(ctx context.Context, tx *sql.Tx, id string, version int64, old, nex
 			kind = "SendPart"
 		case machine.ActionArmTimer():
 			kind = "ArmTimer"
+			if err := arm(ctx, tx, id, data.Attempt, s.options.Now().Add(s.options.AckTimeout)); err != nil {
+				return err
+			}
 		case machine.ActionCancelTimer():
 			kind, data = "CancelTimer", old.Data
+			if err := disarm(ctx, tx, id, data.Attempt); err != nil {
+				return err
+			}
 		case machine.ActionCommit():
 			kind = "Commit"
 		case machine.ActionAbandon():
