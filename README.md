@@ -67,6 +67,16 @@ lean-go-fsm export examples/upload/source/Upload.lean > upload.json
 
 The `lean-go-fsm/table/v1` JSON contains the initial state and declared state, event and action IDs. Each transition has a source, finite event kind, target and list of actions in emission order. Rows follow the model's state and event enumeration. Explicit no-ops have a self-edge and an empty action list. Implicit defaults have no row. Typed-input guards run before finite event dispatch. Historical configurations retain their full symbolic state IDs. The initial marker identifies the starting configuration. Startup actions are outside the transition rows.
 
+Render a Lean model directly, or render a previously exported table without invoking Lean:
+
+```sh
+lean-go-fsm graph examples/upload/source/Upload.lean > upload.dot
+lean-go-fsm graph upload.json > from-table.dot
+dot -Tsvg upload.dot -o upload.svg
+```
+
+The dot at the start points to the initial configuration. Each edge label shows the finite event kind followed by any actions in emission order. Parallel edges represent different handled events. DOT uses full state IDs internally and sorts nodes and edges for review.
+
 ## Hierarchical machines
 
 Define a statechart in Lean and compile it to a flat transition table. The [statechart semantics](docs/statecharts.md) specify entry and exit order, shallow history, and the trace preservation theorems.
