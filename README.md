@@ -10,6 +10,11 @@ state, actions := order.Step(order.Initial(), order.EventPay())
 ```
 
 See the [roadmap](ROADMAP.md) for Go persistence, hierarchical machines, typed events, and the resumable upload example.
+
+## Ragel or lean-go-fsm?
+
+Ragel can recognize wire formats and drive event-based workflows. With lean-go-fsm, you can state a rule separately from the transition table and have Lean recheck it whenever the table changes. In the order example, every `Refund` action in a run from the initial state must have an earlier `Charge`. A Go service can also use Ragel to decode messages and pass typed events to lean-go-fsm. [Ragel vs lean-go-fsm](docs/ragel-vs-lean-go-fsm.md) walks through this choice and the cost of maintaining the proofs.
+
 ## Declare a flat machine
 
 ```lean
