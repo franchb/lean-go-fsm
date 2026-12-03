@@ -57,6 +57,16 @@ To define another machine, copy an example's `source/`, `proof/` and `proof-cont
 
 The CLI runs native extraction with required translation validation, then runs `lean-go check-proofs --require-validation ... --revalidate`. It publishes the Go package, `machine.ir.json`, `machine.validation.json`, and `proof-evidence.json` together after every check succeeds. A directory outside an existing Go module also receives a standalone `go.mod`.
 
+## Review a model
+
+Export the finite control model for an `fsm` or `specialize_fsm` declaration from its proof-contract project. The installed CLI stages the Lean sources and evaluates the model with the project’s pinned Lean toolchain.
+
+```sh
+lean-go-fsm export examples/upload/source/Upload.lean > upload.json
+```
+
+The `lean-go-fsm/table/v1` JSON contains the initial state and declared state, event and action IDs. Each transition has a source, finite event kind, target and list of actions in emission order. Rows follow the model's state and event enumeration. Explicit no-ops have a self-edge and an empty action list. Implicit defaults have no row. Typed-input guards run before finite event dispatch. Historical configurations retain their full symbolic state IDs. The initial marker identifies the starting configuration. Startup actions are outside the transition rows.
+
 ## Hierarchical machines
 
 Define a statechart in Lean and compile it to a flat transition table. The [statechart semantics](docs/statecharts.md) specify entry and exit order, shallow history, and the trace preservation theorems.

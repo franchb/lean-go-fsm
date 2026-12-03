@@ -16,9 +16,22 @@ import (
 	library "github.com/franchb/lean-go-fsm/Lean"
 )
 
-const usage = "usage: lean-go-fsm gen <machine.lean> -o <dir>"
+const usage = "usage: lean-go-fsm gen <machine.lean> -o <dir>\n       lean-go-fsm export <machine.lean>"
 
 func main() {
+	if len(os.Args) == 3 && os.Args[1] == "export" {
+		table, err := exportTable(os.Args[2])
+		if err == nil {
+			out := json.NewEncoder(os.Stdout)
+			out.SetIndent("", "  ")
+			err = out.Encode(table)
+		}
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
 	if len(os.Args) != 5 || os.Args[1] != "gen" || os.Args[3] != "-o" {
 		fmt.Fprintln(os.Stderr, usage)
 		os.Exit(2)
