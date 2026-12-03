@@ -8,6 +8,10 @@ This example holds SQLite’s writer lock while the handler runs. That serialize
 
 Each ArmTimer persists an absolute acknowledgement deadline with the transition. The default delay is 30 seconds. Use `OpenWithOptions` to set the delay for new attempts or supply a clock. Relaying the outbox or reopening the store preserves the saved deadline. CancelTimer removes the matching attempt’s deadline in the same transaction.
 
+Run `demo wait "$dir" 2s` on a fresh directory to leave an upload awaiting an acknowledgement. Run `demo timers "$dir"` in a second process. It checks overdue attempts at startup and polls every 250 ms while idle. After expiry, `demo drain "$dir"` delivers the original actions followed by CancelTimer and one SendPart retry. Stop the timer worker with Ctrl-C.
+
+Applications can call `Store.FireDue` to process one due deadline or `Store.RunTimers` to keep polling. Timer consumption, the timeout transition, and the new outbox rows share one SQLite write transaction. An acknowledgement that commits first removes its deadline.
+
 Stop alpha.4 writers before opening a database with alpha.5. Alpha.4 saved no arm timestamps, so an active legacy waiter becomes due on first upgrade. Paused and completed uploads keep their existing snapshots.
 
 The verified upload supplies the session and the action order. The store, database and handler are covered by Go integration tests. Running the SQLite example requires Go with CGO enabled and a C compiler.

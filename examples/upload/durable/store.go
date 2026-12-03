@@ -142,17 +142,21 @@ func (s *Store) Apply(ctx context.Context, id string, expected int64, input mach
 		if old.Version != expected {
 			return fmt.Errorf("%w: expected %d, found %d", ErrConflict, expected, old.Version)
 		}
-		next, actions := old.Session.Apply(input)
-		data, err := json.Marshal(next)
-		if err != nil {
-			return err
-		}
-		version := old.Version + 1
-		if _, err := tx.ExecContext(ctx, "UPDATE uploads SET version = ?, snapshot = ? WHERE id = ?", version, data, id); err != nil {
-			return err
-		}
-		return s.enqueue(ctx, tx, id, version, old.Session, next, actions)
+		return s.advance(ctx, tx, id, old, input)
 	})
+}
+
+func (s *Store) advance(ctx context.Context, tx *sql.Tx, id string, old Snapshot, input machine.Input) error {
+	next, actions := old.Session.Apply(input)
+	data, err := json.Marshal(next)
+	if err != nil {
+		return err
+	}
+	version := old.Version + 1
+	if _, err := tx.ExecContext(ctx, "UPDATE uploads SET version = ?, snapshot = ? WHERE id = ?", version, data, id); err != nil {
+		return err
+	}
+	return s.enqueue(ctx, tx, id, version, old.Session, next, actions)
 }
 
 func (s *Store) enqueue(ctx context.Context, tx *sql.Tx, id string, version int64, old, next upload.Session, actions []machine.Action) error {
