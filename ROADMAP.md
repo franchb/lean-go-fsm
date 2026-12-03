@@ -73,6 +73,8 @@ The [upgrade consumer](tests/upgrade/verify.sh) pins the old public Go module to
 
 Review a one-to-one map for every removed state ID, compare both models under those names, and migrate the generated v1 control snapshot in Go. The release criterion is to restore an old paused upload and an old connecting socket with the same helper, then check the first resumed transition and ordered actions in each revised package. Applications choose when to persist the result after retiring old writers.
 
+The [two-version consumer](tests/upgrade/testdata/migration_test.go) checks the same public helper against both models. It also checks byte-for-byte idempotence and verifies that the upload’s independent change from rearming a timer to resending a part still appears in the reviewed diff.
+
 ## Research behind the milestones
 
 - Go callers use event availability, hierarchy, and explicit re-entry in [looplab/fsm](https://github.com/looplab/fsm) and [qmuntal/stateless](https://github.com/qmuntal/stateless).
