@@ -28,6 +28,13 @@ jobs:
       - run: go test -count=1 ./...
       - run: go -C tests/consumer test -count=1 ./...
       - run: bash tests/consumer/verify-initial.sh
+      - name: Regenerate graphs and compare all edges with the public Go machines
+        run: |
+          if ! command -v dot >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends graphviz
+          fi
+          go test -tags graphcheck -count=1 ./tests/graphs
       - name: Extract and replay all example proof contracts
         run: |
           go run ./cmd/lean-go-fsm gen examples/order/source/Order.lean -o examples/order/machine

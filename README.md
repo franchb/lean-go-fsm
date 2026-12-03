@@ -82,6 +82,10 @@ dot -Tsvg upload.dot -o upload.svg
 
 The dot at the start points to the initial configuration. Each edge label shows the finite event kind followed by any actions in emission order. Parallel edges represent different handled events. DOT uses full state IDs internally and sorts nodes and edges for review.
 
+The example graphs are checked into [order](examples/order/model.dot), [connection](examples/connection/model.dot) and [upload](examples/upload/model.dot). For upload, `Resume` from `PausedAfterSending` emits `SendPart` and returns to `SendingAfterSending`. From `PausedAfterAwaitingAck` it emits `ArmTimer` and returns to `AwaitingAckAfterAwaitingAck`. A handled `Timeout` while awaiting an acknowledgement emits `CancelTimer` followed by `SendPart`.
+
+With Graphviz installed, run `go test -tags graphcheck -count=1 ./tests/graphs` to regenerate the three diagrams, parse their DOT, and compare every state and event with the generated Go API.
+
 ## Hierarchical machines
 
 Define a statechart in Lean and compile it to a flat transition table. The [statechart semantics](docs/statecharts.md) specify entry and exit order, shallow history, and the trace preservation theorems.

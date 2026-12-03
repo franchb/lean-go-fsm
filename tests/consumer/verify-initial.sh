@@ -31,6 +31,12 @@ jq -e '
   ([.transitions[] | select(.source == .target and .source == "Order.State.Created" and .event == "Order.Event.Ship" and .actions == [])] | length == 1) and
   ([.transitions[] | select(.source == "Order.State.Created" and .event == "Order.Event.Deliver")] | length == 0)
 ' table.json >/dev/null
+./lean-go-fsm graph table.json > table.dot
+grep -Fqx '  "Order.State.Created" -> "Order.State.Created" [label="Ship"];' table.dot
+if grep -F '"Order.State.Created" ->' table.dot | grep -Fq '[label="Deliver'; then
+  echo "implicit default rendered as a handled transition" >&2
+  exit 1
+fi
 cat > consumer_test.go <<'GO'
 package orders_test
 

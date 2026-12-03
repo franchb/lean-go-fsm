@@ -61,7 +61,7 @@ The [restart tests](examples/upload/durable/timer_restart_test.go) stop the work
 
 A Go reviewer should be able to inspect a workflow change in a pull request. Export stable constructor IDs, the initial state, and one transition per explicitly handled state/event pair with its target and ordered actions. Keep shallow-history configurations distinct and preserve explicit no-ops.
 
-Render the exported table as deterministic Graphviz DOT. Commit example graphs and check their edges against the public Go machines in CI. The upload graph must distinguish the two resume targets and show CancelTimer before SendPart on retry.
+The CLI renders the table as deterministic Graphviz DOT. CI regenerates the [order](examples/order/model.dot), [connection](examples/connection/model.dot) and [upload](examples/upload/model.dot) graphs and checks every edge against the public Go machines. The upload graph distinguishes the two resume targets and shows CancelTimer before SendPart on retry.
 
 ## Research behind the milestones
 

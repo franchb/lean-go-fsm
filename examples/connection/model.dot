@@ -1,0 +1,18 @@
+digraph "Connection" {
+  graph [rankdir=LR, label="Connection — finite event kinds", labelloc=t];
+  node [shape=box];
+  "__initial" [shape=point, label=""];
+  "__initial" -> "Connection.State.Idle";
+  "Connection.State.Closed" [label="Closed"];
+  "Connection.State.Closing" [label="Closing"];
+  "Connection.State.Connecting" [label="Connecting"];
+  "Connection.State.Idle" [label="Idle"];
+  "Connection.State.Open" [label="Open"];
+  "Connection.State.Closing" -> "Connection.State.Closed" [label="Ack / Release"];
+  "Connection.State.Closing" -> "Connection.State.Closed" [label="Close / Release"];
+  "Connection.State.Connecting" -> "Connection.State.Closing" [label="Close / BeginClose"];
+  "Connection.State.Connecting" -> "Connection.State.Open" [label="Ready / Open"];
+  "Connection.State.Idle" -> "Connection.State.Closed" [label="Close / Release"];
+  "Connection.State.Idle" -> "Connection.State.Connecting" [label="Connect / Dial"];
+  "Connection.State.Open" -> "Connection.State.Closing" [label="Close / BeginClose"];
+}
