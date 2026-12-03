@@ -16,27 +16,31 @@ import (
 	library "github.com/franchb/lean-go-fsm/Lean"
 )
 
-const usage = "usage: lean-go-fsm gen <machine.lean> -o <dir>\n       lean-go-fsm export <machine.lean>"
+const usage = `usage: lean-go-fsm gen <machine.lean> -o <dir>
+       lean-go-fsm export <machine.lean>
+       lean-go-fsm graph <machine.lean|table.json>`
 
 func main() {
-	if len(os.Args) == 3 && os.Args[1] == "export" {
-		table, err := exportTable(os.Args[2])
+	args := os.Args[1:]
+	var err error
+	switch {
+	case len(args) == 4 && args[0] == "gen" && args[2] == "-o":
+		err = generate(args[1], args[3])
+	case len(args) == 2 && args[0] == "export":
+		var table modelTable
+		table, err = exportTable(args[1])
 		if err == nil {
 			out := json.NewEncoder(os.Stdout)
 			out.SetIndent("", "  ")
 			err = out.Encode(table)
 		}
-		if err != nil {
-			fmt.Fprintln(os.Stderr, err)
-			os.Exit(1)
-		}
-		return
-	}
-	if len(os.Args) != 5 || os.Args[1] != "gen" || os.Args[3] != "-o" {
+	case len(args) == 2 && args[0] == "graph":
+		err = writeGraph(os.Stdout, args[1])
+	default:
 		fmt.Fprintln(os.Stderr, usage)
 		os.Exit(2)
 	}
-	if err := generate(os.Args[2], os.Args[4]); err != nil {
+	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
