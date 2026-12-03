@@ -28,6 +28,8 @@ jobs:
       - run: go test -count=1 ./...
       - run: go -C tests/consumer test -count=1 ./...
       - run: bash tests/consumer/verify-initial.sh
+      - name: Restore alpha.6 uploads with the revised Go model
+        run: bash tests/upgrade/verify.sh
       - name: Regenerate graphs and compare all edges with the public Go machines
         run: |
           if ! command -v dot >/dev/null; then

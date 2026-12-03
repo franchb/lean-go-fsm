@@ -98,6 +98,8 @@ The report uses fully qualified IDs. It lists machine and initial-state changes,
 
 Use `lean-go-fsm diff --check-snapshots old.json new.json` to check the machine identity and every state ID from the old table against the new one. The command prints the same finite-control report. In this mode exit 3 means that at least one old state snapshot needs a migration. A renamed state appears as one removal and one addition. Exit 0 allows transition changes when every old state ID still restores. Exit 1 signals an input or I/O error and exit 2 signals incorrect usage. This check applies to the generated v1 state snapshot format.
 
+The [upgrade consumer test](tests/upgrade/verify.sh) saves two paused uploads with the alpha.6 Go package. In the revised fixture, an upload paused while awaiting an acknowledgement restores successfully and resuming it now emits `SendPart`. The other paused state has a new name, so restoring its old ID returns an error. Run `bash tests/upgrade/verify.sh` to reproduce the comparison.
+
 ## Hierarchical machines
 
 Define a statechart in Lean and compile it to a flat transition table. The [statechart semantics](docs/statecharts.md) specify entry and exit order, shallow history, and the trace preservation theorems.

@@ -67,6 +67,8 @@ The CLI renders the table as deterministic Graphviz DOT. CI regenerates the [ord
 
 A paused upload can span a deployment. Compare two finite-control exports by stable IDs to identify dropped states and changed resume behavior. A CI check should flag old state snapshots that require a migration. Exercise the prediction by restoring a saved upload in a second generated Go package and checking the resumed target and ordered actions.
 
+The [upgrade consumer](tests/upgrade/verify.sh) pins the old public Go module to alpha.6. Its revised model resends a pending part on resume and renames the other paused configuration. CI checks that the former snapshot restores with the reported new behavior, the latter requires migration, and both versions’ action sequences match the diff.
+
 ## Research behind the milestones
 
 - Go callers use event availability, hierarchy, and explicit re-entry in [looplab/fsm](https://github.com/looplab/fsm) and [qmuntal/stateless](https://github.com/qmuntal/stateless).
