@@ -10,6 +10,11 @@ state, actions := order.Step(order.Initial(), order.EventPay())
 ```
 
 See the [roadmap](ROADMAP.md) for Go persistence, hierarchical machines, typed events, and the resumable upload example.
+
+## Ragel or lean-go-fsm?
+
+Ragel is a good fit for recognizing messages in a byte stream. Consider lean-go-fsm when your Go service has rules that must hold across a sequence of events. The order model proves that every `Refund` action has an earlier `Charge`. Adding a transition that violates this rule fails the proof check. [Ragel vs lean-go-fsm](docs/ragel-vs-lean-go-fsm.md) walks through an upload acknowledgement, what the proofs cover, and the cost of adopting the toolchain.
+
 ## Declare a flat machine
 
 ```lean
