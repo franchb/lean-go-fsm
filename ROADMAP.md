@@ -53,9 +53,9 @@ The [crash tests](examples/upload/durable/crash_test.go) kill a worker before tr
 
 ## 7. Recover acknowledgement deadlines (alpha.5)
 
-An upload waiting for an acknowledgement needs to retry even when the service is offline at its deadline. Persist the absolute deadline and its attempt ID with the upload transition. A worker should scan overdue deadlines on startup and commit the timeout, next snapshot and ordered actions atomically.
+An upload waiting for an acknowledgement needs to retry even when the service is offline at its deadline. The [SQLite worker](examples/upload/durable/README.md) persists an absolute deadline and attempt ID with the upload transition. It scans overdue deadlines on startup and commits the timeout, next snapshot and ordered actions atomically.
 
-The release test stops the worker one second before expiry and restarts it ten minutes later. A still-waiting attempt must emit one retry. An acknowledged or superseded attempt must emit none. Use a controlled clock, competing workers and process kills to exercise the boundary.
+The [restart tests](examples/upload/durable/timer_restart_test.go) stop the worker one second before expiry and restart it ten minutes later. A still-waiting attempt emits one retry. Acknowledged and superseded attempts emit none. The suite also kills the worker inside the retry transaction and after its commit.
 
 ## Research behind the milestones
 

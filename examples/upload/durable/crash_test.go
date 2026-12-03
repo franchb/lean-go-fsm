@@ -43,7 +43,7 @@ func TestUploadWorker(t *testing.T) {
 		select {}
 	}
 	if mode == "before-commit" {
-		s.InstallBeforeCommitBarrier(t, pause)
+		s.InstallOutboxBarrier(t, "Commit", pause)
 	}
 	snapshot, err := s.Load(ctx, "upload")
 	if err != nil {
@@ -84,19 +84,18 @@ func TestUploadWorker(t *testing.T) {
 	}
 }
 
-func command(t *testing.T, dir, mode string) *exec.Cmd {
+func command(t *testing.T, entry, dir, mode string) *exec.Cmd {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
 	t.Cleanup(cancel)
-	cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestUploadWorker$")
+	cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^"+entry+"$")
 	cmd.Env = append(os.Environ(), "FSM_UPLOAD_TEST_DIR="+dir, "FSM_UPLOAD_TEST_MODE="+mode)
 	cmd.Stderr = os.Stderr
 	return cmd
 }
 
-func killAt(t *testing.T, dir, mode string) {
+func killAt(t *testing.T, cmd *exec.Cmd) {
 	t.Helper()
-	cmd := command(t, dir, mode)
 	out, err := cmd.StdoutPipe()
 	if err != nil {
 		t.Fatal(err)
@@ -108,7 +107,7 @@ func killAt(t *testing.T, dir, mode string) {
 	killErr := cmd.Process.Kill()
 	waitErr := cmd.Wait()
 	if readErr != nil || line != barrier {
-		t.Fatalf("waiting for %s: %q, %v", mode, line, readErr)
+		t.Fatalf("waiting for crash point: %q, %v", line, readErr)
 	}
 	if killErr != nil || waitErr == nil {
 		t.Fatalf("expected forced process exit: kill %v, wait %v", killErr, waitErr)
@@ -117,7 +116,7 @@ func killAt(t *testing.T, dir, mode string) {
 
 func recoverUpload(t *testing.T, dir string) []string {
 	t.Helper()
-	out, err := command(t, dir, "recover").Output()
+	out, err := command(t, "TestUploadWorker", dir, "recover").Output()
 	if err != nil {
 		t.Fatalf("recovery: %v\n%s", err, out)
 	}
@@ -179,7 +178,7 @@ func TestCrashRecovery(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			killAt(t, dir, tc.window)
+			killAt(t, command(t, "TestUploadWorker", dir, tc.window))
 			snap, err := s.Load(ctx, "upload")
 			if err != nil || snap.Version != tc.version {
 				t.Fatalf("version after kill = %d, %v; want %d", snap.Version, err, tc.version)
