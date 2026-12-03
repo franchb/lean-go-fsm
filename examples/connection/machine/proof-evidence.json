@@ -28,7 +28,7 @@
     }
   ],
   "contract_sha256": "8884ab722a15aca1abf36bba6732cdb2c25c4a761886d63910d01426663014db",
-  "generated_manifest_sha256": "1894e31d2bfc9588db618e6409beb23a698fab895c6e562e5d45b3647345f44f",
+  "generated_manifest_sha256": "059e75555035b2cb5c68f1f081f461a9263f4a9aad18353498f2ed999eeb4b4f",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
   "lean_version": "4.36.0",
@@ -43,7 +43,7 @@
     "source/LeanGoFsm/Inputs.lean": "3f0ac5043508635832e586c0ef5c6788af5868b1ef851422ec886a2edfa4df60",
     "source/LeanGoFsm/OnChange.lean": "f3a857243ea6b633f08a7237843809ee6196c85b836034640b9d01b5b12b5d82",
     "source/LeanGoFsm/Product.lean": "98191024845ffc37968e02548fae3f34f4487ebca9ed083bc23fe961e33e2fd6",
-    "source/LeanGoFsm/ProductTable.lean": "9a9d4e4a68500b8c3cb3441920a346e653dd714138ebd69c7e2f81d181d98647",
+    "source/LeanGoFsm/ProductTable.lean": "7d2cddcbc3161cbb9d1da9bdb840e88e6b1c64727c9179f33fbae54c720edbfd",
     "source/LeanGoFsm/Properties.lean": "c1c3ea1ff99b4215dff1e3e57d04da80ce07d01d247bfaa492d3bb4230291f00",
     "source/LeanGoFsm/Specialize.lean": "2d82ae2725a22e03198c81a332692b5fef12448086889947a85d4ea08fe8ce72",
     "source/LeanGoFsm/Statechart.lean": "558ff1275edab438aa0d61386c66ca6fcdf9c4e336d3c6c2ce7d8c21b25d438e"

@@ -10,6 +10,7 @@ fsm Local where
   initial Off
   transitions {
     Off on Set => On emits [First, Last, First],
+    On on Set => Off emits [Last],
     On on Hold => On emits []
   } default stay
 
@@ -33,4 +34,18 @@ example : Pair.enabled .LeftOnly .LeftHold = true := rfl
 example : Pair.enabled .LeftOnly .RightHold = false := rfl
 example : Pair.machine.run [.RightSet, .LeftSet, .LeftHold] =
     (.Both, [.RightFirst, .RightLast, .RightFirst, .LeftFirst, .LeftLast, .LeftFirst]) := rfl
+private def observedAction : Local.Action ⊕ PredicateChange → String
+  | .inl .First => "First" | .inl .Last => "Last"
+  | .inr .becameTrue => "Activated" | .inr .becameFalse => "Deactivated"
+
+private def isOn (s : Local.State) := s == .On
+
+specialize_fsm Observed from (Local.machine.onChange isOn).toFlatTable
+  (handlers.onChange isOn) (fun s => if isOn s then "On" else "Off")
+  (fun e => if e == .Set then "Set" else "Hold") observedAction
+
+example : Observed.enabled .On .Hold = true := rfl
+example : Observed.enabled .Off .Hold = false := rfl
+example : Observed.machine.run [.Hold, .Set, .Hold, .Set] =
+    (.Off, [.First, .Last, .First, .Activated, .Last, .Deactivated]) := rfl
 end ProductTests
