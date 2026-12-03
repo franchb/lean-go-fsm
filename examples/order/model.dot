@@ -1,0 +1,22 @@
+digraph "Order" {
+  graph [rankdir=LR, label="Order — finite event kinds", labelloc=t];
+  node [shape=box];
+  "__initial" [shape=point, label=""];
+  "__initial" -> "Order.State.Created";
+  "Order.State.Cancelled" [label="Cancelled"];
+  "Order.State.Created" [label="Created"];
+  "Order.State.Delivered" [label="Delivered"];
+  "Order.State.Paid" [label="Paid"];
+  "Order.State.Refunding" [label="Refunding"];
+  "Order.State.Shipped" [label="Shipped"];
+  "Order.State.Created" -> "Order.State.Cancelled" [label="Cancel / CloseOrder"];
+  "Order.State.Created" -> "Order.State.Paid" [label="Pay / Charge"];
+  "Order.State.Paid" -> "Order.State.Refunding" [label="Cancel / Refund"];
+  "Order.State.Paid" -> "Order.State.Refunding" [label="Refund / Refund"];
+  "Order.State.Paid" -> "Order.State.Shipped" [label="Ship / Dispatch"];
+  "Order.State.Refunding" -> "Order.State.Cancelled" [label="Cancel / CloseOrder"];
+  "Order.State.Refunding" -> "Order.State.Cancelled" [label="Refund / CloseOrder"];
+  "Order.State.Shipped" -> "Order.State.Refunding" [label="Cancel / Refund"];
+  "Order.State.Shipped" -> "Order.State.Delivered" [label="Deliver / Confirm, CloseOrder"];
+  "Order.State.Shipped" -> "Order.State.Refunding" [label="Refund / Refund"];
+}
