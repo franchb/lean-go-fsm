@@ -1,0 +1,36 @@
+import LeanGoFsm.ProductTable
+
+open LeanGoFsm
+
+namespace ProductTests
+fsm Local where
+  states [Off, On]
+  events [Set, Hold]
+  actions [First, Last]
+  initial Off
+  transitions {
+    Off on Set => On emits [First, Last, First],
+    On on Hold => On emits []
+  } default stay
+
+private def handlers : Machine.Handlers Local.machine :=
+  ⟨Local.enabled, by intro s e h; cases s <;> cases e <;> first | rfl | contradiction⟩
+
+private def stateName : Local.State × Local.State → String
+  | (.Off,.Off) => "Neither" | (.On,.Off) => "LeftOnly"
+  | (.Off,.On) => "RightOnly" | (.On,.On) => "Both"
+private def eventName : Local.Event ⊕ Local.Event → String
+  | .inl .Set => "LeftSet" | .inr .Set => "RightSet"
+  | .inl .Hold => "LeftHold" | .inr .Hold => "RightHold"
+private def actionName : Local.Action ⊕ Local.Action → String
+  | .inl .First => "LeftFirst" | .inr .First => "RightFirst"
+  | .inl .Last => "LeftLast" | .inr .Last => "RightLast"
+
+specialize_fsm Pair from Local.machine.productTable Local.machine handlers handlers stateName eventName actionName
+
+example : Pair.initialState = .Neither := rfl
+example : Pair.enabled .LeftOnly .LeftHold = true := rfl
+example : Pair.enabled .LeftOnly .RightHold = false := rfl
+example : Pair.machine.run [.RightSet, .LeftSet, .LeftHold] =
+    (.Both, [.RightFirst, .RightLast, .RightFirst, .LeftFirst, .LeftLast, .LeftFirst]) := rfl
+end ProductTests

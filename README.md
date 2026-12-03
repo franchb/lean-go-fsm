@@ -130,6 +130,12 @@ Import `github.com/franchb/lean-go-fsm/migration`. The helper changes only the s
 
 The [upgrade test](tests/upgrade/verify.sh) uses this same Go helper for a multipart upload and a flat connection protocol. A migrated upload retains part 42 and attempt 9, then emits one `SendPart` on resume. A saved `Connecting` connection restores as `Dialing`, then reaches `Open` and emits one `Open` on `Ready`. Run `bash tests/upgrade/verify.sh` from the checkout to reproduce both upgrades.
 
+## Independent machines
+
+`left.product right` composes two flat Lean machines. Its state is a pair. A `Sum.inl` event updates the left component and a `Sum.inr` event updates the right. Actions carry the same side tag and retain their emission order. From any starting pair, `Machine.product_runFrom_left` and `Machine.product_runFrom_right` prove that each projected state and action trace equals the standalone run on that component’s events.
+
+To extract the pair, import `LeanGoFsm.ProductTable`, build a table with `left.productTable right`, and pass it to `specialize_fsm`. Supply a handler predicate for each component and prove its disabled events stay put and emit nothing. Choose distinct symbolic names for pair states, routed events and routed actions. The generated package uses the ordinary `Step` API and saves one pair-state ID in the v1 snapshot. The table enumerates the Cartesian product of the component states. The flat components start at their declared initial states with an empty action list. [Lean example](tests/Product.lean)
+
 ## Hierarchical machines
 
 Define a statechart in Lean and compile it to a flat transition table. The [statechart semantics](docs/statecharts.md) specify entry and exit order, shallow history, and the trace preservation theorems.
