@@ -1,0 +1,35 @@
+{
+  "schema": "lean-go-proof-contract/v1",
+  "source_dir": "source",
+  "proof_dir": "proof",
+  "module": "Rollout",
+  "roots": [
+    "Rollout.stepResult",
+    "Rollout.initialState",
+    "Rollout.enabled",
+    "Rollout.enabledEvents",
+    "Rollout.inState"
+  ],
+  "claims": [
+    {
+      "theorem": "RolloutProofs.initial_pair",
+      "expected": "RolloutContract.initialAgreement"
+    },
+    {
+      "theorem": "RolloutProofs.specialized_run_agrees",
+      "expected": "RolloutContract.runAgreement"
+    },
+    {
+      "theorem": "RolloutProofs.containers_run_independently",
+      "expected": "RolloutContract.containerProjection"
+    },
+    {
+      "theorem": "RolloutProofs.target_runs_independently",
+      "expected": "RolloutContract.targetProjection"
+    },
+    {
+      "theorem": "RolloutProofs.ready_iff_both",
+      "expected": "RolloutContract.readiness"
+    }
+  ]
+}

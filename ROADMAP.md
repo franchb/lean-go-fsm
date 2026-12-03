@@ -79,6 +79,8 @@ The [two-version consumer](tests/upgrade/testdata/migration_test.go) checks the 
 
 A Go rollout controller tracks two observations for the same pod: container readiness and load-balancer target health. Compose two machines with a pair of states and disjoint event and action tags. Prove that each component's final state and ordered actions agree with its own run on the projected input stream, starting from any saved pair. Extract the product as one Go package and check readiness across a restart in both observation orders and after either condition is revoked.
 
+The [rollout model](examples/rollout/README.md) exports one flat Go package for the pair. Its proof contract binds both projections and readiness to the extracted model. CI checks every generated transition against the component model, fuzzes interleavings, and restores the partially ready state in a separate Go consumer.
+
 ## Research behind the milestones
 
 - Go callers use event availability, hierarchy, and explicit re-entry in [looplab/fsm](https://github.com/looplab/fsm) and [qmuntal/stateless](https://github.com/qmuntal/stateless).

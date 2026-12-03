@@ -1,0 +1,81 @@
+{
+  "assurance": "Kernel-replayed source statements; extraction and Go execution remain tested and trusted.",
+  "claims": [
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "RolloutContract.containerProjection",
+      "name": "RolloutProofs.containers_run_independently",
+      "statement": "∀ (s : Rollout.State) (es : List Rollout.Event), RolloutContract.runAgreement.match_1 (fun (x : Prod Rollout.State (List Rollout.Action)) => Prop) (LeanGoFsm.Machine.runFrom Rollout.State Rollout.Event Rollout.Action Rollout.instDecidableEqState Rollout.instFintypeState Rollout.instFintypeEvent Rollout.machine s es) (fun (t : Rollout.State) => fun (out : List Rollout.Action) => Eq (Prod RolloutModel.Condition.State (List RolloutModel.Condition.Action)) (Prod.mk RolloutModel.Condition.State (List RolloutModel.Condition.Action) (Prod.fst RolloutModel.Condition.State RolloutModel.Condition.State (RolloutContract.pair t)) (List.filterMap (Sum RolloutModel.Condition.Action RolloutModel.Condition.Action) RolloutModel.Condition.Action (Sum.getLeft? RolloutModel.Condition.Action RolloutModel.Condition.Action) (List.map Rollout.Action RolloutModel.Effect RolloutContract.owner out))) (LeanGoFsm.Machine.runFrom RolloutModel.Condition.State RolloutModel.Condition.Event RolloutModel.Condition.Action RolloutModel.Condition.instDecidableEqState RolloutModel.Condition.instFintypeState RolloutModel.Condition.instFintypeEvent RolloutModel.Condition.machine (Prod.fst RolloutModel.Condition.State RolloutModel.Condition.State (RolloutContract.pair s)) (List.filterMap (Sum RolloutModel.Condition.Event RolloutModel.Condition.Event) RolloutModel.Condition.Event (Sum.getLeft? RolloutModel.Condition.Event RolloutModel.Condition.Event) (List.map Rollout.Event RolloutModel.Signal RolloutContract.route es))))"
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "RolloutContract.initialAgreement",
+      "name": "RolloutProofs.initial_pair",
+      "statement": "Eq RolloutModel.Pair (RolloutContract.pair Rollout.initialState) (LeanGoFsm.Machine.init (Prod RolloutModel.Condition.State RolloutModel.Condition.State) (Sum RolloutModel.Condition.Event RolloutModel.Condition.Event) (Sum RolloutModel.Condition.Action RolloutModel.Condition.Action) (fun (a : Prod RolloutModel.Condition.State RolloutModel.Condition.State) => fun (b : Prod RolloutModel.Condition.State RolloutModel.Condition.State) => instDecidableEqProd RolloutModel.Condition.State RolloutModel.Condition.State RolloutModel.Condition.instDecidableEqState RolloutModel.Condition.instDecidableEqState a b) (LeanGoFsm.instFintypeProd RolloutModel.Condition.State RolloutModel.Condition.State RolloutModel.Condition.instFintypeState RolloutModel.Condition.instFintypeState) (LeanGoFsm.instFintypeSum RolloutModel.Condition.Event RolloutModel.Condition.Event RolloutModel.Condition.instFintypeEvent RolloutModel.Condition.instFintypeEvent) RolloutModel.model)"
+    },
+    {
+      "axioms": [],
+      "expected": "RolloutContract.readiness",
+      "name": "RolloutProofs.ready_iff_both",
+      "statement": "∀ (s : Rollout.State), Iff (Eq Bool (Rollout.inState s Rollout.Node.BothReady) Bool.true) (And (Eq RolloutModel.Condition.State (Prod.fst RolloutModel.Condition.State RolloutModel.Condition.State (RolloutContract.pair s)) RolloutModel.Condition.State.Up) (Eq RolloutModel.Condition.State (Prod.snd RolloutModel.Condition.State RolloutModel.Condition.State (RolloutContract.pair s)) RolloutModel.Condition.State.Up))"
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "RolloutContract.runAgreement",
+      "name": "RolloutProofs.specialized_run_agrees",
+      "statement": "∀ (s : Rollout.State) (es : List Rollout.Event), RolloutContract.runAgreement.match_1 (fun (x : Prod Rollout.State (List Rollout.Action)) => Prop) (LeanGoFsm.Machine.runFrom Rollout.State Rollout.Event Rollout.Action Rollout.instDecidableEqState Rollout.instFintypeState Rollout.instFintypeEvent Rollout.machine s es) (fun (t : Rollout.State) => fun (out : List Rollout.Action) => Eq (Prod RolloutModel.Pair (List RolloutModel.Effect)) (Prod.mk RolloutModel.Pair (List RolloutModel.Effect) (RolloutContract.pair t) (List.map Rollout.Action RolloutModel.Effect RolloutContract.owner out)) (LeanGoFsm.Machine.runFrom (Prod RolloutModel.Condition.State RolloutModel.Condition.State) (Sum RolloutModel.Condition.Event RolloutModel.Condition.Event) (Sum RolloutModel.Condition.Action RolloutModel.Condition.Action) (fun (a : Prod RolloutModel.Condition.State RolloutModel.Condition.State) => fun (b : Prod RolloutModel.Condition.State RolloutModel.Condition.State) => instDecidableEqProd RolloutModel.Condition.State RolloutModel.Condition.State RolloutModel.Condition.instDecidableEqState RolloutModel.Condition.instDecidableEqState a b) (LeanGoFsm.instFintypeProd RolloutModel.Condition.State RolloutModel.Condition.State RolloutModel.Condition.instFintypeState RolloutModel.Condition.instFintypeState) (LeanGoFsm.instFintypeSum RolloutModel.Condition.Event RolloutModel.Condition.Event RolloutModel.Condition.instFintypeEvent RolloutModel.Condition.instFintypeEvent) RolloutModel.model (RolloutContract.pair s) (List.map Rollout.Event (Sum RolloutModel.Condition.Event RolloutModel.Condition.Event) RolloutContract.route es)))"
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "RolloutContract.targetProjection",
+      "name": "RolloutProofs.target_runs_independently",
+      "statement": "∀ (s : Rollout.State) (es : List Rollout.Event), RolloutContract.runAgreement.match_1 (fun (x : Prod Rollout.State (List Rollout.Action)) => Prop) (LeanGoFsm.Machine.runFrom Rollout.State Rollout.Event Rollout.Action Rollout.instDecidableEqState Rollout.instFintypeState Rollout.instFintypeEvent Rollout.machine s es) (fun (t : Rollout.State) => fun (out : List Rollout.Action) => Eq (Prod RolloutModel.Condition.State (List RolloutModel.Condition.Action)) (Prod.mk RolloutModel.Condition.State (List RolloutModel.Condition.Action) (Prod.snd RolloutModel.Condition.State RolloutModel.Condition.State (RolloutContract.pair t)) (List.filterMap (Sum RolloutModel.Condition.Action RolloutModel.Condition.Action) RolloutModel.Condition.Action (Sum.getRight? RolloutModel.Condition.Action RolloutModel.Condition.Action) (List.map Rollout.Action RolloutModel.Effect RolloutContract.owner out))) (LeanGoFsm.Machine.runFrom RolloutModel.Condition.State RolloutModel.Condition.Event RolloutModel.Condition.Action RolloutModel.Condition.instDecidableEqState RolloutModel.Condition.instFintypeState RolloutModel.Condition.instFintypeEvent RolloutModel.Condition.machine (Prod.snd RolloutModel.Condition.State RolloutModel.Condition.State (RolloutContract.pair s)) (List.filterMap (Sum RolloutModel.Condition.Event RolloutModel.Condition.Event) RolloutModel.Condition.Event (Sum.getRight? RolloutModel.Condition.Event RolloutModel.Condition.Event) (List.map Rollout.Event RolloutModel.Signal RolloutContract.route es))))"
+    }
+  ],
+  "contract_sha256": "45fb112fd2f93f004e93575c7623fef204640e94a06775ea5077269b13d8d4a8",
+  "generated_manifest_sha256": "5ba9b34f09416800dfb4ec5747708c5b640d0d50ca89ee5ff0a61a402d5a81e8",
+  "generated_mode": "native",
+  "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+  "lean_version": "4.36.0",
+  "module": "Rollout",
+  "project_inputs": {
+    "proof/RolloutContract.lean": "f6f25a2f58560a54707c58f0ce51ae5b1ac2061ff4f8b132fb9e264cd4eee179",
+    "proof/RolloutProofs.lean": "d952dfed384520b388e20ebc36073cae12a50177b9a7b525e6070f2a95cfa532",
+    "source/LeanGoFsm.lean": "5fba85d319fc5b901aad4681535a201243535f3ce606d1441447419ae158d018",
+    "source/LeanGoFsm/Core.lean": "458a6d4e73763c0e9b357a870aac44ff78152de82cccdda706a22151710fb638",
+    "source/LeanGoFsm/DSL.lean": "7fd510eed9e727d53a75a0189cf051ff9a1959cf95ae8b256f926b43a4807330",
+    "source/LeanGoFsm/Inputs.lean": "3f0ac5043508635832e586c0ef5c6788af5868b1ef851422ec886a2edfa4df60",
+    "source/LeanGoFsm/Product.lean": "98191024845ffc37968e02548fae3f34f4487ebca9ed083bc23fe961e33e2fd6",
+    "source/LeanGoFsm/ProductTable.lean": "9a9d4e4a68500b8c3cb3441920a346e653dd714138ebd69c7e2f81d181d98647",
+    "source/LeanGoFsm/Properties.lean": "c1c3ea1ff99b4215dff1e3e57d04da80ce07d01d247bfaa492d3bb4230291f00",
+    "source/LeanGoFsm/Specialize.lean": "2d82ae2725a22e03198c81a332692b5fef12448086889947a85d4ea08fe8ce72",
+    "source/LeanGoFsm/Statechart.lean": "558ff1275edab438aa0d61386c66ca6fcdf9c4e336d3c6c2ce7d8c21b25d438e",
+    "source/Rollout.lean": "abc7a8eb5e5253a3c366859ee779d7a92642b2eaae8facd22014c4d55ec078c7"
+  },
+  "roots": [
+    "Rollout.enabled",
+    "Rollout.enabledEvents",
+    "Rollout.inState",
+    "Rollout.initialState",
+    "Rollout.stepResult"
+  ],
+  "schema": "lean-go-proof-evidence/v3",
+  "tool_inputs": {
+    "producer/LeanGo/Proofs/Check.lean": "18424adfd8114a2d3ded2f064a4be53199d3c3f2b06b2da3ab73d9394c3b3fbd",
+    "producer/lean-toolchain": "582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a",
+    "tool/lean-go/pipeline": "0ab58ea43c0002036916072da849b4880bc297598e8a2ce6fd23fa79e62cf335",
+    "tool/lean-go/proofcheck": "1028c76cec315fee431dec9519cfdca41e8cc8898ca2b1ccd4e7db57efed1ad7"
+  }
+}

@@ -43,10 +43,11 @@ jobs:
           go run ./cmd/lean-go-fsm gen examples/order/source/Order.lean -o examples/order/machine
           go run ./cmd/lean-go-fsm gen examples/connection/source/Connection.lean -o examples/connection/machine
           go run ./cmd/lean-go-fsm gen examples/upload/source/Upload.lean -o examples/upload/machine
-          go test ./examples/order/machine/... ./examples/connection/machine/... ./examples/upload/machine/...
+          go run ./cmd/lean-go-fsm gen examples/rollout/source/Rollout.lean -o examples/rollout/machine
+          go test ./examples/order/machine/... ./examples/connection/machine/... ./examples/upload/machine/... ./examples/rollout/machine/...
       - name: Compare all Lean oracle rows and fuzz Go event traces
         run: |
-          for model in order connection; do
+          for model in order connection rollout; do
             lake env lean --run tests/Oracle.lean "$model" > "$RUNNER_TEMP/$model.tsv"
             diff -u "examples/$model/testdata/oracle.tsv" "$RUNNER_TEMP/$model.tsv"
             go test -run '^$' -fuzz '^FuzzStep$' -fuzztime=10s "./examples/$model"

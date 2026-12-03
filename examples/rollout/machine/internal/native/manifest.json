@@ -1,0 +1,2565 @@
+{
+  "schema": "lean-go-native-manifest/v2",
+  "mode": "native",
+  "generator": "lean-go-nativegen/v3",
+  "generator_source_sha256": "01d95e0282ca7d3159197a708bb1b44b768e165194a61cd323ffc3de4f54a186",
+  "validator_source_sha256": "aa4abf81bef5bc7bb1fe0b283fa1bf27caf0c19b202ec55d6b34f85a56d03907",
+  "ir_sha256": "c4e717ff2a440ffba08b443bc257c6bd0e97c31e58e33bcbf23133df832559fa",
+  "max_depth": 10000,
+  "program": {
+    "schema": "lean-go-ir/v25",
+    "profile": "pure-module/v22",
+    "stage": "pure-mono",
+    "lean_version": "4.36.0",
+    "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+    "module": "Rollout",
+    "roots": [
+      "Rollout.enabled",
+      "Rollout.enabledEvents",
+      "Rollout.inState",
+      "Rollout.initialState",
+      "Rollout.stepResult"
+    ],
+    "features": [
+      "join"
+    ],
+    "inputs": {
+      "producer/LeanGo/Module/Audit.lean": "5f4fa0a55452f23d95e39cce0a9f3754969cc5af110b2b2b1ca6cb08e4e82191",
+      "producer/LeanGo/Module/Diagnostics.lean": "f0c088bc2d62384fcaaf89c371e15d36d2cb974c37b4f87415e9529a27e689e7",
+      "producer/LeanGo/Module/Export.lean": "a5284c1d02cfc8812873d0c03fc21433f6244b9b651f2d78081534922d283b33",
+      "producer/LeanGo/Module/Local.lean": "d6627c4d0914845b1b0a0d4649dddae2a26de3a227a6191102fcd3fc238a5e41",
+      "producer/LeanGo/Module/LocalObserve.lean": "e4de5b26e9771e848eb1cd511b0a8b0ba649eb8caddee38b7f66e4a1c6ff193b",
+      "producer/LeanGo/Module/LocalSource.lean": "e9b972aefa251c13302cd57841f0eb8dc0c4a70b7d8b188b46cf6e9ebd78c092",
+      "producer/LeanGo/Module/Primitives.lean": "fc57dc3e82c4a90f2f390a67655eaac8e96891779bc31d99bc3b0afd2925e018",
+      "producer/LeanGo/Module/Records.lean": "773eb71197429cbbb401a06a6cce6957a4114b2823a0e8dc99f36821df6d3f6b",
+      "producer/LeanGo/Module/Reduced.lean": "59214d12ac71738687bb2009f50fadd6189cbbffffa723c3746f349d42a2dc6a",
+      "source/LeanGoFsm.lean": "5fba85d319fc5b901aad4681535a201243535f3ce606d1441447419ae158d018",
+      "source/LeanGoFsm/Core.lean": "458a6d4e73763c0e9b357a870aac44ff78152de82cccdda706a22151710fb638",
+      "source/LeanGoFsm/DSL.lean": "7fd510eed9e727d53a75a0189cf051ff9a1959cf95ae8b256f926b43a4807330",
+      "source/LeanGoFsm/Inputs.lean": "3f0ac5043508635832e586c0ef5c6788af5868b1ef851422ec886a2edfa4df60",
+      "source/LeanGoFsm/Product.lean": "98191024845ffc37968e02548fae3f34f4487ebca9ed083bc23fe961e33e2fd6",
+      "source/LeanGoFsm/ProductTable.lean": "9a9d4e4a68500b8c3cb3441920a346e653dd714138ebd69c7e2f81d181d98647",
+      "source/LeanGoFsm/Properties.lean": "c1c3ea1ff99b4215dff1e3e57d04da80ce07d01d247bfaa492d3bb4230291f00",
+      "source/LeanGoFsm/Specialize.lean": "2d82ae2725a22e03198c81a332692b5fef12448086889947a85d4ea08fe8ce72",
+      "source/LeanGoFsm/Statechart.lean": "558ff1275edab438aa0d61386c66ca6fcdf9c4e336d3c6c2ce7d8c21b25d438e",
+      "source/Rollout.lean": "abc7a8eb5e5253a3c366859ee779d7a92642b2eaae8facd22014c4d55ec078c7",
+      "tool/lean-go/pipeline": "0ab58ea43c0002036916072da849b4880bc297598e8a2ce6fd23fa79e62cf335"
+    },
+    "types": [
+      {
+        "name": "Bool",
+        "constructors": [
+          {
+            "name": "Bool.false",
+            "tag": 0,
+            "fields": []
+          },
+          {
+            "name": "Bool.true",
+            "tag": 1,
+            "fields": []
+          }
+        ]
+      },
+      {
+        "name": "Rollout.Action",
+        "constructors": [
+          {
+            "name": "Rollout.Action.ContainersChanged",
+            "tag": 0,
+            "fields": []
+          },
+          {
+            "name": "Rollout.Action.TargetChanged",
+            "tag": 1,
+            "fields": []
+          }
+        ]
+      },
+      {
+        "name": "Rollout.Actions",
+        "constructors": [
+          {
+            "name": "Rollout.Actions.nil",
+            "tag": 0,
+            "fields": []
+          },
+          {
+            "name": "Rollout.Actions.cons",
+            "tag": 1,
+            "fields": [
+              "Rollout.Action",
+              "Rollout.Actions"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Rollout.Event",
+        "constructors": [
+          {
+            "name": "Rollout.Event.ContainersReady",
+            "tag": 0,
+            "fields": []
+          },
+          {
+            "name": "Rollout.Event.ContainersNotReady",
+            "tag": 1,
+            "fields": []
+          },
+          {
+            "name": "Rollout.Event.TargetHealthy",
+            "tag": 2,
+            "fields": []
+          },
+          {
+            "name": "Rollout.Event.TargetUnhealthy",
+            "tag": 3,
+            "fields": []
+          }
+        ]
+      },
+      {
+        "name": "Rollout.Events",
+        "constructors": [
+          {
+            "name": "Rollout.Events.nil",
+            "tag": 0,
+            "fields": []
+          },
+          {
+            "name": "Rollout.Events.cons",
+            "tag": 1,
+            "fields": [
+              "Rollout.Event",
+              "Rollout.Events"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Rollout.Node",
+        "constructors": [
+          {
+            "name": "Rollout.Node.NeitherReady",
+            "tag": 0,
+            "fields": []
+          },
+          {
+            "name": "Rollout.Node.TargetOnly",
+            "tag": 1,
+            "fields": []
+          },
+          {
+            "name": "Rollout.Node.ContainersOnly",
+            "tag": 2,
+            "fields": []
+          },
+          {
+            "name": "Rollout.Node.BothReady",
+            "tag": 3,
+            "fields": []
+          }
+        ]
+      },
+      {
+        "name": "Rollout.Result",
+        "constructors": [
+          {
+            "name": "Rollout.Result.mk",
+            "tag": 0,
+            "fields": [
+              "Rollout.State",
+              "Rollout.Actions"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Rollout.State",
+        "constructors": [
+          {
+            "name": "Rollout.State.NeitherReady",
+            "tag": 0,
+            "fields": []
+          },
+          {
+            "name": "Rollout.State.TargetOnly",
+            "tag": 1,
+            "fields": []
+          },
+          {
+            "name": "Rollout.State.ContainersOnly",
+            "tag": 2,
+            "fields": []
+          },
+          {
+            "name": "Rollout.State.BothReady",
+            "tag": 3,
+            "fields": []
+          }
+        ]
+      }
+    ],
+    "claims": [],
+    "rewrites": [],
+    "provenance": [
+      {
+        "name": "Rollout.Event",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "Rollout.Event.casesOn",
+        "dependencies": [
+          "Rollout.Event",
+          "Rollout.Event.ContainersNotReady",
+          "Rollout.Event.ContainersReady",
+          "Rollout.Event.TargetHealthy",
+          "Rollout.Event.TargetUnhealthy",
+          "Rollout.Event.rec"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Rollout.Events",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "Rollout.Node",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "Rollout.Node.casesOn",
+        "dependencies": [
+          "Rollout.Node",
+          "Rollout.Node.BothReady",
+          "Rollout.Node.ContainersOnly",
+          "Rollout.Node.NeitherReady",
+          "Rollout.Node.TargetOnly",
+          "Rollout.Node.rec"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Rollout.Result",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "Rollout.State",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "Rollout.State.casesOn",
+        "dependencies": [
+          "Rollout.State",
+          "Rollout.State.BothReady",
+          "Rollout.State.ContainersOnly",
+          "Rollout.State.NeitherReady",
+          "Rollout.State.TargetOnly",
+          "Rollout.State.rec"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Rollout.enabled",
+        "dependencies": [
+          "Bool",
+          "Bool.false",
+          "Bool.true",
+          "Rollout.Event",
+          "Rollout.State",
+          "Rollout.instReprEvent.repr.match_1",
+          "Rollout.instReprState.repr.match_1",
+          "Unit"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Rollout.enabledEvents",
+        "dependencies": [
+          "Rollout.Event.ContainersNotReady",
+          "Rollout.Event.ContainersReady",
+          "Rollout.Event.TargetHealthy",
+          "Rollout.Event.TargetUnhealthy",
+          "Rollout.Events",
+          "Rollout.Events.cons",
+          "Rollout.Events.nil",
+          "Rollout.State",
+          "Rollout.instReprState.repr.match_1",
+          "Unit"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Rollout.inState",
+        "dependencies": [
+          "Bool",
+          "Bool.false",
+          "Bool.true",
+          "Rollout.Node",
+          "Rollout.State",
+          "Rollout.instReprNode.repr.match_1",
+          "Rollout.instReprState.repr.match_1",
+          "Unit"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Rollout.initialState",
+        "dependencies": [
+          "Rollout.State.NeitherReady"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Rollout.instReprEvent.repr.match_1",
+        "dependencies": [
+          "Rollout.Event",
+          "Rollout.Event.ContainersNotReady",
+          "Rollout.Event.ContainersReady",
+          "Rollout.Event.TargetHealthy",
+          "Rollout.Event.TargetUnhealthy",
+          "Rollout.Event.casesOn",
+          "Unit",
+          "Unit.unit"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Rollout.instReprNode.repr.match_1",
+        "dependencies": [
+          "Rollout.Node",
+          "Rollout.Node.BothReady",
+          "Rollout.Node.ContainersOnly",
+          "Rollout.Node.NeitherReady",
+          "Rollout.Node.TargetOnly",
+          "Rollout.Node.casesOn",
+          "Unit",
+          "Unit.unit"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Rollout.instReprState.repr.match_1",
+        "dependencies": [
+          "Rollout.State",
+          "Rollout.State.BothReady",
+          "Rollout.State.ContainersOnly",
+          "Rollout.State.NeitherReady",
+          "Rollout.State.TargetOnly",
+          "Rollout.State.casesOn",
+          "Unit",
+          "Unit.unit"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Rollout.stepResult",
+        "dependencies": [
+          "Rollout.Action.ContainersChanged",
+          "Rollout.Action.TargetChanged",
+          "Rollout.Actions.cons",
+          "Rollout.Actions.nil",
+          "Rollout.Event",
+          "Rollout.Result",
+          "Rollout.Result.mk",
+          "Rollout.State",
+          "Rollout.State.BothReady",
+          "Rollout.State.ContainersOnly",
+          "Rollout.State.NeitherReady",
+          "Rollout.State.TargetOnly",
+          "Rollout.instReprEvent.repr.match_1",
+          "Rollout.instReprState.repr.match_1",
+          "Unit"
+        ],
+        "rewrites": []
+      }
+    ],
+    "functions": [
+      {
+        "name": "Rollout.enabled",
+        "params": [
+          {
+            "id": 1,
+            "type": "Rollout.State"
+          },
+          {
+            "id": 2,
+            "type": "Rollout.Event"
+          }
+        ],
+        "result": "Bool",
+        "body": {
+          "op": "cases",
+          "var": 1,
+          "type": "Rollout.State",
+          "result": "Bool",
+          "alts": [
+            {
+              "constructor": "Rollout.State.NeitherReady",
+              "params": [],
+              "body": {
+                "op": "join",
+                "next": {
+                  "op": "cases",
+                  "var": 2,
+                  "type": "Rollout.Event",
+                  "result": "Bool",
+                  "alts": [
+                    {
+                      "constructor": "Rollout.Event.ContainersNotReady",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 5,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.false",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 5
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Event.TargetUnhealthy",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 6,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.false",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 6
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Event.ContainersReady",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 3,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Event.TargetHealthy",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 3,
+                        "args": []
+                      }
+                    }
+                  ]
+                },
+                "join": {
+                  "id": 3,
+                  "params": [],
+                  "body": {
+                    "op": "let",
+                    "bind": {
+                      "id": 4,
+                      "type": "Bool"
+                    },
+                    "value": {
+                      "kind": "constructor",
+                      "name": "Bool.true",
+                      "args": []
+                    },
+                    "next": {
+                      "op": "return",
+                      "var": 4
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "constructor": "Rollout.State.TargetOnly",
+              "params": [],
+              "body": {
+                "op": "join",
+                "next": {
+                  "op": "cases",
+                  "var": 2,
+                  "type": "Rollout.Event",
+                  "result": "Bool",
+                  "alts": [
+                    {
+                      "constructor": "Rollout.Event.ContainersNotReady",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 9,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.false",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 9
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Event.TargetHealthy",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 10,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.false",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 10
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Event.ContainersReady",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 7,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Event.TargetUnhealthy",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 7,
+                        "args": []
+                      }
+                    }
+                  ]
+                },
+                "join": {
+                  "id": 7,
+                  "params": [],
+                  "body": {
+                    "op": "let",
+                    "bind": {
+                      "id": 8,
+                      "type": "Bool"
+                    },
+                    "value": {
+                      "kind": "constructor",
+                      "name": "Bool.true",
+                      "args": []
+                    },
+                    "next": {
+                      "op": "return",
+                      "var": 8
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "constructor": "Rollout.State.ContainersOnly",
+              "params": [],
+              "body": {
+                "op": "join",
+                "next": {
+                  "op": "cases",
+                  "var": 2,
+                  "type": "Rollout.Event",
+                  "result": "Bool",
+                  "alts": [
+                    {
+                      "constructor": "Rollout.Event.ContainersNotReady",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 13,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.true",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 13
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Event.TargetHealthy",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 14,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.true",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 14
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Event.ContainersReady",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 11,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Event.TargetUnhealthy",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 11,
+                        "args": []
+                      }
+                    }
+                  ]
+                },
+                "join": {
+                  "id": 11,
+                  "params": [],
+                  "body": {
+                    "op": "let",
+                    "bind": {
+                      "id": 12,
+                      "type": "Bool"
+                    },
+                    "value": {
+                      "kind": "constructor",
+                      "name": "Bool.false",
+                      "args": []
+                    },
+                    "next": {
+                      "op": "return",
+                      "var": 12
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "constructor": "Rollout.State.BothReady",
+              "params": [],
+              "body": {
+                "op": "join",
+                "next": {
+                  "op": "cases",
+                  "var": 2,
+                  "type": "Rollout.Event",
+                  "result": "Bool",
+                  "alts": [
+                    {
+                      "constructor": "Rollout.Event.ContainersNotReady",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 17,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.true",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 17
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Event.TargetUnhealthy",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 18,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.true",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 18
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Event.ContainersReady",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 15,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Event.TargetHealthy",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 15,
+                        "args": []
+                      }
+                    }
+                  ]
+                },
+                "join": {
+                  "id": 15,
+                  "params": [],
+                  "body": {
+                    "op": "let",
+                    "bind": {
+                      "id": 16,
+                      "type": "Bool"
+                    },
+                    "value": {
+                      "kind": "constructor",
+                      "name": "Bool.false",
+                      "args": []
+                    },
+                    "next": {
+                      "op": "return",
+                      "var": 16
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "Rollout.enabledEvents",
+        "params": [
+          {
+            "id": 1,
+            "type": "Rollout.State"
+          }
+        ],
+        "result": "Rollout.Events",
+        "body": {
+          "op": "cases",
+          "var": 1,
+          "type": "Rollout.State",
+          "result": "Rollout.Events",
+          "alts": [
+            {
+              "constructor": "Rollout.State.NeitherReady",
+              "params": [],
+              "body": {
+                "op": "let",
+                "bind": {
+                  "id": 2,
+                  "type": "Rollout.Event"
+                },
+                "value": {
+                  "kind": "constructor",
+                  "name": "Rollout.Event.ContainersReady",
+                  "args": []
+                },
+                "next": {
+                  "op": "let",
+                  "bind": {
+                    "id": 3,
+                    "type": "Rollout.Event"
+                  },
+                  "value": {
+                    "kind": "constructor",
+                    "name": "Rollout.Event.TargetHealthy",
+                    "args": []
+                  },
+                  "next": {
+                    "op": "let",
+                    "bind": {
+                      "id": 4,
+                      "type": "Rollout.Events"
+                    },
+                    "value": {
+                      "kind": "constructor",
+                      "name": "Rollout.Events.nil",
+                      "args": []
+                    },
+                    "next": {
+                      "op": "let",
+                      "bind": {
+                        "id": 5,
+                        "type": "Rollout.Events"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "Rollout.Events.cons",
+                        "args": [
+                          3,
+                          4
+                        ]
+                      },
+                      "next": {
+                        "op": "let",
+                        "bind": {
+                          "id": 6,
+                          "type": "Rollout.Events"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Rollout.Events.cons",
+                          "args": [
+                            2,
+                            5
+                          ]
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 6
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "constructor": "Rollout.State.TargetOnly",
+              "params": [],
+              "body": {
+                "op": "let",
+                "bind": {
+                  "id": 7,
+                  "type": "Rollout.Event"
+                },
+                "value": {
+                  "kind": "constructor",
+                  "name": "Rollout.Event.ContainersReady",
+                  "args": []
+                },
+                "next": {
+                  "op": "let",
+                  "bind": {
+                    "id": 8,
+                    "type": "Rollout.Event"
+                  },
+                  "value": {
+                    "kind": "constructor",
+                    "name": "Rollout.Event.TargetUnhealthy",
+                    "args": []
+                  },
+                  "next": {
+                    "op": "let",
+                    "bind": {
+                      "id": 9,
+                      "type": "Rollout.Events"
+                    },
+                    "value": {
+                      "kind": "constructor",
+                      "name": "Rollout.Events.nil",
+                      "args": []
+                    },
+                    "next": {
+                      "op": "let",
+                      "bind": {
+                        "id": 10,
+                        "type": "Rollout.Events"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "Rollout.Events.cons",
+                        "args": [
+                          8,
+                          9
+                        ]
+                      },
+                      "next": {
+                        "op": "let",
+                        "bind": {
+                          "id": 11,
+                          "type": "Rollout.Events"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Rollout.Events.cons",
+                          "args": [
+                            7,
+                            10
+                          ]
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 11
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "constructor": "Rollout.State.ContainersOnly",
+              "params": [],
+              "body": {
+                "op": "let",
+                "bind": {
+                  "id": 12,
+                  "type": "Rollout.Event"
+                },
+                "value": {
+                  "kind": "constructor",
+                  "name": "Rollout.Event.ContainersNotReady",
+                  "args": []
+                },
+                "next": {
+                  "op": "let",
+                  "bind": {
+                    "id": 13,
+                    "type": "Rollout.Event"
+                  },
+                  "value": {
+                    "kind": "constructor",
+                    "name": "Rollout.Event.TargetHealthy",
+                    "args": []
+                  },
+                  "next": {
+                    "op": "let",
+                    "bind": {
+                      "id": 14,
+                      "type": "Rollout.Events"
+                    },
+                    "value": {
+                      "kind": "constructor",
+                      "name": "Rollout.Events.nil",
+                      "args": []
+                    },
+                    "next": {
+                      "op": "let",
+                      "bind": {
+                        "id": 15,
+                        "type": "Rollout.Events"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "Rollout.Events.cons",
+                        "args": [
+                          13,
+                          14
+                        ]
+                      },
+                      "next": {
+                        "op": "let",
+                        "bind": {
+                          "id": 16,
+                          "type": "Rollout.Events"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Rollout.Events.cons",
+                          "args": [
+                            12,
+                            15
+                          ]
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 16
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "constructor": "Rollout.State.BothReady",
+              "params": [],
+              "body": {
+                "op": "let",
+                "bind": {
+                  "id": 17,
+                  "type": "Rollout.Event"
+                },
+                "value": {
+                  "kind": "constructor",
+                  "name": "Rollout.Event.ContainersNotReady",
+                  "args": []
+                },
+                "next": {
+                  "op": "let",
+                  "bind": {
+                    "id": 18,
+                    "type": "Rollout.Event"
+                  },
+                  "value": {
+                    "kind": "constructor",
+                    "name": "Rollout.Event.TargetUnhealthy",
+                    "args": []
+                  },
+                  "next": {
+                    "op": "let",
+                    "bind": {
+                      "id": 19,
+                      "type": "Rollout.Events"
+                    },
+                    "value": {
+                      "kind": "constructor",
+                      "name": "Rollout.Events.nil",
+                      "args": []
+                    },
+                    "next": {
+                      "op": "let",
+                      "bind": {
+                        "id": 20,
+                        "type": "Rollout.Events"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "Rollout.Events.cons",
+                        "args": [
+                          18,
+                          19
+                        ]
+                      },
+                      "next": {
+                        "op": "let",
+                        "bind": {
+                          "id": 21,
+                          "type": "Rollout.Events"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Rollout.Events.cons",
+                          "args": [
+                            17,
+                            20
+                          ]
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 21
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "Rollout.inState",
+        "params": [
+          {
+            "id": 1,
+            "type": "Rollout.State"
+          },
+          {
+            "id": 2,
+            "type": "Rollout.Node"
+          }
+        ],
+        "result": "Bool",
+        "body": {
+          "op": "cases",
+          "var": 1,
+          "type": "Rollout.State",
+          "result": "Bool",
+          "alts": [
+            {
+              "constructor": "Rollout.State.NeitherReady",
+              "params": [],
+              "body": {
+                "op": "cases",
+                "var": 2,
+                "type": "Rollout.Node",
+                "result": "Bool",
+                "alts": [
+                  {
+                    "constructor": "Rollout.Node.NeitherReady",
+                    "params": [],
+                    "body": {
+                      "op": "let",
+                      "bind": {
+                        "id": 3,
+                        "type": "Bool"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "Bool.true",
+                        "args": []
+                      },
+                      "next": {
+                        "op": "return",
+                        "var": 3
+                      }
+                    }
+                  },
+                  {
+                    "constructor": "Rollout.Node.TargetOnly",
+                    "params": [],
+                    "body": {
+                      "op": "let",
+                      "bind": {
+                        "id": 4,
+                        "type": "Bool"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "Bool.false",
+                        "args": []
+                      },
+                      "next": {
+                        "op": "return",
+                        "var": 4
+                      }
+                    }
+                  },
+                  {
+                    "constructor": "Rollout.Node.ContainersOnly",
+                    "params": [],
+                    "body": {
+                      "op": "let",
+                      "bind": {
+                        "id": 5,
+                        "type": "Bool"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "Bool.false",
+                        "args": []
+                      },
+                      "next": {
+                        "op": "return",
+                        "var": 5
+                      }
+                    }
+                  },
+                  {
+                    "constructor": "Rollout.Node.BothReady",
+                    "params": [],
+                    "body": {
+                      "op": "let",
+                      "bind": {
+                        "id": 6,
+                        "type": "Bool"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "Bool.false",
+                        "args": []
+                      },
+                      "next": {
+                        "op": "return",
+                        "var": 6
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "constructor": "Rollout.State.TargetOnly",
+              "params": [],
+              "body": {
+                "op": "join",
+                "next": {
+                  "op": "cases",
+                  "var": 2,
+                  "type": "Rollout.Node",
+                  "result": "Bool",
+                  "alts": [
+                    {
+                      "constructor": "Rollout.Node.TargetOnly",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 9,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.true",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 9
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Node.NeitherReady",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 7,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Node.ContainersOnly",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 7,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Node.BothReady",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 7,
+                        "args": []
+                      }
+                    }
+                  ]
+                },
+                "join": {
+                  "id": 7,
+                  "params": [],
+                  "body": {
+                    "op": "let",
+                    "bind": {
+                      "id": 8,
+                      "type": "Bool"
+                    },
+                    "value": {
+                      "kind": "constructor",
+                      "name": "Bool.false",
+                      "args": []
+                    },
+                    "next": {
+                      "op": "return",
+                      "var": 8
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "constructor": "Rollout.State.ContainersOnly",
+              "params": [],
+              "body": {
+                "op": "join",
+                "next": {
+                  "op": "cases",
+                  "var": 2,
+                  "type": "Rollout.Node",
+                  "result": "Bool",
+                  "alts": [
+                    {
+                      "constructor": "Rollout.Node.ContainersOnly",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 12,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.true",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 12
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Node.NeitherReady",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 10,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Node.TargetOnly",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 10,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Node.BothReady",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 10,
+                        "args": []
+                      }
+                    }
+                  ]
+                },
+                "join": {
+                  "id": 10,
+                  "params": [],
+                  "body": {
+                    "op": "let",
+                    "bind": {
+                      "id": 11,
+                      "type": "Bool"
+                    },
+                    "value": {
+                      "kind": "constructor",
+                      "name": "Bool.false",
+                      "args": []
+                    },
+                    "next": {
+                      "op": "return",
+                      "var": 11
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "constructor": "Rollout.State.BothReady",
+              "params": [],
+              "body": {
+                "op": "join",
+                "next": {
+                  "op": "cases",
+                  "var": 2,
+                  "type": "Rollout.Node",
+                  "result": "Bool",
+                  "alts": [
+                    {
+                      "constructor": "Rollout.Node.BothReady",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 15,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.true",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 15
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Node.NeitherReady",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 13,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Node.TargetOnly",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 13,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Node.ContainersOnly",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 13,
+                        "args": []
+                      }
+                    }
+                  ]
+                },
+                "join": {
+                  "id": 13,
+                  "params": [],
+                  "body": {
+                    "op": "let",
+                    "bind": {
+                      "id": 14,
+                      "type": "Bool"
+                    },
+                    "value": {
+                      "kind": "constructor",
+                      "name": "Bool.false",
+                      "args": []
+                    },
+                    "next": {
+                      "op": "return",
+                      "var": 14
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "Rollout.initialState",
+        "params": [],
+        "result": "Rollout.State",
+        "body": {
+          "op": "let",
+          "bind": {
+            "id": 1,
+            "type": "Rollout.State"
+          },
+          "value": {
+            "kind": "constructor",
+            "name": "Rollout.State.NeitherReady",
+            "args": []
+          },
+          "next": {
+            "op": "return",
+            "var": 1
+          }
+        }
+      },
+      {
+        "name": "Rollout.stepResult",
+        "params": [
+          {
+            "id": 1,
+            "type": "Rollout.State"
+          },
+          {
+            "id": 2,
+            "type": "Rollout.Event"
+          }
+        ],
+        "result": "Rollout.Result",
+        "body": {
+          "op": "join",
+          "next": {
+            "op": "join",
+            "next": {
+              "op": "cases",
+              "var": 1,
+              "type": "Rollout.State",
+              "result": "Rollout.Result",
+              "alts": [
+                {
+                  "constructor": "Rollout.State.NeitherReady",
+                  "params": [],
+                  "body": {
+                    "op": "cases",
+                    "var": 2,
+                    "type": "Rollout.Event",
+                    "result": "Rollout.Result",
+                    "alts": [
+                      {
+                        "constructor": "Rollout.Event.ContainersReady",
+                        "params": [],
+                        "body": {
+                          "op": "let",
+                          "bind": {
+                            "id": 9,
+                            "type": "Rollout.State"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "Rollout.State.ContainersOnly",
+                            "args": []
+                          },
+                          "next": {
+                            "op": "let",
+                            "bind": {
+                              "id": 10,
+                              "type": "Rollout.Action"
+                            },
+                            "value": {
+                              "kind": "constructor",
+                              "name": "Rollout.Action.ContainersChanged",
+                              "args": []
+                            },
+                            "next": {
+                              "op": "let",
+                              "bind": {
+                                "id": 11,
+                                "type": "Rollout.Actions"
+                              },
+                              "value": {
+                                "kind": "constructor",
+                                "name": "Rollout.Actions.nil",
+                                "args": []
+                              },
+                              "next": {
+                                "op": "let",
+                                "bind": {
+                                  "id": 12,
+                                  "type": "Rollout.Actions"
+                                },
+                                "value": {
+                                  "kind": "constructor",
+                                  "name": "Rollout.Actions.cons",
+                                  "args": [
+                                    10,
+                                    11
+                                  ]
+                                },
+                                "next": {
+                                  "op": "let",
+                                  "bind": {
+                                    "id": 13,
+                                    "type": "Rollout.Result"
+                                  },
+                                  "value": {
+                                    "kind": "constructor",
+                                    "name": "Rollout.Result.mk",
+                                    "args": [
+                                      9,
+                                      12
+                                    ]
+                                  },
+                                  "next": {
+                                    "op": "return",
+                                    "var": 13
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "constructor": "Rollout.Event.ContainersNotReady",
+                        "params": [],
+                        "body": {
+                          "op": "jump",
+                          "target": 3,
+                          "args": []
+                        }
+                      },
+                      {
+                        "constructor": "Rollout.Event.TargetHealthy",
+                        "params": [],
+                        "body": {
+                          "op": "let",
+                          "bind": {
+                            "id": 14,
+                            "type": "Rollout.State"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "Rollout.State.TargetOnly",
+                            "args": []
+                          },
+                          "next": {
+                            "op": "let",
+                            "bind": {
+                              "id": 15,
+                              "type": "Rollout.Action"
+                            },
+                            "value": {
+                              "kind": "constructor",
+                              "name": "Rollout.Action.TargetChanged",
+                              "args": []
+                            },
+                            "next": {
+                              "op": "let",
+                              "bind": {
+                                "id": 16,
+                                "type": "Rollout.Actions"
+                              },
+                              "value": {
+                                "kind": "constructor",
+                                "name": "Rollout.Actions.nil",
+                                "args": []
+                              },
+                              "next": {
+                                "op": "let",
+                                "bind": {
+                                  "id": 17,
+                                  "type": "Rollout.Actions"
+                                },
+                                "value": {
+                                  "kind": "constructor",
+                                  "name": "Rollout.Actions.cons",
+                                  "args": [
+                                    15,
+                                    16
+                                  ]
+                                },
+                                "next": {
+                                  "op": "let",
+                                  "bind": {
+                                    "id": 18,
+                                    "type": "Rollout.Result"
+                                  },
+                                  "value": {
+                                    "kind": "constructor",
+                                    "name": "Rollout.Result.mk",
+                                    "args": [
+                                      14,
+                                      17
+                                    ]
+                                  },
+                                  "next": {
+                                    "op": "return",
+                                    "var": 18
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "constructor": "Rollout.Event.TargetUnhealthy",
+                        "params": [],
+                        "body": {
+                          "op": "jump",
+                          "target": 3,
+                          "args": []
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "constructor": "Rollout.State.TargetOnly",
+                  "params": [],
+                  "body": {
+                    "op": "cases",
+                    "var": 2,
+                    "type": "Rollout.Event",
+                    "result": "Rollout.Result",
+                    "alts": [
+                      {
+                        "constructor": "Rollout.Event.ContainersReady",
+                        "params": [],
+                        "body": {
+                          "op": "let",
+                          "bind": {
+                            "id": 19,
+                            "type": "Rollout.State"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "Rollout.State.BothReady",
+                            "args": []
+                          },
+                          "next": {
+                            "op": "let",
+                            "bind": {
+                              "id": 20,
+                              "type": "Rollout.Action"
+                            },
+                            "value": {
+                              "kind": "constructor",
+                              "name": "Rollout.Action.ContainersChanged",
+                              "args": []
+                            },
+                            "next": {
+                              "op": "let",
+                              "bind": {
+                                "id": 21,
+                                "type": "Rollout.Actions"
+                              },
+                              "value": {
+                                "kind": "constructor",
+                                "name": "Rollout.Actions.nil",
+                                "args": []
+                              },
+                              "next": {
+                                "op": "let",
+                                "bind": {
+                                  "id": 22,
+                                  "type": "Rollout.Actions"
+                                },
+                                "value": {
+                                  "kind": "constructor",
+                                  "name": "Rollout.Actions.cons",
+                                  "args": [
+                                    20,
+                                    21
+                                  ]
+                                },
+                                "next": {
+                                  "op": "let",
+                                  "bind": {
+                                    "id": 23,
+                                    "type": "Rollout.Result"
+                                  },
+                                  "value": {
+                                    "kind": "constructor",
+                                    "name": "Rollout.Result.mk",
+                                    "args": [
+                                      19,
+                                      22
+                                    ]
+                                  },
+                                  "next": {
+                                    "op": "return",
+                                    "var": 23
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "constructor": "Rollout.Event.ContainersNotReady",
+                        "params": [],
+                        "body": {
+                          "op": "jump",
+                          "target": 6,
+                          "args": []
+                        }
+                      },
+                      {
+                        "constructor": "Rollout.Event.TargetHealthy",
+                        "params": [],
+                        "body": {
+                          "op": "jump",
+                          "target": 6,
+                          "args": []
+                        }
+                      },
+                      {
+                        "constructor": "Rollout.Event.TargetUnhealthy",
+                        "params": [],
+                        "body": {
+                          "op": "let",
+                          "bind": {
+                            "id": 24,
+                            "type": "Rollout.State"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "Rollout.State.NeitherReady",
+                            "args": []
+                          },
+                          "next": {
+                            "op": "let",
+                            "bind": {
+                              "id": 25,
+                              "type": "Rollout.Action"
+                            },
+                            "value": {
+                              "kind": "constructor",
+                              "name": "Rollout.Action.TargetChanged",
+                              "args": []
+                            },
+                            "next": {
+                              "op": "let",
+                              "bind": {
+                                "id": 26,
+                                "type": "Rollout.Actions"
+                              },
+                              "value": {
+                                "kind": "constructor",
+                                "name": "Rollout.Actions.nil",
+                                "args": []
+                              },
+                              "next": {
+                                "op": "let",
+                                "bind": {
+                                  "id": 27,
+                                  "type": "Rollout.Actions"
+                                },
+                                "value": {
+                                  "kind": "constructor",
+                                  "name": "Rollout.Actions.cons",
+                                  "args": [
+                                    25,
+                                    26
+                                  ]
+                                },
+                                "next": {
+                                  "op": "let",
+                                  "bind": {
+                                    "id": 28,
+                                    "type": "Rollout.Result"
+                                  },
+                                  "value": {
+                                    "kind": "constructor",
+                                    "name": "Rollout.Result.mk",
+                                    "args": [
+                                      24,
+                                      27
+                                    ]
+                                  },
+                                  "next": {
+                                    "op": "return",
+                                    "var": 28
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "constructor": "Rollout.State.ContainersOnly",
+                  "params": [],
+                  "body": {
+                    "op": "join",
+                    "next": {
+                      "op": "cases",
+                      "var": 2,
+                      "type": "Rollout.Event",
+                      "result": "Rollout.Result",
+                      "alts": [
+                        {
+                          "constructor": "Rollout.Event.ContainersNotReady",
+                          "params": [],
+                          "body": {
+                            "op": "let",
+                            "bind": {
+                              "id": 32,
+                              "type": "Rollout.State"
+                            },
+                            "value": {
+                              "kind": "constructor",
+                              "name": "Rollout.State.NeitherReady",
+                              "args": []
+                            },
+                            "next": {
+                              "op": "let",
+                              "bind": {
+                                "id": 33,
+                                "type": "Rollout.Action"
+                              },
+                              "value": {
+                                "kind": "constructor",
+                                "name": "Rollout.Action.ContainersChanged",
+                                "args": []
+                              },
+                              "next": {
+                                "op": "let",
+                                "bind": {
+                                  "id": 34,
+                                  "type": "Rollout.Actions"
+                                },
+                                "value": {
+                                  "kind": "constructor",
+                                  "name": "Rollout.Actions.nil",
+                                  "args": []
+                                },
+                                "next": {
+                                  "op": "let",
+                                  "bind": {
+                                    "id": 35,
+                                    "type": "Rollout.Actions"
+                                  },
+                                  "value": {
+                                    "kind": "constructor",
+                                    "name": "Rollout.Actions.cons",
+                                    "args": [
+                                      33,
+                                      34
+                                    ]
+                                  },
+                                  "next": {
+                                    "op": "let",
+                                    "bind": {
+                                      "id": 36,
+                                      "type": "Rollout.Result"
+                                    },
+                                    "value": {
+                                      "kind": "constructor",
+                                      "name": "Rollout.Result.mk",
+                                      "args": [
+                                        32,
+                                        35
+                                      ]
+                                    },
+                                    "next": {
+                                      "op": "return",
+                                      "var": 36
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "constructor": "Rollout.Event.TargetHealthy",
+                          "params": [],
+                          "body": {
+                            "op": "let",
+                            "bind": {
+                              "id": 37,
+                              "type": "Rollout.State"
+                            },
+                            "value": {
+                              "kind": "constructor",
+                              "name": "Rollout.State.BothReady",
+                              "args": []
+                            },
+                            "next": {
+                              "op": "let",
+                              "bind": {
+                                "id": 38,
+                                "type": "Rollout.Action"
+                              },
+                              "value": {
+                                "kind": "constructor",
+                                "name": "Rollout.Action.TargetChanged",
+                                "args": []
+                              },
+                              "next": {
+                                "op": "let",
+                                "bind": {
+                                  "id": 39,
+                                  "type": "Rollout.Actions"
+                                },
+                                "value": {
+                                  "kind": "constructor",
+                                  "name": "Rollout.Actions.nil",
+                                  "args": []
+                                },
+                                "next": {
+                                  "op": "let",
+                                  "bind": {
+                                    "id": 40,
+                                    "type": "Rollout.Actions"
+                                  },
+                                  "value": {
+                                    "kind": "constructor",
+                                    "name": "Rollout.Actions.cons",
+                                    "args": [
+                                      38,
+                                      39
+                                    ]
+                                  },
+                                  "next": {
+                                    "op": "let",
+                                    "bind": {
+                                      "id": 41,
+                                      "type": "Rollout.Result"
+                                    },
+                                    "value": {
+                                      "kind": "constructor",
+                                      "name": "Rollout.Result.mk",
+                                      "args": [
+                                        37,
+                                        40
+                                      ]
+                                    },
+                                    "next": {
+                                      "op": "return",
+                                      "var": 41
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "constructor": "Rollout.Event.ContainersReady",
+                          "params": [],
+                          "body": {
+                            "op": "jump",
+                            "target": 29,
+                            "args": []
+                          }
+                        },
+                        {
+                          "constructor": "Rollout.Event.TargetUnhealthy",
+                          "params": [],
+                          "body": {
+                            "op": "jump",
+                            "target": 29,
+                            "args": []
+                          }
+                        }
+                      ]
+                    },
+                    "join": {
+                      "id": 29,
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 30,
+                          "type": "Rollout.Actions"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Rollout.Actions.nil",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "let",
+                          "bind": {
+                            "id": 31,
+                            "type": "Rollout.Result"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "Rollout.Result.mk",
+                            "args": [
+                              1,
+                              30
+                            ]
+                          },
+                          "next": {
+                            "op": "return",
+                            "var": 31
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "constructor": "Rollout.State.BothReady",
+                  "params": [],
+                  "body": {
+                    "op": "join",
+                    "next": {
+                      "op": "cases",
+                      "var": 2,
+                      "type": "Rollout.Event",
+                      "result": "Rollout.Result",
+                      "alts": [
+                        {
+                          "constructor": "Rollout.Event.ContainersNotReady",
+                          "params": [],
+                          "body": {
+                            "op": "let",
+                            "bind": {
+                              "id": 45,
+                              "type": "Rollout.State"
+                            },
+                            "value": {
+                              "kind": "constructor",
+                              "name": "Rollout.State.TargetOnly",
+                              "args": []
+                            },
+                            "next": {
+                              "op": "let",
+                              "bind": {
+                                "id": 46,
+                                "type": "Rollout.Action"
+                              },
+                              "value": {
+                                "kind": "constructor",
+                                "name": "Rollout.Action.ContainersChanged",
+                                "args": []
+                              },
+                              "next": {
+                                "op": "let",
+                                "bind": {
+                                  "id": 47,
+                                  "type": "Rollout.Actions"
+                                },
+                                "value": {
+                                  "kind": "constructor",
+                                  "name": "Rollout.Actions.nil",
+                                  "args": []
+                                },
+                                "next": {
+                                  "op": "let",
+                                  "bind": {
+                                    "id": 48,
+                                    "type": "Rollout.Actions"
+                                  },
+                                  "value": {
+                                    "kind": "constructor",
+                                    "name": "Rollout.Actions.cons",
+                                    "args": [
+                                      46,
+                                      47
+                                    ]
+                                  },
+                                  "next": {
+                                    "op": "let",
+                                    "bind": {
+                                      "id": 49,
+                                      "type": "Rollout.Result"
+                                    },
+                                    "value": {
+                                      "kind": "constructor",
+                                      "name": "Rollout.Result.mk",
+                                      "args": [
+                                        45,
+                                        48
+                                      ]
+                                    },
+                                    "next": {
+                                      "op": "return",
+                                      "var": 49
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "constructor": "Rollout.Event.TargetUnhealthy",
+                          "params": [],
+                          "body": {
+                            "op": "let",
+                            "bind": {
+                              "id": 50,
+                              "type": "Rollout.State"
+                            },
+                            "value": {
+                              "kind": "constructor",
+                              "name": "Rollout.State.ContainersOnly",
+                              "args": []
+                            },
+                            "next": {
+                              "op": "let",
+                              "bind": {
+                                "id": 51,
+                                "type": "Rollout.Action"
+                              },
+                              "value": {
+                                "kind": "constructor",
+                                "name": "Rollout.Action.TargetChanged",
+                                "args": []
+                              },
+                              "next": {
+                                "op": "let",
+                                "bind": {
+                                  "id": 52,
+                                  "type": "Rollout.Actions"
+                                },
+                                "value": {
+                                  "kind": "constructor",
+                                  "name": "Rollout.Actions.nil",
+                                  "args": []
+                                },
+                                "next": {
+                                  "op": "let",
+                                  "bind": {
+                                    "id": 53,
+                                    "type": "Rollout.Actions"
+                                  },
+                                  "value": {
+                                    "kind": "constructor",
+                                    "name": "Rollout.Actions.cons",
+                                    "args": [
+                                      51,
+                                      52
+                                    ]
+                                  },
+                                  "next": {
+                                    "op": "let",
+                                    "bind": {
+                                      "id": 54,
+                                      "type": "Rollout.Result"
+                                    },
+                                    "value": {
+                                      "kind": "constructor",
+                                      "name": "Rollout.Result.mk",
+                                      "args": [
+                                        50,
+                                        53
+                                      ]
+                                    },
+                                    "next": {
+                                      "op": "return",
+                                      "var": 54
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "constructor": "Rollout.Event.ContainersReady",
+                          "params": [],
+                          "body": {
+                            "op": "jump",
+                            "target": 42,
+                            "args": []
+                          }
+                        },
+                        {
+                          "constructor": "Rollout.Event.TargetHealthy",
+                          "params": [],
+                          "body": {
+                            "op": "jump",
+                            "target": 42,
+                            "args": []
+                          }
+                        }
+                      ]
+                    },
+                    "join": {
+                      "id": 42,
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 43,
+                          "type": "Rollout.Actions"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Rollout.Actions.nil",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "let",
+                          "bind": {
+                            "id": 44,
+                            "type": "Rollout.Result"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "Rollout.Result.mk",
+                            "args": [
+                              1,
+                              43
+                            ]
+                          },
+                          "next": {
+                            "op": "return",
+                            "var": 44
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            "join": {
+              "id": 6,
+              "params": [],
+              "body": {
+                "op": "let",
+                "bind": {
+                  "id": 7,
+                  "type": "Rollout.Actions"
+                },
+                "value": {
+                  "kind": "constructor",
+                  "name": "Rollout.Actions.nil",
+                  "args": []
+                },
+                "next": {
+                  "op": "let",
+                  "bind": {
+                    "id": 8,
+                    "type": "Rollout.Result"
+                  },
+                  "value": {
+                    "kind": "constructor",
+                    "name": "Rollout.Result.mk",
+                    "args": [
+                      1,
+                      7
+                    ]
+                  },
+                  "next": {
+                    "op": "return",
+                    "var": 8
+                  }
+                }
+              }
+            }
+          },
+          "join": {
+            "id": 3,
+            "params": [],
+            "body": {
+              "op": "let",
+              "bind": {
+                "id": 4,
+                "type": "Rollout.Actions"
+              },
+              "value": {
+                "kind": "constructor",
+                "name": "Rollout.Actions.nil",
+                "args": []
+              },
+              "next": {
+                "op": "let",
+                "bind": {
+                  "id": 5,
+                  "type": "Rollout.Result"
+                },
+                "value": {
+                  "kind": "constructor",
+                  "name": "Rollout.Result.mk",
+                  "args": [
+                    1,
+                    4
+                  ]
+                },
+                "next": {
+                  "op": "return",
+                  "var": 5
+                }
+              }
+            }
+          }
+        }
+      }
+    ],
+    "api": {
+      "parameters": {
+        "Rollout.enabled": [
+          "state",
+          "event"
+        ],
+        "Rollout.enabledEvents": [
+          ""
+        ],
+        "Rollout.inState": [
+          "state",
+          "node"
+        ],
+        "Rollout.initialState": [],
+        "Rollout.stepResult": [
+          "state",
+          "event"
+        ]
+      },
+      "records": {
+        "Rollout.Result": [
+          "state",
+          "actions"
+        ]
+      }
+    }
+  },
+  "generated_files": {
+    "functions.go": "d99ed83d4f06902aa5d32f6a58806c0a6edf8b52f77f3ab674293238434898a0",
+    "native.go": "1db5ce009b6bd30c8dd75f8f965e7b4085a35a4b1206c59b5e7476086328e36e",
+    "types.go": "b1428748b9761e7232ac4f0945b62baec3eb2755a75ad4d42e32849ce321524b"
+  },
+  "evidence": "Tested/trusted extraction; not an end-to-end proof of Go correctness. Native mode enforces no resource budgets other than MaxDepth.",
+  "primitives": [],
+  "go_api": {
+    "types": {
+      "Bool": {
+        "go": "bool",
+        "kind": "bool"
+      },
+      "Rollout.Action": {
+        "go": "Action",
+        "kind": "sum",
+        "zero": "Rollout.Action.ContainersChanged",
+        "constructors": {
+          "Rollout.Action.ContainersChanged": "ActionContainersChanged",
+          "Rollout.Action.TargetChanged": "ActionTargetChanged"
+        },
+        "is": {
+          "Rollout.Action.ContainersChanged": "IsContainersChanged",
+          "Rollout.Action.TargetChanged": "IsTargetChanged"
+        },
+        "string": "String"
+      },
+      "Rollout.Actions": {
+        "go": "Actions",
+        "kind": "boxed",
+        "zero": "Rollout.Actions.nil",
+        "constructors": {
+          "Rollout.Actions.cons": "ActionsCons",
+          "Rollout.Actions.nil": "ActionsNil"
+        },
+        "is": {
+          "Rollout.Actions.cons": "IsCons",
+          "Rollout.Actions.nil": "IsNil"
+        },
+        "as": {
+          "Rollout.Actions.cons": "AsCons"
+        }
+      },
+      "Rollout.Event": {
+        "go": "Event",
+        "kind": "sum",
+        "zero": "Rollout.Event.ContainersReady",
+        "constructors": {
+          "Rollout.Event.ContainersNotReady": "EventContainersNotReady",
+          "Rollout.Event.ContainersReady": "EventContainersReady",
+          "Rollout.Event.TargetHealthy": "EventTargetHealthy",
+          "Rollout.Event.TargetUnhealthy": "EventTargetUnhealthy"
+        },
+        "is": {
+          "Rollout.Event.ContainersNotReady": "IsContainersNotReady",
+          "Rollout.Event.ContainersReady": "IsContainersReady",
+          "Rollout.Event.TargetHealthy": "IsTargetHealthy",
+          "Rollout.Event.TargetUnhealthy": "IsTargetUnhealthy"
+        },
+        "string": "String"
+      },
+      "Rollout.Events": {
+        "go": "Events",
+        "kind": "boxed",
+        "zero": "Rollout.Events.nil",
+        "constructors": {
+          "Rollout.Events.cons": "EventsCons",
+          "Rollout.Events.nil": "EventsNil"
+        },
+        "is": {
+          "Rollout.Events.cons": "IsCons",
+          "Rollout.Events.nil": "IsNil"
+        },
+        "as": {
+          "Rollout.Events.cons": "AsCons"
+        }
+      },
+      "Rollout.Node": {
+        "go": "Node",
+        "kind": "sum",
+        "zero": "Rollout.Node.NeitherReady",
+        "constructors": {
+          "Rollout.Node.BothReady": "NodeBothReady",
+          "Rollout.Node.ContainersOnly": "NodeContainersOnly",
+          "Rollout.Node.NeitherReady": "NodeNeitherReady",
+          "Rollout.Node.TargetOnly": "NodeTargetOnly"
+        },
+        "is": {
+          "Rollout.Node.BothReady": "IsBothReady",
+          "Rollout.Node.ContainersOnly": "IsContainersOnly",
+          "Rollout.Node.NeitherReady": "IsNeitherReady",
+          "Rollout.Node.TargetOnly": "IsTargetOnly"
+        },
+        "string": "String"
+      },
+      "Rollout.Result": {
+        "go": "Result",
+        "kind": "record",
+        "zero": "Rollout.Result.mk",
+        "fields": [
+          "State",
+          "Actions"
+        ]
+      },
+      "Rollout.State": {
+        "go": "State",
+        "kind": "sum",
+        "zero": "Rollout.State.NeitherReady",
+        "constructors": {
+          "Rollout.State.BothReady": "StateBothReady",
+          "Rollout.State.ContainersOnly": "StateContainersOnly",
+          "Rollout.State.NeitherReady": "StateNeitherReady",
+          "Rollout.State.TargetOnly": "StateTargetOnly"
+        },
+        "is": {
+          "Rollout.State.BothReady": "IsBothReady",
+          "Rollout.State.ContainersOnly": "IsContainersOnly",
+          "Rollout.State.NeitherReady": "IsNeitherReady",
+          "Rollout.State.TargetOnly": "IsTargetOnly"
+        },
+        "string": "String"
+      },
+      "UInt16": {
+        "go": "uint16",
+        "kind": "scalar"
+      },
+      "UInt32": {
+        "go": "uint32",
+        "kind": "scalar"
+      },
+      "UInt64": {
+        "go": "uint64",
+        "kind": "scalar"
+      },
+      "UInt8": {
+        "go": "uint8",
+        "kind": "scalar"
+      }
+    },
+    "functions": {
+      "Rollout.enabled": {
+        "go": "Enabled",
+        "params": [
+          "state",
+          "event"
+        ],
+        "error": false
+      },
+      "Rollout.enabledEvents": {
+        "go": "EnabledEvents",
+        "params": [
+          "v1"
+        ],
+        "error": false
+      },
+      "Rollout.inState": {
+        "go": "InState",
+        "params": [
+          "state",
+          "node"
+        ],
+        "error": false
+      },
+      "Rollout.initialState": {
+        "go": "InitialState",
+        "params": [],
+        "error": false
+      },
+      "Rollout.stepResult": {
+        "go": "StepResult",
+        "params": [
+          "state",
+          "event"
+        ],
+        "error": false
+      }
+    }
+  }
+}

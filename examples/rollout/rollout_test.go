@@ -1,0 +1,17 @@
+package rollout_test
+
+import (
+	"testing"
+
+	rollout "github.com/franchb/lean-go-fsm/examples/rollout/machine"
+	"github.com/franchb/lean-go-fsm/internal/oracletest"
+)
+
+var model = oracletest.Model[rollout.State, rollout.Event, rollout.Action]{
+	States: []rollout.State{rollout.StateNeitherReady(), rollout.StateContainersOnly(), rollout.StateTargetOnly(), rollout.StateBothReady()},
+	Events: []rollout.Event{rollout.EventContainersReady(), rollout.EventContainersNotReady(), rollout.EventTargetHealthy(), rollout.EventTargetUnhealthy()},
+	Step:   rollout.Step,
+}
+
+func TestTransitions(t *testing.T) { model.CheckTable(t) }
+func FuzzStep(f *testing.F)        { model.Fuzz(f) }
