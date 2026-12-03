@@ -19,6 +19,8 @@ resumed, actions = resumed.Apply(machine.InputAck(42, 11))   // CancelTimer, Com
 
 `Live` handles cancellation for Idle, both transfer phases, and Paused. `Transfer` remembers whether it exited Sending or AwaitingAck. Resume follows that history. Fresh sent/resume identifiers must exceed the last accepted identifier. An acknowledgement must match both the pending part and attempt. A late timeout can trigger a retry only while its attempt is current and the machine is waiting. At the maximum identifier, the caller can still acknowledge or cancel.
 
+The [SQLite recovery example](durable/README.md) runs the upload and its delivery worker in separate processes and tests recovery from a hard kill.
+
 For durable delivery, persist the proposed session and its ordered actions in one transaction with a sequence number. Have a worker deliver pending actions using a stable idempotency key such as upload ID, sequence, and action index. Cancel the previous attempt's timer and arm the new attempt's timer from their respective session data. If the process crashes after performing an effect, the worker may deliver it again. The Go adapter, database, clock, and external effect handlers are outside the Lean proofs.
 
 After restoring a session, an HTTP handler can inspect it before dispatching another event.
