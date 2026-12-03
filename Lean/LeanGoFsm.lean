@@ -3,4 +3,4 @@ import LeanGoFsm.DSL
 import LeanGoFsm.Statechart
 import LeanGoFsm.Specialize
 import LeanGoFsm.Inputs
-import LeanGoFsm.Product
+import LeanGoFsm.ProductTable
