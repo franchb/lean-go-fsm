@@ -63,6 +63,10 @@ A Go reviewer should be able to inspect a workflow change in a pull request. Exp
 
 The CLI renders the table as deterministic Graphviz DOT. CI regenerates the [order](examples/order/model.dot), [connection](examples/connection/model.dot) and [upload](examples/upload/model.dot) graphs and checks every edge against the public Go machines. The upload graph distinguishes the two resume targets and shows CancelTimer before SendPart on retry.
 
+## 9. Review model upgrades (alpha.7)
+
+A paused upload can span a deployment. Compare two finite-control exports by stable IDs to identify dropped states and changed resume behavior. A CI check should flag old state snapshots that require a migration. Exercise the prediction by restoring a saved upload in a second generated Go package and checking the resumed target and ordered actions.
+
 ## Research behind the milestones
 
 - Go callers use event availability, hierarchy, and explicit re-entry in [looplab/fsm](https://github.com/looplab/fsm) and [qmuntal/stateless](https://github.com/qmuntal/stateless).
