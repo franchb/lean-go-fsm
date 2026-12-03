@@ -13,5 +13,7 @@ dir=$(mktemp -d)
 go run ./examples/upload/durable/demo prepare "$dir"
 go run ./examples/upload/durable/demo drain "$dir"
 go run ./examples/upload/durable/demo drain "$dir"  # empty queue
-go test -count=1 ./examples/upload/durable
+go test -count=1 -run '^TestCrashRecovery$' -v ./examples/upload/durable
 ```
+
+The test kills a worker after the last outbox insert while the transaction is still open, after the transaction commits, and after the receiver records Commit while its acknowledgement is still pending. Each case starts a fresh worker and checks the ordered receipts. In the last case the same Commit ID is delivered twice and the receiver records one logical effect.

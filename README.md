@@ -71,6 +71,8 @@ For Go extraction, define concrete `Input` and `Data` types and select a monomor
 
 Pass the public state directly to `encoding/json`. Its snapshot records a schema version, machine name, and fully qualified Lean state constructor. Restore with `json.Unmarshal(data, &state)`, check the returned error, then pass the restored state to the runner. Reordering constructors preserves existing snapshots. Renaming a constructor or machine requires an application migration. Older `{}` encodings lack a state identifier and are rejected.
 
+For a service that also needs to recover pending effects, the [SQLite upload example](examples/upload/durable/README.md) saves the snapshot and its actions atomically and retries deliveries with stable IDs.
+
 ## Examples
 
 | Example | Kernel-checked claims |

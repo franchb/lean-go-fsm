@@ -47,9 +47,9 @@ The [Go consumer tests](tests/consumer/upload_test.go) exercise all three querie
 
 ## 6. Recover upload actions after a crash (alpha.4)
 
-An upload can reach Done and still owe its caller a Commit action. A SQLite example will save each versioned session and its ordered actions in one transaction. A worker will replay pending actions using the upload ID, transition version, and action index as the stable delivery key.
+An upload can reach Done and still owe its caller a Commit action. The [SQLite example](examples/upload/durable/README.md) saves each versioned session and its ordered actions in one transaction. Its worker replays pending actions using the upload ID, transition version, and action index as the stable delivery key.
 
-The release tests will kill a worker before transaction commit, after commit but before delivery, and after an external effect but before its acknowledgement. On restart, pending effects must reach an idempotent destination in emission order, with one logical Commit. Lean proves the modeled transitions and action order. Go integration tests cover SQLite, delivery and restart.
+The [crash tests](examples/upload/durable/crash_test.go) kill a worker before transaction commit, after commit but before delivery, and after an external effect but before its acknowledgement. On restart, pending effects must reach an idempotent destination in emission order, with one logical Commit. Lean proves the modeled transitions and action order. Go integration tests cover SQLite, delivery and restart.
 
 ## Research behind the milestones
 
