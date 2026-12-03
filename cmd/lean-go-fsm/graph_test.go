@@ -16,18 +16,18 @@ func graphFixture() modelTable {
 		States: []string{"Demo.State.Paused", "Demo.State.Ready"}, Events: []string{"Demo.Event.Resume", "Demo.Event.Hold"},
 		Actions: []string{"Demo.Action.B", "Demo.Action.A"},
 		Transitions: []transition{
-			{"Demo.State.Paused", "Demo.Event.Resume", "Demo.State.Ready", []string{"Demo.Action.B", "Demo.Action.A", "Demo.Action.B"}},
-			{"Demo.State.Paused", "Demo.Event.Hold", "Demo.State.Paused", []string{}},
+			{Source: "Demo.State.Paused", Event: "Demo.Event.Resume", Target: "Demo.State.Ready", Actions: []string{"Demo.Action.B", "Demo.Action.A", "Demo.Action.B"}},
+			{Source: "Demo.State.Paused", Event: "Demo.Event.Hold", Target: "Demo.State.Paused", Actions: []string{}},
 		},
 	}
 }
 
 func TestGraphIsStableAndPreservesActionOrder(t *testing.T) {
 	table := graphFixture()
-	first := string(table.dot())
+	first := string(renderDOT(table))
 	slices.Reverse(table.States)
 	slices.Reverse(table.Transitions)
-	if got := string(table.dot()); got != first {
+	if got := string(renderDOT(table)); got != first {
 		t.Fatalf("reordered input changed DOT:\n%s", got)
 	}
 	for _, line := range []string{

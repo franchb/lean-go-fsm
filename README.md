@@ -100,6 +100,16 @@ Use `lean-go-fsm diff --check-snapshots old.json new.json` to check the machine 
 
 The [upgrade consumer test](tests/upgrade/verify.sh) saves two paused uploads with the alpha.6 Go package. In the revised fixture, an upload paused while awaiting an acknowledgement restores successfully and resuming it now emits `SendPart`. The other paused state has a new name, so restoring its old ID returns an error. Run `bash tests/upgrade/verify.sh` to reproduce the comparison.
 
+### Review an explicit state rename
+
+Supply a JSON array of pairs such as `[["Connection.State.Connecting","Connection.State.Dialing"]]`. Each removed source ID must appear once and point to a distinct newly added state in the same machine.
+
+```sh
+lean-go-fsm diff --check-snapshots --renames renames.json old.json new.json
+```
+
+The report lists the declared renames and compares handlers and destinations using the new IDs. Independent behavior changes still appear. An invalid or incomplete map exits 1. Exit 0 with a map means old state IDs are covered **after applying that map**. The default check still reports snapshots requiring migration with exit 3.
+
 ## Hierarchical machines
 
 Define a statechart in Lean and compile it to a flat transition table. The [statechart semantics](docs/statecharts.md) specify entry and exit order, shallow history, and the trace preservation theorems.
