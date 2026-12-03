@@ -1,0 +1,74 @@
+--- a/source/UploadChart.lean
++++ b/source/UploadChart.lean
+@@ -42,7 +42,7 @@
+     | .AwaitingAck, .Ack => some (.external (.direct .Done) [.Commit])
+     | .AwaitingAck, .Timeout => some (.external (.direct .Sending) [])
+     | .Transfer, .Pause => some (.external (.direct .Paused) [])
+-    | .Paused, .Resume => some (.external (.history .Transfer) [])
++    | .Paused, .Resume => some (.external (.direct .Transfer) [])
+     | .Live, .Cancel => some (.external (.direct .Cancelled) [.Abandon])
+     | _, _ => none
+
+@@ -60,9 +60,11 @@
+ def shortName [Repr T] (x : T) := ((reprStr x).splitOn ".").getLast!
+
+ def stateName (s : Config) : String :=
+-  shortName s.1 ++ match s.2.get 0 with
+-    | none => "Fresh"
+-    | some child => "After" ++ shortName child
++  if s.1 = .Paused ∧ s.2.get 0 = some .Sending then "SuspendedAfterSending"
++  else
++    shortName s.1 ++ match s.2.get 0 with
++      | none => "Fresh"
++      | some child => "After" ++ shortName child
+
+ def table := chart.table wellFormed stateName shortName shortName
+
+--- a/proof/UploadContract.lean
++++ b/proof/UploadContract.lean
+@@ -11,7 +11,7 @@
+   | .AwaitingAckFresh => (.AwaitingAck, none, ())
+   | .SendingAfterSending => (.Sending, some .Sending, ())
+   | .AwaitingAckAfterSending => (.AwaitingAck, some .Sending, ())
+-  | .PausedAfterSending => (.Paused, some .Sending, ())
++  | .SuspendedAfterSending => (.Paused, some .Sending, ())
+   | .CancelledAfterSending => (.Cancelled, some .Sending, ())
+   | .SendingAfterAwaitingAck => (.Sending, some .AwaitingAck, ())
+   | .AwaitingAckAfterAwaitingAck => (.AwaitingAck, some .AwaitingAck, ())
+@@ -39,9 +39,9 @@
+
+ def staleTimeout : Prop := ∀ s d t, t ≠ d.attempt → unchanged s d (.Timeout t)
+ def wrongAck : Prop := ∀ s d p t, p ≠ d.part ∨ t ≠ d.attempt → unchanged s d (.Ack p t)
+-def resumeWaiting : Prop := ∀ d t, d.attempt < t →
+-  (stepInput .PausedAfterAwaitingAck d (.Resume t)).state = .AwaitingAckAfterAwaitingAck ∧
+-  (stepInput .PausedAfterAwaitingAck d (.Resume t)).actions.toList = [.ArmTimer] ∧
++def resumeResends : Prop := ∀ d t, d.attempt < t →
++  (stepInput .PausedAfterAwaitingAck d (.Resume t)).state = .SendingAfterAwaitingAck ∧
++  (stepInput .PausedAfterAwaitingAck d (.Resume t)).actions.toList = [.SendPart] ∧
+   (stepInput .PausedAfterAwaitingAck d (.Resume t)).data = {d with attempt := t}
+
+ def policy : LeanGoFsm.InputPolicy State Data Input Event := ⟨classify, update⟩
+--- a/proof/UploadProofs.lean
++++ b/proof/UploadProofs.lean
+@@ -33,7 +33,7 @@
+   rcases h with h | h <;>
+     simp [unchanged, stepInput, classify, update, Ne.symm h, (ignore s).1, (ignore s).2]
+
+-theorem resume_rearms_pending_part : resumeWaiting := by
++theorem resume_resends_pending_part : resumeResends := by
+   intro d t h
+   simp [stepInput, classify, h, update, stepResult, Actions.toList, enabled]
+
+--- a/proof-contract.json
++++ b/proof-contract.json
+@@ -31,8 +31,8 @@
+       "expected": "UploadContract.wrongAck"
+     },
+     {
+-      "theorem": "UploadProofs.resume_rearms_pending_part",
+-      "expected": "UploadContract.resumeWaiting"
++      "theorem": "UploadProofs.resume_resends_pending_part",
++      "expected": "UploadContract.resumeResends"
+     },
+     {
+       "theorem": "UploadProofs.typed_step_refines_policy",
