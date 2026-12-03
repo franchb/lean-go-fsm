@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -67,8 +69,57 @@ func TestDiffValidatesBothFilesBeforeReporting(t *testing.T) {
 	}
 	for _, pair := range [][2]string{{valid, invalid}, {invalid, valid}} {
 		var out bytes.Buffer
-		if err := writeDiff(&out, pair[0], pair[1]); err == nil || out.Len() != 0 {
+		if err := writeDiff(&out, pair[0], pair[1], true); err == nil || out.Len() != 0 {
 			t.Fatalf("invalid input: err=%v, output=%q", err, out.String())
 		}
 	}
+}
+
+// Exercise the installed command's exit statuses as a CI consumer would.
+func TestSnapshotCheckCLI(t *testing.T) {
+	dir := t.TempDir()
+	cli := filepath.Join(dir, "lean-go-fsm")
+	if out, err := exec.Command("go", "build", "-o", cli, ".").CombinedOutput(); err != nil {
+		t.Fatalf("build: %v\n%s", err, out)
+	}
+	write := func(name string, table modelTable) string {
+		t.Helper()
+		data, err := json.Marshal(table)
+		if err != nil {
+			t.Fatal(err)
+		}
+		path := filepath.Join(dir, name)
+		if err := os.WriteFile(path, data, 0600); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	run := func(code int, contains string, args ...string) {
+		t.Helper()
+		cmd := exec.Command(cli, append([]string{"diff"}, args...)...)
+		output, err := cmd.CombinedOutput()
+		if cmd.ProcessState == nil || cmd.ProcessState.ExitCode() != code || !strings.Contains(string(output), contains) {
+			t.Fatalf("%v: got %v, %s; want exit %d containing %q", args, err, output, code, contains)
+		}
+	}
+	old := graphFixture()
+	old.States = append(old.States, "Demo.State.Remembered")
+	base := write("old.json", old)
+	next := graphFixture()
+	next.States = append(next.States, "Demo.State.Renamed")
+	renamed := write("renamed.json", next)
+	run(0, "No finite-control changes.", "--check-snapshots", base, base)
+	run(3, "- state \"Demo.State.Remembered\"", "--check-snapshots", base, renamed)
+	run(0, "+ state \"Demo.State.Renamed\"", base, renamed)
+
+	next.States = append(next.States, old.States[2])
+	next.Initial = "Demo.State.Ready"
+	next.Transitions[0].Actions = []string{}
+	compatible := write("compatible.json", next)
+	run(0, "actions ", "--check-snapshots", base, compatible)
+
+	other := modelTable{Schema: tableSchema, Machine: "Other", Initial: "Other.State.Ready", States: []string{"Other.State.Ready"}, Events: []string{}, Actions: []string{}, Transitions: []transition{}}
+	run(3, "state snapshot migration required", "--check-snapshots", base, write("other.json", other))
+	run(1, "unsupported table schema", "--check-snapshots", base, write("invalid.json", modelTable{}))
+	run(2, "usage:", "--check-snapshots", base)
 }

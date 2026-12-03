@@ -96,6 +96,8 @@ lean-go-fsm diff old.json new.json
 
 The report uses fully qualified IDs. It lists machine and initial-state changes, inventory additions and removals, changes to the relative declaration order of shared events, and explicit handlers gained or lost. A changed handler shows its old and new target or ordered actions. Reordering rows alone produces an empty diff. Both tables must use `lean-go-fsm/table/v1`. This comparison covers finite control. Typed guards, application data and startup actions require separate review.
 
+Use `lean-go-fsm diff --check-snapshots old.json new.json` to check the machine identity and every state ID from the old table against the new one. The command prints the same finite-control report. In this mode exit 3 means that at least one old state snapshot needs a migration. A renamed state appears as one removal and one addition. Exit 0 allows transition changes when every old state ID still restores. Exit 1 signals an input or I/O error and exit 2 signals incorrect usage. This check applies to the generated v1 state snapshot format.
+
 ## Hierarchical machines
 
 Define a statechart in Lean and compile it to a flat transition table. The [statechart semantics](docs/statecharts.md) specify entry and exit order, shallow history, and the trace preservation theorems.
