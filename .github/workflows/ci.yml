@@ -31,6 +31,8 @@ jobs:
       - run: bash tests/consumer/verify-initial.sh
       - name: Migrate alpha.6 upload and connection snapshots with the same Go helper
         run: bash tests/upgrade/verify.sh
+      - name: Replay concrete typed inputs across an upload guard change
+        run: bash tests/upgrade/typed.sh
       - name: Regenerate graphs and compare all edges with the public Go machines
         run: |
           if ! command -v dot >/dev/null; then
