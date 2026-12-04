@@ -11,6 +11,15 @@
     },
     {
       "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "UploadContract.effectTrace",
+      "name": "UploadProofs.effect_trace_erases_to_actions",
+      "statement": "∀ (s : Upload.State) (d : Upload.Data) (inputs : List Upload.Input), let r : Prod (Prod Upload.State Upload.Data) (List Upload.Effect) := LeanGoFsm.Machine.runEffects Upload.State Upload.Event Upload.Action Upload.Data Upload.Input Upload.instDecidableEqState Upload.instFintypeState Upload.instFintypeEvent Upload.machine UploadContract.policy Upload.Effect Upload.bindEffect s d inputs; Eq (Prod (Prod Upload.State Upload.Data) (List Upload.Action)) (Prod.mk (Prod Upload.State Upload.Data) (List Upload.Action) (Prod.fst (Prod Upload.State Upload.Data) (List Upload.Effect) r) (List.map Upload.Effect Upload.Action Upload.Effect.kind (Prod.snd (Prod Upload.State Upload.Data) (List Upload.Effect) r))) (LeanGoFsm.Machine.runInputs Upload.State Upload.Event Upload.Action Upload.Data Upload.Input Upload.instDecidableEqState Upload.instFintypeState Upload.instFintypeEvent Upload.machine UploadContract.policy s d inputs)"
+    },
+    {
+      "axioms": [
         "propext"
       ],
       "expected": "UploadContract.inputHandlerAgreement",
@@ -37,9 +46,25 @@
       "axioms": [
         "propext"
       ],
+      "expected": "UploadContract.pauseResumeTimers",
+      "name": "UploadProofs.pause_resume_timer_arguments",
+      "statement": "∀ (s : Upload.State) (d : Upload.Data) (t : UInt64), Eq UploadChart.Leaf (Prod.fst UploadChart.Leaf (LeanGoFsm.History UploadChart.Node (OfNat.ofNat Nat 1 (instOfNatNat 1))) (UploadContract.config s)) UploadChart.Leaf.AwaitingAck → LT.lt UInt64 instLTUInt64 (Upload.Data.attempt d) t → let paused : Upload.InputResult := Upload.stepInput s d Upload.Input.Pause; And (Eq (List Upload.Effect) (UploadContract.emittedEffects s d Upload.Input.Pause) (List.cons Upload.Effect (Upload.Effect.mk Upload.Action.CancelTimer d) (List.nil Upload.Effect))) (Eq (List Upload.Effect) (UploadContract.emittedEffects (Upload.InputResult.state paused) (Upload.InputResult.data paused) (Upload.Input.Resume t)) (List.cons Upload.Effect (Upload.Effect.mk Upload.Action.ArmTimer (Upload.Data.mk (Upload.Data.part d) t)) (List.nil Upload.Effect)))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
       "expected": "UploadContract.resumeWaiting",
       "name": "UploadProofs.resume_rearms_pending_part",
       "statement": "∀ (d : Upload.Data) (t : UInt64), LT.lt UInt64 instLTUInt64 (Upload.Data.attempt d) t → And (Eq Upload.State (Upload.InputResult.state (Upload.stepInput Upload.State.PausedAfterAwaitingAck d (Upload.Input.Resume t))) Upload.State.AwaitingAckAfterAwaitingAck) (And (Eq (List Upload.Action) (Upload.Actions.toList (Upload.InputResult.actions (Upload.stepInput Upload.State.PausedAfterAwaitingAck d (Upload.Input.Resume t)))) (List.cons Upload.Action Upload.Action.ArmTimer (List.nil Upload.Action))) (Eq Upload.Data (Upload.InputResult.data (Upload.stepInput Upload.State.PausedAfterAwaitingAck d (Upload.Input.Resume t))) (Upload.Data.mk (Upload.Data.part d) t)))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "UploadContract.staleTimeoutEffects",
+      "name": "UploadProofs.stale_timeout_emits_no_effects",
+      "statement": "∀ (s : Upload.State) (d : Upload.Data) (t : UInt64), Ne UInt64 t (Upload.Data.attempt d) → And (Eq Upload.State (Upload.InputResult.state (Upload.stepInput s d (Upload.Input.Timeout t))) s) (And (Eq Upload.Data (Upload.InputResult.data (Upload.stepInput s d (Upload.Input.Timeout t))) d) (Eq (List Upload.Effect) (UploadContract.emittedEffects s d (Upload.Input.Timeout t)) (List.nil Upload.Effect)))"
     },
     {
       "axioms": [
@@ -74,18 +99,19 @@
       "statement": "∀ (s : Upload.State) (d : Upload.Data) (p : UInt32) (t : UInt64), Or (Ne UInt32 p (Upload.Data.part d)) (Ne UInt64 t (Upload.Data.attempt d)) → UploadContract.unchanged s d (Upload.Input.Ack p t)"
     }
   ],
-  "contract_sha256": "81fdab8f122cc50b64d00ab7bd34f0faef38066cf096e4498ad4dd379a16bced",
-  "generated_manifest_sha256": "46123a6127536b84bb6cdefd7cf085bd718667262500096a63b8c41696f0abac",
+  "contract_sha256": "8809745e58cab3aafbfe88ea4149623a4a40a8371485328bec7c43eefce44900",
+  "generated_manifest_sha256": "d336246d446cb90de16d2aedd7764e641401aa8f7ea440d88c78e5806b9e0de8",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
   "lean_version": "4.36.0",
   "module": "Upload",
   "project_inputs": {
-    "proof/UploadContract.lean": "0ad4e2e687ba3bc19ce75e77016f8dca7c13847dde0472979aa8968c10ae17bc",
-    "proof/UploadProofs.lean": "f81b588e623228c05c759f9f41dc8037f207d7586ee57ce0ec36088e76def78b",
-    "source/LeanGoFsm.lean": "ed02212d436e91ade32cf5e14efc48e6cb855ee16f0911954a9c1261c426aded",
+    "proof/UploadContract.lean": "d8509fc9241836313c2b8b73b010ce3e186bdb38c913a899e2deedce3562e2f2",
+    "proof/UploadProofs.lean": "366ca1f819e7a01f489149a2ab47f2bf8472920911a051f5584444393ba3991d",
+    "source/LeanGoFsm.lean": "203ff95617d5bdee8572caf03f155ffebbc7388b6816be15cdee3ef75a682af6",
     "source/LeanGoFsm/Core.lean": "458a6d4e73763c0e9b357a870aac44ff78152de82cccdda706a22151710fb638",
     "source/LeanGoFsm/DSL.lean": "7fd510eed9e727d53a75a0189cf051ff9a1959cf95ae8b256f926b43a4807330",
+    "source/LeanGoFsm/Effects.lean": "565ef63bf17cd123614994301c044cc846ce1fb88d34009f08b299a8905a8131",
     "source/LeanGoFsm/Inputs.lean": "3f0ac5043508635832e586c0ef5c6788af5868b1ef851422ec886a2edfa4df60",
     "source/LeanGoFsm/OnChange.lean": "f3a857243ea6b633f08a7237843809ee6196c85b836034640b9d01b5b12b5d82",
     "source/LeanGoFsm/Product.lean": "2bcdc87a00f969bfb0296d112a57b45b8a1448a11a84a751e5a0af006b29c541",
@@ -93,7 +119,7 @@
     "source/LeanGoFsm/Properties.lean": "c1c3ea1ff99b4215dff1e3e57d04da80ce07d01d247bfaa492d3bb4230291f00",
     "source/LeanGoFsm/Specialize.lean": "2d82ae2725a22e03198c81a332692b5fef12448086889947a85d4ea08fe8ce72",
     "source/LeanGoFsm/Statechart.lean": "558ff1275edab438aa0d61386c66ca6fcdf9c4e336d3c6c2ce7d8c21b25d438e",
-    "source/Upload.lean": "9a3a4916afa892a1d046d94c7e36a38dc9ddbcc9b7681e7ae7b2d64f4b029f16",
+    "source/Upload.lean": "6097d90dd636065c073dd1b3d79f598ce840760a32b441cf0e68d4c7800e64e0",
     "source/UploadChart.lean": "873424bd5ec3324c38710f8434bf0b5934f012d4090d6a6746cfca0f4c22cc49"
   },
   "roots": [

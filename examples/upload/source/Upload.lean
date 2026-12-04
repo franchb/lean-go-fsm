@@ -56,4 +56,17 @@ def stepInput (state : State) (d : Data) (input : Input) : InputResult :=
   let result := stepResult state event
   ⟨result.state, update state d input event, result.actions⟩
 
+/-- A durable command captures the part and attempt at emission time. -/
+structure Effect where
+  kind : Action
+  payload : Data
+
+def bindInitialEffect (_ : State) (initial : Data) (action : Action) : Effect := ⟨action, initial⟩
+
+def bindEffect (_ : State) (before : Data) (_input : Input) (_ : State) (after : Data) (action : Action) : Effect :=
+  let payload := match action with
+    | .CancelTimer => before
+    | _ => after
+  ⟨action, payload⟩
+
 end Upload
