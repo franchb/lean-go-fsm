@@ -103,6 +103,12 @@ Replay the reported sequence through both Go packages in the upload upgrade fixt
 
 The [two-version consumer](tests/upgrade/testdata/witness_test.go) replays the CLI's JSON through both generated `Step` and `Enabled` APIs. The same check compares the public alpha.10 and alpha.11 rollout models.
 
+## 15. Replay concrete typed inputs across upgrades (alpha.13)
+
+An upload worker can change which part numbers it accepts while exporting the same finite control table. Restore two Go versions from the same snapshot, run a supplied sequence through their typed input APIs, and report the first difference in availability, resulting state, application data or ordered actions.
+
+Exercise a multipart guard at parts 0, 1, 10,000 and 10,001 from fresh idle snapshots. From a saved waiting upload, replay a stale acknowledgement followed by the matching one. A successful replay covers the supplied snapshot, inputs and comparison of application data.
+
 ## Research behind the milestones
 
 - Go callers use event availability, hierarchy, and explicit re-entry in [looplab/fsm](https://github.com/looplab/fsm) and [qmuntal/stateless](https://github.com/qmuntal/stateless).
