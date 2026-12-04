@@ -38,6 +38,14 @@ Each call acknowledges at most one effect. If every upload with pending work has
 
 The [fresh-worker test](discovery_test.go) opens a second store with only the database location and clock, discovers B while A’s first effect is leased, and recovers A in order at expiry.
 
+### Retry an effect after a destination throttles delivery
+
+Return `durable.RetryAfter(30 * time.Second)` from a `DeliverNext` or `DeliverAny` handler when the destination asks you to wait. The store measures the delay when the handler returns and atomically replaces its current lease with a persisted UTC deadline. The call returns `false` and a `*durable.DeliveryDeferredError` on commit. Read its `RetryAt` field with `errors.As`. Wrapping the request with `fmt.Errorf("destination throttled: %w", durable.RetryAfter(delay))` also works. Ordinary handler errors and nonpositive delays release the action for immediate retry.
+
+After a handler requests a delay, call `DeliverAny` again to find work for other uploads. A poll that finds only deferred heads returns the earliest deadline without invoking the handler. If a live lease also remains, poll again on `ErrDeliveryInFlight` since its owner may finish sooner. The named API reports the deadline for its own upload. At the exact deadline either API can reclaim the same action ID and payload. Only the current lease holder can schedule a retry. A late request from an expired or replaced worker returns `ErrStaleClaim`.
+
+The [restart and stale-worker tests](retry_restart_test.go) check delivery order and deadline persistence. Alpha.17 and alpha.18 delivery workers honor the same stored expiry and report it as an in-flight lease until it is due.
+
 ### Timer behavior
 
 Each ArmTimer persists an absolute acknowledgement deadline with the transition. The default delay is 30 seconds. Use `OpenWithOptions` to set the delay for new attempts or supply a clock. Relaying the outbox or reopening the store preserves the saved deadline. CancelTimer removes the matching attempt’s deadline in the same transaction.
