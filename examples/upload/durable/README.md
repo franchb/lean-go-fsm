@@ -20,9 +20,17 @@ Alpha.13 and alpha.14 wrote unwrapped JSON objects such as `{"Part":42,"Attempt"
 
 If the first pending row uses an unknown version, `DeliverNext` returns `false` and a wrapped `*effectpayload.UnknownVersionError`. The handler receives nothing and later actions for the same upload wait behind that row. Resume delivery with a worker that understands the version. An alpha.14 worker also stops safely when it encounters a new array payload. Run `bash tests/upgrade/outbox.sh` to exercise the upgrade and rollback using the released alpha.14 worker.
 
-### Worker and timer behavior
+### Deliver effects for independent uploads
 
-This example holds SQLite’s writer lock while the handler runs. That serializes all writers sharing the file, including independent uploads. Use bounded handlers and a separate destination for effects. The application owns retry scheduling and resumes draining after restart.
+`DeliverNext` takes a lease on the oldest action for one upload and commits before invoking the handler. While upload A waits on a network call, another worker can commit `ApplyOnce` and deliver for upload B. Later actions for A wait for acknowledgement of its head. Use `errors.Is(err, durable.ErrDeliveryInFlight)` to recognize a leased head and schedule a retry. An empty queue returns `(false, nil)`.
+
+Set `Options.DeliveryLease` to cover the expected handler duration. It defaults to one minute. Workers use `Options.Now` to compare persisted expiry times and should agree on wall time. At expiry a worker can reclaim the action with the same `ActionID`. If the handler succeeds after its claim expires or is replaced, `DeliverNext` returns false and an error matching `durable.ErrStaleClaim`. A handler error releases a current claim for retry when the release commits. After a crash, expiry enables recovery.
+
+Lease expiry allows a retry while an earlier external call is still running. Use the stable action ID at the destination to make repeated effects harmless. The [two-worker test](lease_test.go) blocks a handler, advances a fake clock and checks acknowledgement order across distinct connections to one database.
+
+On upgrade, stop alpha.16 and earlier delivery workers before starting alpha.17 delivery on the same database. Older workers ignore leases. Opening the database adds the claim table and preserves queued payloads and their IDs.
+
+### Timer behavior
 
 Each ArmTimer persists an absolute acknowledgement deadline with the transition. The default delay is 30 seconds. Use `OpenWithOptions` to set the delay for new attempts or supply a clock. Relaying the outbox or reopening the store preserves the saved deadline. CancelTimer removes the matching attempt’s deadline in the same transaction.
 
