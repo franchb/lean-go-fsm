@@ -30,6 +30,14 @@ Lease expiry allows a retry while an earlier external call is still running. Use
 
 On upgrade, stop alpha.16 and earlier delivery workers before starting alpha.17 delivery on the same database. Older workers ignore leases. Opening the database adds the claim table and preserves queued payloads and their IDs.
 
+### Discover pending effects after restart
+
+A worker can open the SQLite database and call `DeliverAny(ctx, handle)` to find the next effect across all uploads. The callback receives the saved upload ID, transition version, action index, and payload. The demo’s `drain` command uses this API.
+
+Each call acknowledges at most one effect. If every upload with pending work has a leased head, it returns `(false, ErrDeliveryInFlight)`. Poll again later. An empty outbox returns `(false, nil)`. An unreadable payload holds up its own upload. Discovery can still deliver another upload’s readable head, then reports the decode error when no readable head is available. Each upload retains its own emission order. Use the delivery ID for receiver deduplication on retries.
+
+The [fresh-worker test](discovery_test.go) opens a second store with only the database location and clock, discovers B while A’s first effect is leased, and recovers A in order at expiry.
+
 ### Timer behavior
 
 Each ArmTimer persists an absolute acknowledgement deadline with the transition. The default delay is 30 seconds. Use `OpenWithOptions` to set the delay for new attempts or supply a clock. Relaying the outbox or reopening the store preserves the saved deadline. CancelTimer removes the matching attempt’s deadline in the same transaction.
