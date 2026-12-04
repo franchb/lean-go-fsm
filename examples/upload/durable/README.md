@@ -30,6 +30,20 @@ Lease expiry allows a retry while an earlier external call is still running. Use
 
 On upgrade, stop alpha.16 and earlier delivery workers before starting alpha.17 delivery on the same database. Older workers ignore leases. Opening the database adds the claim table and preserves queued payloads and their IDs.
 
+### Renew a lease while a handler is making progress
+
+A multipart transfer can take longer than one delivery lease. Call `durable.Renew(ctx)` after an observed progress milestone, using the context passed to the `DeliverNext` or `DeliverAny` handler or a child of that context. Handle the returned error before continuing. A transfer loop can renew after a chunk finishes.
+
+```go
+if err := durable.Renew(ctx); err != nil {
+	return err
+}
+```
+
+Renew before the current deadline. A successful call gives the attempt at least one configured `DeliveryLease` interval from the store’s current clock. A clock adjustment cannot shorten the saved deadline. The action ID and payload stay with the original delivery, and other uploads can progress while it is running. If renewal stops, another worker can reclaim the head at the saved deadline. Destinations still need to tolerate duplicate effects.
+
+An expired or replaced attempt returns `ErrStaleClaim`. Passing a context outside the handler’s context tree, or retaining its context after the handler returns, also yields `ErrStaleClaim`. The [fake-clock tests](renewal_timeline_test.go) cover a 45-second renewal, B1 at 60 seconds, and both acknowledgement at 90 seconds and reclaim at 105 seconds.
+
 ### Discover pending effects after restart
 
 A worker can open the SQLite database and call `DeliverAny(ctx, handle)` to find the next effect across all uploads. The callback receives the saved upload ID, transition version, action index, and payload. The demo’s `drain` command uses this API.
