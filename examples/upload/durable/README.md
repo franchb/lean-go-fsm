@@ -2,6 +2,8 @@
 
 The model captures each effect’s part and attempt when the input arrives. Pausing attempt 7 queues `CancelTimer(7)`. Resuming as attempt 8 queues `ArmTimer(8)`. A restarted worker reads both payloads in order. [Subprocess restart test](effects_restart_test.go)
 
+The upload adapter uses the [shared SQLite outbox](../../../sqliteoutbox). Alpha.21 databases retain their pending rows, lease and park tokens, and public upload action IDs.
+
 The store puts a versioned upload snapshot and its ordered actions in one SQLite transaction. Load the session and pass its version to `Apply`. If two callers submit against the same version, one succeeds and the other receives `ErrConflict`. After a lost response, reload the snapshot to reconcile the command.
 
 Call `DeliverNext` until it reports an empty queue. Each delivery includes the saved part and attempt, plus an ID made from the upload ID, transition version and action index. On failure the oldest action remains pending. A receiving system must record the ID and apply the logical effect atomically to make repeated deliveries harmless.

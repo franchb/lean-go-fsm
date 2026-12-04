@@ -1,0 +1,128 @@
+// Package durable persists the order machine and delivers its actions through
+// the shared SQLite outbox. The example prices orders in US cents.
+package durable
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+
+	"github.com/franchb/lean-go-fsm/effectpayload"
+	order "github.com/franchb/lean-go-fsm/examples/order/machine"
+	"github.com/franchb/lean-go-fsm/sqliteoutbox"
+)
+
+// Amount is the order total captured when the transition commits.
+type Amount struct {
+	Cents int64 `json:"cents"`
+}
+
+var amounts = effectpayload.Decoders[Amount]{
+	1: func(raw json.RawMessage) (Amount, error) {
+		var a Amount
+		if err := json.Unmarshal(raw, &a); err != nil {
+			return Amount{}, err
+		}
+		if a.Cents < 1 {
+			return Amount{}, errors.New("order total must be positive")
+		}
+		return a, nil
+	},
+}
+
+// Store saves order snapshots in the same database as Outbox.
+type Store struct{ Outbox *sqliteoutbox.Queue[Amount] }
+
+func Open(path string, opts sqliteoutbox.Options) (*Store, error) {
+	q, err := sqliteoutbox.Open(path, "orders", func(_ string, payload []byte) (Amount, error) {
+		return amounts.Decode(payload)
+	}, opts)
+	if err != nil {
+		return nil, err
+	}
+	_, err = q.DB().Exec(`CREATE TABLE IF NOT EXISTS orders (
+	id TEXT PRIMARY KEY NOT NULL,
+	version INTEGER NOT NULL CHECK(typeof(version) = 'integer' AND version >= 0),
+	snapshot BLOB NOT NULL,
+	cents INTEGER NOT NULL CHECK(cents > 0)
+)`)
+	if err != nil {
+		q.Close()
+		return nil, err
+	}
+	return &Store{Outbox: q}, nil
+}
+
+func (s *Store) Close() error { return s.Outbox.Close() }
+
+// Create saves the initial order and fixes the amount for its lifetime.
+func (s *Store) Create(ctx context.Context, id string, cents int64) error {
+	snapshot, err := json.Marshal(order.Initial())
+	if err != nil {
+		return err
+	}
+	_, err = s.Outbox.DB().ExecContext(ctx, "INSERT INTO orders(id,version,snapshot,cents) VALUES (?,0,?,?)", id, snapshot, cents)
+	return err
+}
+
+// Snapshot is the committed order and its transition version.
+type Snapshot struct {
+	State   order.State
+	Version int64
+	Amount  Amount
+}
+
+type queryer interface {
+	QueryRowContext(context.Context, string, ...any) *sql.Row
+}
+
+func load(ctx context.Context, db queryer, id string) (Snapshot, error) {
+	var snap Snapshot
+	var raw []byte
+	err := db.QueryRowContext(ctx, "SELECT version, snapshot, cents FROM orders WHERE id=?", id).Scan(&snap.Version, &raw, &snap.Amount.Cents)
+	if err != nil {
+		return Snapshot{}, err
+	}
+	if err := json.Unmarshal(raw, &snap.State); err != nil {
+		return Snapshot{}, err
+	}
+	return snap, nil
+}
+
+func (s *Store) Load(ctx context.Context, id string) (Snapshot, error) {
+	return load(ctx, s.Outbox.DB(), id)
+}
+
+// Apply commits the next version and its ordered actions together. The caller
+// supplies the version it observed to avoid applying a stale command.
+func (s *Store) Apply(ctx context.Context, id string, expected int64, event order.Event) error {
+	return s.Outbox.Transaction(ctx, func(tx *sql.Tx) error {
+		old, err := load(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		if old.Version != expected {
+			return fmt.Errorf("order %q is at version %d, expected %d", id, old.Version, expected)
+		}
+		next, actions := order.Step(old.State, event)
+		snapshot, err := json.Marshal(next)
+		if err != nil {
+			return err
+		}
+		version := old.Version + 1
+		if _, err := tx.ExecContext(ctx, "UPDATE orders SET version=?, snapshot=? WHERE id=?", version, snapshot, id); err != nil {
+			return err
+		}
+		payload, err := effectpayload.Encode(1, old.Amount)
+		if err != nil {
+			return err
+		}
+		effects := make([]sqliteoutbox.Effect, 0, len(actions))
+		for _, action := range actions {
+			effects = append(effects, sqliteoutbox.Effect{Kind: action.String(), Payload: payload})
+		}
+		return s.Outbox.Enqueue(ctx, tx, id, version, effects)
+	})
+}
