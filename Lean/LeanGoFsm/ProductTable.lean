@@ -42,6 +42,14 @@ def productHandlers (lh : Handlers left) (rh : Handlers right) : Handlers (left.
     | inl x => simp [product, lh.disabled_step s.1 x disabled]
     | inr y => simp [product, rh.disabled_step s.2 y disabled]
 
+/-- A shared observation is enabled when either component has an explicit handler. -/
+def syncProductHandlers [Fintype I] (toLeft : I → E) (toRight : I → F)
+    (lh : Handlers left) (rh : Handlers right) : Handlers (left.syncProduct right toLeft toRight) where
+  enabled s i := lh.enabled s.1 (toLeft i) || rh.enabled s.2 (toRight i)
+  disabled_step s i disabled := by
+    have ⟨hl, hr⟩ := Bool.or_eq_false_iff.mp disabled
+    simp [syncProduct, lh.disabled_step _ _ hl, rh.disabled_step _ _ hr]
+
 /-- Build the Cartesian product table for specialize_fsm. -/
 def productTable [DecidableEq E] [DecidableEq F] [Fintype A] [Fintype B]
     [DecidableEq A] [DecidableEq B] (lh : Handlers left) (rh : Handlers right)
