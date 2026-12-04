@@ -101,6 +101,8 @@ A worker can restore a paused upload after deployment and send a part where the 
 
 Replay the reported sequence through both Go packages in the upload upgrade fixture. From startup the trace must be `Begin, Sent, Pause, Resume`. From the saved acknowledgement pause it must be just `Resume`. Compare the alpha.10 and alpha.11 rollout exports as a control. The structural report should list the four added observations and the four shared events should give no witness.
 
+The [two-version consumer](tests/upgrade/testdata/witness_test.go) replays the CLI's JSON through both generated `Step` and `Enabled` APIs. The same check compares the public alpha.10 and alpha.11 rollout models.
+
 ## Research behind the milestones
 
 - Go callers use event availability, hierarchy, and explicit re-entry in [looplab/fsm](https://github.com/looplab/fsm) and [qmuntal/stateless](https://github.com/qmuntal/stateless).

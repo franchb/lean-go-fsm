@@ -24,12 +24,18 @@ func snapshot(t *testing.T, value any) []byte {
 	return data
 }
 
-func requireLine(t *testing.T, line string) {
+func readFixture(t *testing.T, file string) []byte {
 	t.Helper()
-	report, err := os.ReadFile("report.txt")
+	data, err := os.ReadFile(file)
 	if err != nil {
 		t.Fatal(err)
 	}
+	return data
+}
+
+func requireLine(t *testing.T, line string) {
+	t.Helper()
+	report := readFixture(t, "report.txt")
 	if !slices.Contains(strings.Split(string(report), "\n"), line) {
 		t.Fatalf("missing diff line %q in:\n%s", line, report)
 	}
