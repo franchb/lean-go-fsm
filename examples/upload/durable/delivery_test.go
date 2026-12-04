@@ -45,9 +45,8 @@ func TestReplayUsesStoredPayloadAndOrder(t *testing.T) {
 		wg.Go(func() {
 			for {
 				ok, err := relay.DeliverNext(ctx, "upload", handle)
-				if err != nil {
+				if err != nil && !errors.Is(err, ErrDeliveryInFlight) {
 					t.Error(err)
-					return
 				}
 				if !ok {
 					return

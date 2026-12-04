@@ -30,6 +30,17 @@ CREATE TABLE IF NOT EXISTS outbox (
 	payload BLOB NOT NULL,
 	PRIMARY KEY (upload_id, version, action_index)
 );
+CREATE TABLE IF NOT EXISTS delivery_claims (
+	upload_id TEXT NOT NULL,
+	version INTEGER NOT NULL,
+	action_index INTEGER NOT NULL,
+	token BLOB NOT NULL,
+	expires_sec INTEGER NOT NULL,
+	expires_nsec INTEGER NOT NULL,
+	PRIMARY KEY (upload_id, version, action_index),
+	FOREIGN KEY (upload_id, version, action_index)
+		REFERENCES outbox(upload_id, version, action_index) ON DELETE CASCADE
+);
 CREATE TABLE IF NOT EXISTS command_receipts (
 	upload_id TEXT NOT NULL REFERENCES uploads(id),
 	command_id TEXT NOT NULL,
@@ -43,10 +54,11 @@ type Store struct {
 	options Options
 }
 
-// Options configures newly armed upload timers. Zero values use 30 seconds and time.Now.
+// Options configures upload deadlines and outbox leases.
 type Options struct {
-	AckTimeout time.Duration
-	Now        func() time.Time
+	AckTimeout    time.Duration    // Defaults to 30 seconds.
+	Now           func() time.Time // Defaults to time.Now.
+	DeliveryLease time.Duration    // Defaults to one minute.
 }
 
 // Open uses an immediate write transaction so competing workers read the latest
@@ -59,6 +71,12 @@ func OpenWithOptions(path string, opts Options) (*Store, error) {
 	}
 	if opts.AckTimeout == 0 {
 		opts.AckTimeout = 30 * time.Second
+	}
+	if opts.DeliveryLease < 0 {
+		return nil, errors.New("negative delivery lease")
+	}
+	if opts.DeliveryLease == 0 {
+		opts.DeliveryLease = time.Minute
 	}
 	if opts.Now == nil {
 		opts.Now = time.Now
