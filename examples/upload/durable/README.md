@@ -46,6 +46,14 @@ After a handler requests a delay, call `DeliverAny` again to find work for other
 
 The [restart and stale-worker tests](retry_restart_test.go) check delivery order and deadline persistence. Alpha.17 and alpha.18 delivery workers honor the same stored expiry and report it as an in-flight lease until it is due.
 
+### Park a failed delivery until repair
+
+When a destination requires operator intervention, return `durable.Park("endpoint credential rejected")` from the handler for `DeliverNext` or `DeliverAny`. The reason must contain non-whitespace text. A successful park returns `(false, durable.ErrDeliveryParked)`. It holds that action and its successors across restarts until requeue. Keep polling `DeliverAny` to process other uploads. If only parked heads remain, polling reports `ErrDeliveryParked` without invoking the handler. When live leases or retry deadlines also remain, the worker reports those first.
+
+Use `store.ListParked(ctx)` to inspect each held action's ID, kind, original wire payload, reason, and `ParkID`. After repairing the destination, pass the selected row's identifiers to `store.Requeue(ctx, row.ID, row.ParkID)`. The next worker retries the original effect in place. A duplicate requeue or an inspection from a previous park returns `ErrStalePark`. Only the current lease holder may acknowledge or park an effect. Late attempts return `ErrStaleClaim`.
+
+Opening an alpha.19 database adds a nullable reason to existing claims. Alpha.19 workers see a parked action as in flight. The [recovery tests](park_restart_test.go) exercise inspection after restart, delivery order after repair, and expired workers trying to acknowledge or park a replacement's delivery.
+
 ### Timer behavior
 
 Each ArmTimer persists an absolute acknowledgement deadline with the transition. The default delay is 30 seconds. Use `OpenWithOptions` to set the delay for new attempts or supply a clock. Relaying the outbox or reopening the store preserves the saved deadline. CancelTimer removes the matching attempt’s deadline in the same transaction.

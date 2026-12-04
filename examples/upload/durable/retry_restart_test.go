@@ -29,17 +29,22 @@ func beginPart(t *testing.T, s *durable.Store, id string, part uint32) {
 	}
 }
 
+func queueUploadPair(t *testing.T, s *durable.Store) {
+	t.Helper()
+	beginPart(t, s, "A", 42)
+	if err := s.Apply(t.Context(), "A", 1, m.InputSent(7)); err != nil {
+		t.Fatal(err)
+	}
+	beginPart(t, s, "B", 23)
+}
+
 func TestRetryAfterAcrossRestart(t *testing.T) {
 	dir := t.TempDir()
 	now := time.Unix(100, 999999999)
 	opts := durable.Options{Now: func() time.Time { return now }}
 	writer := workerStoreWithOptions(t, dir, opts)
 	ctx := t.Context()
-	beginPart(t, writer, "A", 42)
-	if err := writer.Apply(ctx, "A", 1, m.InputSent(7)); err != nil {
-		t.Fatal(err)
-	}
-	beginPart(t, writer, "B", 23)
+	queueUploadPair(t, writer)
 
 	var original durable.Delivery
 	ok, err := writer.DeliverNext(ctx, "A", func(_ context.Context, d durable.Delivery) error {
