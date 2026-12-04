@@ -16,6 +16,33 @@ func StepInput(s State, d Data, input Input) (State, Data, []Action) {
 }
 {{end}}
 
+{{if .StepEffects}}
+// StepEffects returns the updated session and effects with arguments captured at dispatch.
+func StepEffects(s State, d Data, input Input) (State, Data, []Effect) {
+	next, after, actions := StepInput(s, d, input)
+	return next, after, bindActions(actions, func(action Action) Effect {
+		return native.BindEffect(s.stateValue, d, input, next.stateValue, after, action)
+	})
+}
+{{end}}
+{{if .StartEffects}}
+// StartEffects captures arguments for initial entry actions using the supplied initial data.
+func StartEffects(d Data) (State, []Effect) {
+	state, actions := Start()
+	return state, bindActions(actions, func(action Action) Effect {
+		return native.BindInitialEffect(state.stateValue, d, action)
+	})
+}
+{{end}}
+{{if or .StepEffects .StartEffects}}
+func bindActions(actions []Action, bind func(Action) Effect) []Effect {
+	var effects []Effect
+	for _, action := range actions {
+		effects = append(effects, bind(action))
+	}
+	return effects
+}
+{{end}}
 {{if .initialState}}
 // Initial returns the declared initial state.
 func Initial() State { return State{native.InitialState()} }

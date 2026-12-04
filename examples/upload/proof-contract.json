@@ -9,6 +9,8 @@
     "Upload.enabled",
     "Upload.startResult",
     "Upload.stepInput",
+    "Upload.bindEffect",
+    "Upload.bindInitialEffect",
     "Upload.enabledInput",
     "Upload.enabledEvents",
     "Upload.inState"

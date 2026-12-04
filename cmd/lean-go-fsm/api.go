@@ -53,6 +53,31 @@ var operationsSource string
 var operationsTemplate = template.Must(template.New("operations").Parse(operationsSource))
 var snapshotTemplate = template.Must(template.New("snapshot").Parse(snapshotSource))
 
+// operations selects the facade functions and native Go types exposed by the contract.
+func (c contract) operations() (map[string]bool, []string) {
+	roots := make(map[string]bool, len(c.Roots))
+	for _, root := range c.Roots {
+		if name, ok := strings.CutPrefix(root, c.Module+"."); ok {
+			roots[name] = true
+		}
+	}
+	roots["StepEffects"] = roots["bindEffect"] && roots["stepInput"]
+	roots["StartEffects"] = roots["bindInitialEffect"] && roots["startResult"]
+	var extraTypes []string
+	if roots["stepInput"] || roots["enabledInput"] {
+		extraTypes = append(extraTypes, "Input", "Data")
+	} else if roots["StartEffects"] {
+		extraTypes = append(extraTypes, "Data")
+	}
+	if roots["StepEffects"] || roots["StartEffects"] {
+		extraTypes = append(extraTypes, "Effect")
+	}
+	if roots["inState"] {
+		extraTypes = append(extraTypes, "Node")
+	}
+	return roots, extraTypes
+}
+
 func writeAPI(stage, dest string, c contract) error {
 	module := c.Module
 	parts := strings.Split(module, ".")
@@ -73,19 +98,7 @@ func writeAPI(stage, dest string, c contract) error {
 	api.WriteString("import (\"encoding/json\"; \"fmt\")\n")
 	fmt.Fprintf(&api, "const machineName = %q\n", module)
 	api.WriteString("type stateValue = native.State\ntype State struct { stateValue }\n")
-	roots := make(map[string]bool, len(c.Roots))
-	for _, root := range c.Roots {
-		if name, ok := strings.CutPrefix(root, module+"."); ok {
-			roots[name] = true
-		}
-	}
-	var extraTypes []string
-	if roots["stepInput"] || roots["enabledInput"] {
-		extraTypes = append(extraTypes, "Input", "Data")
-	}
-	if roots["inState"] {
-		extraTypes = append(extraTypes, "Node")
-	}
+	roots, extraTypes := c.operations()
 	states, err := writeConstructors(&api, types, extraTypes...)
 	if err != nil {
 		return err

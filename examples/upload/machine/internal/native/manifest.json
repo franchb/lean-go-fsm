@@ -4,7 +4,7 @@
   "generator": "lean-go-nativegen/v3",
   "generator_source_sha256": "01d95e0282ca7d3159197a708bb1b44b768e165194a61cd323ffc3de4f54a186",
   "validator_source_sha256": "aa4abf81bef5bc7bb1fe0b283fa1bf27caf0c19b202ec55d6b34f85a56d03907",
-  "ir_sha256": "211eac2ad78d92a971d442e918d5e0933951cf222748f4f3f503788c61aa3a8f",
+  "ir_sha256": "be1d2ee33b2558555d56e81c5f929a50c140c9ecb8c191269eaeb7c956850d3d",
   "max_depth": 10000,
   "program": {
     "schema": "lean-go-ir/v25",
@@ -14,6 +14,8 @@
     "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
     "module": "Upload",
     "roots": [
+      "Upload.bindEffect",
+      "Upload.bindInitialEffect",
       "Upload.enabled",
       "Upload.enabledEvents",
       "Upload.enabledInput",
@@ -49,7 +51,7 @@
       "source/LeanGoFsm/Properties.lean": "c1c3ea1ff99b4215dff1e3e57d04da80ce07d01d247bfaa492d3bb4230291f00",
       "source/LeanGoFsm/Specialize.lean": "2d82ae2725a22e03198c81a332692b5fef12448086889947a85d4ea08fe8ce72",
       "source/LeanGoFsm/Statechart.lean": "558ff1275edab438aa0d61386c66ca6fcdf9c4e336d3c6c2ce7d8c21b25d438e",
-      "source/Upload.lean": "6097d90dd636065c073dd1b3d79f598ce840760a32b441cf0e68d4c7800e64e0",
+      "source/Upload.lean": "1bae6efd31e2849387710fffbaf6fa693871387fb4c429b5e9a61b39d99aceb5",
       "source/UploadChart.lean": "873424bd5ec3324c38710f8434bf0b5934f012d4090d6a6746cfca0f4c22cc49",
       "tool/lean-go/pipeline": "0ab58ea43c0002036916072da849b4880bc297598e8a2ce6fd23fa79e62cf335"
     },
@@ -126,6 +128,19 @@
             "fields": [
               "UInt32",
               "UInt64"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Upload.Effect",
+        "constructors": [
+          {
+            "name": "Upload.Effect.mk",
+            "tag": 0,
+            "fields": [
+              "Upload.Action",
+              "Upload.Data"
             ]
           }
         ]
@@ -401,6 +416,24 @@
         "rewrites": []
       },
       {
+        "name": "Upload.Action",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "Upload.Action.casesOn",
+        "dependencies": [
+          "Upload.Action",
+          "Upload.Action.Abandon",
+          "Upload.Action.ArmTimer",
+          "Upload.Action.CancelTimer",
+          "Upload.Action.Commit",
+          "Upload.Action.SendPart",
+          "Upload.Action.rec"
+        ],
+        "rewrites": []
+      },
+      {
         "name": "Upload.Data",
         "dependencies": [],
         "rewrites": []
@@ -417,6 +450,11 @@
         "dependencies": [
           "Upload.Data"
         ],
+        "rewrites": []
+      },
+      {
+        "name": "Upload.Effect",
+        "dependencies": [],
         "rewrites": []
       },
       {
@@ -534,6 +572,42 @@
         "rewrites": []
       },
       {
+        "name": "Upload.bindEffect",
+        "dependencies": [
+          "Unit",
+          "Upload.Action",
+          "Upload.Action.Abandon",
+          "Upload.Action.ArmTimer",
+          "Upload.Action.CancelTimer",
+          "Upload.Action.Commit",
+          "Upload.Action.SendPart",
+          "Upload.Data",
+          "Upload.Effect",
+          "Upload.Effect.mk",
+          "Upload.Input",
+          "Upload.State",
+          "Upload.instReprAction.repr.match_1"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Upload.bindEffect._redArg",
+        "dependencies": [
+          "Upload.bindEffect"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Upload.bindInitialEffect",
+        "dependencies": [
+          "Upload.Action",
+          "Upload.Data",
+          "Upload.Effect.mk",
+          "Upload.State"
+        ],
+        "rewrites": []
+      },
+      {
         "name": "Upload.classify",
         "dependencies": [
           "Eq",
@@ -625,6 +699,21 @@
         "name": "Upload.initialState",
         "dependencies": [
           "Upload.State.IdleFresh"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Upload.instReprAction.repr.match_1",
+        "dependencies": [
+          "Unit",
+          "Unit.unit",
+          "Upload.Action",
+          "Upload.Action.Abandon",
+          "Upload.Action.ArmTimer",
+          "Upload.Action.CancelTimer",
+          "Upload.Action.Commit",
+          "Upload.Action.SendPart",
+          "Upload.Action.casesOn"
         ],
         "rewrites": []
       },
@@ -815,6 +904,204 @@
       }
     ],
     "functions": [
+      {
+        "name": "Upload.bindEffect",
+        "params": [
+          {
+            "id": 1,
+            "type": "Upload.State"
+          },
+          {
+            "id": 2,
+            "type": "Upload.Data"
+          },
+          {
+            "id": 3,
+            "type": "Upload.Input"
+          },
+          {
+            "id": 4,
+            "type": "Upload.State"
+          },
+          {
+            "id": 5,
+            "type": "Upload.Data"
+          },
+          {
+            "id": 6,
+            "type": "Upload.Action"
+          }
+        ],
+        "result": "Upload.Effect",
+        "body": {
+          "op": "let",
+          "bind": {
+            "id": 7,
+            "type": "Upload.Effect"
+          },
+          "value": {
+            "kind": "call",
+            "name": "Upload.bindEffect._redArg",
+            "args": [
+              2,
+              5,
+              6
+            ]
+          },
+          "next": {
+            "op": "return",
+            "var": 7
+          }
+        }
+      },
+      {
+        "name": "Upload.bindEffect._redArg",
+        "params": [
+          {
+            "id": 1,
+            "type": "Upload.Data"
+          },
+          {
+            "id": 2,
+            "type": "Upload.Data"
+          },
+          {
+            "id": 3,
+            "type": "Upload.Action"
+          }
+        ],
+        "result": "Upload.Effect",
+        "body": {
+          "op": "join",
+          "next": {
+            "op": "cases",
+            "var": 3,
+            "type": "Upload.Action",
+            "result": "Upload.Effect",
+            "alts": [
+              {
+                "constructor": "Upload.Action.CancelTimer",
+                "params": [],
+                "body": {
+                  "op": "let",
+                  "bind": {
+                    "id": 6,
+                    "type": "Upload.Effect"
+                  },
+                  "value": {
+                    "kind": "constructor",
+                    "name": "Upload.Effect.mk",
+                    "args": [
+                      3,
+                      1
+                    ]
+                  },
+                  "next": {
+                    "op": "return",
+                    "var": 6
+                  }
+                }
+              },
+              {
+                "constructor": "Upload.Action.SendPart",
+                "params": [],
+                "body": {
+                  "op": "jump",
+                  "target": 4,
+                  "args": []
+                }
+              },
+              {
+                "constructor": "Upload.Action.ArmTimer",
+                "params": [],
+                "body": {
+                  "op": "jump",
+                  "target": 4,
+                  "args": []
+                }
+              },
+              {
+                "constructor": "Upload.Action.Commit",
+                "params": [],
+                "body": {
+                  "op": "jump",
+                  "target": 4,
+                  "args": []
+                }
+              },
+              {
+                "constructor": "Upload.Action.Abandon",
+                "params": [],
+                "body": {
+                  "op": "jump",
+                  "target": 4,
+                  "args": []
+                }
+              }
+            ]
+          },
+          "join": {
+            "id": 4,
+            "params": [],
+            "body": {
+              "op": "let",
+              "bind": {
+                "id": 5,
+                "type": "Upload.Effect"
+              },
+              "value": {
+                "kind": "constructor",
+                "name": "Upload.Effect.mk",
+                "args": [
+                  3,
+                  2
+                ]
+              },
+              "next": {
+                "op": "return",
+                "var": 5
+              }
+            }
+          }
+        }
+      },
+      {
+        "name": "Upload.bindInitialEffect",
+        "params": [
+          {
+            "id": 1,
+            "type": "Upload.State"
+          },
+          {
+            "id": 2,
+            "type": "Upload.Data"
+          },
+          {
+            "id": 3,
+            "type": "Upload.Action"
+          }
+        ],
+        "result": "Upload.Effect",
+        "body": {
+          "op": "let",
+          "bind": {
+            "id": 4,
+            "type": "Upload.Effect"
+          },
+          "value": {
+            "kind": "constructor",
+            "name": "Upload.Effect.mk",
+            "args": [
+              3,
+              2
+            ]
+          },
+          "next": {
+            "op": "return",
+            "var": 4
+          }
+        }
+      },
       {
         "name": "Upload.classify",
         "params": [
@@ -7254,6 +7541,19 @@
     ],
     "api": {
       "parameters": {
+        "Upload.bindEffect": [
+          "",
+          "before",
+          "_input",
+          "",
+          "after",
+          "action"
+        ],
+        "Upload.bindInitialEffect": [
+          "",
+          "initial",
+          "action"
+        ],
         "Upload.enabled": [
           "state",
           "event"
@@ -7287,6 +7587,10 @@
           "part",
           "attempt"
         ],
+        "Upload.Effect": [
+          "kind",
+          "payload"
+        ],
         "Upload.InputResult": [
           "state",
           "data",
@@ -7300,9 +7604,9 @@
     }
   },
   "generated_files": {
-    "functions.go": "2fc76008984eacf38044fa1f15a964c2bf25d72a2277742e9b47e334b57dc01a",
+    "functions.go": "fbbd4a2df1d87f035e0eaa9cd7bdf28eebec94ad9eeadbb78f4bcbbe0c05dceb",
     "native.go": "3dc69d07f8f1abf3172fa1e945354ccf34305271f427176a8fbeff5182bee968",
-    "types.go": "cd411c2e52c119c7f71303694d1d70d270efff73c9bcec20c47f6430011cf2a7"
+    "types.go": "8c65ecc84f81856bd0026bf4d46dfee9c6501ae859dfe89c8e33c9ea3787c8ff"
   },
   "evidence": "Tested/trusted extraction; not an end-to-end proof of Go correctness. Native mode enforces no resource budgets other than MaxDepth.",
   "primitives": [
@@ -7399,6 +7703,15 @@
         "fields": [
           "Part",
           "Attempt"
+        ]
+      },
+      "Upload.Effect": {
+        "go": "Effect",
+        "kind": "record",
+        "zero": "Upload.Effect.mk",
+        "fields": [
+          "Kind",
+          "Payload"
         ]
       },
       "Upload.Event": {
@@ -7556,6 +7869,27 @@
       }
     },
     "functions": {
+      "Upload.bindEffect": {
+        "go": "BindEffect",
+        "params": [
+          "v1",
+          "before",
+          "_input",
+          "v4",
+          "after",
+          "action"
+        ],
+        "error": false
+      },
+      "Upload.bindInitialEffect": {
+        "go": "BindInitialEffect",
+        "params": [
+          "v1",
+          "initial",
+          "action"
+        ],
+        "error": false
+      },
       "Upload.enabled": {
         "go": "Enabled",
         "params": [
