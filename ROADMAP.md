@@ -153,6 +153,12 @@ When a customer rotates a webhook credential, a Go relay can park the failed eff
 
 The [recovery tests](examples/upload/durable/park_restart_test.go) park A1, restart a day later, and deliver B1 while A2 remains behind A1. After requeue, the worker delivers A1 with its original ID and payload, then A2. A stale acknowledgement or park request cannot modify the replacement lease.
 
+## 23. Renew an active delivery lease (alpha.21)
+
+A Go backup worker can still be sending an object part when its original lease expires. Its handler can call `durable.Renew(ctx)` on progress. The store extends only that attempt’s lease, and a fresh worker can continue to deliver effects for other uploads.
+
+The [two-worker tests](examples/upload/durable/renewal_timeline_test.go) renew A1 at 45 seconds. At 60 seconds another worker finds B1 while A2 remains behind A1. The original worker can acknowledge at 90 seconds. If it stops renewing, the second worker reclaims the same A1 at exactly 105 seconds, and the stale renewal and acknowledgement both fail.
+
 ## Research behind the milestones
 
 - Go callers use event availability, hierarchy, and explicit re-entry in [looplab/fsm](https://github.com/looplab/fsm) and [qmuntal/stateless](https://github.com/qmuntal/stateless).
