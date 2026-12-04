@@ -95,6 +95,12 @@ Restore an alpha.10 `ContainersOnly` snapshot and observe `TargetOnly` in one st
 
 The [rollout proof contract](examples/rollout/proof-contract.json) binds the final pair and full action list to each whole observation. The [Go consumer](tests/consumer/rollout_test.go) restores the [alpha.10 snapshot](tests/consumer/testdata/alpha10-containers-only.json) and exercises the swap, replay and subsequent readiness change.
 
+## 14. Replay a change between model versions (alpha.12)
+
+A worker can restore a paused upload after deployment and send a part where the previous version would have armed a timer. Add `diff --witness` to find a shortest sequence of shared finite events that changes the state, ordered actions, or handler availability. Support the declared initial states and a persisted old state ID, including its reviewed rename.
+
+Replay the reported sequence through both Go packages in the upload upgrade fixture. From startup the trace must be `Begin, Sent, Pause, Resume`. From the saved acknowledgement pause it must be just `Resume`. Compare the alpha.10 and alpha.11 rollout exports as a control. The structural report should list the four added observations and the four shared events should give no witness.
+
 ## Research behind the milestones
 
 - Go callers use event availability, hierarchy, and explicit re-entry in [looplab/fsm](https://github.com/looplab/fsm) and [qmuntal/stateless](https://github.com/qmuntal/stateless).

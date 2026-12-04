@@ -69,7 +69,7 @@ func TestDiffValidatesBothFilesBeforeReporting(t *testing.T) {
 	}
 	for _, pair := range [][2]string{{valid, invalid}, {invalid, valid}} {
 		var out bytes.Buffer
-		if err := writeDiff(&out, pair[0], pair[1], true, ""); err == nil || out.Len() != 0 {
+		if err := writeDiff(&out, pair[0], pair[1], diffOptions{checkSnapshots: true}); err == nil || out.Len() != 0 {
 			t.Fatalf("invalid input: err=%v, output=%q", err, out.String())
 		}
 	}
@@ -122,4 +122,10 @@ func TestSnapshotCheckCLI(t *testing.T) {
 	run(3, "state snapshot migration required", "--check-snapshots", base, write("other.json", other))
 	run(1, "unsupported table schema", "--check-snapshots", base, write("invalid.json", modelTable{}))
 	run(2, "usage:", "--check-snapshots", base)
+	run(2, "usage:", "--from", old.Initial, base, base)
+	run(2, "expected an old state ID", "--witness", "--from=", base, base)
+	run(1, "unknown start state", "--witness", "--from", "unknown", base, base)
+	run(1, "no corresponding start state", "--witness", "--from", old.States[2], base, renamed)
+	run(0, `"found": true`, "--witness", base, compatible)
+	run(3, `"found": false`, "--witness", "--check-snapshots", base, renamed)
 }

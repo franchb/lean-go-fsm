@@ -16,25 +16,43 @@ import (
 
 var errSnapshotMigration = errors.New("state snapshot migration required")
 
+const diffUsage = "lean-go-fsm diff [--check-snapshots] [--renames file.json] [--witness [--from old-state-id]] <old.json> <new.json>"
+
+type diffOptions struct {
+	checkSnapshots bool
+	renameFile     string
+	witness        bool
+	from           string
+}
+
 func runDiff(args []string, out, diagnostics io.Writer) int {
 	flags := flag.NewFlagSet("diff", flag.ContinueOnError)
 	flags.SetOutput(diagnostics)
 	flags.Usage = func() {
-		fmt.Fprintln(diagnostics, "usage: lean-go-fsm diff [--check-snapshots] [--renames file.json] <old.json> <new.json>")
+		fmt.Fprintln(diagnostics, "usage:", diffUsage)
 	}
-	renameFile := flags.String("renames", "", "JSON file of state rename pairs")
-	check := flags.Bool("check-snapshots", false, "exit 3 when old state snapshots need migration")
+	var opts diffOptions
+	flags.StringVar(&opts.renameFile, "renames", "", "JSON file of state rename pairs")
+	flags.BoolVar(&opts.checkSnapshots, "check-snapshots", false, "exit 3 when old state snapshots need migration")
+	flags.BoolVar(&opts.witness, "witness", false, "report a shortest distinguishing event sequence as JSON")
+	flags.Func("from", "old state ID at which to start the witness search", func(id string) error {
+		if id == "" {
+			return errors.New("expected an old state ID")
+		}
+		opts.from = id
+		return nil
+	})
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return 0
 		}
 		return 2
 	}
-	if flags.NArg() != 2 {
+	if flags.NArg() != 2 || (opts.from != "" && !opts.witness) {
 		flags.Usage()
 		return 2
 	}
-	if err := writeDiff(out, flags.Arg(0), flags.Arg(1), *check, *renameFile); err != nil {
+	if err := writeDiff(out, flags.Arg(0), flags.Arg(1), opts); err != nil {
 		fmt.Fprintln(diagnostics, err)
 		if errors.Is(err, errSnapshotMigration) {
 			return 3
@@ -44,7 +62,7 @@ func runDiff(args []string, out, diagnostics io.Writer) int {
 	return 0
 }
 
-func writeDiff(out io.Writer, oldPath, newPath string, checkSnapshots bool, renameFile string) error {
+func writeDiff(out io.Writer, oldPath, newPath string, opts diffOptions) error {
 	old, err := readTable(oldPath)
 	if err != nil {
 		return err
@@ -54,16 +72,31 @@ func writeDiff(out io.Writer, oldPath, newPath string, checkSnapshots bool, rena
 		return err
 	}
 	var renames map[string]string
-	if renameFile != "" {
-		data, err := os.ReadFile(renameFile)
+	if opts.renameFile != "" {
+		data, err := os.ReadFile(opts.renameFile)
 		if err != nil {
 			return err
 		}
 		renames, err = modeltable.Renames(old, next, data)
 		if err != nil {
-			return fmt.Errorf("%s: %w", renameFile, err)
+			return fmt.Errorf("%s: %w", opts.renameFile, err)
 		}
 	}
+	if opts.witness {
+		err = writeWitness(out, old, next, renames, opts.from)
+	} else {
+		err = writeStructuralDiff(out, old, next, renames)
+	}
+	if err != nil {
+		return err
+	}
+	if opts.checkSnapshots && !preservesSnapshotIDs(old, next, renames) {
+		return errSnapshotMigration
+	}
+	return nil
+}
+
+func writeStructuralDiff(out io.Writer, old, next modelTable, renames map[string]string) error {
 	var report bytes.Buffer
 	for _, id := range slices.Sorted(maps.Keys(renames)) {
 		fmt.Fprintf(&report, "rename state %q -> %q\n", id, renames[id])
@@ -72,45 +105,41 @@ func writeDiff(out io.Writer, oldPath, newPath string, checkSnapshots bool, rena
 		old = alignStates(old, renames)
 	}
 	report.WriteString(finiteDiff(old, next))
-	if _, err := report.WriteTo(out); err != nil {
-		return err
+	_, err := report.WriteTo(out)
+	return err
+}
+
+func renamedState(id string, renames map[string]string) string {
+	if dest, ok := renames[id]; ok {
+		return dest
 	}
-	if checkSnapshots && !preservesSnapshotIDs(old, next) {
-		return errSnapshotMigration
-	}
-	return nil
+	return id
 }
 
 // Compare handler keys, destinations and the initial state using the reviewed IDs.
 func alignStates(t modelTable, renames map[string]string) modelTable {
-	rename := func(id string) string {
-		if dest, ok := renames[id]; ok {
-			return dest
-		}
-		return id
-	}
-	t.Initial = rename(t.Initial)
+	t.Initial = renamedState(t.Initial, renames)
 	t.States = slices.Clone(t.States)
 	for i, id := range t.States {
-		t.States[i] = rename(id)
+		t.States[i] = renamedState(id, renames)
 	}
 	t.Transitions = slices.Clone(t.Transitions)
 	for i, row := range t.Transitions {
-		t.Transitions[i].Source = rename(row.Source)
-		t.Transitions[i].Target = rename(row.Target)
+		t.Transitions[i].Source = renamedState(row.Source, renames)
+		t.Transitions[i].Target = renamedState(row.Target, renames)
 	}
 	return t
 }
 
 // The generated v1 state decoder checks the machine identity and one symbolic
 // state ID. A caller may have persisted any state, including a history leaf.
-func preservesSnapshotIDs(old, next modelTable) bool {
+func preservesSnapshotIDs(old, next modelTable, renames map[string]string) bool {
 	if old.Machine != next.Machine {
 		return false
 	}
 	states := modeltable.Names(next.States)
 	for _, id := range old.States {
-		if !states[id] {
+		if !states[renamedState(id, renames)] {
 			return false
 		}
 	}
@@ -162,7 +191,7 @@ func finiteDiff(old, next modelTable) string {
 }
 
 func sharedNames(ids []string, keep map[string]bool) []string {
-	var shared []string
+	shared := []string{}
 	for _, id := range ids {
 		if keep[id] {
 			shared = append(shared, id)
