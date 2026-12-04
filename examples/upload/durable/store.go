@@ -115,8 +115,8 @@ func (s *Store) Load(ctx context.Context, id string) (Snapshot, error) {
 
 // Create stores version zero together with any initial entry actions.
 func (s *Store) Create(ctx context.Context, id string) error {
-	session, actions := upload.Start()
-	data, err := json.Marshal(session)
+	state, effects := machine.StartEffects(machine.Data{})
+	data, err := json.Marshal(upload.Session{State: state})
 	if err != nil {
 		return err
 	}
@@ -124,7 +124,7 @@ func (s *Store) Create(ctx context.Context, id string) error {
 		if _, err := tx.ExecContext(ctx, "INSERT INTO uploads(id, version, snapshot) VALUES (?, 0, ?)", id, data); err != nil {
 			return err
 		}
-		return s.enqueue(ctx, tx, id, 0, session, session, actions)
+		return s.enqueue(ctx, tx, id, 0, effects)
 	})
 }
 
@@ -147,32 +147,32 @@ func (s *Store) Apply(ctx context.Context, id string, expected int64, input mach
 }
 
 func (s *Store) advance(ctx context.Context, tx *sql.Tx, id string, old Snapshot, input machine.Input) error {
-	next, actions := old.Session.Apply(input)
-	data, err := json.Marshal(next)
+	state, data, effects := machine.StepEffects(old.Session.State, old.Session.Data, input)
+	snapshot, err := json.Marshal(upload.Session{State: state, Data: data})
 	if err != nil {
 		return err
 	}
 	version := old.Version + 1
-	if _, err := tx.ExecContext(ctx, "UPDATE uploads SET version = ?, snapshot = ? WHERE id = ?", version, data, id); err != nil {
+	if _, err := tx.ExecContext(ctx, "UPDATE uploads SET version = ?, snapshot = ? WHERE id = ?", version, snapshot, id); err != nil {
 		return err
 	}
-	return s.enqueue(ctx, tx, id, version, old.Session, next, actions)
+	return s.enqueue(ctx, tx, id, version, effects)
 }
 
-func (s *Store) enqueue(ctx context.Context, tx *sql.Tx, id string, version int64, old, next upload.Session, actions []machine.Action) error {
-	for index, action := range actions {
-		kind, data := "", next.Data
-		switch action {
+func (s *Store) enqueue(ctx context.Context, tx *sql.Tx, id string, version int64, effects []machine.Effect) error {
+	for index, effect := range effects {
+		var kind string
+		switch effect.Kind {
 		case machine.ActionSendPart():
 			kind = "SendPart"
 		case machine.ActionArmTimer():
 			kind = "ArmTimer"
-			if err := arm(ctx, tx, id, data.Attempt, s.options.Now().Add(s.options.AckTimeout)); err != nil {
+			if err := arm(ctx, tx, id, effect.Payload.Attempt, s.options.Now().Add(s.options.AckTimeout)); err != nil {
 				return err
 			}
 		case machine.ActionCancelTimer():
-			kind, data = "CancelTimer", old.Data
-			if err := disarm(ctx, tx, id, data.Attempt); err != nil {
+			kind = "CancelTimer"
+			if err := disarm(ctx, tx, id, effect.Payload.Attempt); err != nil {
 				return err
 			}
 		case machine.ActionCommit():
@@ -180,9 +180,9 @@ func (s *Store) enqueue(ctx context.Context, tx *sql.Tx, id string, version int6
 		case machine.ActionAbandon():
 			kind = "Abandon"
 		default:
-			return fmt.Errorf("unknown upload action %v", action)
+			return fmt.Errorf("unknown upload action %v", effect.Kind)
 		}
-		payload, err := json.Marshal(data)
+		payload, err := json.Marshal(effect.Payload)
 		if err != nil {
 			return err
 		}

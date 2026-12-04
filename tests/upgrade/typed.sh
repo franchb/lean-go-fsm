@@ -7,6 +7,11 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 export GOWORK=off
 mod=github.com/franchb/lean-go-fsm
+check_effects=false
+if [[ ${1:-} == --effects ]]; then
+  check_effects=true
+  shift
+fi
 cd "$work"
 go mod init example.org/typed-upgrade
 if [[ $# -eq 0 ]]; then
@@ -16,7 +21,7 @@ elif [[ $# -eq 1 ]]; then
   GOBIN="$work" go install "$mod/cmd/lean-go-fsm@$1"
   go get "$mod/replay@$1"
 else
-  echo "usage: typed.sh [release-tag]" >&2
+  echo "usage: typed.sh [--effects] [release-tag]" >&2
   exit 2
 fi
 
@@ -39,3 +44,16 @@ cmp baseline.json candidate.json
 ./lean-go-fsm diff --witness baseline.json candidate.json > witness.json
 cp "$here/testdata/typed_test.go" .
 go test -v -count=1 .
+
+if [[ $check_effects == false ]]; then exit 0; fi
+# Compare the current package with a new build whose only change is an ArmTimer argument.
+current=$(go list -m -f '{{.Dir}}' "$mod")/examples/upload
+mkdir effect-model
+cp -R "$current/source" "$current/proof" "$current/proof-contract.json" effect-model/
+chmod -R u+w effect-model
+(cd effect-model && git apply "$here/testdata/effect-argument.patch")
+./lean-go-fsm gen effect-model/source/Upload.lean -o revised/machine
+sed "s|$mod/examples/upload/machine|example.org/typed-upgrade/revised/machine|" "$current/upload.go" > revised/upload.go
+mkdir effecttest
+cp "$here/testdata/effects_test.go" effecttest/
+go test -v -count=1 ./effecttest

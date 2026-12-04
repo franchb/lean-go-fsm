@@ -1,0 +1,12 @@
+--- a/source/Upload.lean
++++ b/source/Upload.lean
+@@ -70,7 +70,7 @@
+-def bindEffect (_ : State) (before : Data) (_input : Input) (_ : State) (after : Data) (action : Action) : Effect :=
++def bindEffect (state : State) (before : Data) (_input : Input) (_ : State) (after : Data) (action : Action) : Effect :=
+   match action with
+   | .SendPart => ⟨.SendPart, after⟩
+-  | .ArmTimer => ⟨.ArmTimer, after⟩
++  | .ArmTimer => ⟨.ArmTimer, if enabled state .Sent then before else after⟩
+   | .CancelTimer => ⟨.CancelTimer, before⟩
+   | .Commit => ⟨.Commit, after⟩
+   | .Abandon => ⟨.Abandon, after⟩
