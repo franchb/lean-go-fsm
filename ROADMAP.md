@@ -135,6 +135,12 @@ A Go multipart-upload worker can spend seconds sending a part to object storage.
 
 The [two-worker test](examples/upload/durable/lease_test.go) blocks A's handler while B commits `ApplyOnce` and delivers its action. At the exact lease expiry, a second worker reclaims A's original action ID. The stale acknowledgement fails, and A's remaining effects become available in order after the replacement acknowledges the head. The [crash test](examples/upload/durable/crash_test.go) exercises lease recovery across process restart.
 
+## 20. Discover pending effects after restart (alpha.18)
+
+A Go HTTP service can commit an upload command and exit before its delivery worker learns the upload ID. A worker opening the database can call `DeliverAny` to find and lease an eligible head across all uploads in one transaction. An active lease holds later effects for that upload in order while other uploads progress.
+
+The [fresh-worker test](examples/upload/durable/discovery_test.go) queues A1, A2, and B1. A worker opening the existing database discovers B1 while A1 is leased. At exact expiry it reclaims A1 with the same delivery ID and payload. The original worker’s stale acknowledgement leaves the replacement lease intact. A2 is delivered after A1 is acknowledged.
+
 ## Research behind the milestones
 
 - Go callers use event availability, hierarchy, and explicit re-entry in [looplab/fsm](https://github.com/looplab/fsm) and [qmuntal/stateless](https://github.com/qmuntal/stateless).
