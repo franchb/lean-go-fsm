@@ -147,6 +147,12 @@ A Go webhook relay can receive an HTTP 429 from one destination while another de
 
 The [fake-clock tests](examples/upload/durable/retry_restart_test.go) defer A1, close the store and discover B1 after restart. At the exact deadline A1 retries with its original ID and payload before A2. A stale worker requesting a one-hour delay cannot overwrite its replacement’s three-second deadline.
 
+## 22. Park and repair a failed delivery (alpha.20)
+
+When a customer rotates a webhook credential, a Go relay can park the failed effect with a reason and continue delivering to other customers. An operator can inspect each parked action and requeue the matching parking occurrence after repair. Requeue preserves the original action ID, payload, and position.
+
+The [recovery tests](examples/upload/durable/park_restart_test.go) park A1, restart a day later, and deliver B1 while A2 remains behind A1. After requeue, the worker delivers A1 with its original ID and payload, then A2. A stale acknowledgement or park request cannot modify the replacement lease.
+
 ## Research behind the milestones
 
 - Go callers use event availability, hierarchy, and explicit re-entry in [looplab/fsm](https://github.com/looplab/fsm) and [qmuntal/stateless](https://github.com/qmuntal/stateless).

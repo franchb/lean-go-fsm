@@ -33,7 +33,7 @@ func TestLeasedDeliveryAcrossUploads(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	original, resume := holdDelivery(t, first, "A")
+	original, resume := holdDelivery(t, first, "A", nil)
 	if original.ID != (durable.ActionID{UploadID: "A", Version: 1, Index: 0}) || original.Kind != "SendPart" || original.Data != (m.Data{Part: 42}) {
 		t.Fatalf("first delivery = %+v", original)
 	}
@@ -79,8 +79,8 @@ func TestLeasedDeliveryAcrossUploads(t *testing.T) {
 }
 
 // holdDelivery returns once the handler starts. Calling resume lets it return
-// successfully and waits for DeliverNext's acknowledgement result.
-func holdDelivery(t *testing.T, s *durable.Store, id string) (durable.Delivery, func() (bool, error)) {
+// its supplied result and waits for DeliverNext to finish.
+func holdDelivery(t *testing.T, s *durable.Store, id string, handlerResult error) (durable.Delivery, func() (bool, error)) {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
 	var workers sync.WaitGroup
@@ -97,7 +97,7 @@ func holdDelivery(t *testing.T, s *durable.Store, id string) (durable.Delivery, 
 			started <- d
 			select {
 			case <-resume:
-				return nil
+				return handlerResult
 			case <-ctx.Done():
 				return ctx.Err()
 			}

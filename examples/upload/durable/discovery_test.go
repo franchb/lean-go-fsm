@@ -32,7 +32,7 @@ func TestDeliverAnyAfterRestart(t *testing.T) {
 	if err := writer.Apply(ctx, "B", 0, m.InputBegin(23)); err != nil {
 		t.Fatal(err)
 	}
-	a1, ackOriginal := holdDelivery(t, writer, "A")
+	a1, ackOriginal := holdDelivery(t, writer, "A", nil)
 	wantA1 := durable.Delivery{ID: durable.ActionID{UploadID: "A", Version: 1}, Kind: "SendPart", Data: m.Data{Part: 42}}
 	if a1 != wantA1 {
 		t.Fatalf("first worker got %+v, want %+v", a1, wantA1)
