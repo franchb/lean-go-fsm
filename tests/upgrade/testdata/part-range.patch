@@ -1,0 +1,11 @@
+--- a/source/Upload.lean
++++ b/source/Upload.lean
+@@ -24,7 +24,7 @@
+ def classify (d : Data) (input : Input) : Event :=
+   match input with
+-  | .Begin _ => .Begin
++  | .Begin part => if part = 0 then .Ignore else if 10000 < part then .Ignore else .Begin
+   | .Sent token => if d.attempt < token then .Sent else .Ignore
+   | .Ack part token => if d.part = part then (if d.attempt = token then .Ack else .Ignore) else .Ignore
+   | .Timeout token => if d.attempt = token then .Timeout else .Ignore
+   | .Pause => .Pause
