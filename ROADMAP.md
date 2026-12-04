@@ -159,6 +159,12 @@ A Go backup worker can still be sending an object part when its original lease e
 
 The [two-worker tests](examples/upload/durable/renewal_timeline_test.go) renew A1 at 45 seconds. At 60 seconds another worker finds B1 while A2 remains behind A1. The original worker can acknowledge at 90 seconds. If it stops renewing, the second worker reclaims the same A1 at exactly 105 seconds, and the stale renewal and acknowledgement both fail.
 
+## 24. Share the transactional SQLite outbox across machines (alpha.22)
+
+A checkout worker can exit after its processor accepts a charge and before its local acknowledgement commits. Upload and order now enqueue effects in the transaction that saves each workflow snapshot. The shared worker leases effects in per-instance order. The application supplies the payload codec and the destination uses the stable action ID for idempotency. [Shared outbox](sqliteoutbox) · [Order adapter](examples/order/durable/store.go)
+
+Release checks cover a charge retried with the same ID and amount before a refund, a failed second effect that rolls back the state and the first effect, and a parked alpha.21 upload action requeued with its original ID and token. [Checkout restart](examples/order/durable/checkout_test.go) · [Atomic rollback](examples/order/durable/rollback_test.go) · [Published-worker upgrade](tests/upgrade/outbox.sh)
+
 ## Research behind the milestones
 
 - Go callers use event availability, hierarchy, and explicit re-entry in [looplab/fsm](https://github.com/looplab/fsm) and [qmuntal/stateless](https://github.com/qmuntal/stateless).
