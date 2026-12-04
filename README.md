@@ -106,7 +106,7 @@ For a service that also needs to recover pending effects, the [SQLite upload exa
 
 ## Generate and verify
 
-Install the CLI with `go install github.com/franchb/lean-go-fsm/cmd/lean-go-fsm@v0.1.0-alpha.13`. Generation requires Go 1.27.4 and Lean/Lake 4.36.0. The Go module pins the extractor to release `v0.1.0-alpha.19`. The generated packages use only Go and the standard library.
+Install the CLI with `go install github.com/franchb/lean-go-fsm/cmd/lean-go-fsm@v0.1.0-alpha.14`. Generation requires Go 1.27.4 and Lean/Lake 4.36.0. The Go module pins the extractor to release `v0.1.0-alpha.19`. The generated packages use only Go and the standard library.
 
 ```sh
 lake build
@@ -220,6 +220,8 @@ if difference != nil {
 The first difference includes availability before dispatch and the state, data, and ordered actions after dispatch. On agreement, both return values are nil. That result covers the supplied snapshot, inputs, and data comparison. Use `diff --witness` for an exhaustive comparison over shared finite event kinds from a selected start.
 
 The upload upgrade fixture changes the accepted part range to 1–10,000. The finite tables are identical. Typed replay detects divergence at 0 and 10,001 and agreement at 1 and 10,000. From a waiting snapshot, both versions ignore a stale acknowledgement, then emit `CancelTimer` followed by `Commit` for the matching one. Run `bash tests/upgrade/typed.sh` to reproduce the comparison. [Go adapters and assertions](tests/upgrade/testdata/typed_test.go)
+
+For models emitting typed effects, use `replay.CompareEffects` with an `EffectAdapter` for each version. Supply equality functions for both the normalized data and the effects. Compare each effect’s kind and captured arguments in emission order. In the [timer upgrade test](tests/upgrade/testdata/effects_test.go), both packages enter the same state with attempt 7 and emit `ArmTimer`. Comparing arguments reveals that the candidate armed attempt 0. Run `bash tests/upgrade/typed.sh --effects` to check both examples.
 
 ## Examples
 

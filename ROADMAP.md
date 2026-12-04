@@ -115,6 +115,8 @@ A restarted Go worker must cancel the timer for the paused attempt and arm the t
 
 Queue `CancelTimer(7)` and `ArmTimer(8)` before stopping the writer. Restart the worker, deliver both in order, and send a delayed timeout for attempt 7. Compare a candidate that changes only an effect argument during upgrade replay.
 
+The [restart test](examples/upload/durable/effects_restart_test.go) checks the payload received by the destination after a process restart. The [two-version replay](tests/upgrade/testdata/effects_test.go) compares captured timer arguments across separately generated Go packages.
+
 ## Research behind the milestones
 
 - Go callers use event availability, hierarchy, and explicit re-entry in [looplab/fsm](https://github.com/looplab/fsm) and [qmuntal/stateless](https://github.com/qmuntal/stateless).
