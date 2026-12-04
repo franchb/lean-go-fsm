@@ -38,7 +38,19 @@ type deliveryClaim struct {
 // if the head is leased. An expired attempt returns ErrStaleClaim on acknowledgement.
 // Handlers can receive the same ActionID again and must tolerate duplicate delivery.
 func (s *Store) DeliverNext(ctx context.Context, id string, handle func(context.Context, Delivery) error) (bool, error) {
-	claim, err := s.claimNext(ctx, id)
+	return s.deliver(ctx, &id, handle)
+}
+
+// DeliverAny finds work across uploads, leasing only the oldest action of each
+// upload. It returns (false, nil) for an empty outbox and ErrDeliveryInFlight
+// when every head is leased. Undecodable heads stay queued while other uploads
+// progress. If none can be delivered, their first decode error is returned.
+func (s *Store) DeliverAny(ctx context.Context, handle func(context.Context, Delivery) error) (bool, error) {
+	return s.deliver(ctx, nil, handle)
+}
+
+func (s *Store) deliver(ctx context.Context, uploadID *string, handle func(context.Context, Delivery) error) (bool, error) {
+	claim, err := s.claimNext(ctx, uploadID)
 	if err != nil || claim == nil {
 		return false, err
 	}
@@ -49,22 +61,14 @@ func (s *Store) DeliverNext(ctx context.Context, id string, handle func(context.
 	return handlerErr == nil, handlerErr
 }
 
-func (s *Store) claimNext(ctx context.Context, id string) (*deliveryClaim, error) {
+func (s *Store) claimNext(ctx context.Context, uploadID *string) (*deliveryClaim, error) {
 	var claim deliveryClaim
-	claim.delivery.ID.UploadID = id
-	d := &claim.delivery
 	err := s.transaction(ctx, func(tx *sql.Tx) error {
-		var payload []byte
-		err := tx.QueryRowContext(ctx, `SELECT version, action_index, kind, payload FROM outbox
-   WHERE upload_id = ? ORDER BY version, action_index LIMIT 1`, id).Scan(&d.ID.Version, &d.ID.Index, &d.Kind, &payload)
+		d, err := s.pendingDelivery(ctx, tx, uploadID)
 		if err != nil {
 			return err
 		}
-		d.Data, err = payloadDecoders.Decode(payload)
-		if err != nil {
-			return fmt.Errorf("decode upload %q transition %d action %d: %w", id, d.ID.Version, d.ID.Index, err)
-		}
-
+		claim.delivery = d
 		now := s.options.Now()
 		expires := now.Add(s.options.DeliveryLease)
 		err = tx.QueryRowContext(ctx, `INSERT INTO delivery_claims
@@ -72,7 +76,7 @@ func (s *Store) claimNext(ctx context.Context, id string) (*deliveryClaim, error
    ON CONFLICT(upload_id, version, action_index) DO UPDATE SET
     token=excluded.token, expires_sec=excluded.expires_sec, expires_nsec=excluded.expires_nsec
    WHERE (expires_sec, expires_nsec) <= (?, ?) RETURNING token`,
-			id, d.ID.Version, d.ID.Index, expires.Unix(), expires.Nanosecond(), now.Unix(), now.Nanosecond()).Scan(&claim.token)
+			d.ID.UploadID, d.ID.Version, d.ID.Index, expires.Unix(), expires.Nanosecond(), now.Unix(), now.Nanosecond()).Scan(&claim.token)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrDeliveryInFlight
 		}
@@ -85,6 +89,70 @@ func (s *Store) claimNext(ctx context.Context, id string) (*deliveryClaim, error
 		return nil, err
 	}
 	return &claim, nil
+}
+
+// The earlier-row check includes leased and undecodable rows. Neither can
+// promote a later action of the same upload to head of its queue.
+const availableHeads = `SELECT o.upload_id, o.version, o.action_index, o.kind, o.payload
+	FROM outbox AS o
+	WHERE NOT EXISTS (SELECT 1 FROM outbox AS earlier
+		WHERE earlier.upload_id = o.upload_id
+		AND (earlier.version, earlier.action_index) < (o.version, o.action_index))
+	AND NOT EXISTS (SELECT 1 FROM delivery_claims AS c
+		WHERE (c.upload_id, c.version, c.action_index) = (o.upload_id, o.version, o.action_index)
+		AND (c.expires_sec, c.expires_nsec) > (?, ?))
+	ORDER BY o.rowid`
+
+func (s *Store) pendingDelivery(ctx context.Context, tx *sql.Tx, uploadID *string) (Delivery, error) {
+	if uploadID != nil {
+		return firstDecodable(ctx, tx, `SELECT upload_id, version, action_index, kind, payload
+			FROM outbox WHERE upload_id = ? ORDER BY version, action_index LIMIT 1`, *uploadID)
+	}
+	now := s.options.Now()
+	d, err := firstDecodable(ctx, tx, availableHeads, now.Unix(), now.Nanosecond())
+	if !errors.Is(err, sql.ErrNoRows) {
+		return d, err
+	}
+	var pending bool
+	if err := tx.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM outbox)").Scan(&pending); err != nil {
+		return Delivery{}, err
+	}
+	if pending {
+		return Delivery{}, ErrDeliveryInFlight
+	}
+	return Delivery{}, sql.ErrNoRows
+}
+
+// Decode before claiming. During a rolling upgrade a worker may be able to
+// deliver another upload even when it cannot read the first head's payload.
+func firstDecodable(ctx context.Context, tx *sql.Tx, query string, args ...any) (Delivery, error) {
+	rows, err := tx.QueryContext(ctx, query, args...)
+	if err != nil {
+		return Delivery{}, err
+	}
+	defer rows.Close()
+	var decodeErr error
+	for rows.Next() {
+		var d Delivery
+		var payload []byte
+		if err := rows.Scan(&d.ID.UploadID, &d.ID.Version, &d.ID.Index, &d.Kind, &payload); err != nil {
+			return Delivery{}, err
+		}
+		d.Data, err = payloadDecoders.Decode(payload)
+		if err == nil {
+			return d, nil
+		}
+		if decodeErr == nil {
+			decodeErr = fmt.Errorf("decode upload %q transition %d action %d: %w", d.ID.UploadID, d.ID.Version, d.ID.Index, err)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return Delivery{}, err
+	}
+	if decodeErr != nil {
+		return Delivery{}, decodeErr
+	}
+	return Delivery{}, sql.ErrNoRows
 }
 
 // Consume the current token before acknowledging or releasing the row. Both writes
