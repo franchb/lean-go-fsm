@@ -141,6 +141,12 @@ A Go HTTP service can commit an upload command and exit before its delivery work
 
 The [fresh-worker test](examples/upload/durable/discovery_test.go) queues A1, A2, and B1. A worker opening the existing database discovers B1 while A1 is leased. At exact expiry it reclaims A1 with the same delivery ID and payload. The original worker’s stale acknowledgement leaves the replacement lease intact. A2 is delivered after A1 is acknowledged.
 
+## 21. Persist a destination’s retry delay (alpha.19)
+
+A Go webhook relay can receive an HTTP 429 from one destination while another destination is healthy. A handler can return `RetryAfter` to either SQLite delivery API. The current lease holder records the retry deadline. A worker can still discover other uploads, and the deferred upload keeps its effects in emission order.
+
+The [fake-clock tests](examples/upload/durable/retry_restart_test.go) defer A1, close the store and discover B1 after restart. At the exact deadline A1 retries with its original ID and payload before A2. A stale worker requesting a one-hour delay cannot overwrite its replacement’s three-second deadline.
+
 ## Research behind the milestones
 
 - Go callers use event availability, hierarchy, and explicit re-entry in [looplab/fsm](https://github.com/looplab/fsm) and [qmuntal/stateless](https://github.com/qmuntal/stateless).
