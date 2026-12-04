@@ -8,39 +8,17 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/url"
-	"path/filepath"
 	"time"
 
 	"github.com/franchb/lean-go-fsm/examples/upload"
 	machine "github.com/franchb/lean-go-fsm/examples/upload/machine"
-	_ "github.com/mattn/go-sqlite3"
+	"github.com/franchb/lean-go-fsm/sqliteoutbox"
 )
 
 const schema = `CREATE TABLE IF NOT EXISTS uploads (
 	id TEXT PRIMARY KEY NOT NULL,
 	version INTEGER NOT NULL CHECK (typeof(version) = 'integer' AND version >= 0),
 	snapshot BLOB NOT NULL
-);
-CREATE TABLE IF NOT EXISTS outbox (
-	upload_id TEXT NOT NULL REFERENCES uploads(id),
-	version INTEGER NOT NULL,
-	action_index INTEGER NOT NULL,
-	kind TEXT NOT NULL,
-	payload BLOB NOT NULL,
-	PRIMARY KEY (upload_id, version, action_index)
-);
-CREATE TABLE IF NOT EXISTS delivery_claims (
-	upload_id TEXT NOT NULL,
-	version INTEGER NOT NULL,
-	action_index INTEGER NOT NULL,
-	token BLOB NOT NULL,
-	park_reason TEXT,
-	expires_sec INTEGER NOT NULL,
-	expires_nsec INTEGER NOT NULL,
-	PRIMARY KEY (upload_id, version, action_index),
-	FOREIGN KEY (upload_id, version, action_index)
-		REFERENCES outbox(upload_id, version, action_index) ON DELETE CASCADE
 );
 CREATE TABLE IF NOT EXISTS command_receipts (
 	upload_id TEXT NOT NULL REFERENCES uploads(id),
@@ -53,6 +31,7 @@ CREATE TABLE IF NOT EXISTS command_receipts (
 type Store struct {
 	db      *sql.DB
 	options Options
+	queue   *sqliteoutbox.Queue[machine.Data]
 }
 
 // Options configures upload deadlines and outbox leases.
@@ -73,46 +52,22 @@ func OpenWithOptions(path string, opts Options) (*Store, error) {
 	if opts.AckTimeout == 0 {
 		opts.AckTimeout = 30 * time.Second
 	}
-	if opts.DeliveryLease < 0 {
-		return nil, errors.New("negative delivery lease")
-	}
-	if opts.DeliveryLease == 0 {
-		opts.DeliveryLease = time.Minute
-	}
 	if opts.Now == nil {
 		opts.Now = time.Now
 	}
-	abs, err := filepath.Abs(path)
+	q, err := sqliteoutbox.Open(path, "uploads", func(_ string, payload []byte) (machine.Data, error) { return payloadDecoders.Decode(payload) }, sqliteoutbox.Options{Now: opts.Now, DeliveryLease: opts.DeliveryLease})
 	if err != nil {
 		return nil, err
 	}
-	u := url.URL{Scheme: "file", Path: filepath.ToSlash(abs)}
-	u.RawQuery = "_busy_timeout=5000&_foreign_keys=on&_synchronous=FULL&_txlock=immediate"
-	db, err := sql.Open("sqlite3", u.String())
-	if err != nil {
-		return nil, err
-	}
-	s := &Store{db: db, options: opts}
-	if err := s.transaction(context.Background(), s.initialize); err != nil {
-		db.Close()
+	s := &Store{db: q.DB(), options: opts, queue: q}
+	if err := q.Transaction(context.Background(), s.initialize); err != nil {
+		q.Close()
 		return nil, err
 	}
 	return s, nil
 }
 
-func (s *Store) Close() error { return s.db.Close() }
-
-func (s *Store) transaction(ctx context.Context, work func(*sql.Tx) error) error {
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-	if err := work(tx); err != nil {
-		return err
-	}
-	return tx.Commit()
-}
+func (s *Store) Close() error { return s.queue.Close() }
 
 type Snapshot struct {
 	Version int64
@@ -146,7 +101,7 @@ func (s *Store) Create(ctx context.Context, id string) error {
 	if err != nil {
 		return err
 	}
-	return s.transaction(ctx, func(tx *sql.Tx) error {
+	return s.queue.Transaction(ctx, func(tx *sql.Tx) error {
 		if _, err := tx.ExecContext(ctx, "INSERT INTO uploads(id, version, snapshot) VALUES (?, 0, ?)", id, data); err != nil {
 			return err
 		}
@@ -160,7 +115,7 @@ var ErrConflict = errors.New("upload version conflict")
 // Apply advances the version once for every accepted submission, including inputs
 // the machine ignores. Callers can retry the same expected version after losing a reply.
 func (s *Store) Apply(ctx context.Context, id string, expected int64, input machine.Input) error {
-	return s.transaction(ctx, func(tx *sql.Tx) error {
+	return s.queue.Transaction(ctx, func(tx *sql.Tx) error {
 		return s.applyExpected(ctx, tx, id, expected, input)
 	})
 }
@@ -190,7 +145,8 @@ func (s *Store) advance(ctx context.Context, tx *sql.Tx, id string, old Snapshot
 }
 
 func (s *Store) enqueue(ctx context.Context, tx *sql.Tx, id string, version int64, effects []machine.Effect) error {
-	for index, effect := range effects {
+	encoded := make([]sqliteoutbox.Effect, 0, len(effects))
+	for _, effect := range effects {
 		var kind string
 		switch effect.Kind {
 		case machine.ActionSendPart():
@@ -216,9 +172,7 @@ func (s *Store) enqueue(ctx context.Context, tx *sql.Tx, id string, version int6
 		if err != nil {
 			return err
 		}
-		if _, err := tx.ExecContext(ctx, "INSERT INTO outbox(upload_id, version, action_index, kind, payload) VALUES (?, ?, ?, ?, ?)", id, version, index, kind, payload); err != nil {
-			return err
-		}
+		encoded = append(encoded, sqliteoutbox.Effect{Kind: kind, Payload: payload})
 	}
-	return nil
+	return s.queue.Enqueue(ctx, tx, id, version, encoded)
 }

@@ -24,7 +24,7 @@ func (s *Store) ApplyOnce(ctx context.Context, id, commandID string, expected in
 		return 0, err
 	}
 	var version int64
-	err = s.transaction(ctx, func(tx *sql.Tx) error {
+	err = s.queue.Transaction(ctx, func(tx *sql.Tx) error {
 		var saved string
 		err := tx.QueryRowContext(ctx, "SELECT input, version FROM command_receipts WHERE upload_id=? AND command_id=?", id, commandID).Scan(&saved, &version)
 		switch {

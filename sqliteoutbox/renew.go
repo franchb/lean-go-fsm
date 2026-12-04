@@ -1,4 +1,4 @@
-package durable
+package sqliteoutbox
 
 import (
 	"context"
@@ -7,9 +7,9 @@ import (
 
 type deliveryClaimKey struct{}
 
-func (c *deliveryClaim) callHandler(ctx context.Context, handle func(context.Context, Delivery) error) error {
+func (c *deliveryClaim[T]) callHandler(ctx context.Context, handle func(context.Context, Delivery[T]) error) error {
 	defer c.handlerDone.Store(true)
-	return handle(context.WithValue(ctx, deliveryClaimKey{}, c), c.delivery)
+	return handle(context.WithValue(ctx, deliveryClaimKey{}, c.renew), c.delivery)
 }
 
 // Renew extends the current delivery attempt through at least one DeliveryLease
@@ -17,12 +17,19 @@ func (c *deliveryClaim) callHandler(ctx context.Context, handle func(context.Con
 // handler, or a context derived from it. An absent, expired, or replaced claim
 // or a context kept after the handler returns yields ErrStaleClaim.
 func Renew(ctx context.Context) error {
-	claim, ok := ctx.Value(deliveryClaimKey{}).(*deliveryClaim)
-	if !ok || claim.handlerDone.Load() {
+	renew, ok := ctx.Value(deliveryClaimKey{}).(func(context.Context) error)
+	if !ok {
+		return ErrStaleClaim
+	}
+	return renew(ctx)
+}
+
+func (claim *deliveryClaim[T]) renew(ctx context.Context) error {
+	if claim.handlerDone.Load() {
 		return ErrStaleClaim
 	}
 	s := claim.store
-	return s.transaction(ctx, func(tx *sql.Tx) error {
+	return s.Transaction(ctx, func(tx *sql.Tx) error {
 		// The handler may have returned while this call waited for the write lock.
 		if claim.handlerDone.Load() {
 			return ErrStaleClaim

@@ -1,9 +1,9 @@
-package durable
+package sqliteoutbox
 
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
+
 	"errors"
 	"fmt"
 	"math"
@@ -30,12 +30,12 @@ var ErrDeliveryParked = errors.New("delivery parked for repair")
 var ErrStalePark = errors.New("parking occurrence is no longer current")
 
 // ParkedDelivery is an operator's view of the original outbox row. Payload is
-// its stored wire JSON. ParkID identifies this occurrence, even if the same
+// its stored bytes. ParkID identifies this occurrence, even if the same
 // action is requeued and subsequently parked again.
 type ParkedDelivery struct {
 	ID      ActionID
 	Kind    string
-	Payload json.RawMessage
+	Payload []byte
 	Reason  string
 	ParkID  string
 }
@@ -51,8 +51,8 @@ func migrateParking(tx *sql.Tx) error {
 	return err
 }
 
-func (s *Store) parkDelivery(ctx context.Context, claim *deliveryClaim, reason parkRequest) error {
-	err := s.transaction(ctx, func(tx *sql.Tx) error {
+func (s *Queue[T]) parkDelivery(ctx context.Context, claim *deliveryClaim[T], reason parkRequest) error {
+	err := s.Transaction(ctx, func(tx *sql.Tx) error {
 		now := s.options.Now()
 		// Revoke the worker's 16-byte token. The explicit reason holds the
 		// head indefinitely. The expiry also keeps older lease-aware workers out.
@@ -66,9 +66,9 @@ func (s *Store) parkDelivery(ctx context.Context, claim *deliveryClaim, reason p
 	return ErrDeliveryParked
 }
 
-// ListParked returns parked heads ordered by upload ID, version, and action
+// ListParked returns parked heads ordered by instance ID, version, and action
 // index. Inspection neither claims nor decodes the stored effect.
-func (s *Store) ListParked(ctx context.Context) ([]ParkedDelivery, error) {
+func (s *Queue[T]) ListParked(ctx context.Context) ([]ParkedDelivery, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT c.upload_id, c.version, c.action_index, o.kind,
 		CAST(o.payload AS BLOB), c.park_reason, hex(c.token)
 		FROM delivery_claims AS c JOIN outbox AS o USING (upload_id, version, action_index)
@@ -80,7 +80,7 @@ func (s *Store) ListParked(ctx context.Context) ([]ParkedDelivery, error) {
 	var result []ParkedDelivery
 	for rows.Next() {
 		var p ParkedDelivery
-		if err := rows.Scan(&p.ID.UploadID, &p.ID.Version, &p.ID.Index, &p.Kind, &p.Payload, &p.Reason, &p.ParkID); err != nil {
+		if err := rows.Scan(&p.ID.InstanceID, &p.ID.Version, &p.ID.Index, &p.Kind, &p.Payload, &p.Reason, &p.ParkID); err != nil {
 			return nil, err
 		}
 		result = append(result, p)
@@ -90,12 +90,12 @@ func (s *Store) ListParked(ctx context.Context) ([]ParkedDelivery, error) {
 
 // Requeue releases exactly the parking occurrence returned by ListParked.
 // The original outbox row retains its ID, payload and position.
-func (s *Store) Requeue(ctx context.Context, id ActionID, parkID string) error {
+func (s *Queue[T]) Requeue(ctx context.Context, id ActionID, parkID string) error {
 	var released int
 	err := s.db.QueryRowContext(ctx, `DELETE FROM delivery_claims
 		WHERE upload_id = ? AND version = ? AND action_index = ?
 		AND park_reason IS NOT NULL AND hex(token) = ? RETURNING 1`,
-		id.UploadID, id.Version, id.Index, parkID).Scan(&released)
+		id.InstanceID, id.Version, id.Index, parkID).Scan(&released)
 	if errors.Is(err, sql.ErrNoRows) {
 		return ErrStalePark
 	}
