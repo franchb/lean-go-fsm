@@ -109,6 +109,12 @@ An upload worker can change which part numbers it accepts while exporting the sa
 
 Exercise a multipart guard at parts 0, 1, 10,000 and 10,001 from fresh idle snapshots. From a saved waiting upload, replay a stale acknowledgement followed by the matching one. A successful replay covers the supplied snapshot, inputs and comparison of application data.
 
+## 16. Capture typed effect arguments (alpha.14)
+
+A restarted Go worker must cancel the timer for the paused attempt and arm the timer for the resumed one. Let each model attach typed arguments to its ordered actions at emission. Prove erasing the arguments recovers the full typed-input run. Expose an optional generated Go API alongside `Step` and `StepInput`.
+
+Queue `CancelTimer(7)` and `ArmTimer(8)` before stopping the writer. Restart the worker, deliver both in order, and send a delayed timeout for attempt 7. Compare a candidate that changes only an effect argument during upgrade replay.
+
 ## Research behind the milestones
 
 - Go callers use event availability, hierarchy, and explicit re-entry in [looplab/fsm](https://github.com/looplab/fsm) and [qmuntal/stateless](https://github.com/qmuntal/stateless).

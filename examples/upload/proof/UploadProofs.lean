@@ -50,4 +50,19 @@ theorem in_state_iff_active_path : activePathAgreement := by
 
 theorem cancel_from_every_live_phase : parentCancel := by intro s; cases s <;> decide
 
+theorem effect_trace_erases_to_actions : effectTrace := by
+  apply machine.runEffects_erase
+  intros
+  rfl
+
+theorem pause_resume_timer_arguments : pauseResumeTimers := by
+  intro s d t waiting fresh
+  cases s <;> simp_all [config, emittedEffects, stepInput, classify, update, enabled,
+    stepResult, Actions.toList, bindEffect]
+
+theorem stale_timeout_emits_no_effects : staleTimeoutEffects := by
+  intro s d t stale
+  obtain ⟨state, data, quiet⟩ := stale_timeout_ignored s d t stale
+  exact ⟨state, data, by simp [emittedEffects, quiet]⟩
+
 end UploadProofs

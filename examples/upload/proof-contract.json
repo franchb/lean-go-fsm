@@ -49,6 +49,18 @@
     {
       "theorem": "UploadProofs.in_state_iff_active_path",
       "expected": "UploadContract.activePathAgreement"
+    },
+    {
+      "theorem": "UploadProofs.effect_trace_erases_to_actions",
+      "expected": "UploadContract.effectTrace"
+    },
+    {
+      "theorem": "UploadProofs.pause_resume_timer_arguments",
+      "expected": "UploadContract.pauseResumeTimers"
+    },
+    {
+      "theorem": "UploadProofs.stale_timeout_emits_no_effects",
+      "expected": "UploadContract.staleTimeoutEffects"
     }
   ]
 }

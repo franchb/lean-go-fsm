@@ -1,5 +1,5 @@
 import Upload
-import LeanGoFsm.Inputs
+import LeanGoFsm.Effects
 
 namespace UploadContract
 open Upload
@@ -62,5 +62,23 @@ def activePathAgreement : Prop := ∀ s n,
 
 def parentCancel : Prop := ∀ s, UploadChart.Node.Live ∈ UploadChart.chart.path (config s).1 →
   (config (step s .Cancel).1).1 = .Cancelled ∧ (step s .Cancel).2.getLast? = some .Abandon
+
+def effectTrace : Prop := ∀ s d inputs,
+  let r := machine.runEffects policy bindEffect s d inputs
+  (r.1, r.2.map Effect.kind) = machine.runInputs policy s d inputs
+
+def emittedEffects (s : State) (d : Data) (i : Input) : List Effect :=
+  let r := stepInput s d i
+  r.actions.toList.map (bindEffect s d i r.state r.data)
+
+def pauseResumeTimers : Prop := ∀ s d t,
+  (config s).1 = .AwaitingAck → d.attempt < t →
+  let paused := stepInput s d .Pause
+  emittedEffects s d .Pause = [⟨.CancelTimer, d⟩] ∧
+    emittedEffects paused.state paused.data (.Resume t) = [⟨.ArmTimer, {d with attempt := t}⟩]
+
+def staleTimeoutEffects : Prop := ∀ s d t, t ≠ d.attempt →
+  (stepInput s d (.Timeout t)).state = s ∧ (stepInput s d (.Timeout t)).data = d ∧
+  emittedEffects s d (.Timeout t) = []
 
 end UploadContract
