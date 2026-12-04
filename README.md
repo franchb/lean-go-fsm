@@ -113,6 +113,8 @@ The report records both original start IDs and the shared event IDs in old decla
 
 A valid report exits 0 whether a witness is found or not. Combining `--witness` with `--check-snapshots` retains the snapshot check's exit status. An unknown or unmapped saved start gives an input error.
 
+The [upgrade replay test](tests/upgrade/testdata/witness_test.go) follows the reported events through two generated Go packages. Starting from the saved pause, `Resume` produces `ArmTimer` with the old package and `SendPart` with the revised one. Run `bash tests/upgrade/verify.sh` to check the source build, or pass the path to an installed CLI as its argument.
+
 ### Review an explicit state rename
 
 Supply a JSON array of pairs such as `[["Connection.State.Connecting","Connection.State.Dialing"]]`. Each removed source ID must appear once and point to a distinct newly added state in the same machine.

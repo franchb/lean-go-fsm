@@ -6,7 +6,12 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 export GOWORK=off
 root=$(cd "$here/../.." && pwd)
-(cd "$root" && go build -buildvcs=false -o "$work/lean-go-fsm" ./cmd/lean-go-fsm)
+# An installed CLI can run the same release checks as the source build.
+if [[ $# -eq 1 ]]; then
+  cp "$1" "$work/lean-go-fsm"
+else
+  (cd "$root" && go build -buildvcs=false -o "$work/lean-go-fsm" ./cmd/lean-go-fsm)
+fi
 cd "$work"
 go mod init example.org/upload-upgrade
 mod=github.com/franchb/lean-go-fsm
@@ -53,3 +58,19 @@ go mod edit -modfile=current.mod -replace "$mod=$root"
 mkdir consumer
 cp "$here/testdata/migration_test.go" consumer/
 go test -v -count=1 -modfile=current.mod ./consumer
+
+./lean-go-fsm diff --witness --renames upload-renames.json old.json new.json > upload-witness.json
+./lean-go-fsm diff --witness --from Upload.State.PausedAfterAwaitingAck --renames upload-renames.json old.json new.json > paused-witness.json
+
+./lean-go-fsm diff --witness --from Connection.State.Connecting --renames connection-renames.json connection-old.json connection-new.json > connection-witness.json
+
+for alpha in 10 11; do
+  version="v0.1.0-alpha.$alpha"
+  go mod download "$mod@$version"
+  dir=$(go list -m -f '{{.Dir}}' "$mod@$version")
+  ./lean-go-fsm export "$dir/examples/rollout/source/Rollout.lean" > "rollout-$alpha.json"
+done
+./lean-go-fsm diff rollout-10.json rollout-11.json > rollout-diff.txt
+./lean-go-fsm diff --witness rollout-10.json rollout-11.json > rollout-witness.json
+cp "$here/testdata/witness_test.go" .
+go test -v -count=1 -run Witness .
