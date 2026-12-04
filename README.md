@@ -108,7 +108,7 @@ Use `effectpayload.Encode` to write JSON arguments with a wire version and `effe
 
 ## Generate and verify
 
-Install the CLI with `go install github.com/franchb/lean-go-fsm/cmd/lean-go-fsm@v0.1.0-alpha.15`. Generation requires Go 1.27.4 and Lean/Lake 4.36.0. The Go module pins the extractor to release `v0.1.0-alpha.19`. The generated packages use only Go and the standard library.
+Install the CLI with `go install github.com/franchb/lean-go-fsm/cmd/lean-go-fsm@v0.1.0-alpha.16`. Generation requires Go 1.27.4 and Lean/Lake 4.36.0. The Go module pins the extractor to release `v0.1.0-alpha.20`. The generated packages use only Go and the standard library.
 
 ```sh
 lake build
