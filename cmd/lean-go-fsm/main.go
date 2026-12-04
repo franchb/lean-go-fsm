@@ -19,7 +19,7 @@ import (
 const usage = `usage: lean-go-fsm gen <machine.lean> -o <dir>
        lean-go-fsm export <machine.lean>
        lean-go-fsm graph <machine.lean|table.json>
-       lean-go-fsm diff [--check-snapshots] [--renames file.json] <old.json> <new.json>`
+       ` + diffUsage
 
 func main() {
 	args := os.Args[1:]

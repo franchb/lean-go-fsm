@@ -100,6 +100,19 @@ Use `lean-go-fsm diff --check-snapshots old.json new.json` to check the machine 
 
 The [upgrade consumer test](tests/upgrade/verify.sh) saves two paused uploads with the alpha.6 Go package. In the revised fixture, an upload paused while awaiting an acknowledgement restores successfully and resuming it now emits `SendPart`. The other paused state has a new name, so restoring its old ID returns an error. Run `bash tests/upgrade/verify.sh` to reproduce the comparison.
 
+### Find a shortest behavior change
+
+```sh
+lean-go-fsm diff --witness --renames upload-renames.json old.json new.json
+lean-go-fsm diff --witness --from Upload.State.PausedAfterAwaitingAck --renames upload-renames.json old.json new.json
+```
+
+`--witness` prints JSON for replay. It starts at the two initial states, or at the supplied old state ID and its counterpart after applying any `--renames` map. It compares the next state under that map, the ordered action list, and `Enabled`. An omitted handler stays put and emits nothing with `enabled: false`. An explicit no-op reports `enabled: true`.
+
+The report records both original start IDs and the shared event IDs in old declaration order. When `found` is true, `events` is a shortest distinguishing sequence, with ties broken by that event order. For a nonempty sequence, `old` and `new` give the final event's enabled flag, resulting state ID and actions as each package reports them. If the initial states already differ after applying renames, the sequence is empty. When `found` is false, every sequence over the shared event IDs agrees from the selected start on these three observations. Use the structural diff for added or removed events and declaration order. Typed payload guards, startup effects and persistence are outside this comparison.
+
+A valid report exits 0 whether a witness is found or not. Combining `--witness` with `--check-snapshots` retains the snapshot check's exit status. An unknown or unmapped saved start gives an input error.
+
 ### Review an explicit state rename
 
 Supply a JSON array of pairs such as `[["Connection.State.Connecting","Connection.State.Dialing"]]`. Each removed source ID must appear once and point to a distinct newly added state in the same machine.
