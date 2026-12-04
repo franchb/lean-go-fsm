@@ -19,7 +19,12 @@ import (
 
 func workerStore(t *testing.T, dir string) *durable.Store {
 	t.Helper()
-	s, err := durable.Open(filepath.Join(dir, "upload.db"))
+	return workerStoreWithOptions(t, dir, durable.Options{})
+}
+
+func workerStoreWithOptions(t *testing.T, dir string, opts durable.Options) *durable.Store {
+	t.Helper()
+	s, err := durable.OpenWithOptions(filepath.Join(dir, "upload.db"), opts)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -37,7 +42,15 @@ func TestUploadWorker(t *testing.T) {
 	}
 	dir := os.Getenv("FSM_UPLOAD_TEST_DIR")
 	ctx := t.Context()
-	s := workerStore(t, dir)
+	// A killed worker's lease survives its process. Recover at the exact expiry.
+	now := time.Unix(100, 0)
+	if mode == "recover" {
+		now = now.Add(time.Minute)
+	}
+	s := workerStoreWithOptions(t, dir, durable.Options{
+		DeliveryLease: time.Minute,
+		Now:           func() time.Time { return now },
+	})
 	pause := func() int {
 		fmt.Print(barrier)
 		select {}
