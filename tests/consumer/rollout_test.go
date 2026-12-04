@@ -2,6 +2,7 @@ package consumer_test
 
 import (
 	"encoding/json"
+	"os"
 	"slices"
 	"testing"
 
@@ -97,5 +98,34 @@ func TestRolloutRestoresReadyAndSignalsEachCrossing(t *testing.T) {
 	apply(rollout.EventTargetHealthy(), rollout.StateBothReady(), rollout.ActionTargetChanged(), rollout.ActionBecameReady())
 	if !slices.Equal(crossings, []rollout.Action{rollout.ActionBecameReady(), rollout.ActionLostReady(), rollout.ActionBecameReady()}) {
 		t.Fatalf("readiness actions = %v", crossings)
+	}
+}
+
+func TestRolloutWholeObservationAfterAlpha10Restore(t *testing.T) {
+	snapshot, err := os.ReadFile("testdata/alpha10-containers-only.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var state rollout.State
+	if err := json.Unmarshal(snapshot, &state); err != nil {
+		t.Fatal(err)
+	}
+	if state != rollout.StateContainersOnly() {
+		t.Fatalf("restored %v, want ContainersOnly", state)
+	}
+	for _, tc := range []struct {
+		event   rollout.Event
+		state   rollout.State
+		actions []rollout.Action
+	}{
+		{rollout.EventObserveTargetOnly(), rollout.StateTargetOnly(), []rollout.Action{rollout.ActionContainersChanged(), rollout.ActionTargetChanged()}},
+		{rollout.EventObserveTargetOnly(), rollout.StateTargetOnly(), nil},
+		{rollout.EventObserveBothReady(), rollout.StateBothReady(), []rollout.Action{rollout.ActionContainersChanged(), rollout.ActionBecameReady()}},
+	} {
+		next, actions := rollout.Step(state, tc.event)
+		if next != tc.state || !slices.Equal(actions, tc.actions) {
+			t.Fatalf("Step(%v, %v) = %v %v, want %v %v", state, tc.event, next, actions, tc.state, tc.actions)
+		}
+		state = next
 	}
 }

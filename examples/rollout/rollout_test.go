@@ -9,8 +9,11 @@ import (
 
 var model = oracletest.Model[rollout.State, rollout.Event, rollout.Action]{
 	States: []rollout.State{rollout.StateNeitherReady(), rollout.StateContainersOnly(), rollout.StateTargetOnly(), rollout.StateBothReady()},
-	Events: []rollout.Event{rollout.EventContainersReady(), rollout.EventContainersNotReady(), rollout.EventTargetHealthy(), rollout.EventTargetUnhealthy()},
-	Step:   rollout.Step,
+	Events: []rollout.Event{
+		rollout.EventContainersReady(), rollout.EventContainersNotReady(), rollout.EventTargetHealthy(), rollout.EventTargetUnhealthy(),
+		rollout.EventObserveNeitherReady(), rollout.EventObserveContainersOnly(), rollout.EventObserveTargetOnly(), rollout.EventObserveBothReady(),
+	},
+	Step: rollout.Step,
 }
 
 func TestTransitions(t *testing.T) { model.CheckTable(t) }

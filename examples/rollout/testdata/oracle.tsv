@@ -2,15 +2,31 @@ Rollout.State.NeitherReady	Rollout.Event.ContainersReady	Rollout.State.Container
 Rollout.State.NeitherReady	Rollout.Event.ContainersNotReady	Rollout.State.NeitherReady
 Rollout.State.NeitherReady	Rollout.Event.TargetHealthy	Rollout.State.TargetOnly	Rollout.Action.TargetChanged
 Rollout.State.NeitherReady	Rollout.Event.TargetUnhealthy	Rollout.State.NeitherReady
+Rollout.State.NeitherReady	Rollout.Event.ObserveNeitherReady	Rollout.State.NeitherReady
+Rollout.State.NeitherReady	Rollout.Event.ObserveContainersOnly	Rollout.State.ContainersOnly	Rollout.Action.ContainersChanged
+Rollout.State.NeitherReady	Rollout.Event.ObserveTargetOnly	Rollout.State.TargetOnly	Rollout.Action.TargetChanged
+Rollout.State.NeitherReady	Rollout.Event.ObserveBothReady	Rollout.State.BothReady	Rollout.Action.ContainersChanged	Rollout.Action.TargetChanged	Rollout.Action.BecameReady
 Rollout.State.TargetOnly	Rollout.Event.ContainersReady	Rollout.State.BothReady	Rollout.Action.ContainersChanged	Rollout.Action.BecameReady
 Rollout.State.TargetOnly	Rollout.Event.ContainersNotReady	Rollout.State.TargetOnly
 Rollout.State.TargetOnly	Rollout.Event.TargetHealthy	Rollout.State.TargetOnly
 Rollout.State.TargetOnly	Rollout.Event.TargetUnhealthy	Rollout.State.NeitherReady	Rollout.Action.TargetChanged
+Rollout.State.TargetOnly	Rollout.Event.ObserveNeitherReady	Rollout.State.NeitherReady	Rollout.Action.TargetChanged
+Rollout.State.TargetOnly	Rollout.Event.ObserveContainersOnly	Rollout.State.ContainersOnly	Rollout.Action.ContainersChanged	Rollout.Action.TargetChanged
+Rollout.State.TargetOnly	Rollout.Event.ObserveTargetOnly	Rollout.State.TargetOnly
+Rollout.State.TargetOnly	Rollout.Event.ObserveBothReady	Rollout.State.BothReady	Rollout.Action.ContainersChanged	Rollout.Action.BecameReady
 Rollout.State.ContainersOnly	Rollout.Event.ContainersReady	Rollout.State.ContainersOnly
 Rollout.State.ContainersOnly	Rollout.Event.ContainersNotReady	Rollout.State.NeitherReady	Rollout.Action.ContainersChanged
 Rollout.State.ContainersOnly	Rollout.Event.TargetHealthy	Rollout.State.BothReady	Rollout.Action.TargetChanged	Rollout.Action.BecameReady
 Rollout.State.ContainersOnly	Rollout.Event.TargetUnhealthy	Rollout.State.ContainersOnly
+Rollout.State.ContainersOnly	Rollout.Event.ObserveNeitherReady	Rollout.State.NeitherReady	Rollout.Action.ContainersChanged
+Rollout.State.ContainersOnly	Rollout.Event.ObserveContainersOnly	Rollout.State.ContainersOnly
+Rollout.State.ContainersOnly	Rollout.Event.ObserveTargetOnly	Rollout.State.TargetOnly	Rollout.Action.ContainersChanged	Rollout.Action.TargetChanged
+Rollout.State.ContainersOnly	Rollout.Event.ObserveBothReady	Rollout.State.BothReady	Rollout.Action.TargetChanged	Rollout.Action.BecameReady
 Rollout.State.BothReady	Rollout.Event.ContainersReady	Rollout.State.BothReady
 Rollout.State.BothReady	Rollout.Event.ContainersNotReady	Rollout.State.TargetOnly	Rollout.Action.ContainersChanged	Rollout.Action.LostReady
 Rollout.State.BothReady	Rollout.Event.TargetHealthy	Rollout.State.BothReady
 Rollout.State.BothReady	Rollout.Event.TargetUnhealthy	Rollout.State.ContainersOnly	Rollout.Action.TargetChanged	Rollout.Action.LostReady
+Rollout.State.BothReady	Rollout.Event.ObserveNeitherReady	Rollout.State.NeitherReady	Rollout.Action.ContainersChanged	Rollout.Action.TargetChanged	Rollout.Action.LostReady
+Rollout.State.BothReady	Rollout.Event.ObserveContainersOnly	Rollout.State.ContainersOnly	Rollout.Action.TargetChanged	Rollout.Action.LostReady
+Rollout.State.BothReady	Rollout.Event.ObserveTargetOnly	Rollout.State.TargetOnly	Rollout.Action.ContainersChanged	Rollout.Action.LostReady
+Rollout.State.BothReady	Rollout.Event.ObserveBothReady	Rollout.State.BothReady

@@ -170,7 +170,7 @@ For a service that also needs to recover pending effects, the [SQLite upload exa
 | --- | --- |
 | [Order](examples/order/proof/OrderProofs.lean) | `no_shipped_without_paid`, `refund_only_after_charge`, `cancel_terminal_in_two`, `bounded_terminal`, `step_total` |
 | [Resumable upload](examples/upload/README.md) | `flat_trace_agreement`, `startup_agreement`, `stale_timeout_ignored`, `wrong_ack_ignored`, `resume_rearms_pending_part`, `typed_step_refines_policy`, `enabled_input_iff_handler_selected`, `in_state_iff_active_path`, `cancel_from_every_live_phase` |
-| [Rollout readiness](examples/rollout/proof/RolloutProofs.lean) | `initial_pair`, `specialized_run_agrees`, `containers_run_independently`, `target_runs_independently`, `ready_iff_both`, `base_run_agrees`, `readiness_changes_exact`, `step_actions_in_order` |
+| [Rollout readiness](examples/rollout/proof/RolloutProofs.lean) | `initial_pair`, `specialized_run_agrees`, `containers_run_independently`, `target_runs_independently`, `ready_iff_both`, `base_run_agrees`, `readiness_changes_exact`, `step_actions_in_order`, `whole_observation_step` |
 | [Connection](examples/connection/proof/ConnectionProofs.lean) | `no_double_open`, `close_always_reachable`, `close_in_two` |
 
 The order proof requires a visit to Paid before reaching Shipped. In the connection model the Open action occurs at most once over the entire trace. Two Cancel events from any reachable order state suffice to reach Delivered or Cancelled. Two Close events from any reachable connection state suffice to reach Closed. These event-specific claims are stronger than the existential bounded-reach checks.
