@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS delivery_claims (
 	version INTEGER NOT NULL,
 	action_index INTEGER NOT NULL,
 	token BLOB NOT NULL,
+	park_reason TEXT,
 	expires_sec INTEGER NOT NULL,
 	expires_nsec INTEGER NOT NULL,
 	PRIMARY KEY (upload_id, version, action_index),

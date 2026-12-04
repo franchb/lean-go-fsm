@@ -24,6 +24,13 @@ func (s *Store) initialize(tx *sql.Tx) error {
 	if _, err := tx.Exec(schema); err != nil {
 		return err
 	}
+	if err := migrateParking(tx); err != nil {
+		return err
+	}
+	return s.initializeDeadlines(tx)
+}
+
+func (s *Store) initializeDeadlines(tx *sql.Tx) error {
 	var exists bool
 	if err := tx.QueryRow("SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='deadlines')").Scan(&exists); err != nil {
 		return err
