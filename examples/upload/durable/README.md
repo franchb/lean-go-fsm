@@ -1,10 +1,18 @@
 # Delivering upload actions with SQLite
 
-The model captures each effect’s part and attempt when the input arrives. Pausing attempt 7 queues `CancelTimer(7)`. Resuming as attempt 8 queues `ArmTimer(8)`. A restarted worker reads both payloads in order. The outbox wire format remains compatible with rows written by alpha.13. [Subprocess restart test](effects_restart_test.go)
+The model captures each effect’s part and attempt when the input arrives. Pausing attempt 7 queues `CancelTimer(7)`. Resuming as attempt 8 queues `ArmTimer(8)`. A restarted worker reads both payloads in order. [Subprocess restart test](effects_restart_test.go)
 
 The store puts a versioned upload snapshot and its ordered actions in one SQLite transaction. Load the session and pass its version to `Apply`. If two callers submit against the same version, one succeeds and the other receives `ErrConflict`. After a lost response, reload the snapshot to reconcile the command.
 
 Call `DeliverNext` until it reports an empty queue. Each delivery includes the saved part and attempt, plus an ID made from the upload ID, transition version and action index. On failure the oldest action remains pending. A receiving system must record the ID and apply the logical effect atomically to make repeated deliveries harmless.
+
+### Upgrade a worker with pending effects
+
+Alpha.13 and alpha.14 wrote unwrapped JSON objects such as `{"Part":42,"Attempt":7}`. The worker treats these as payload version 1. New writes use version 2, for example `[2,{"part":42,"attempt_id":8}]`. Both decoders recover the original arguments. Reading a legacy row requires no database rewrite, and the payload version is independent of the transition version in the delivery ID.
+
+If the first pending row uses an unknown version, `DeliverNext` returns `false` and a wrapped `*effectpayload.UnknownVersionError`. The handler receives nothing and later actions for the same upload wait behind that row. Resume delivery with a worker that understands the version. An alpha.14 worker also stops safely when it encounters a new array payload. Run `bash tests/upgrade/outbox.sh` to exercise the upgrade and rollback using the released alpha.14 worker.
+
+### Worker and timer behavior
 
 This example holds SQLite’s writer lock while the handler runs. That serializes all writers sharing the file, including independent uploads. Use bounded handlers and a separate destination for effects. The application owns retry scheduling and resumes draining after restart.
 

@@ -20,7 +20,7 @@ A Go service that imports a generated machine needs only Go and the standard lib
 | Accept commands carrying real data | Typed input constructors, data-dependent guards and updates, and generated `StepInput` and `StepEffects` functions. The upload uses attempt IDs to ignore stale acknowledgements and timers. [Typed inputs](#typed-inputs-and-guards) |
 | Inspect which commands apply | `Enabled` checks a finite event, `EnabledEvents` lists handled kinds, `EnabledInput` checks a particular payload, and `InState` tests leaf or ancestor membership. [Go inspection API](#inspect-a-machine-from-go) |
 | Combine independent observations | Route an event to one component or update both from one observation. Derive ordered actions when a predicate changes, such as a rollout gaining or losing readiness. [Composition](#independent-machines) · [Predicate changes](#emit-actions-on-predicate-changes) |
-| Resume work after restart | Versioned JSON state snapshots and a Go runner with an optional save hook. A SQLite upload example commits a snapshot, ordered outbox, and deadlines together and retries deliveries with stable IDs. [Persistence](#persist-a-state) |
+| Resume work after restart | Versioned JSON state snapshots and a Go runner with an optional save hook. A SQLite upload example commits a snapshot, ordered outbox, and deadlines together and retries deliveries with stable IDs. Versioned effect payloads let new workers drain old queues. [Persistence](#persist-a-state) |
 | Inspect and verify a build | Native Go extraction, required translation validation, and proof evidence bound to the build. Export a JSON control table or render a Graphviz diagram. [Generation](#generate-and-verify) · [Model review](#review-a-model) |
 | Review a deployment | Diff control tables, check saved state IDs, apply reviewed renames, find a shortest distinguishing finite event sequence, and replay concrete payloads against both versions. [Upgrade checks](#review-changes-between-model-versions) |
 
@@ -104,9 +104,11 @@ For a flat event loop, pass an initial or restored state, the generated `Step`, 
 
 For a service that also needs to recover pending effects, the [SQLite upload example](examples/upload/durable/README.md) saves the snapshot and its actions atomically, retries deliveries with stable IDs, and recovers overdue acknowledgement timers after restart.
 
+Use `effectpayload.Encode` to write JSON arguments with a wire version and `effectpayload.Decoders[T]` to read older versions into your current type. The upload worker can drain timers queued by alpha.14. If the oldest effect uses an unknown version, delivery returns `*effectpayload.UnknownVersionError` and preserves that upload’s queue in order. [Worker upgrade test](tests/upgrade/outbox.sh)
+
 ## Generate and verify
 
-Install the CLI with `go install github.com/franchb/lean-go-fsm/cmd/lean-go-fsm@v0.1.0-alpha.14`. Generation requires Go 1.27.4 and Lean/Lake 4.36.0. The Go module pins the extractor to release `v0.1.0-alpha.19`. The generated packages use only Go and the standard library.
+Install the CLI with `go install github.com/franchb/lean-go-fsm/cmd/lean-go-fsm@v0.1.0-alpha.15`. Generation requires Go 1.27.4 and Lean/Lake 4.36.0. The Go module pins the extractor to release `v0.1.0-alpha.19`. The generated packages use only Go and the standard library.
 
 ```sh
 lake build
