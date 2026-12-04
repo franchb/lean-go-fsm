@@ -17,7 +17,7 @@ A Go service that imports a generated machine needs only Go and the standard lib
 | --- | --- |
 | Define legal transitions and prove workflow rules | A total transition-table DSL with coverage checks, inductive reachability, ordered traces, and decision procedures for safety, precedence, and bounded reachability. [Flat machines](#declare-a-flat-machine) |
 | Share behavior across related states | Single-active-leaf statecharts with inherited handlers, ordered exit and entry actions, explicit re-entry, and shallow history. Lean proves flattening preserves the trace. [Hierarchical machines](#hierarchical-machines) |
-| Accept commands carrying real data | Typed input constructors, data-dependent guards and updates, and a generated `StepInput`. The upload uses attempt IDs to ignore stale acknowledgements and timers. [Typed inputs](#typed-inputs-and-guards) |
+| Accept commands carrying real data | Typed input constructors, data-dependent guards and updates, and generated `StepInput` and `StepEffects` functions. The upload uses attempt IDs to ignore stale acknowledgements and timers. [Typed inputs](#typed-inputs-and-guards) |
 | Inspect which commands apply | `Enabled` checks a finite event, `EnabledEvents` lists handled kinds, `EnabledInput` checks a particular payload, and `InState` tests leaf or ancestor membership. [Go inspection API](#inspect-a-machine-from-go) |
 | Combine independent observations | Route an event to one component or update both from one observation. Derive ordered actions when a predicate changes, such as a rollout gaining or losing readiness. [Composition](#independent-machines) · [Predicate changes](#emit-actions-on-predicate-changes) |
 | Resume work after restart | Versioned JSON state snapshots and a Go runner with an optional save hook. A SQLite upload example commits a snapshot, ordered outbox, and deadlines together and retries deliveries with stable IDs. [Persistence](#persist-a-state) |
@@ -59,6 +59,12 @@ Define a statechart in Lean and compile it to a flat transition table. The activ
 An `InputPolicy` classifies a typed input using the current application data and updates that data after each event. Its total Lean functions cover every payload. `Machine.classified_trace` proves that the finite control model preserves the final control state and ordered actions for every typed input stream. Keep the membership checks in Lean so extraction includes them.
 
 For Go extraction, define concrete `Input` and `Data` types and select a monomorphic `stepInput` root returning a record with `state`, `data`, and `actions`. The generated `StepInput(state, data, input)` returns the three updated values. Persist both the control state and application data together.
+
+### Emit effects with typed arguments
+
+Define a concrete Lean `Effect` for the values your caller will execute. Select the `stepInput` and `bindEffect` roots to generate `StepEffects(state, data, input) (State, Data, []Effect)`. The binder receives the source state and data, the input, the destination state and data, and one action. It runs for each action in emission order. The upload binds `CancelTimer` to the previous attempt and `ArmTimer` to the resumed attempt. Its proof contract checks the arguments and proves that erasing them recovers the ordered action trace. [Upload model](examples/upload/source/Upload.lean) · [Consumer test](tests/consumer/effects_test.go)
+
+For entry actions, select `startResult` and `bindInitialEffect` to generate `StartEffects(data) (State, []Effect)`. The initial binder takes the starting state, initial data, and action. Use this operation when creating an instance. Restoring a snapshot resumes delivery of its saved effects.
 
 ## Inspect a machine from Go
 

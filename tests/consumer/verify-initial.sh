@@ -17,9 +17,14 @@ inductive Input where
   | Deliver
 def enabledInput (s : State) (d : Data) (i : Input) : Bool :=
   enabled s (match i with | .Ship part => if d.part = part then .Ship else .Deliver | .Deliver => .Deliver)
+inductive Effect where
+  | Notify (action : Action) (part : UInt32)
+  | Silent
+def startResult : Result := ⟨initialState, .cons .Confirm (.cons .Dispatch .nil)⟩
+def bindInitialEffect (_ : State) (data : Data) (action : Action) : Effect := .Notify action data.part
 end Order
 LEAN
-jq '.roots += ["Order.enabledInput"]' "$work/proof-contract.json" > "$work/typed.json"
+jq '.roots += ["Order.enabledInput", "Order.startResult", "Order.bindInitialEffect"]' "$work/proof-contract.json" > "$work/typed.json"
 mv "$work/typed.json" "$work/proof-contract.json"
 cd "$work"
 go mod init example.org/orders
@@ -46,6 +51,14 @@ import (
 	"slices"
 	order "example.org/orders/machine"
 )
+
+func TestStartupEffectArguments(t *testing.T) {
+	state, effects := order.StartEffects(order.Data{Part: 42})
+	want := []order.Effect{order.EffectNotify(order.ActionConfirm(), 42), order.EffectNotify(order.ActionDispatch(), 42)}
+	if state != order.Initial() || !slices.Equal(effects, want) {
+		t.Fatalf("StartEffects = %v, %v", state, effects)
+	}
+}
 
 func TestDeclaredInitialAndExplicitHandler(t *testing.T) {
 	var zero order.State

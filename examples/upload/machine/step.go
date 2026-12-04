@@ -15,6 +15,7 @@ type Event = native.Event
 type Action = native.Action
 type Input = native.Input
 type Data = native.Data
+type Effect = native.Effect
 type Node = native.Node
 
 func StateCancelledFresh() State            { return State{native.StateCancelledFresh()} }
@@ -73,6 +74,30 @@ func EnabledInput(s State, d Data, input Input) bool {
 func StepInput(s State, d Data, input Input) (State, Data, []Action) {
 	r := native.StepInput(s.stateValue, d, input)
 	return State{r.State}, r.Data, actionSlice(r.Actions)
+}
+
+// StepEffects returns the updated session and effects with arguments captured at dispatch.
+func StepEffects(s State, d Data, input Input) (State, Data, []Effect) {
+	next, after, actions := StepInput(s, d, input)
+	return next, after, bindActions(actions, func(action Action) Effect {
+		return native.BindEffect(s.stateValue, d, input, next.stateValue, after, action)
+	})
+}
+
+// StartEffects captures arguments for initial entry actions using the supplied initial data.
+func StartEffects(d Data) (State, []Effect) {
+	state, actions := Start()
+	return state, bindActions(actions, func(action Action) Effect {
+		return native.BindInitialEffect(state.stateValue, d, action)
+	})
+}
+
+func bindActions(actions []Action, bind func(Action) Effect) []Effect {
+	var effects []Effect
+	for _, action := range actions {
+		effects = append(effects, bind(action))
+	}
+	return effects
 }
 
 // Initial returns the declared initial state.

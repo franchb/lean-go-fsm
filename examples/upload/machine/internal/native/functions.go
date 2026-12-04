@@ -2,6 +2,36 @@
 
 package extracted
 
+// BindEffect is the Lean function Upload.bindEffect.
+func BindEffect(v1 State, before Data, _input Input, v4 State, after Data, action Action) Effect {
+	return x_redArg(before, after, action)
+}
+
+// x_redArg implements the Lean function Upload.bindEffect._redArg.
+func x_redArg(v1 Data, v2 Data, v3 Action) Effect {
+	{
+		switch v3.tag {
+		case 2: // Upload.Action.CancelTimer
+			return Effect{Kind: v3, Payload: v1}
+		case 0: // Upload.Action.SendPart
+			goto j4
+		case 1: // Upload.Action.ArmTimer
+			goto j4
+		case 3: // Upload.Action.Commit
+			goto j4
+		default: // Upload.Action.Abandon
+			goto j4
+		}
+	}
+j4:
+	return Effect{Kind: v3, Payload: v2}
+}
+
+// BindInitialEffect is the Lean function Upload.bindInitialEffect.
+func BindInitialEffect(v1 State, initial Data, action Action) Effect {
+	return Effect{Kind: action, Payload: initial}
+}
+
 // classify implements the Lean function Upload.classify.
 func classify(v1 Data, v2 Input) Event {
 	switch v2.tag {

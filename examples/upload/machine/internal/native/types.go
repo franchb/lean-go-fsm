@@ -132,6 +132,13 @@ type Data struct {
 	Attempt uint64
 }
 
+// Effect is the Lean structure Upload.Effect, built by Upload.Effect.mk.
+// Every value, including the zero value, is a valid Lean value.
+type Effect struct {
+	Kind    Action
+	Payload Data
+}
+
 // Event is the Lean enumeration Upload.Event. Its fields are unexported, so every value
 // is a valid constructor application. The zero value is Upload.Event.Begin.
 type Event struct {

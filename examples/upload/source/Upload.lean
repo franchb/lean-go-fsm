@@ -64,9 +64,11 @@ structure Effect where
 def bindInitialEffect (_ : State) (initial : Data) (action : Action) : Effect := ⟨action, initial⟩
 
 def bindEffect (_ : State) (before : Data) (_input : Input) (_ : State) (after : Data) (action : Action) : Effect :=
-  let payload := match action with
-    | .CancelTimer => before
-    | _ => after
-  ⟨action, payload⟩
+  match action with
+  | .SendPart => ⟨.SendPart, after⟩
+  | .ArmTimer => ⟨.ArmTimer, after⟩
+  | .CancelTimer => ⟨.CancelTimer, before⟩
+  | .Commit => ⟨.Commit, after⟩
+  | .Abandon => ⟨.Abandon, after⟩
 
 end Upload

@@ -99,15 +99,15 @@
       "statement": "∀ (s : Upload.State) (d : Upload.Data) (p : UInt32) (t : UInt64), Or (Ne UInt32 p (Upload.Data.part d)) (Ne UInt64 t (Upload.Data.attempt d)) → UploadContract.unchanged s d (Upload.Input.Ack p t)"
     }
   ],
-  "contract_sha256": "8809745e58cab3aafbfe88ea4149623a4a40a8371485328bec7c43eefce44900",
-  "generated_manifest_sha256": "d336246d446cb90de16d2aedd7764e641401aa8f7ea440d88c78e5806b9e0de8",
+  "contract_sha256": "dbd1192090c24a932876bca33a8ab5261f8b0ad5e03688d92acaafc649b5da25",
+  "generated_manifest_sha256": "f15a082a8a0f4611ecba11560f7e50ae85e8692e183cc8db7f812464a72de82a",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
   "lean_version": "4.36.0",
   "module": "Upload",
   "project_inputs": {
     "proof/UploadContract.lean": "d8509fc9241836313c2b8b73b010ce3e186bdb38c913a899e2deedce3562e2f2",
-    "proof/UploadProofs.lean": "366ca1f819e7a01f489149a2ab47f2bf8472920911a051f5584444393ba3991d",
+    "proof/UploadProofs.lean": "74964b5fe35e24be1a98d62ba034e7c8d2320d871376cad009bfde6f7e5521b6",
     "source/LeanGoFsm.lean": "203ff95617d5bdee8572caf03f155ffebbc7388b6816be15cdee3ef75a682af6",
     "source/LeanGoFsm/Core.lean": "458a6d4e73763c0e9b357a870aac44ff78152de82cccdda706a22151710fb638",
     "source/LeanGoFsm/DSL.lean": "7fd510eed9e727d53a75a0189cf051ff9a1959cf95ae8b256f926b43a4807330",
@@ -119,10 +119,12 @@
     "source/LeanGoFsm/Properties.lean": "c1c3ea1ff99b4215dff1e3e57d04da80ce07d01d247bfaa492d3bb4230291f00",
     "source/LeanGoFsm/Specialize.lean": "2d82ae2725a22e03198c81a332692b5fef12448086889947a85d4ea08fe8ce72",
     "source/LeanGoFsm/Statechart.lean": "558ff1275edab438aa0d61386c66ca6fcdf9c4e336d3c6c2ce7d8c21b25d438e",
-    "source/Upload.lean": "6097d90dd636065c073dd1b3d79f598ce840760a32b441cf0e68d4c7800e64e0",
+    "source/Upload.lean": "1bae6efd31e2849387710fffbaf6fa693871387fb4c429b5e9a61b39d99aceb5",
     "source/UploadChart.lean": "873424bd5ec3324c38710f8434bf0b5934f012d4090d6a6746cfca0f4c22cc49"
   },
   "roots": [
+    "Upload.bindEffect",
+    "Upload.bindInitialEffect",
     "Upload.enabled",
     "Upload.enabledEvents",
     "Upload.enabledInput",

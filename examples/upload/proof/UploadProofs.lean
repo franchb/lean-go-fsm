@@ -52,8 +52,8 @@ theorem cancel_from_every_live_phase : parentCancel := by intro s; cases s <;> d
 
 theorem effect_trace_erases_to_actions : effectTrace := by
   apply machine.runEffects_erase
-  intros
-  rfl
+  intro s before i next after a
+  cases a <;> rfl
 
 theorem pause_resume_timer_arguments : pauseResumeTimers := by
   intro s d t waiting fresh
