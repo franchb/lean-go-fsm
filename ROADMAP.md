@@ -87,6 +87,12 @@ A rollout controller needs one notification when both observations become positi
 
 The [rollout consumer](tests/consumer/rollout_test.go) checks both component actions and readiness actions across a v1 JSON restore. The [proof contract](examples/rollout/proof-contract.json) covers every starting pair and event list.
 
+## 13. Apply a whole observation in one step (alpha.11)
+
+A Go controller can receive a single Pod update in which both container readiness and target health change. Drive two machines from that one observation, return left actions followed by right actions, and check aggregate readiness once on the resulting pair. Prove that each component's state and ordered actions agree with its standalone run from any restored pair.
+
+Restore an alpha.10 `ContainersOnly` snapshot and observe `TargetOnly` in one step. Expect only the two component actions. Replaying that observation must be silent. Observing `BothReady` next must append exactly one `BecameReady` after `ContainersChanged`.
+
 ## Research behind the milestones
 
 - Go callers use event availability, hierarchy, and explicit re-entry in [looplab/fsm](https://github.com/looplab/fsm) and [qmuntal/stateless](https://github.com/qmuntal/stateless).

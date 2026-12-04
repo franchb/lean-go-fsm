@@ -138,6 +138,10 @@ To extract the pair, import `LeanGoFsm.ProductTable`, build a table with `left.p
 
 The [rollout example](examples/rollout/README.md) uses one product snapshot to track a pod’s container readiness and load-balancer target health. Go callers can inspect `InState(state, NodeBothReady())` and act on `BecameReady` or `LostReady` when that result changes. Restoring a ready snapshot and replaying the last healthy observation emits nothing. A subsequent loss and recovery emits both readiness actions in order.
 
+### Apply one observation to both components
+
+Use `left.syncProduct right toLeft toRight` when one input supplies an event to each machine. Both projections read the same input. The returned pair contains both results, and the action list contains the left actions in order followed by the right actions in order. Applying `onChange` to this machine evaluates a predicate across the complete step. The two `syncProduct_runFrom` projection theorems cover every starting pair and input stream. For extraction, pass `syncProductHandlers` to `toFlatTable`. An observation is enabled when either component has an explicit handler. [Lean product API](Lean/LeanGoFsm/Product.lean)
+
 ## Emit actions on predicate changes
 
 Use `m.onChange p` when a caller needs to act on a Boolean condition entering or leaving the true state. Each step emits the original actions in order, then `PredicateChange.becameTrue` or `PredicateChange.becameFalse` if the condition changed. The state already contains everything needed to compute the next crossing after restore.

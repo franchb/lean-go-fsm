@@ -48,4 +48,13 @@ example : Observed.enabled .On .Hold = true := rfl
 example : Observed.enabled .Off .Hold = false := rfl
 example : Observed.machine.run [.Hold, .Set, .Hold, .Set] =
     (.Off, [.First, .Last, .First, .Activated, .Last, .Deactivated]) := rfl
+
+private def sync := Local.machine.syncProduct Local.machine Prod.fst Prod.snd
+private def syncHandlers := Local.machine.syncProductHandlers Local.machine Prod.fst Prod.snd handlers handlers
+
+example : sync.step (.Off, .On) (.Set, .Set) =
+    ((.On, .Off), [.inl .First, .inl .Last, .inl .First, .inr .Last]) := rfl
+example : syncHandlers.enabled (.Off, .Off) (.Hold, .Hold) = false := rfl
+example : syncHandlers.enabled (.On, .Off) (.Hold, .Hold) = true := rfl
+example : syncHandlers.enabled (.Off, .On) (.Hold, .Hold) = true := rfl
 end ProductTests
