@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"time"
 
 	machine "github.com/franchb/lean-go-fsm/examples/upload/machine"
 )
@@ -35,7 +36,8 @@ type deliveryClaim struct {
 
 // DeliverNext invokes handle outside the database transaction. It returns true after
 // acknowledging the oldest action, (false, nil) for an empty queue, or ErrDeliveryInFlight
-// if the head is leased. An expired attempt returns ErrStaleClaim on acknowledgement.
+// if the head is leased. A deferred head returns *DeliveryDeferredError.
+// An expired attempt returns ErrStaleClaim on acknowledgement or deferral.
 // Handlers can receive the same ActionID again and must tolerate duplicate delivery.
 func (s *Store) DeliverNext(ctx context.Context, id string, handle func(context.Context, Delivery) error) (bool, error) {
 	return s.deliver(ctx, &id, handle)
@@ -43,7 +45,8 @@ func (s *Store) DeliverNext(ctx context.Context, id string, handle func(context.
 
 // DeliverAny finds work across uploads, leasing only the oldest action of each
 // upload. It returns (false, nil) for an empty outbox and ErrDeliveryInFlight
-// when every head is leased. Undecodable heads stay queued while other uploads
+// when no head is available and a live lease remains. If all heads are deferred,
+// it returns *DeliveryDeferredError. Undecodable heads stay queued while other uploads
 // progress. If none can be delivered, their first decode error is returned.
 func (s *Store) DeliverAny(ctx context.Context, handle func(context.Context, Delivery) error) (bool, error) {
 	return s.deliver(ctx, nil, handle)
@@ -55,6 +58,10 @@ func (s *Store) deliver(ctx context.Context, uploadID *string, handle func(conte
 		return false, err
 	}
 	handlerErr := handle(ctx, claim.delivery)
+	var delay retryAfter
+	if errors.As(handlerErr, &delay) && delay > 0 {
+		return false, s.deferDelivery(ctx, claim, time.Duration(delay))
+	}
 	if err := s.finishDelivery(ctx, claim, handlerErr == nil); err != nil {
 		return false, errors.Join(handlerErr, err)
 	}
@@ -78,7 +85,7 @@ func (s *Store) claimNext(ctx context.Context, uploadID *string) (*deliveryClaim
    WHERE (expires_sec, expires_nsec) <= (?, ?) RETURNING token`,
 			d.ID.UploadID, d.ID.Version, d.ID.Index, expires.Unix(), expires.Nanosecond(), now.Unix(), now.Nanosecond()).Scan(&claim.token)
 		if errors.Is(err, sql.ErrNoRows) {
-			return ErrDeliveryInFlight
+			return blockedDelivery(ctx, tx, &d.ID.UploadID, now)
 		}
 		return err
 	})
@@ -113,14 +120,7 @@ func (s *Store) pendingDelivery(ctx context.Context, tx *sql.Tx, uploadID *strin
 	if !errors.Is(err, sql.ErrNoRows) {
 		return d, err
 	}
-	var pending bool
-	if err := tx.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM outbox)").Scan(&pending); err != nil {
-		return Delivery{}, err
-	}
-	if pending {
-		return Delivery{}, ErrDeliveryInFlight
-	}
-	return Delivery{}, sql.ErrNoRows
+	return Delivery{}, blockedDelivery(ctx, tx, nil, now)
 }
 
 // Decode before claiming. During a rolling upgrade a worker may be able to
@@ -155,23 +155,31 @@ func firstDecodable(ctx context.Context, tx *sql.Tx, query string, args ...any) 
 	return Delivery{}, sql.ErrNoRows
 }
 
+// Only the owner of the unexpired lease may acknowledge, release, or defer it.
+const currentClaim = ` WHERE upload_id = ? AND version = ? AND action_index = ?
+	AND length(token) = 16 AND token = ? AND (expires_sec, expires_nsec) > (?, ?)`
+
+func requireCurrentClaim(result sql.Result, err error) error {
+	if err != nil {
+		return err
+	}
+	n, err := result.RowsAffected()
+	if err == nil && n == 0 {
+		return ErrStaleClaim
+	}
+	return err
+}
+
 // Consume the current token before acknowledging or releasing the row. Both writes
 // roll back together if acknowledgement fails.
 func (s *Store) finishDelivery(ctx context.Context, claim *deliveryClaim, acknowledge bool) error {
 	id := claim.delivery.ID
 	return s.transaction(ctx, func(tx *sql.Tx) error {
 		now := s.options.Now()
-		result, err := tx.ExecContext(ctx, `DELETE FROM delivery_claims WHERE upload_id=? AND version=? AND action_index=?
-   AND token=? AND (expires_sec, expires_nsec) > (?, ?)`, id.UploadID, id.Version, id.Index, claim.token, now.Unix(), now.Nanosecond())
+		err := requireCurrentClaim(tx.ExecContext(ctx, "DELETE FROM delivery_claims"+currentClaim,
+			id.UploadID, id.Version, id.Index, claim.token, now.Unix(), now.Nanosecond()))
 		if err != nil {
 			return err
-		}
-		n, err := result.RowsAffected()
-		if err != nil {
-			return err
-		}
-		if n == 0 {
-			return ErrStaleClaim
 		}
 		if !acknowledge {
 			return nil
