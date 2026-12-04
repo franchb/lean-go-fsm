@@ -182,7 +182,7 @@ func (s *Store) enqueue(ctx context.Context, tx *sql.Tx, id string, version int6
 		default:
 			return fmt.Errorf("unknown upload action %v", effect.Kind)
 		}
-		payload, err := json.Marshal(effect.Payload)
+		payload, err := encodePayload(effect.Payload)
 		if err != nil {
 			return err
 		}

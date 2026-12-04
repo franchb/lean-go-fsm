@@ -3,8 +3,8 @@ package durable
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"errors"
+	"fmt"
 
 	machine "github.com/franchb/lean-go-fsm/examples/upload/machine"
 )
@@ -42,8 +42,9 @@ func (s *Store) DeliverNext(ctx context.Context, id string, handle func(context.
 		if err != nil {
 			return err
 		}
-		if err := json.Unmarshal(data, &d.Data); err != nil {
-			return err
+		d.Data, err = payloadDecoders.Decode(data)
+		if err != nil {
+			return fmt.Errorf("decode upload %q transition %d action %d: %w", id, d.ID.Version, d.ID.Index, err)
 		}
 		if err := handle(ctx, d); err != nil {
 			return err

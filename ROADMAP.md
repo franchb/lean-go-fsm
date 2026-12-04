@@ -117,6 +117,12 @@ Queue `CancelTimer(7)` and `ArmTimer(8)` before stopping the writer. Restart the
 
 The [restart test](examples/upload/durable/effects_restart_test.go) checks the payload received by the destination after a process restart. The [two-version replay](tests/upgrade/testdata/effects_test.go) compares captured timer arguments across separately generated Go packages.
 
+## 17. Deliver queued effects across payload upgrades (alpha.15)
+
+A Go worker can restart after a deployment with undelivered effects from the previous binary. Keep the delivery IDs, order and captured arguments when the payload schema changes. Application-defined decoders read each wire version. An unknown version leaves the oldest row in place until a compatible worker resumes delivery.
+
+The [upgrade test](tests/upgrade/outbox.sh) writes pending timers with released alpha.14, drains them with the new worker, and rolls back to the old worker with new rows still queued. The [durable queue tests](examples/upload/durable/payload_test.go) check an unknown version across restart.
+
 ## Research behind the milestones
 
 - Go callers use event availability, hierarchy, and explicit re-entry in [looplab/fsm](https://github.com/looplab/fsm) and [qmuntal/stateless](https://github.com/qmuntal/stateless).
