@@ -1,4 +1,4 @@
-package durable
+package sqliteoutbox
 
 import (
 	"context"
@@ -18,7 +18,7 @@ func (r retryAfter) Error() string { return fmt.Sprintf("retry after %s", time.D
 
 // DeliveryDeferredError reports a committed retry deadline. Before the deadline,
 // the same error is returned without invoking the handler. For several deferred
-// uploads, DeliverAny reports the earliest deadline.
+// instances, DeliverAny reports the earliest deadline.
 type DeliveryDeferredError struct {
 	RetryAt time.Time
 }
@@ -29,9 +29,9 @@ func (e *DeliveryDeferredError) Error() string {
 
 // A live claim always has a random 16-byte token. A deferred claim has an
 // empty token and no owner. Older lease-aware workers honor either expiry.
-func (s *Store) deferDelivery(ctx context.Context, claim *deliveryClaim, delay time.Duration) error {
+func (s *Queue[T]) deferDelivery(ctx context.Context, claim *deliveryClaim[T], delay time.Duration) error {
 	var retryAt time.Time
-	err := s.transaction(ctx, func(tx *sql.Tx) error {
+	err := s.Transaction(ctx, func(tx *sql.Tx) error {
 		now := s.options.Now()
 		retryAt = now.Add(delay).UTC()
 		return claim.execCurrent(ctx, tx, now, `UPDATE delivery_claims SET token = X'', expires_sec = ?, expires_nsec = ?`,
@@ -45,14 +45,14 @@ func (s *Store) deferDelivery(ctx context.Context, claim *deliveryClaim, delay t
 
 // Called after finding no available head, in the same write transaction.
 // A live handler can finish early, so callers should keep polling in that case.
-func blockedDelivery(ctx context.Context, tx *sql.Tx, uploadID *string, now time.Time) error {
+func blockedDelivery(ctx context.Context, tx *sql.Tx, instanceID *string, now time.Time) error {
 	query := `SELECT park_reason IS NOT NULL AS parked, token = X'' AS deferred,
 		expires_sec, expires_nsec FROM delivery_claims
 		WHERE (park_reason IS NOT NULL OR (expires_sec, expires_nsec) > (?, ?))`
 	args := []any{now.Unix(), now.Nanosecond()}
-	if uploadID != nil {
+	if instanceID != nil {
 		query += " AND upload_id = ?"
-		args = append(args, *uploadID)
+		args = append(args, *instanceID)
 	}
 	query += " ORDER BY parked, deferred, expires_sec, expires_nsec LIMIT 1"
 	var parked, deferred bool

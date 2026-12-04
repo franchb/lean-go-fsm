@@ -23,3 +23,15 @@ esac
 go test -modfile=candidate.mod -count=1 -v -run '^TestDeliverAfterUpgrade$' .
 go test -count=1 -v -run '^TestOldWorkerRejectsNewPayload$' .
 go test -modfile=candidate.mod -count=1 -v -run '^TestResumeNewOutbox$' .
+
+# Seed both actions at version 5 with the published alpha.21 writer. Its
+# recorded park occurrence must also be usable by the upgraded worker.
+mkdir alpha21
+cd alpha21
+cp "$here/testdata/outbox_test.go" "$here/testdata/parked_outbox_test.go" .
+go mod init example.org/leased-outbox-upgrade
+go get "$mod/examples/upload/durable@v0.1.0-alpha.21"
+go test -count=1 -run '^TestWriteOldOutbox$' .
+go test -count=1 -run '^TestDeliverAfterUpgrade$' .
+go test -count=1 -run '^TestParkBeforeUpgrade$' .
+go test -modfile=../candidate.mod -count=1 -v -run '^TestRequeueAfterUpgrade$' .

@@ -24,9 +24,6 @@ func (s *Store) initialize(tx *sql.Tx) error {
 	if _, err := tx.Exec(schema); err != nil {
 		return err
 	}
-	if err := migrateParking(tx); err != nil {
-		return err
-	}
 	return s.initializeDeadlines(tx)
 }
 

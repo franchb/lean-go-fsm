@@ -32,7 +32,7 @@ jobs:
       - run: bash tests/consumer/verify-ctoridx.sh
       - name: Migrate alpha.6 upload and connection snapshots with the same Go helper
         run: bash tests/upgrade/verify.sh
-      - name: Deliver a published alpha.14 outbox after upgrading the worker
+      - name: Recover effects from published alpha.14 and alpha.21 upload workers
         run: bash tests/upgrade/outbox.sh
       - name: Replay concrete inputs across upload guard and timer-argument changes
         run: bash tests/upgrade/typed.sh --effects

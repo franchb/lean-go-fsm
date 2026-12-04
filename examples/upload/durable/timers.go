@@ -16,7 +16,7 @@ import (
 // The result is true when a deadline was consumed, including an obsolete one.
 func (s *Store) FireDue(ctx context.Context) (bool, error) {
 	var consumed bool
-	err := s.transaction(ctx, func(tx *sql.Tx) error {
+	err := s.queue.Transaction(ctx, func(tx *sql.Tx) error {
 		now := s.options.Now()
 		var id, token string
 		err := tx.QueryRowContext(ctx, `SELECT upload_id, attempt FROM deadlines
