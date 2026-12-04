@@ -37,11 +37,8 @@ func TestUploadPayloadVersions(t *testing.T) {
 func TestUnknownPayloadVersionStaysQueued(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "outbox.db")
 	s := openStore(t, path)
-	waiting(t, s)
 	const future = `[99,{"part":42,"future_attempt":7}]`
-	if _, err := s.db.Exec("UPDATE outbox SET payload=? WHERE upload_id='upload' AND version=1", []byte(future)); err != nil {
-		t.Fatal(err)
-	}
+	queueFutureHead(t, s, future)
 	if err := s.Close(); err != nil {
 		t.Fatal(err)
 	}
@@ -59,6 +56,51 @@ func TestUnknownPayloadVersionStaysQueued(t *testing.T) {
 		if err := s.Close(); err != nil {
 			t.Fatal(err)
 		}
+	}
+}
+
+func queueFutureHead(t *testing.T, s *Store, future string) {
+	t.Helper()
+	waiting(t, s)
+	if _, err := s.db.Exec("UPDATE outbox SET payload=? WHERE upload_id='upload' AND version=1", []byte(future)); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestDeliverAnySkipsUndecodableHead(t *testing.T) {
+	s := openStore(t, filepath.Join(t.TempDir(), "outbox.db"))
+	queueFutureHead(t, s, `[99,{}]`)
+	// Leave one healthy upload behind the incompatible head. An empty string
+	// is a valid upload ID and DeliverNext must still scope to it.
+	if err := s.Create(t.Context(), ""); err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := s.DeliverNext(t.Context(), "", func(context.Context, Delivery) error {
+		t.Fatal("empty upload received another upload's action")
+		return nil
+	}); ok || err != nil {
+		t.Fatalf("empty upload = %v, %v", ok, err)
+	}
+	if err := s.Apply(t.Context(), "", 0, m.InputBegin(23)); err != nil {
+		t.Fatal(err)
+	}
+	ok, err := s.DeliverAny(t.Context(), func(_ context.Context, d Delivery) error {
+		want := Delivery{ID: ActionID{UploadID: "", Version: 1}, Kind: "SendPart", Data: m.Data{Part: 23}}
+		if d != want {
+			t.Fatalf("discovered %+v, want %+v", d, want)
+		}
+		return nil
+	})
+	if !ok || err != nil {
+		t.Fatalf("healthy delivery = %v, %v", ok, err)
+	}
+	ok, err = s.DeliverAny(t.Context(), func(context.Context, Delivery) error {
+		t.Fatal("called handler while the first action is undecodable")
+		return nil
+	})
+	var unknown *effectpayload.UnknownVersionError
+	if ok || !errors.As(err, &unknown) || unknown.Version != 99 {
+		t.Fatalf("blocked outbox = %v, %v", ok, err)
 	}
 }
 

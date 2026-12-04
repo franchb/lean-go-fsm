@@ -73,7 +73,7 @@ func drain(ctx context.Context, s *durable.Store, dir string) error {
 	}
 	defer dest.Close()
 	for {
-		ok, err := s.DeliverNext(ctx, "demo", func(ctx context.Context, d durable.Delivery) error {
+		ok, err := s.DeliverAny(ctx, func(ctx context.Context, d durable.Delivery) error {
 			if err := receiver.Accept(ctx, dest, d); err != nil {
 				return err
 			}
