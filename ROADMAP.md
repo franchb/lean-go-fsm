@@ -129,6 +129,12 @@ A Go webhook consumer can commit a transition and lose its response before the s
 
 The [restart and concurrency tests](examples/upload/durable/commands_restart_test.go) replay a command from version 3 after the upload reaches version 5 and submit duplicates from two database connections. The retry returns receipt 4 and preserves the pending effects. The concurrent callers share a single transition.
 
+## 19. Deliver effects concurrently across workflows (alpha.17)
+
+A Go multipart-upload worker can spend seconds sending a part to object storage. Other uploads sharing its database must be able to accept commands and deliver effects during that call. The SQLite adapter takes a short transaction to lease the oldest pending effect per upload. Each acknowledgement checks the attempt's token and expiry.
+
+The [two-worker test](examples/upload/durable/lease_test.go) blocks A's handler while B commits `ApplyOnce` and delivers its action. At the exact lease expiry, a second worker reclaims A's original action ID. The stale acknowledgement fails, and A's remaining effects become available in order after the replacement acknowledges the head. The [crash test](examples/upload/durable/crash_test.go) exercises lease recovery across process restart.
+
 ## Research behind the milestones
 
 - Go callers use event availability, hierarchy, and explicit re-entry in [looplab/fsm](https://github.com/looplab/fsm) and [qmuntal/stateless](https://github.com/qmuntal/stateless).
