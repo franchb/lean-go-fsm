@@ -6,6 +6,14 @@ The store puts a versioned upload snapshot and its ordered actions in one SQLite
 
 Call `DeliverNext` until it reports an empty queue. Each delivery includes the saved part and attempt, plus an ID made from the upload ID, transition version and action index. On failure the oldest action remains pending. A receiving system must record the ID and apply the logical effect atomically to make repeated deliveries harmless.
 
+### Retry a command after a lost response
+
+Pass a stable command ID to `ApplyOnce(ctx, uploadID, commandID, expectedVersion, input)` when a request can be redelivered. It returns the committed transition version. The receipt, snapshot, deadlines and outbox writes share one SQLite transaction. An identical retry returns the original version, even after other commands advance the upload. Two workers submitting the same command concurrently receive the same version.
+
+Use a fresh ID for each distinct command within an upload. Reusing an ID with different input returns `ErrCommandReuse`. A new ID with a stale expected version returns `ErrConflict` and can be retried. The store retains receipts for the life of the upload. Existing databases gain an empty receipt table on open. Receipt tracking starts with commands submitted through `ApplyOnce`.
+
+The [lost-response test](commands_restart_test.go) kills the submitting worker after commit, advances the upload and retries the original command after restart.
+
 ### Upgrade a worker with pending effects
 
 Alpha.13 and alpha.14 wrote unwrapped JSON objects such as `{"Part":42,"Attempt":7}`. The worker treats these as payload version 1. New writes use version 2, for example `[2,{"part":42,"attempt_id":8}]`. Both decoders recover the original arguments. Reading a legacy row requires no database rewrite, and the payload version is independent of the transition version in the delivery ID.

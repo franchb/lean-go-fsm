@@ -29,6 +29,13 @@ CREATE TABLE IF NOT EXISTS outbox (
 	kind TEXT NOT NULL,
 	payload BLOB NOT NULL,
 	PRIMARY KEY (upload_id, version, action_index)
+);
+CREATE TABLE IF NOT EXISTS command_receipts (
+	upload_id TEXT NOT NULL REFERENCES uploads(id),
+	command_id TEXT NOT NULL,
+	input TEXT NOT NULL,
+	version INTEGER NOT NULL,
+	PRIMARY KEY (upload_id, command_id)
 );`
 
 type Store struct {
@@ -135,15 +142,19 @@ var ErrConflict = errors.New("upload version conflict")
 // the machine ignores. Callers can retry the same expected version after losing a reply.
 func (s *Store) Apply(ctx context.Context, id string, expected int64, input machine.Input) error {
 	return s.transaction(ctx, func(tx *sql.Tx) error {
-		old, err := load(ctx, tx, id)
-		if err != nil {
-			return err
-		}
-		if old.Version != expected {
-			return fmt.Errorf("%w: expected %d, found %d", ErrConflict, expected, old.Version)
-		}
-		return s.advance(ctx, tx, id, old, input)
+		return s.applyExpected(ctx, tx, id, expected, input)
 	})
+}
+
+func (s *Store) applyExpected(ctx context.Context, tx *sql.Tx, id string, expected int64, input machine.Input) error {
+	old, err := load(ctx, tx, id)
+	if err != nil {
+		return err
+	}
+	if old.Version != expected {
+		return fmt.Errorf("%w: expected %d, found %d", ErrConflict, expected, old.Version)
+	}
+	return s.advance(ctx, tx, id, old, input)
 }
 
 func (s *Store) advance(ctx context.Context, tx *sql.Tx, id string, old Snapshot, input machine.Input) error {
