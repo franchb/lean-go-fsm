@@ -159,6 +159,46 @@ func (v Event) IsTargetUnhealthy() bool {
 	return v.tag == 3
 }
 
+// EventObserveNeitherReady returns the Lean value Rollout.Event.ObserveNeitherReady.
+func EventObserveNeitherReady() Event {
+	return Event{tag: 4}
+}
+
+// IsObserveNeitherReady reports whether v was built by Rollout.Event.ObserveNeitherReady.
+func (v Event) IsObserveNeitherReady() bool {
+	return v.tag == 4
+}
+
+// EventObserveContainersOnly returns the Lean value Rollout.Event.ObserveContainersOnly.
+func EventObserveContainersOnly() Event {
+	return Event{tag: 5}
+}
+
+// IsObserveContainersOnly reports whether v was built by Rollout.Event.ObserveContainersOnly.
+func (v Event) IsObserveContainersOnly() bool {
+	return v.tag == 5
+}
+
+// EventObserveTargetOnly returns the Lean value Rollout.Event.ObserveTargetOnly.
+func EventObserveTargetOnly() Event {
+	return Event{tag: 6}
+}
+
+// IsObserveTargetOnly reports whether v was built by Rollout.Event.ObserveTargetOnly.
+func (v Event) IsObserveTargetOnly() bool {
+	return v.tag == 6
+}
+
+// EventObserveBothReady returns the Lean value Rollout.Event.ObserveBothReady.
+func EventObserveBothReady() Event {
+	return Event{tag: 7}
+}
+
+// IsObserveBothReady reports whether v was built by Rollout.Event.ObserveBothReady.
+func (v Event) IsObserveBothReady() bool {
+	return v.tag == 7
+}
+
 // String returns the full Lean constructor name.
 func (v Event) String() string {
 	switch v.tag {
@@ -168,8 +208,16 @@ func (v Event) String() string {
 		return "Rollout.Event.ContainersNotReady"
 	case 2:
 		return "Rollout.Event.TargetHealthy"
-	default:
+	case 3:
 		return "Rollout.Event.TargetUnhealthy"
+	case 4:
+		return "Rollout.Event.ObserveNeitherReady"
+	case 5:
+		return "Rollout.Event.ObserveContainersOnly"
+	case 6:
+		return "Rollout.Event.ObserveTargetOnly"
+	default:
+		return "Rollout.Event.ObserveBothReady"
 	}
 }
 

@@ -15,22 +15,26 @@ type Event = native.Event
 type Action = native.Action
 type Node = native.Node
 
-func StateNeitherReady() State        { return State{native.StateNeitherReady()} }
-func StateTargetOnly() State          { return State{native.StateTargetOnly()} }
-func StateContainersOnly() State      { return State{native.StateContainersOnly()} }
-func StateBothReady() State           { return State{native.StateBothReady()} }
-func EventContainersReady() Event     { return native.EventContainersReady() }
-func EventContainersNotReady() Event  { return native.EventContainersNotReady() }
-func EventTargetHealthy() Event       { return native.EventTargetHealthy() }
-func EventTargetUnhealthy() Event     { return native.EventTargetUnhealthy() }
-func ActionContainersChanged() Action { return native.ActionContainersChanged() }
-func ActionTargetChanged() Action     { return native.ActionTargetChanged() }
-func ActionBecameReady() Action       { return native.ActionBecameReady() }
-func ActionLostReady() Action         { return native.ActionLostReady() }
-func NodeNeitherReady() Node          { return native.NodeNeitherReady() }
-func NodeTargetOnly() Node            { return native.NodeTargetOnly() }
-func NodeContainersOnly() Node        { return native.NodeContainersOnly() }
-func NodeBothReady() Node             { return native.NodeBothReady() }
+func StateNeitherReady() State          { return State{native.StateNeitherReady()} }
+func StateTargetOnly() State            { return State{native.StateTargetOnly()} }
+func StateContainersOnly() State        { return State{native.StateContainersOnly()} }
+func StateBothReady() State             { return State{native.StateBothReady()} }
+func EventContainersReady() Event       { return native.EventContainersReady() }
+func EventContainersNotReady() Event    { return native.EventContainersNotReady() }
+func EventTargetHealthy() Event         { return native.EventTargetHealthy() }
+func EventTargetUnhealthy() Event       { return native.EventTargetUnhealthy() }
+func EventObserveNeitherReady() Event   { return native.EventObserveNeitherReady() }
+func EventObserveContainersOnly() Event { return native.EventObserveContainersOnly() }
+func EventObserveTargetOnly() Event     { return native.EventObserveTargetOnly() }
+func EventObserveBothReady() Event      { return native.EventObserveBothReady() }
+func ActionContainersChanged() Action   { return native.ActionContainersChanged() }
+func ActionTargetChanged() Action       { return native.ActionTargetChanged() }
+func ActionBecameReady() Action         { return native.ActionBecameReady() }
+func ActionLostReady() Action           { return native.ActionLostReady() }
+func NodeNeitherReady() Node            { return native.NodeNeitherReady() }
+func NodeTargetOnly() Node              { return native.NodeTargetOnly() }
+func NodeContainersOnly() Node          { return native.NodeContainersOnly() }
+func NodeBothReady() Node               { return native.NodeBothReady() }
 
 // InState reports whether node is on the active path, including the leaf.
 func InState(s State, node Node) bool { return native.InState(s.stateValue, node) }

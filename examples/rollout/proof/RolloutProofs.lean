@@ -34,17 +34,32 @@ theorem step_actions_in_order : crossingOrder := by
   intro s e
   cases s <;> cases e <;> rfl
 
+private theorem skip_unobserved (s : Condition.State) (events : List Condition.Event) :
+    Condition.machine.runFrom s events = Condition.machine.runFrom s (events.filter (· != .Unobserved)) := by
+  induction events generalizing s with
+  | nil => rfl
+  | cons e es ih =>
+    cases s <;> cases e <;> first
+      | exact ih _
+      | exact congrArg (fun (r : Condition.State × List Condition.Action) => (r.1, .Changed :: r.2)) (ih _)
+
 theorem containers_run_independently : containerProjection := by
   intro s es
   have h := congrArg (fun (r : Pair × List ComponentEffect) => (r.1.1, r.2.filterMap Sum.getLeft?))
     (base_run_agrees s es)
-  exact h.trans (Condition.machine.product_runFrom_left Condition.machine (pair s) (es.map route))
+  exact h.trans ((Condition.machine.syncProduct_runFrom_left Condition.machine toContainers toTarget
+    (pair s) (es.map route)).trans (skip_unobserved _ _))
 
 theorem target_runs_independently : targetProjection := by
   intro s es
   have h := congrArg (fun (r : Pair × List ComponentEffect) => (r.1.2, r.2.filterMap Sum.getRight?))
     (base_run_agrees s es)
-  exact h.trans (Condition.machine.product_runFrom_right Condition.machine (pair s) (es.map route))
+  exact h.trans ((Condition.machine.syncProduct_runFrom_right Condition.machine toContainers toTarget
+    (pair s) (es.map route)).trans (skip_unobserved _ _))
+
+theorem whole_observation_step : wholeObservation := by
+  intro s c t
+  cases s <;> cases c <;> cases t <;> decide
 
 theorem ready_iff_both : readiness := by intro s; cases s <;> decide
 end RolloutProofs

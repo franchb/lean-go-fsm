@@ -42,6 +42,10 @@
     {
       "theorem": "RolloutProofs.step_actions_in_order",
       "expected": "RolloutContract.crossingOrder"
+    },
+    {
+      "theorem": "RolloutProofs.whole_observation_step",
+      "expected": "RolloutContract.wholeObservation"
     }
   ]
 }

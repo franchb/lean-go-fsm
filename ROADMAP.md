@@ -93,6 +93,8 @@ A Go controller can receive a single Pod update in which both container readines
 
 Restore an alpha.10 `ContainersOnly` snapshot and observe `TargetOnly` in one step. Expect only the two component actions. Replaying that observation must be silent. Observing `BothReady` next must append exactly one `BecameReady` after `ContainersChanged`.
 
+The [rollout proof contract](examples/rollout/proof-contract.json) binds the final pair and full action list to each whole observation. The [Go consumer](tests/consumer/rollout_test.go) restores the [alpha.10 snapshot](tests/consumer/testdata/alpha10-containers-only.json) and exercises the swap, replay and subsequent readiness change.
+
 ## Research behind the milestones
 
 - Go callers use event availability, hierarchy, and explicit re-entry in [looplab/fsm](https://github.com/looplab/fsm) and [qmuntal/stateless](https://github.com/qmuntal/stateless).

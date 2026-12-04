@@ -10,7 +10,7 @@
  ],
  "status": "completed",
  "ir_file_matches": true,
- "ir_sha256": "3fa8a4e108f79b6b9058e76aedca4b567deb7c6c7cdadc3cff61c5aa3b6c94f0",
+ "ir_sha256": "03347d537c2d2f6f7aac09aae0f9cc40eb09c0584691f0aa3c1c3a0b8ccb7905",
  "lean_version": "4.36.0",
  "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
  "budget": {
