@@ -138,6 +138,12 @@ To extract the pair, import `LeanGoFsm.ProductTable`, build a table with `left.p
 
 The [rollout example](examples/rollout/README.md) uses one product snapshot to track a pod’s container readiness and load-balancer target health. It exposes the combined predicate through `InState(state, NodeBothReady())`. The Go consumer exercises both observation orders across a restart and clears readiness when either condition is revoked.
 
+## Emit actions on predicate changes
+
+Use `m.onChange p` when a caller needs to act on a Boolean condition entering or leaving the true state. Each step emits the original actions in order, then `PredicateChange.becameTrue` or `PredicateChange.becameFalse` if the condition changed. The state already contains everything needed to compute the next crossing after restore.
+
+To generate a Go package, specialize `(m.onChange p).toFlatTable (handlers.onChange p) stateName eventName actionName`. Supply public names for the base and crossing actions. The Lean run theorems recover the original state and ordered actions and identify every crossing from the supplied starting state. [Predicate-change proofs](Lean/LeanGoFsm/OnChange.lean)
+
 ## Hierarchical machines
 
 Define a statechart in Lean and compile it to a flat transition table. The [statechart semantics](docs/statecharts.md) specify entry and exit order, shallow history, and the trace preservation theorems.
