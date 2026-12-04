@@ -29,6 +29,7 @@ jobs:
       - run: go test -count=1 ./...
       - run: go -C tests/consumer test -count=1 ./...
       - run: bash tests/consumer/verify-initial.sh
+      - run: bash tests/consumer/verify-ctoridx.sh
       - name: Migrate alpha.6 upload and connection snapshots with the same Go helper
         run: bash tests/upgrade/verify.sh
       - name: Deliver a published alpha.14 outbox after upgrading the worker

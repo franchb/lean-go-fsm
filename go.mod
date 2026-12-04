@@ -6,4 +6,4 @@ tool github.com/franchb/lean-go/cmd/lean-go
 
 require github.com/mattn/go-sqlite3 v1.14.53
 
-require github.com/franchb/lean-go v0.1.0-alpha.19 // indirect
+require github.com/franchb/lean-go v0.1.0-alpha.20 // indirect
