@@ -1,6 +1,6 @@
 # lean-go-fsm
 
-Use a verified workflow or protocol state machine in a Go application. Write one transition table in Lean, prove properties about every event stream, and call the extracted package from Go. The application supplies events and executes the returned actions in order.
+Write a workflow or protocol in Lean, prove the rules it must obey, and call its generated transition function from Go. For example, an order service can prove that every refund follows a charge, then use the generated package to decide which action to execute when payment arrives.
 
 ```go
 import order "github.com/franchb/lean-go-fsm/examples/order/machine"
@@ -9,11 +9,22 @@ state, actions := order.Step(order.Initial(), order.EventPay())
 // state is Paid. The single returned action is Charge.
 ```
 
-See the [roadmap](ROADMAP.md) for Go persistence, hierarchical machines, typed events, and the resumable upload example.
+A Go service that imports a generated machine needs only Go and the standard library to run the transitions. The caller delivers events and executes the returned actions in order. Lean and the extractor run when building or checking a model.
 
-## Ragel or lean-go-fsm?
+## Features
 
-Ragel can recognize wire formats and drive event-based workflows. With lean-go-fsm, you can state a rule separately from the transition table and have Lean recheck it whenever the table changes. In the order example, every `Refund` action in a run from the initial state must have an earlier `Charge`. A Go service can also use Ragel to decode messages and pass typed events to lean-go-fsm. [Ragel vs lean-go-fsm](docs/ragel-vs-lean-go-fsm.md) walks through this choice and the cost of maintaining the proofs.
+| What your Go application needs | What the project provides |
+| --- | --- |
+| Define legal transitions and prove workflow rules | A total transition-table DSL with coverage checks, inductive reachability, ordered traces, and decision procedures for safety, precedence, and bounded reachability. [Flat machines](#declare-a-flat-machine) |
+| Share behavior across related states | Single-active-leaf statecharts with inherited handlers, ordered exit and entry actions, explicit re-entry, and shallow history. Lean proves flattening preserves the trace. [Hierarchical machines](#hierarchical-machines) |
+| Accept commands carrying real data | Typed input constructors, data-dependent guards and updates, and a generated `StepInput`. The upload uses attempt IDs to ignore stale acknowledgements and timers. [Typed inputs](#typed-inputs-and-guards) |
+| Inspect which commands apply | `Enabled` checks a finite event, `EnabledEvents` lists handled kinds, `EnabledInput` checks a particular payload, and `InState` tests leaf or ancestor membership. [Go inspection API](#inspect-a-machine-from-go) |
+| Combine independent observations | Route an event to one component or update both from one observation. Derive ordered actions when a predicate changes, such as a rollout gaining or losing readiness. [Composition](#independent-machines) · [Predicate changes](#emit-actions-on-predicate-changes) |
+| Resume work after restart | Versioned JSON state snapshots and a Go runner with an optional save hook. A SQLite upload example commits a snapshot, ordered outbox, and deadlines together and retries deliveries with stable IDs. [Persistence](#persist-a-state) |
+| Inspect and verify a build | Native Go extraction, required translation validation, and proof evidence bound to the build. Export a JSON control table or render a Graphviz diagram. [Generation](#generate-and-verify) · [Model review](#review-a-model) |
+| Review a deployment | Diff control tables, check saved state IDs, apply reviewed renames, find a shortest distinguishing finite event sequence, and replay concrete payloads against both versions. [Upgrade checks](#review-changes-between-model-versions) |
+
+The [four examples](#examples) list their kernel-checked claims. The [public roadmap](ROADMAP.md) records the milestones and their Go use cases.
 
 ## Declare a flat machine
 
@@ -30,14 +41,6 @@ fsm Light where
 
 Each state/event pair has one transition. Missing and duplicate entries are compile errors. An explicit `default stay` fills missing entries with a self-loop and an empty action list. The generated Lean declarations include `Light.machine`, `Light.step` and the concrete extraction root `Light.stepResult`.
 
-Select the additional `initialState` and `enabled` roots in the proof contract to generate `Initial()` and `Enabled(state, event)`. All three examples enable them. An explicit rule that stays in place counts as enabled, and an implicit default does not. Existing single-root contracts continue to generate `Step`.
-
-Select the `inState` root for `InState(state, node)`. A flat machine has a node for each state. A hierarchy can expose its ancestors and leaves by supplying `chart.nodePaths` when specializing the machine. For example, `InState(s, upload.NodeTransfer())` is true while sending or waiting for an acknowledgement and false while paused.
-
-Select the `enabledEvents` root to generate `EnabledEvents(state) []Event`. It lists each explicitly handled event kind once, in model declaration order, including inherited handlers. An empty list means the state handles no events. A particular payload can still fail its guard.
-
-For a typed model, define `enabledInput state data input := enabled state (classify data input)` and select the `enabledInput` root. Go callers can then use `EnabledInput(state, data, input)` before dispatch. The upload model proves this query agrees with the innermost handler selected for every state, payload and data value.
-
 The core library defines inductive reachability, event runs, and ordered action traces. It decides four propositions with finite enumeration and kernel reduction (`by decide +kernel`).
 
 | Proposition | Meaning |
@@ -47,9 +50,57 @@ The core library defines inductive reachability, event runs, and ordered action 
 | `precedes a b` | Every emission of `b` has a strictly earlier `a`, including earlier positions in the same transition. |
 | `bounded_reach target n` | From every reachable state, at least one event sequence of length at most `n` reaches the target. The empty sequence is allowed. |
 
+## Hierarchical machines
+
+Define a statechart in Lean and compile it to a flat transition table. The active leaf gets the first chance to handle an event, then its ancestors in order. An external transition emits exit actions, transition actions, then entry actions. A history target restores the last active direct child. The flattening theorems cover every run and its ordered actions. [Statechart semantics and extraction](docs/statecharts.md)
+
+## Typed inputs and guards
+
+An `InputPolicy` classifies a typed input using the current application data and updates that data after each event. Its total Lean functions cover every payload. `Machine.classified_trace` proves that the finite control model preserves the final control state and ordered actions for every typed input stream. Keep the membership checks in Lean so extraction includes them.
+
+For Go extraction, define concrete `Input` and `Data` types and select a monomorphic `stepInput` root returning a record with `state`, `data`, and `actions`. The generated `StepInput(state, data, input)` returns the three updated values. Persist both the control state and application data together.
+
+## Inspect a machine from Go
+
+`Step` consumes an event and returns a state and ordered actions. A proof contract can expose additional roots for initialization and inspection. `Initial()` gives the initial state. For a hierarchical machine with startup effects, `Start()` returns the initial state and its entry actions. Call it once for a new instance. [Statechart startup and restore](docs/statecharts.md)
+
+Select the `enabled` root for `Enabled(state, event)`. A rule explicitly staying in place is enabled. An implicit default reports false.
+
+Select the `inState` root for `InState(state, node)`. A flat machine has a node for each state. A hierarchy can expose its ancestors and leaves by supplying `chart.nodePaths` when specializing the machine. For example, `InState(s, upload.NodeTransfer())` is true while sending or waiting for an acknowledgement and false while paused.
+
+Select the `enabledEvents` root to generate `EnabledEvents(state) []Event`. It lists each explicitly handled event kind once, in model declaration order, including inherited handlers. An empty list means the state handles no events. A particular payload can still fail its guard.
+
+For a typed model, define `enabledInput state data input := enabled state (classify data input)` and select the `enabledInput` root. Go callers can then use `EnabledInput(state, data, input)` before dispatch. The upload model proves this query agrees with the innermost handler selected for every state, payload and data value.
+
+## Independent machines
+
+`left.product right` composes two flat Lean machines. Its state is a pair. A `Sum.inl` event updates the left component and a `Sum.inr` event updates the right. Actions carry the same side tag and retain their emission order. From any starting pair, `Machine.product_runFrom_left` and `Machine.product_runFrom_right` prove that each projected state and action trace equals the standalone run on that component’s events.
+
+To extract the pair, import `LeanGoFsm.ProductTable`, build a table with `left.productTable right`, and pass it to `specialize_fsm`. Supply a handler predicate for each component and prove its disabled events stay put and emit nothing. Choose distinct symbolic names for pair states, routed events and routed actions. The generated package uses the ordinary `Step` API and saves one pair-state ID in the v1 snapshot. The table enumerates the Cartesian product of the component states. The flat components start at their declared initial states with an empty action list. [Lean example](tests/Product.lean)
+
+The [rollout example](examples/rollout/README.md) uses one product snapshot to track a pod’s container readiness and load-balancer target health. Go callers can inspect `InState(state, NodeBothReady())` and act on `BecameReady` or `LostReady` when that result changes. Restoring a ready snapshot and replaying the last healthy observation emits nothing. A subsequent loss and recovery emits both readiness actions in order.
+
+### Apply one observation to both components
+
+Use `left.syncProduct right toLeft toRight` when one input supplies an event to each machine. Both projections read the same input. The returned pair contains both results, and the action list contains the left actions in order followed by the right actions in order. Applying `onChange` to this machine evaluates a predicate across the complete step. The two `syncProduct_runFrom` projection theorems cover every starting pair and input stream. For extraction, pass `syncProductHandlers` to `toFlatTable`. An observation is enabled when either component has an explicit handler. [Lean product API](Lean/LeanGoFsm/Product.lean)
+
+## Emit actions on predicate changes
+
+Use `m.onChange p` when a caller needs to act on a Boolean condition entering or leaving the true state. Each step emits the original actions in order, then `PredicateChange.becameTrue` or `PredicateChange.becameFalse` if the condition changed. The state already contains everything needed to compute the next crossing after restore.
+
+To generate a Go package, specialize `(m.onChange p).toFlatTable (handlers.onChange p) stateName eventName actionName`. Supply public names for the base and crossing actions. The Lean run theorems recover the original state and ordered actions and identify every crossing from the supplied starting state. [Predicate-change proofs](Lean/LeanGoFsm/OnChange.lean)
+
+## Persist a state
+
+Pass the public state directly to `encoding/json`. Its snapshot records a schema version, machine name, and fully qualified Lean state constructor. Restore with `json.Unmarshal(data, &state)`, check the returned error, then pass the restored state to the runner. Reordering constructors preserves existing snapshots. Renaming a constructor or machine requires an application migration. Older `{}` encodings lack a state identifier and are rejected.
+
+For a flat event loop, pass an initial or restored state, the generated `Step`, and an optional save hook to `runner.New`. `Dispatch` calls the hook with the proposed transition. On a save error the caller receives no actions and can retry from the previous state. The application serializes calls to the runner. [Go runner](runner/runner.go)
+
+For a service that also needs to recover pending effects, the [SQLite upload example](examples/upload/durable/README.md) saves the snapshot and its actions atomically, retries deliveries with stable IDs, and recovers overdue acknowledgement timers after restart.
+
 ## Generate and verify
 
-Generation requires Go 1.27.4 and Lean/Lake 4.36.0. The Go module pins the extractor to release `v0.1.0-alpha.19`. The generated packages use only Go and the standard library.
+Install the CLI with `go install github.com/franchb/lean-go-fsm/cmd/lean-go-fsm@v0.1.0-alpha.13`. Generation requires Go 1.27.4 and Lean/Lake 4.36.0. The Go module pins the extractor to release `v0.1.0-alpha.19`. The generated packages use only Go and the standard library.
 
 ```sh
 lake build
@@ -145,39 +196,24 @@ Import `github.com/franchb/lean-go-fsm/migration`. The helper changes only the s
 
 The [upgrade test](tests/upgrade/verify.sh) uses this same Go helper for a multipart upload and a flat connection protocol. A migrated upload retains part 42 and attempt 9, then emits one `SendPart` on resume. A saved `Connecting` connection restores as `Dialing`, then reaches `Open` and emits one `Open` on `Ready`. Run `bash tests/upgrade/verify.sh` from the checkout to reproduce both upgrades.
 
-## Independent machines
+### Replay concrete typed inputs
 
-`left.product right` composes two flat Lean machines. Its state is a pair. A `Sum.inl` event updates the left component and a `Sum.inr` event updates the right. Actions carry the same side tag and retain their emission order. From any starting pair, `Machine.product_runFrom_left` and `Machine.product_runFrom_right` prove that each projected state and action trace equals the standalone run on that component’s events.
+Two versions can export identical finite tables and disagree on a particular payload. Use the Go `replay` package when changing guards, application data updates, or typed dispatch. Supply two adapters, one saved snapshot, and a sequence of application inputs. Each adapter restores its version, calls its generated `EnabledInput` and `StepInput`, and maps its results to shared state and action IDs and a common data view.
 
-To extract the pair, import `LeanGoFsm.ProductTable`, build a table with `left.productTable right`, and pass it to `specialize_fsm`. Supply a handler predicate for each component and prove its disabled events stay put and emit nothing. Choose distinct symbolic names for pair states, routed events and routed actions. The generated package uses the ordinary `Step` API and saves one pair-state ID in the v1 snapshot. The table enumerates the Cartesian product of the component states. The flat components start at their declared initial states with an empty action list. [Lean example](tests/Product.lean)
+```go
+difference, err := replay.Compare(snapshot, commands, oldAdapter, newAdapter, equalData)
+if err != nil {
+    return err // restore failed or the starting state or data differs
+}
+if difference != nil {
+    log.Printf("input %d (%v): old %+v, new %+v",
+        difference.Index, difference.Input, difference.Old, difference.New)
+}
+```
 
-The [rollout example](examples/rollout/README.md) uses one product snapshot to track a pod’s container readiness and load-balancer target health. Go callers can inspect `InState(state, NodeBothReady())` and act on `BecameReady` or `LostReady` when that result changes. Restoring a ready snapshot and replaying the last healthy observation emits nothing. A subsequent loss and recovery emits both readiness actions in order.
+The first difference includes availability before dispatch and the state, data, and ordered actions after dispatch. On agreement, both return values are nil. That result covers the supplied snapshot, inputs, and data comparison. Use `diff --witness` for an exhaustive comparison over shared finite event kinds from a selected start.
 
-### Apply one observation to both components
-
-Use `left.syncProduct right toLeft toRight` when one input supplies an event to each machine. Both projections read the same input. The returned pair contains both results, and the action list contains the left actions in order followed by the right actions in order. Applying `onChange` to this machine evaluates a predicate across the complete step. The two `syncProduct_runFrom` projection theorems cover every starting pair and input stream. For extraction, pass `syncProductHandlers` to `toFlatTable`. An observation is enabled when either component has an explicit handler. [Lean product API](Lean/LeanGoFsm/Product.lean)
-
-## Emit actions on predicate changes
-
-Use `m.onChange p` when a caller needs to act on a Boolean condition entering or leaving the true state. Each step emits the original actions in order, then `PredicateChange.becameTrue` or `PredicateChange.becameFalse` if the condition changed. The state already contains everything needed to compute the next crossing after restore.
-
-To generate a Go package, specialize `(m.onChange p).toFlatTable (handlers.onChange p) stateName eventName actionName`. Supply public names for the base and crossing actions. The Lean run theorems recover the original state and ordered actions and identify every crossing from the supplied starting state. [Predicate-change proofs](Lean/LeanGoFsm/OnChange.lean)
-
-## Hierarchical machines
-
-Define a statechart in Lean and compile it to a flat transition table. The [statechart semantics](docs/statecharts.md) specify entry and exit order, shallow history, and the trace preservation theorems.
-
-## Typed inputs and guards
-
-An `InputPolicy` classifies a typed input using the current application data and updates that data after each event. Its total Lean functions cover every payload. `Machine.classified_trace` proves that the finite control model preserves the final control state and ordered actions for every typed input stream. Keep the membership checks in Lean so extraction includes them.
-
-For Go extraction, define concrete `Input` and `Data` types and select a monomorphic `stepInput` root returning a record with `state`, `data`, and `actions`. The generated `StepInput(state, data, input)` returns the three updated values. Persist both the control state and application data together.
-
-## Persist a state
-
-Pass the public state directly to `encoding/json`. Its snapshot records a schema version, machine name, and fully qualified Lean state constructor. Restore with `json.Unmarshal(data, &state)`, check the returned error, then pass the restored state to the runner. Reordering constructors preserves existing snapshots. Renaming a constructor or machine requires an application migration. Older `{}` encodings lack a state identifier and are rejected.
-
-For a service that also needs to recover pending effects, the [SQLite upload example](examples/upload/durable/README.md) saves the snapshot and its actions atomically, retries deliveries with stable IDs, and recovers overdue acknowledgement timers after restart.
+The upload upgrade fixture changes the accepted part range to 1–10,000. The finite tables are identical. Typed replay detects divergence at 0 and 10,001 and agreement at 1 and 10,000. From a waiting snapshot, both versions ignore a stale acknowledgement, then emit `CancelTimer` followed by `Commit` for the matching one. Run `bash tests/upgrade/typed.sh` to reproduce the comparison. [Go adapters and assertions](tests/upgrade/testdata/typed_test.go)
 
 ## Examples
 
@@ -194,6 +230,10 @@ The order proof requires a visit to Paid before reaching Shipped. In the connect
 
 Lean proves the source `step` semantics and the properties named in each proof contract. The checker binds those theorems to the source and generated bytes. Translation validation proves that returning IR executions agree with the source and checks return witnesses on sampled root inputs. The Lean transition is total by construction.
 
-The pinned extractor accepts a monomorphic result record containing a concrete recursive action list. The Lean `step` projects its state and decodes its actions in order. The generated Go facade exposes `Step(State, Event) (State, []Action)`. The Go emitter, facade and Go compiler are in the trusted or tested part of the path. CI compares the public API to independently evaluated Lean results for every state/event pair in the flat order and connection examples. The upload oracle executes the hierarchical Lean interpreter. CI fuzzes Go event sequences for ten seconds per example.
+The pinned extractor accepts a monomorphic result record containing a concrete recursive action list. The Lean `step` projects its state and decodes its actions in order. The generated Go facade exposes `Step(State, Event) (State, []Action)`. The Go emitter, facade and Go compiler are in the trusted or tested part of the path. CI compares every flat order, connection, and rollout state/event pair with independently evaluated Lean results. The upload oracle executes the hierarchical Lean interpreter. CI fuzzes Go event sequences for ten seconds per example.
 
-The hand-written [runner](runner/runner.go), timers, persistence, action execution and concurrency are outside the proofs. The caller serializes event delivery. A persistence hook receives the proposed transition before the in-memory state advances. A save error returns no actions and keeps the previous state. Durable atomicity, retries after a crash and delivery of external effects belong to the application.
+Go tests exercise the hand-written runner, migration and replay helpers, snapshot restore and durable upload. The application owns event serialization, database atomicity, timer delivery, and external side effects. Those behaviors are outside the Lean proofs.
+
+## Ragel or lean-go-fsm?
+
+Ragel can recognize wire formats and drive event-based workflows. With lean-go-fsm, you can state a rule separately from the transition table and have Lean recheck it whenever the table changes. In the order example, every `Refund` action in a run from the initial state must have an earlier `Charge`. A Go service can also use Ragel to decode messages and pass typed events to lean-go-fsm. [Ragel vs lean-go-fsm](docs/ragel-vs-lean-go-fsm.md) walks through this choice and the cost of maintaining the proofs.
