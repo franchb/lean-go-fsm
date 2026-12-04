@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"sync/atomic"
 	"time"
 
 	machine "github.com/franchb/lean-go-fsm/examples/upload/machine"
@@ -30,8 +31,10 @@ var ErrDeliveryInFlight = errors.New("oldest upload action is in flight")
 var ErrStaleClaim = errors.New("stale upload delivery claim")
 
 type deliveryClaim struct {
-	delivery Delivery
-	token    []byte
+	store       *Store
+	handlerDone atomic.Bool
+	delivery    Delivery
+	token       []byte
 }
 
 // DeliverNext invokes handle outside the database transaction. It returns true after
@@ -39,7 +42,7 @@ type deliveryClaim struct {
 // if the head is leased. A deferred head returns *DeliveryDeferredError.
 // A parked head returns ErrDeliveryParked. An expired attempt returns ErrStaleClaim
 // on acknowledgement, deferral, or parking.
-// Handlers can receive the same ActionID again and must tolerate duplicate delivery.
+// The handler can call Renew with its context. It must tolerate duplicate delivery.
 func (s *Store) DeliverNext(ctx context.Context, id string, handle func(context.Context, Delivery) error) (bool, error) {
 	return s.deliver(ctx, &id, handle)
 }
@@ -50,6 +53,7 @@ func (s *Store) DeliverNext(ctx context.Context, id string, handle func(context.
 // it returns *DeliveryDeferredError. Parked heads wait for Requeue and return
 // ErrDeliveryParked when only parked heads remain. Undecodable heads stay queued while other uploads
 // progress. If none can be delivered, their first decode error is returned.
+// The handler can call Renew with its context.
 func (s *Store) DeliverAny(ctx context.Context, handle func(context.Context, Delivery) error) (bool, error) {
 	return s.deliver(ctx, nil, handle)
 }
@@ -59,7 +63,7 @@ func (s *Store) deliver(ctx context.Context, uploadID *string, handle func(conte
 	if err != nil || claim == nil {
 		return false, err
 	}
-	handlerErr := handle(ctx, claim.delivery)
+	handlerErr := claim.callHandler(ctx, handle)
 	var park parkRequest
 	if errors.As(handlerErr, &park) {
 		return false, s.parkDelivery(ctx, claim, park)
@@ -75,7 +79,7 @@ func (s *Store) deliver(ctx context.Context, uploadID *string, handle func(conte
 }
 
 func (s *Store) claimNext(ctx context.Context, uploadID *string) (*deliveryClaim, error) {
-	var claim deliveryClaim
+	claim := deliveryClaim{store: s}
 	err := s.transaction(ctx, func(tx *sql.Tx) error {
 		d, err := s.pendingDelivery(ctx, tx, uploadID)
 		if err != nil {
@@ -162,7 +166,7 @@ func firstDecodable(ctx context.Context, tx *sql.Tx, query string, args ...any) 
 	return Delivery{}, sql.ErrNoRows
 }
 
-// Only the owner of the unexpired lease may acknowledge, release, defer, or park it.
+// Only the owner of the unexpired lease may renew, acknowledge, release, defer, or park it.
 const currentClaim = ` WHERE upload_id = ? AND version = ? AND action_index = ?
 	AND length(token) = 16 AND token = ? AND (expires_sec, expires_nsec) > (?, ?)`
 
