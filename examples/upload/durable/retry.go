@@ -30,15 +30,12 @@ func (e *DeliveryDeferredError) Error() string {
 // A live claim always has a random 16-byte token. A deferred claim has an
 // empty token and no owner. Older lease-aware workers honor either expiry.
 func (s *Store) deferDelivery(ctx context.Context, claim *deliveryClaim, delay time.Duration) error {
-	id := claim.delivery.ID
 	var retryAt time.Time
 	err := s.transaction(ctx, func(tx *sql.Tx) error {
 		now := s.options.Now()
 		retryAt = now.Add(delay).UTC()
-		return requireCurrentClaim(tx.ExecContext(ctx,
-			`UPDATE delivery_claims SET token = X'', expires_sec = ?, expires_nsec = ?`+currentClaim,
-			retryAt.Unix(), retryAt.Nanosecond(), id.UploadID, id.Version, id.Index,
-			claim.token, now.Unix(), now.Nanosecond()))
+		return claim.execCurrent(ctx, tx, now, `UPDATE delivery_claims SET token = X'', expires_sec = ?, expires_nsec = ?`,
+			retryAt.Unix(), retryAt.Nanosecond())
 	})
 	if err != nil {
 		return err
@@ -49,18 +46,22 @@ func (s *Store) deferDelivery(ctx context.Context, claim *deliveryClaim, delay t
 // Called after finding no available head, in the same write transaction.
 // A live handler can finish early, so callers should keep polling in that case.
 func blockedDelivery(ctx context.Context, tx *sql.Tx, uploadID *string, now time.Time) error {
-	query := `SELECT token = X'' AS deferred, expires_sec, expires_nsec FROM delivery_claims
-		WHERE (expires_sec, expires_nsec) > (?, ?)`
+	query := `SELECT park_reason IS NOT NULL AS parked, token = X'' AS deferred,
+		expires_sec, expires_nsec FROM delivery_claims
+		WHERE (park_reason IS NOT NULL OR (expires_sec, expires_nsec) > (?, ?))`
 	args := []any{now.Unix(), now.Nanosecond()}
 	if uploadID != nil {
 		query += " AND upload_id = ?"
 		args = append(args, *uploadID)
 	}
-	query += " ORDER BY deferred, expires_sec, expires_nsec LIMIT 1"
-	var deferred bool
+	query += " ORDER BY parked, deferred, expires_sec, expires_nsec LIMIT 1"
+	var parked, deferred bool
 	var sec, nsec int64
-	if err := tx.QueryRowContext(ctx, query, args...).Scan(&deferred, &sec, &nsec); err != nil {
+	if err := tx.QueryRowContext(ctx, query, args...).Scan(&parked, &deferred, &sec, &nsec); err != nil {
 		return err
+	}
+	if parked {
+		return ErrDeliveryParked
 	}
 	if deferred {
 		return &DeliveryDeferredError{RetryAt: time.Unix(sec, nsec).UTC()}
