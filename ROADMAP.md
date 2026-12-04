@@ -123,6 +123,12 @@ A Go worker can restart after a deployment with undelivered effects from the pre
 
 The [upgrade test](tests/upgrade/outbox.sh) writes pending timers with released alpha.14, drains them with the new worker, and rolls back to the old worker with new rows still queued. The [durable queue tests](examples/upload/durable/payload_test.go) check an unknown version across restart.
 
+## 18. Retry incoming commands after a lost response (alpha.16)
+
+A Go webhook consumer can commit a transition and lose its response before the sender sees it. The SQLite upload adapter accepts a caller-supplied command ID and atomically records the committed version with the transition and its effects. A redelivery returns that original receipt. IDs are scoped to each upload.
+
+The [restart and concurrency tests](examples/upload/durable/commands_restart_test.go) replay a command from version 3 after the upload reaches version 5 and submit duplicates from two database connections. The retry returns receipt 4 and preserves the pending effects. The concurrent callers share a single transition.
+
 ## Research behind the milestones
 
 - Go callers use event availability, hierarchy, and explicit re-entry in [looplab/fsm](https://github.com/looplab/fsm) and [qmuntal/stateless](https://github.com/qmuntal/stateless).
