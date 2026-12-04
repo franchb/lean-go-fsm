@@ -25,6 +25,8 @@ func EventTargetHealthy() Event       { return native.EventTargetHealthy() }
 func EventTargetUnhealthy() Event     { return native.EventTargetUnhealthy() }
 func ActionContainersChanged() Action { return native.ActionContainersChanged() }
 func ActionTargetChanged() Action     { return native.ActionTargetChanged() }
+func ActionBecameReady() Action       { return native.ActionBecameReady() }
+func ActionLostReady() Action         { return native.ActionLostReady() }
 func NodeNeitherReady() Node          { return native.NodeNeitherReady() }
 func NodeTargetOnly() Node            { return native.NodeTargetOnly() }
 func NodeContainersOnly() Node        { return native.NodeContainersOnly() }

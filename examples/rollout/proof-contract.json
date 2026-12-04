@@ -30,6 +30,18 @@
     {
       "theorem": "RolloutProofs.ready_iff_both",
       "expected": "RolloutContract.readiness"
+    },
+    {
+      "theorem": "RolloutProofs.base_run_agrees",
+      "expected": "RolloutContract.baseAgreement"
+    },
+    {
+      "theorem": "RolloutProofs.readiness_changes_exact",
+      "expected": "RolloutContract.readinessChanges"
+    },
+    {
+      "theorem": "RolloutProofs.step_actions_in_order",
+      "expected": "RolloutContract.crossingOrder"
     }
   ]
 }

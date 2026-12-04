@@ -1,18 +1,22 @@
 # Rollout readiness
 
-A Go controller can observe that a pod’s containers are ready before its load-balancer target passes a health check. The reverse observation order is possible when a controller resumes watching. Kubernetes evaluates container readiness together with any configured readiness gates. The AWS Load Balancer Controller publishes a gate for target health. [Kubernetes pod readiness](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-readiness-gate) · [AWS target-health readiness gates](https://kubernetes-sigs.github.io/aws-load-balancer-controller/latest/deploy/pod_readiness_gate/)
+A Go controller can observe that a pod’s containers are ready before its load-balancer target passes a health check. Either observation may arrive first when a controller resumes watching. Kubernetes evaluates container readiness together with any configured readiness gates. The AWS Load Balancer Controller publishes a gate for target health. [Kubernetes pod readiness](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-readiness-gate) · [AWS target-health readiness gates](https://kubernetes-sigs.github.io/aws-load-balancer-controller/latest/deploy/pod_readiness_gate/)
 
-This example tracks the latest accepted observations for **one pod and one target**. The caller identifies the pod and target, handles watch versions and relists, serializes observations, and persists the returned state. It can use `InState(state, NodeBothReady())` to decide whether both observations are positive. Missing observations start negative.
+The model tracks the latest accepted observations for **one pod and one target**. Missing observations start negative. Each changed observation emits a component action. When the change also makes the pod ready or clears readiness, the step appends a second action. A duplicate observation emits nothing.
+
+| Starting state | Event | Next state | Actions in order |
+| --- | --- | --- | --- |
+| NeitherReady | ContainersReady | ContainersOnly | ContainersChanged |
+| ContainersOnly | TargetHealthy | BothReady | TargetChanged, BecameReady |
+| BothReady, restored | TargetHealthy | BothReady | (none) |
+| BothReady | TargetUnhealthy | ContainersOnly | TargetChanged, LostReady |
+| ContainersOnly | TargetHealthy | BothReady | TargetChanged, BecameReady |
 
 ```go
-state := rollout.Initial()
-state, actions := rollout.Step(state, rollout.EventContainersReady())
-// actions contains ContainersChanged. Save state as one JSON control snapshot.
-state, actions = rollout.Step(state, rollout.EventTargetHealthy())
-// actions contains TargetChanged.
+state, actions := rollout.Step(savedState, observation)
 ready := rollout.InState(state, rollout.NodeBothReady())
 ```
 
-Each observation updates its own condition. A changed condition emits one action identifying the source. A duplicate emits nothing. Revoking either observation clears readiness. The [source](source/Rollout.lean) composes the condition machine twice, gives each event and action its own tag, and assigns stable names to the four possible pairs.
+Persist the returned state and any actions that still need delivery. The v1 state snapshot uses the same four pair-state IDs as alpha.9. The next step reads readiness directly from the restored pair. The caller identifies the pod and target, handles watch versions and relists, serializes observations, and executes the returned actions.
 
-The [proof contract](proof-contract.json) binds the initial pair, the full ordered run, both independent component runs, and the readiness predicate to the specialized machine. The [Go consumer](../../tests/consumer/rollout_test.go) saves the partial pair in each observation order, restores it into a fresh state, and checks duplicates and revocations.
+The Lean model combines the two condition machines and observes the predicate that both are up. The proof contract connects the specialized run to that model, proves both independent component runs and identifies every readiness crossing and its position after component actions. The Go consumer exercises both observation orders, partial and fully ready restores, duplicate events, revocation and recovery. [Lean model](source/Rollout.lean) · [Proof contract](proof-contract.json) · [Go consumer](../../tests/consumer/rollout_test.go)

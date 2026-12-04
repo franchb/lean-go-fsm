@@ -168,7 +168,7 @@ func StepResult(state State, event Event) Result {
 			case 1: // Rollout.State.TargetOnly
 				switch event.tag {
 				case 0: // Rollout.Event.ContainersReady
-					return Result{State: State{tag: 3}, Actions: Actions{p: &actionsNode{tag: 1, f1_0: Action{}, f1_1: Actions{}}}}
+					return Result{State: State{tag: 3}, Actions: Actions{p: &actionsNode{tag: 1, f1_0: Action{}, f1_1: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 2}, f1_1: Actions{}}}}}}
 				case 1: // Rollout.Event.ContainersNotReady
 					goto j6
 				case 2: // Rollout.Event.TargetHealthy
@@ -182,29 +182,29 @@ func StepResult(state State, event Event) Result {
 					case 1: // Rollout.Event.ContainersNotReady
 						return Result{State: State{}, Actions: Actions{p: &actionsNode{tag: 1, f1_0: Action{}, f1_1: Actions{}}}}
 					case 2: // Rollout.Event.TargetHealthy
-						return Result{State: State{tag: 3}, Actions: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 1}, f1_1: Actions{}}}}
+						return Result{State: State{tag: 3}, Actions: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 1}, f1_1: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 2}, f1_1: Actions{}}}}}}
 					case 0: // Rollout.Event.ContainersReady
-						goto j29
+						goto j31
 					default: // Rollout.Event.TargetUnhealthy
-						goto j29
+						goto j31
 					}
 				}
-			j29:
+			j31:
 				return Result{State: state, Actions: Actions{}}
 			default: // Rollout.State.BothReady
 				{
 					switch event.tag {
 					case 1: // Rollout.Event.ContainersNotReady
-						return Result{State: State{tag: 1}, Actions: Actions{p: &actionsNode{tag: 1, f1_0: Action{}, f1_1: Actions{}}}}
+						return Result{State: State{tag: 1}, Actions: Actions{p: &actionsNode{tag: 1, f1_0: Action{}, f1_1: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 3}, f1_1: Actions{}}}}}}
 					case 3: // Rollout.Event.TargetUnhealthy
-						return Result{State: State{tag: 2}, Actions: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 1}, f1_1: Actions{}}}}
+						return Result{State: State{tag: 2}, Actions: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 1}, f1_1: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 3}, f1_1: Actions{}}}}}}
 					case 0: // Rollout.Event.ContainersReady
-						goto j42
+						goto j46
 					default: // Rollout.Event.TargetHealthy
-						goto j42
+						goto j46
 					}
 				}
-			j42:
+			j46:
 				return Result{State: state, Actions: Actions{}}
 			}
 		}

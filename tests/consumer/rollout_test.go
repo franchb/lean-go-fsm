@@ -42,7 +42,7 @@ func TestRolloutRestoresBothObservations(t *testing.T) {
 				t.Fatalf("duplicate observation: %v %v", s, out)
 			}
 			both, actions := rollout.Step(restored, tc.second)
-			if !rollout.InState(both, rollout.NodeBothReady()) || !slices.Equal(actions, []rollout.Action{tc.secondAction}) {
+			if !rollout.InState(both, rollout.NodeBothReady()) || !slices.Equal(actions, []rollout.Action{tc.secondAction, rollout.ActionBecameReady()}) {
 				t.Fatalf("second observation: %v %v", both, actions)
 			}
 			for _, loss := range []struct {
@@ -54,10 +54,48 @@ func TestRolloutRestoresBothObservations(t *testing.T) {
 				{targetDown, rollout.StateContainersOnly(), targetChange},
 			} {
 				s, out := rollout.Step(both, loss.event)
-				if s != loss.state || rollout.InState(s, rollout.NodeBothReady()) || !slices.Equal(out, []rollout.Action{loss.action}) {
+				if s != loss.state || rollout.InState(s, rollout.NodeBothReady()) || !slices.Equal(out, []rollout.Action{loss.action, rollout.ActionLostReady()}) {
 					t.Fatalf("revocation %v: %v %v", loss.event, s, out)
 				}
 			}
 		})
+	}
+}
+
+func TestRolloutRestoresReadyAndSignalsEachCrossing(t *testing.T) {
+	state := rollout.Initial()
+	var crossings []rollout.Action
+	apply := func(e rollout.Event, wantState rollout.State, want ...rollout.Action) {
+		t.Helper()
+		next, actions := rollout.Step(state, e)
+		if next != wantState || !slices.Equal(actions, want) {
+			t.Fatalf("Step(%v, %v) = %v, %v; want %v, %v", state, e, next, actions, wantState, want)
+		}
+		state = next
+		for _, action := range actions {
+			if action == rollout.ActionBecameReady() || action == rollout.ActionLostReady() {
+				crossings = append(crossings, action)
+			}
+		}
+	}
+
+	apply(rollout.EventContainersReady(), rollout.StateContainersOnly(), rollout.ActionContainersChanged())
+	apply(rollout.EventTargetHealthy(), rollout.StateBothReady(), rollout.ActionTargetChanged(), rollout.ActionBecameReady())
+
+	const alpha9Ready = `{"version":1,"machine":"Rollout","state":"Rollout.State.BothReady"}`
+	snapshot, err := json.Marshal(state)
+	if err != nil || string(snapshot) != alpha9Ready {
+		t.Fatalf("ready snapshot = %s, %v", snapshot, err)
+	}
+	var restored rollout.State
+	if err := json.Unmarshal([]byte(alpha9Ready), &restored); err != nil {
+		t.Fatal(err)
+	}
+	state = restored
+	apply(rollout.EventTargetHealthy(), rollout.StateBothReady())
+	apply(rollout.EventTargetUnhealthy(), rollout.StateContainersOnly(), rollout.ActionTargetChanged(), rollout.ActionLostReady())
+	apply(rollout.EventTargetHealthy(), rollout.StateBothReady(), rollout.ActionTargetChanged(), rollout.ActionBecameReady())
+	if !slices.Equal(crossings, []rollout.Action{rollout.ActionBecameReady(), rollout.ActionLostReady(), rollout.ActionBecameReady()}) {
+		t.Fatalf("readiness actions = %v", crossings)
 	}
 }
