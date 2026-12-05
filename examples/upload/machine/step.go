@@ -61,6 +61,7 @@ func NodeAwaitingAck() Node               { return native.NodeAwaitingAck() }
 func NodePaused() Node                    { return native.NodePaused() }
 func NodeDone() Node                      { return native.NodeDone() }
 func NodeCancelled() Node                 { return native.NodeCancelled() }
+func NodePart() Node                      { return native.NodePart() }
 
 // InState reports whether node is on the active path, including the leaf.
 func InState(s State, node Node) bool { return native.InState(s.stateValue, node) }

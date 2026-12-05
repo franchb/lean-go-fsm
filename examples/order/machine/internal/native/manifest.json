@@ -4,7 +4,7 @@
   "generator": "lean-go-nativegen/v3",
   "generator_source_sha256": "01d95e0282ca7d3159197a708bb1b44b768e165194a61cd323ffc3de4f54a186",
   "validator_source_sha256": "aa4abf81bef5bc7bb1fe0b283fa1bf27caf0c19b202ec55d6b34f85a56d03907",
-  "ir_sha256": "82f89157af540cfa404b85dcbc643a1799a8bf901be028a5beed92453876aa90",
+  "ir_sha256": "f32501115b6c3e6560339c2f95715005d3281ca4c366ae30271efdc191fda7b9",
   "max_depth": 10000,
   "program": {
     "schema": "lean-go-ir/v25",
@@ -46,8 +46,8 @@
       "source/LeanGoFsm/Product.lean": "2bcdc87a00f969bfb0296d112a57b45b8a1448a11a84a751e5a0af006b29c541",
       "source/LeanGoFsm/ProductTable.lean": "4c602a3ef1865b2803331f2b76eaeaf91af49efb019dd5ac43ffc5a431ae95ba",
       "source/LeanGoFsm/Properties.lean": "c1c3ea1ff99b4215dff1e3e57d04da80ce07d01d247bfaa492d3bb4230291f00",
-      "source/LeanGoFsm/Specialize.lean": "4ced2cf9f3b02e73ee7f7ae7b87d8f949927f930bfec7cf05f4e524b2380bebe",
-      "source/LeanGoFsm/Statechart.lean": "3f031081d1fdbf857376f81588b160a040afd2a6727af997f434b7cdee38f2e8",
+      "source/LeanGoFsm/Specialize.lean": "50531e2375e34ddff4dd267dfae133d5045a29f5c6e9f943454568f10d3a8894",
+      "source/LeanGoFsm/Statechart.lean": "dd05c64e520aa7946bc8af2f358410d37d1685dff3409cecce8267f448b023a2",
       "source/Order.lean": "846346b7dd83ad2f01afeb42264daaf130309236792f61ce4b187c3350e4a003",
       "tool/lean-go/pipeline": "0ab58ea43c0002036916072da849b4880bc297598e8a2ce6fd23fa79e62cf335"
     },

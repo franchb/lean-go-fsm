@@ -274,13 +274,15 @@ func InState(state State, node Node) bool {
 								return false
 							case 7: // Upload.Node.Cancelled
 								return false
+							case 8: // Upload.Node.Part
+								return false
 							case 0: // Upload.Node.Live
-								goto j32
+								goto j33
 							default: // Upload.Node.Idle
-								goto j32
+								goto j33
 							}
 						}
-					j32:
+					j33:
 						return true
 					case 4: // Upload.State.AwaitingAckAfterSending
 						goto j3
@@ -300,57 +302,61 @@ func InState(state State, node Node) bool {
 							case 6: // Upload.Node.Done
 								return true
 							case 0: // Upload.Node.Live
-								goto j40
+								goto j42
 							case 1: // Upload.Node.Idle
-								goto j40
+								goto j42
 							case 2: // Upload.Node.Transfer
-								goto j40
+								goto j42
 							case 3: // Upload.Node.Sending
-								goto j40
+								goto j42
 							case 4: // Upload.Node.AwaitingAck
-								goto j40
+								goto j42
 							case 5: // Upload.Node.Paused
-								goto j40
-							default: // Upload.Node.Cancelled
-								goto j40
+								goto j42
+							case 7: // Upload.Node.Cancelled
+								goto j42
+							default: // Upload.Node.Part
+								goto j42
 							}
 						}
-					j40:
+					j42:
 						return false
 					case 11: // Upload.State.AwaitingAckFresh
 						goto j3
 					case 12: // Upload.State.SendingFresh
 						goto j11
 					case 0: // Upload.State.CancelledFresh
-						goto j28
+						goto j29
 					case 2: // Upload.State.CancelledAfterSending
-						goto j28
+						goto j29
 					default: // Upload.State.CancelledAfterAwaitingAck
-						goto j28
+						goto j29
 					}
 				}
-			j28:
+			j29:
 				{
 					switch node.tag {
 					case 7: // Upload.Node.Cancelled
 						return true
 					case 0: // Upload.Node.Live
-						goto j29
+						goto j30
 					case 1: // Upload.Node.Idle
-						goto j29
+						goto j30
 					case 2: // Upload.Node.Transfer
-						goto j29
+						goto j30
 					case 3: // Upload.Node.Sending
-						goto j29
+						goto j30
 					case 4: // Upload.Node.AwaitingAck
-						goto j29
+						goto j30
 					case 5: // Upload.Node.Paused
-						goto j29
-					default: // Upload.Node.Done
-						goto j29
+						goto j30
+					case 6: // Upload.Node.Done
+						goto j30
+					default: // Upload.Node.Part
+						goto j30
 					}
 				}
-			j29:
+			j30:
 				return false
 			}
 		j19:
@@ -367,6 +373,8 @@ func InState(state State, node Node) bool {
 				case 6: // Upload.Node.Done
 					return false
 				case 7: // Upload.Node.Cancelled
+					return false
+				case 8: // Upload.Node.Part
 					return false
 				case 0: // Upload.Node.Live
 					goto j20
@@ -394,7 +402,9 @@ func InState(state State, node Node) bool {
 				goto j12
 			case 2: // Upload.Node.Transfer
 				goto j12
-			default: // Upload.Node.Sending
+			case 3: // Upload.Node.Sending
+				goto j12
+			default: // Upload.Node.Part
 				goto j12
 			}
 		}
@@ -418,7 +428,9 @@ j3:
 			goto j4
 		case 2: // Upload.Node.Transfer
 			goto j4
-		default: // Upload.Node.AwaitingAck
+		case 4: // Upload.Node.AwaitingAck
+			goto j4
+		default: // Upload.Node.Part
 			goto j4
 		}
 	}

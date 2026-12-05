@@ -1,6 +1,6 @@
 # Resumable upload
 
-The Go caller uploads one part at a time. The verified machine owns the pending part, attempt identifier, active phase, and shallow history. A service supplies typed inputs and executes the returned actions in order.
+The Go caller uploads one part at a time. The verified machine owns the pending part, attempt identifier, active phase, and deep history. A service supplies typed inputs and executes the returned actions in order.
 
 ```go
 session, _ := upload.Start()
@@ -17,7 +17,9 @@ resumed, actions = resumed.Apply(machine.InputTimeout(10))   // no actions
 resumed, actions = resumed.Apply(machine.InputAck(42, 11))   // CancelTimer, Commit
 ```
 
-`Live` handles cancellation for Idle, both transfer phases, and Paused. `Transfer` remembers whether it exited Sending or AwaitingAck. Resume follows that history. Fresh sent/resume identifiers must exceed the last accepted identifier. An acknowledgement must match both the pending part and attempt. A late timeout can trigger a retry only while its attempt is current and the machine is waiting. At the maximum identifier, the caller can still acknowledge or cancel.
+`Live` handles cancellation for Idle, both transfer phases, and Paused. `Transfer` owns a deep-history slot for its `Part` composite and its two leaves. Resume returns to `Sending` with `SendPart`, or to `AwaitingAck` with `ArmTimer`. Fresh sent/resume identifiers must exceed the last accepted identifier. An acknowledgement must match both the pending part and attempt. A late timeout can trigger a retry only while its attempt is current and the machine is waiting. At the maximum identifier, the caller can still acknowledge or cancel.
+
+On this nested chart, deep history adds four reachable configurations and nine handled state/event pairs over shallow history. The published alpha.22 upload placed the two leaves directly under `Transfer`. Its 13 state IDs and 27 transition rows also describe the new deep-history upload. [Table-size comparison](../../docs/statecharts.md#resume-a-nested-state-with-deep-history)
 
 The [SQLite recovery example](durable/README.md) runs the upload and its delivery worker in separate processes and tests recovery from a hard kill.
 
@@ -48,4 +50,4 @@ state, data, effects := machine.StepEffects(session.State, session.Data, input)
 nextJSON, err := snapshotv2.Marshal(upload.Session{State: state, Data: data})
 ```
 
-The [compatibility claim](proof/UploadMigration.lean) relates the complete control configuration, including shallow history, and the exact part and attempt. Every future typed input has the same availability and ordered effect payloads, and the resulting sessions stay related. Normal generation checks this claim alongside the other upload proofs. The [upgrade test](../../tests/upgrade/typed-migration.sh) checks the frozen Lean model against the published module and exercises the Go JSON boundary in separate writer and reader processes.
+The [compatibility claim](proof/UploadMigration.lean) relates the complete control configuration, including the saved leaf, and the exact part and attempt. Every future typed input has the same availability and ordered effect payloads, and the resulting sessions stay related. Normal generation checks this claim alongside the other upload proofs. The [upgrade test](../../tests/upgrade/typed-migration.sh) checks the frozen Lean model against the published module and exercises the Go JSON boundary in separate writer and reader processes.

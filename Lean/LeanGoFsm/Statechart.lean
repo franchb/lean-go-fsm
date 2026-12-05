@@ -7,7 +7,7 @@ instance [Fintype N] : Fintype (Option N) where
   elems := none :: Fintype.elems.map some
   complete x := by cases x <;> simp [Fintype.complete]
 
-/-- One optional remembered child per history slot. Fixed length keeps configurations finite. -/
+/-- One optional remembered node per history slot. Fixed length keeps configurations finite. -/
 def History (N : Type) : Nat → Type
   | 0 => Unit
   | n+1 => Option N × History N n
@@ -31,6 +31,17 @@ def get : {n : Nat} → History N n → Fin n → Option N
 def set : {n : Nat} → History N n → Fin n → N → History N n
   | _+1, h, i, value => Fin.cases (some value, h.2) (fun j => (h.1, set h.2 j value)) i
 
+@[simp] theorem get_set {n : Nat} (h : History N n) (i : Fin n) (v : N) :
+    (h.set i v).get i = some v := by
+  induction n with
+  | zero => exact Fin.elim0 i
+  | succ n ih => cases i using Fin.cases <;> first | rfl | exact ih ..
+
+@[simp] theorem get_empty {n : Nat} (i : Fin n) : (empty (N := N) n).get i = none := by
+  induction n with
+  | zero => exact Fin.elim0 i
+  | succ n ih => cases i using Fin.cases <;> first | rfl | exact ih ..
+
 theorem get_set_ne {n : Nat} (h : History N n) (i j : Fin n) (v : N) (ne : i ≠ j) :
     (h.set i v).get j = h.get j := by
   induction n with
@@ -39,6 +50,11 @@ theorem get_set_ne {n : Nat} (h : History N n) (i j : Fin n) (v : N) (ne : i ≠
     cases i using Fin.cases <;> cases j using Fin.cases <;>
       first | exact (ne rfl).elim | rfl | exact ih _ _ _ (fun eq => ne (congrArg Fin.succ eq))
 end History
+
+inductive HistoryDepth where
+  | shallow
+  | deep
+  deriving DecidableEq, Repr
 
 inductive Destination (N : Type) where
   | direct (node : N)
@@ -62,6 +78,8 @@ structure Statechart (L N E A : Type) (slots : Nat) where
   entry : N → List A
   exitActions : N → List A
   handle : N → E → Option (Transition N A)
+  /-- Shallow slots save a direct child. Deep slots save the active leaf node. -/
+  historyDepth : Fin slots → HistoryDepth := fun _ => .shallow
 
 namespace Statechart
 variable {L N E A : Type} {k : Nat} [DecidableEq N]
@@ -87,13 +105,21 @@ private def common : List N → List N → List N
   | x :: xs, y :: ys => if x = y then x :: common xs ys else []
   | _, _ => []
 
-private def remember (c : Statechart L N E A k) : List N → History N k → History N k
+private def remember (c : Statechart L N E A k) (tip : N) : List N → History N k → History N k
   | parent :: child :: rest, h =>
     let next := match c.slot parent with
-      | some i => h.set i child
+      | some i => h.set i (match c.historyDepth i with
+        | .shallow => child
+        | .deep => tip)
       | none => h
-    remember c (child :: rest) next
+    remember c tip (child :: rest) next
   | _, h => h
+
+/-- Save each exiting composite's configured history before resolving the destination. -/
+def recordExit (c : Statechart L N E A k) (exited : List N) (memory : History N k) : History N k :=
+  match exited.getLast? with
+  | none => memory
+  | some tip => remember c tip exited memory
 
 /-- The innermost explicit handler, including a handler that stays and emits nothing. -/
 def selectHandler (c : Statechart L N E A k) (leaf : L) (e : E) : Option (N × Transition N A) :=
@@ -108,7 +134,7 @@ private def move (c : Statechart L N E A k) (s : Config L N k) (source : N)
   let keep := if internal && targetAncestors.contains source then sourceAncestors.length + 1
               else (common sourceAncestors targetAncestors).length
   let exited := old.drop keep
-  let memory := remember c exited s.2
+  let memory := c.recordExit exited s.2
   let leaf := match target with
     | .direct n => c.initialLeaf n
     | .history n => c.initialLeaf (((c.slot n).bind (fun i => memory.get i)).getD n)
@@ -129,18 +155,82 @@ def step (c : Statechart L N E A k) (s : Config L N k) (e : E) : Config L N k ×
   | some (source, rule) => c.applyRule s source rule
 
 omit [DecidableEq N] in
-private theorem remember_preserves (c : Statechart L N E A k) (i : Fin k)
+private theorem remember_preserves (c : Statechart L N E A k) (tip : N) (i : Fin k)
     (nodes : List N) (memory : History N k) (away : ∀ n ∈ nodes, c.slot n ≠ some i) :
-    (remember c nodes memory).get i = memory.get i := by
+    (remember c tip nodes memory).get i = memory.get i := by
   match nodes with
   | [] | [_] => rfl
   | parent :: child :: rest =>
     simp only [remember]
-    rw [remember_preserves c i (child :: rest) _ (fun n hn => away n (.tail _ hn))]
+    rw [remember_preserves c tip i (child :: rest) _ (fun n hn => away n (.tail _ hn))]
     cases hs : c.slot parent with
     | none => rfl
     | some j =>
       exact History.get_set_ne _ _ _ _ (fun eq => away parent (.head _) (hs.trans (congrArg some eq)))
+
+private theorem remember_deep (c : Statechart L N E A k) (wf : c.WellFormed)
+    (owner tip : N) (i : Fin k) (slot : c.slot owner = some i) (deep : c.historyDepth i = .deep)
+    (nodes : List N) (memory : History N k) (distinct : nodes.Nodup) (exits : owner ∈ nodes.dropLast) :
+    (remember c tip nodes memory).get i = some tip := by
+  match nodes with
+  | [] | [_] => simp at exits
+  | parent :: child :: rest =>
+    obtain ⟨absent, tail⟩ := List.nodup_cons.mp distinct
+    by_cases same : parent = owner
+    · subst parent
+      simp only [remember, slot, deep]
+      rw [remember_preserves c tip i (child :: rest)]
+      · exact History.get_set ..
+      · intro n member other
+        exact absent (wf.2.2.2.2.2 n owner i other slot ▸ member)
+    · simp only [remember]
+      apply remember_deep c wf owner tip i slot deep (child :: rest) _ tail
+      exact (List.mem_cons.mp exits).resolve_left (Ne.symm same)
+
+/-- On exit a deep slot stores the terminal node of the path, regardless of the
+previous slot value. Well-formed paths identify that node with the active leaf. -/
+theorem recordExit_deep (c : Statechart L N E A k) (wf : c.WellFormed) (owner : N) (i : Fin k)
+    (slot : c.slot owner = some i) (deep : c.historyDepth i = .deep)
+    (exited : List N) (memory : History N k) (distinct : exited.Nodup)
+    (exits : owner ∈ exited.dropLast) (last : exited.getLast? = some tip) :
+    (c.recordExit exited memory).get i = some tip := by
+  simpa [recordExit, last] using remember_deep c wf owner tip i slot deep exited memory distinct exits
+
+omit [DecidableEq N] in
+/-- Only slots belonging to the exited path can change. -/
+theorem recordExit_preserves (c : Statechart L N E A k) (i : Fin k) (exited : List N)
+    (memory : History N k) (away : ∀ n ∈ exited, c.slot n ≠ some i) :
+    (c.recordExit exited memory).get i = memory.get i := by
+  unfold recordExit
+  split
+  · rfl
+  · exact remember_preserves c _ i exited memory away
+
+/-- A history transition reads the slot *after* recording exits on this step. An
+empty slot selects the composite's initial leaf. A populated slot descends from
+the stored node, which for deep history is the previously active leaf node. -/
+theorem history_target (c : Statechart L N E A k) (s : Config L N k) (e : E)
+    (selected : c.selectHandler s.1 e = some (source, .external (.history target) actions))
+    (slot : c.slot target = some i) :
+    let result := (c.step s e).1
+    result.1 = c.initialLeaf ((result.2.get i).getD target) := by
+  simp [step, selected, applyRule, move, slot]
+
+theorem history_target_first_use (c : Statechart L N E A k) (s : Config L N k) (e : E)
+    (selected : c.selectHandler s.1 e = some (source, .external (.history target) actions))
+    (slot : c.slot target = some i) (empty : (c.step s e).1.2.get i = none) :
+    (c.step s e).1.1 = c.initialLeaf target := by
+  rw [c.history_target s e selected slot, empty]
+  rfl
+
+theorem history_target_saved_leaf (c : Statechart L N E A k) (wf : c.WellFormed)
+    (s : Config L N k) (e : E) (leaf : L)
+    (selected : c.selectHandler s.1 e = some (source, .external (.history target) actions))
+    (slot : c.slot target = some i) (last : (c.path leaf).getLast? = some tip)
+    (saved : (c.step s e).1.2.get i = some tip) :
+    (c.step s e).1.1 = leaf := by
+  rw [c.history_target s e selected slot, saved]
+  exact wf.2.2.2.1 leaf tip last
 
 private theorem path_through {n : N} {path : List N} (active : n ∈ path) :
     ∃ below, path = path.takeWhile (· != n) ++ n :: below := by
@@ -178,7 +268,7 @@ theorem internal_descendant (c : Statechart L N E A k) (wf : c.WellFormed)
   rw [shared] at new
   have suffix {p tail : List N} (h : p = above ++ source :: tail) :
       p.drop (above.length + 1) = tail := by rw [h, List.drop_length_add_append]; rfl
-  have result : c.step s e = ((c.initialLeaf target, remember c exited s.2),
+  have result : c.step s e = ((c.initialLeaf target, c.recordExit exited s.2),
       exited.reverse.flatMap c.exitActions ++ actions ++ entered.flatMap c.entry) := by
     simp [step, selected, applyRule, move, proper, above] at suffix ⊢
     simp [suffix old, suffix new]
@@ -187,7 +277,7 @@ theorem internal_descendant (c : Statechart L N E A k) (wf : c.WellFormed)
   · rw [result]
   · intro i slot
     rw [result]
-    apply remember_preserves
+    apply recordExit_preserves
     intro n member same
     have distinct := (wf.1 s.1).1
     rw [old] at distinct

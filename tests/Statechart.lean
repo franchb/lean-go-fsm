@@ -76,4 +76,24 @@ example : (chart.step waitState .internalSelf).2 =
 example : (chart.step waitState .internalOutside).2 =
     [.leave .waiting, .leave .work, .leave .active, .enter .paused] := rfl
 
+-- The outer composite saves the leaf, while the inner slot keeps its ordinary shallow policy.
+private def deepActive : Statechart Leaf Node Event Action 2 :=
+  {chart with
+    historyDepth := fun i => if i = 0 then .deep else .shallow
+    handle := fun n e => match n, e with
+      | .active, .resume => some (.external (.history .active) [])
+      | _, _ => chart.handle n e}
+
+example : deepActive.step (.paused, History.empty 2) .resume =
+    ((.sending, none, none, ()), [.leave .paused, .enter .active, .enter .work, .enter .sending]) := rfl
+
+example : let saved := (deepActive.step waitState .pause).1
+    saved.2 = (some .waiting, some .waiting, ()) ∧
+    deepActive.step saved .resume = ((.waiting, saved.2),
+      [.leave .paused, .enter .active, .enter .work, .enter .waiting]) := ⟨rfl, rfl⟩
+
+-- A transition that exits and re-enters through history reads the slot it just wrote.
+example : deepActive.step waitState .resume = ((.waiting, some .waiting, some .waiting, ()),
+    [.leave .waiting, .leave .work, .leave .active, .enter .active, .enter .work, .enter .waiting]) := rfl
+
 end HierarchyTest

@@ -9,7 +9,7 @@ import (
 	machine "github.com/franchb/lean-go-fsm/examples/upload/machine"
 )
 
-// Session is the control configuration, including shallow history, together with
+// Session is the control configuration, including its saved leaf, together with
 // the pending part and the last accepted attempt identifier.
 type Session struct {
 	State machine.State

@@ -4,7 +4,7 @@
   "generator": "lean-go-nativegen/v3",
   "generator_source_sha256": "01d95e0282ca7d3159197a708bb1b44b768e165194a61cd323ffc3de4f54a186",
   "validator_source_sha256": "aa4abf81bef5bc7bb1fe0b283fa1bf27caf0c19b202ec55d6b34f85a56d03907",
-  "ir_sha256": "08e9e27ef98a79767bbbd240eb40cdf854a757d18909ecf9f49bb24ca09046ae",
+  "ir_sha256": "08aaf8fac5dc6c2b48821e8dd324ec92b79350746a241e5ee6916dd2503e72e2",
   "max_depth": 10000,
   "program": {
     "schema": "lean-go-ir/v25",
@@ -53,10 +53,10 @@
       "source/LeanGoFsm/Product.lean": "2bcdc87a00f969bfb0296d112a57b45b8a1448a11a84a751e5a0af006b29c541",
       "source/LeanGoFsm/ProductTable.lean": "4c602a3ef1865b2803331f2b76eaeaf91af49efb019dd5ac43ffc5a431ae95ba",
       "source/LeanGoFsm/Properties.lean": "c1c3ea1ff99b4215dff1e3e57d04da80ce07d01d247bfaa492d3bb4230291f00",
-      "source/LeanGoFsm/Specialize.lean": "4ced2cf9f3b02e73ee7f7ae7b87d8f949927f930bfec7cf05f4e524b2380bebe",
-      "source/LeanGoFsm/Statechart.lean": "3f031081d1fdbf857376f81588b160a040afd2a6727af997f434b7cdee38f2e8",
+      "source/LeanGoFsm/Specialize.lean": "50531e2375e34ddff4dd267dfae133d5045a29f5c6e9f943454568f10d3a8894",
+      "source/LeanGoFsm/Statechart.lean": "dd05c64e520aa7946bc8af2f358410d37d1685dff3409cecce8267f448b023a2",
       "source/Upload.lean": "1bae6efd31e2849387710fffbaf6fa693871387fb4c429b5e9a61b39d99aceb5",
-      "source/UploadChart.lean": "873424bd5ec3324c38710f8434bf0b5934f012d4090d6a6746cfca0f4c22cc49",
+      "source/UploadChart.lean": "94d6dab44bce9c956f8ee4194d5d4805cb508e8737097297dbfed04b335ac51b",
       "tool/lean-go/pipeline": "0ab58ea43c0002036916072da849b4880bc297598e8a2ce6fd23fa79e62cf335"
     },
     "types": [
@@ -319,6 +319,11 @@
             "name": "Upload.Node.Cancelled",
             "tag": 7,
             "fields": []
+          },
+          {
+            "name": "Upload.Node.Part",
+            "tag": 8,
+            "fields": []
           }
         ]
       },
@@ -523,6 +528,7 @@
           "Upload.Node.Done",
           "Upload.Node.Idle",
           "Upload.Node.Live",
+          "Upload.Node.Part",
           "Upload.Node.Paused",
           "Upload.Node.Sending",
           "Upload.Node.Transfer",
@@ -769,6 +775,7 @@
           "Upload.Node.Done",
           "Upload.Node.Idle",
           "Upload.Node.Live",
+          "Upload.Node.Part",
           "Upload.Node.Paused",
           "Upload.Node.Sending",
           "Upload.Node.Transfer",
@@ -3002,26 +3009,6 @@
                               "body": {
                                 "op": "let",
                                 "bind": {
-                                  "id": 34,
-                                  "type": "Bool"
-                                },
-                                "value": {
-                                  "kind": "constructor",
-                                  "name": "Bool.false",
-                                  "args": []
-                                },
-                                "next": {
-                                  "op": "return",
-                                  "var": 34
-                                }
-                              }
-                            },
-                            {
-                              "constructor": "Upload.Node.Sending",
-                              "params": [],
-                              "body": {
-                                "op": "let",
-                                "bind": {
                                   "id": 35,
                                   "type": "Bool"
                                 },
@@ -3037,7 +3024,7 @@
                               }
                             },
                             {
-                              "constructor": "Upload.Node.AwaitingAck",
+                              "constructor": "Upload.Node.Sending",
                               "params": [],
                               "body": {
                                 "op": "let",
@@ -3057,7 +3044,7 @@
                               }
                             },
                             {
-                              "constructor": "Upload.Node.Paused",
+                              "constructor": "Upload.Node.AwaitingAck",
                               "params": [],
                               "body": {
                                 "op": "let",
@@ -3077,7 +3064,7 @@
                               }
                             },
                             {
-                              "constructor": "Upload.Node.Done",
+                              "constructor": "Upload.Node.Paused",
                               "params": [],
                               "body": {
                                 "op": "let",
@@ -3097,7 +3084,7 @@
                               }
                             },
                             {
-                              "constructor": "Upload.Node.Cancelled",
+                              "constructor": "Upload.Node.Done",
                               "params": [],
                               "body": {
                                 "op": "let",
@@ -3117,11 +3104,51 @@
                               }
                             },
                             {
+                              "constructor": "Upload.Node.Cancelled",
+                              "params": [],
+                              "body": {
+                                "op": "let",
+                                "bind": {
+                                  "id": 40,
+                                  "type": "Bool"
+                                },
+                                "value": {
+                                  "kind": "constructor",
+                                  "name": "Bool.false",
+                                  "args": []
+                                },
+                                "next": {
+                                  "op": "return",
+                                  "var": 40
+                                }
+                              }
+                            },
+                            {
+                              "constructor": "Upload.Node.Part",
+                              "params": [],
+                              "body": {
+                                "op": "let",
+                                "bind": {
+                                  "id": 41,
+                                  "type": "Bool"
+                                },
+                                "value": {
+                                  "kind": "constructor",
+                                  "name": "Bool.false",
+                                  "args": []
+                                },
+                                "next": {
+                                  "op": "return",
+                                  "var": 41
+                                }
+                              }
+                            },
+                            {
                               "constructor": "Upload.Node.Live",
                               "params": [],
                               "body": {
                                 "op": "jump",
-                                "target": 32,
+                                "target": 33,
                                 "args": []
                               }
                             },
@@ -3130,19 +3157,19 @@
                               "params": [],
                               "body": {
                                 "op": "jump",
-                                "target": 32,
+                                "target": 33,
                                 "args": []
                               }
                             }
                           ]
                         },
                         "join": {
-                          "id": 32,
+                          "id": 33,
                           "params": [],
                           "body": {
                             "op": "let",
                             "bind": {
-                              "id": 33,
+                              "id": 34,
                               "type": "Bool"
                             },
                             "value": {
@@ -3152,7 +3179,7 @@
                             },
                             "next": {
                               "op": "return",
-                              "var": 33
+                              "var": 34
                             }
                           }
                         }
@@ -3229,7 +3256,7 @@
                               "body": {
                                 "op": "let",
                                 "bind": {
-                                  "id": 42,
+                                  "id": 44,
                                   "type": "Bool"
                                 },
                                 "value": {
@@ -3239,7 +3266,7 @@
                                 },
                                 "next": {
                                   "op": "return",
-                                  "var": 42
+                                  "var": 44
                                 }
                               }
                             },
@@ -3248,7 +3275,7 @@
                               "params": [],
                               "body": {
                                 "op": "jump",
-                                "target": 40,
+                                "target": 42,
                                 "args": []
                               }
                             },
@@ -3257,7 +3284,7 @@
                               "params": [],
                               "body": {
                                 "op": "jump",
-                                "target": 40,
+                                "target": 42,
                                 "args": []
                               }
                             },
@@ -3266,7 +3293,7 @@
                               "params": [],
                               "body": {
                                 "op": "jump",
-                                "target": 40,
+                                "target": 42,
                                 "args": []
                               }
                             },
@@ -3275,7 +3302,7 @@
                               "params": [],
                               "body": {
                                 "op": "jump",
-                                "target": 40,
+                                "target": 42,
                                 "args": []
                               }
                             },
@@ -3284,7 +3311,7 @@
                               "params": [],
                               "body": {
                                 "op": "jump",
-                                "target": 40,
+                                "target": 42,
                                 "args": []
                               }
                             },
@@ -3293,7 +3320,7 @@
                               "params": [],
                               "body": {
                                 "op": "jump",
-                                "target": 40,
+                                "target": 42,
                                 "args": []
                               }
                             },
@@ -3302,19 +3329,28 @@
                               "params": [],
                               "body": {
                                 "op": "jump",
-                                "target": 40,
+                                "target": 42,
+                                "args": []
+                              }
+                            },
+                            {
+                              "constructor": "Upload.Node.Part",
+                              "params": [],
+                              "body": {
+                                "op": "jump",
+                                "target": 42,
                                 "args": []
                               }
                             }
                           ]
                         },
                         "join": {
-                          "id": 40,
+                          "id": 42,
                           "params": [],
                           "body": {
                             "op": "let",
                             "bind": {
-                              "id": 41,
+                              "id": 43,
                               "type": "Bool"
                             },
                             "value": {
@@ -3324,7 +3360,7 @@
                             },
                             "next": {
                               "op": "return",
-                              "var": 41
+                              "var": 43
                             }
                           }
                         }
@@ -3353,7 +3389,7 @@
                       "params": [],
                       "body": {
                         "op": "jump",
-                        "target": 28,
+                        "target": 29,
                         "args": []
                       }
                     },
@@ -3362,7 +3398,7 @@
                       "params": [],
                       "body": {
                         "op": "jump",
-                        "target": 28,
+                        "target": 29,
                         "args": []
                       }
                     },
@@ -3371,14 +3407,14 @@
                       "params": [],
                       "body": {
                         "op": "jump",
-                        "target": 28,
+                        "target": 29,
                         "args": []
                       }
                     }
                   ]
                 },
                 "join": {
-                  "id": 28,
+                  "id": 29,
                   "params": [],
                   "body": {
                     "op": "join",
@@ -3394,7 +3430,7 @@
                           "body": {
                             "op": "let",
                             "bind": {
-                              "id": 31,
+                              "id": 32,
                               "type": "Bool"
                             },
                             "value": {
@@ -3404,7 +3440,7 @@
                             },
                             "next": {
                               "op": "return",
-                              "var": 31
+                              "var": 32
                             }
                           }
                         },
@@ -3413,7 +3449,7 @@
                           "params": [],
                           "body": {
                             "op": "jump",
-                            "target": 29,
+                            "target": 30,
                             "args": []
                           }
                         },
@@ -3422,7 +3458,7 @@
                           "params": [],
                           "body": {
                             "op": "jump",
-                            "target": 29,
+                            "target": 30,
                             "args": []
                           }
                         },
@@ -3431,7 +3467,7 @@
                           "params": [],
                           "body": {
                             "op": "jump",
-                            "target": 29,
+                            "target": 30,
                             "args": []
                           }
                         },
@@ -3440,7 +3476,7 @@
                           "params": [],
                           "body": {
                             "op": "jump",
-                            "target": 29,
+                            "target": 30,
                             "args": []
                           }
                         },
@@ -3449,7 +3485,7 @@
                           "params": [],
                           "body": {
                             "op": "jump",
-                            "target": 29,
+                            "target": 30,
                             "args": []
                           }
                         },
@@ -3458,7 +3494,7 @@
                           "params": [],
                           "body": {
                             "op": "jump",
-                            "target": 29,
+                            "target": 30,
                             "args": []
                           }
                         },
@@ -3467,19 +3503,28 @@
                           "params": [],
                           "body": {
                             "op": "jump",
-                            "target": 29,
+                            "target": 30,
+                            "args": []
+                          }
+                        },
+                        {
+                          "constructor": "Upload.Node.Part",
+                          "params": [],
+                          "body": {
+                            "op": "jump",
+                            "target": 30,
                             "args": []
                           }
                         }
                       ]
                     },
                     "join": {
-                      "id": 29,
+                      "id": 30,
                       "params": [],
                       "body": {
                         "op": "let",
                         "bind": {
-                          "id": 30,
+                          "id": 31,
                           "type": "Bool"
                         },
                         "value": {
@@ -3489,7 +3534,7 @@
                         },
                         "next": {
                           "op": "return",
-                          "var": 30
+                          "var": 31
                         }
                       }
                     }
@@ -3624,6 +3669,26 @@
                           "next": {
                             "op": "return",
                             "var": 27
+                          }
+                        }
+                      },
+                      {
+                        "constructor": "Upload.Node.Part",
+                        "params": [],
+                        "body": {
+                          "op": "let",
+                          "bind": {
+                            "id": 28,
+                            "type": "Bool"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "Bool.false",
+                            "args": []
+                          },
+                          "next": {
+                            "op": "return",
+                            "var": 28
                           }
                         }
                       },
@@ -3807,6 +3872,15 @@
                         "target": 12,
                         "args": []
                       }
+                    },
+                    {
+                      "constructor": "Upload.Node.Part",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 12,
+                        "args": []
+                      }
                     }
                   ]
                 },
@@ -3964,6 +4038,15 @@
                   },
                   {
                     "constructor": "Upload.Node.AwaitingAck",
+                    "params": [],
+                    "body": {
+                      "op": "jump",
+                      "target": 4,
+                      "args": []
+                    }
+                  },
+                  {
+                    "constructor": "Upload.Node.Part",
                     "params": [],
                     "body": {
                       "op": "jump",
@@ -7608,9 +7691,9 @@
     }
   },
   "generated_files": {
-    "functions.go": "fbbd4a2df1d87f035e0eaa9cd7bdf28eebec94ad9eeadbb78f4bcbbe0c05dceb",
+    "functions.go": "36cbb9deba0c36e8c46a77af436afaca39d7f97820b2b82f8f14d8c824bf230e",
     "native.go": "3dc69d07f8f1abf3172fa1e945354ccf34305271f427176a8fbeff5182bee968",
-    "types.go": "8c65ecc84f81856bd0026bf4d46dfee9c6501ae859dfe89c8e33c9ea3787c8ff"
+    "types.go": "b37549fee15d7d980245a0ca4c16b3b1d0342094752ec46cba11e1687252e1cc"
   },
   "evidence": "Tested/trusted extraction; not an end-to-end proof of Go correctness. Native mode enforces no resource budgets other than MaxDepth.",
   "primitives": [
@@ -7810,6 +7893,7 @@
           "Upload.Node.Done": "NodeDone",
           "Upload.Node.Idle": "NodeIdle",
           "Upload.Node.Live": "NodeLive",
+          "Upload.Node.Part": "NodePart",
           "Upload.Node.Paused": "NodePaused",
           "Upload.Node.Sending": "NodeSending",
           "Upload.Node.Transfer": "NodeTransfer"
@@ -7820,6 +7904,7 @@
           "Upload.Node.Done": "IsDone",
           "Upload.Node.Idle": "IsIdle",
           "Upload.Node.Live": "IsLive",
+          "Upload.Node.Part": "IsPart",
           "Upload.Node.Paused": "IsPaused",
           "Upload.Node.Sending": "IsSending",
           "Upload.Node.Transfer": "IsTransfer"

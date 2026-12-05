@@ -21,6 +21,10 @@
       "expected": "UploadContract.traceAgreement"
     },
     {
+      "theorem": "UploadProofs.resume_saved_grandchild",
+      "expected": "UploadContract.deepResume"
+    },
+    {
       "theorem": "UploadProofs.startup_agreement",
       "expected": "UploadContract.startup"
     },

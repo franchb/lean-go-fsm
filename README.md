@@ -16,7 +16,7 @@ A Go service that imports a generated machine needs only Go and the standard lib
 | What your Go application needs | What the project provides |
 | --- | --- |
 | Define legal transitions and prove workflow rules | A total transition-table DSL with coverage checks, inductive reachability, ordered traces, and decision procedures for safety, precedence, and bounded reachability. [Flat machines](#declare-a-flat-machine) |
-| Share behavior across related states | Single-active-leaf statecharts with inherited handlers, ordered exit and entry actions, explicit re-entry, internal transitions to descendants, and shallow history. Lean proves flattening preserves the trace. [Hierarchical machines](#hierarchical-machines) |
+| Share behavior across related states | Single-active-leaf statecharts with inherited handlers, ordered exit and entry actions, explicit re-entry, internal transitions to descendants, and shallow or deep history per composite. Lean proves flattening preserves the trace. [Hierarchical machines](#hierarchical-machines) |
 | Accept commands carrying real data | Typed input constructors, data-dependent guards and updates, and generated `StepInput` and `StepEffects` functions. The upload uses attempt IDs to ignore stale acknowledgements and timers. [Typed inputs](#typed-inputs-and-guards) |
 | Inspect which commands apply | `Enabled` checks a finite event, `EnabledEvents` lists handled kinds, `EnabledInput` checks a particular payload, and `InState` tests leaf or ancestor membership. [Go inspection API](#inspect-a-machine-from-go) |
 | Combine independent observations | Route an event to one component or update both from one observation. Derive ordered actions when a predicate changes, such as a rollout gaining or losing readiness. [Composition](#independent-machines) · [Predicate changes](#emit-actions-on-predicate-changes) |
@@ -75,7 +75,7 @@ Run `bash tests/looplab/verify.sh` to generate the model in a separate Go module
 
 ## Hierarchical machines
 
-Define a statechart in Lean and compile it to a flat transition table. The active leaf gets the first chance to handle an event, then its ancestors in order. An external transition emits exit actions, transition actions, then entry actions. A history target restores the last active direct child. The flattening theorems cover every run and its ordered actions. [Statechart semantics and extraction](docs/statecharts.md)
+Define a statechart in Lean and compile it to a flat transition table. The active leaf gets the first chance to handle an event, then its ancestors in order. An external transition emits exit actions, transition actions, then entry actions. A shallow history slot remembers the direct child. A deep slot remembers the leaf, so a paused upload waiting for acknowledgement can resume without sending the part again. The flattening theorems cover every run and its ordered actions. [Statechart semantics and extraction](docs/statecharts.md)
 
 A `CompletionChart` can finish a child and follow automatic transitions in one Go `Step` call. The checkout's last validation returns `ReadyToCharge` and all five actions in order. Lean checks that the internal steps terminate and produce a unique stable result. [Completion semantics](docs/statecharts.md#settle-a-final-child-and-automatic-transitions) · [Go consumer test](tests/consumer/completion_test.go)
 
@@ -326,7 +326,7 @@ The upload example splits a 64-bit attempt ID into two JSON-safe 32-bit words. I
 | Example | Kernel-checked claims |
 | --- | --- |
 | [Order](examples/order/proof/OrderProofs.lean) | `no_shipped_without_paid`, `refund_only_after_charge`, `cancel_terminal_in_two`, `bounded_terminal`, `step_total`, `mailbox_is_serial` |
-| [Resumable upload](examples/upload/README.md) | `flat_trace_agreement`, `startup_agreement`, `stale_timeout_ignored`, `wrong_ack_ignored`, `resume_rearms_pending_part`, `typed_step_refines_policy`, `enabled_input_iff_handler_selected`, `in_state_iff_active_path`, `cancel_from_every_live_phase`, `effect_trace_erases_to_actions`, `pause_resume_timer_arguments`, `stale_timeout_emits_no_effects` |
+| [Resumable upload](examples/upload/README.md) | `flat_trace_agreement`, `startup_agreement`, `stale_timeout_ignored`, `wrong_ack_ignored`, `resume_rearms_pending_part`, `typed_step_refines_policy`, `enabled_input_iff_handler_selected`, `in_state_iff_active_path`, `cancel_from_every_live_phase`, `effect_trace_erases_to_actions`, `pause_resume_timer_arguments`, `stale_timeout_emits_no_effects`, `resume_saved_grandchild` |
 | [Rollout readiness](examples/rollout/proof/RolloutProofs.lean) | `initial_pair`, `specialized_run_agrees`, `containers_run_independently`, `target_runs_independently`, `ready_iff_both`, `base_run_agrees`, `readiness_changes_exact`, `step_actions_in_order`, `whole_observation_step` |
 | [Connection](examples/connection/proof/ConnectionProofs.lean) | `no_double_open`, `close_always_reachable`, `close_in_two`, `flat_trace_agreement`, `restart_keeps_socket`, `deferred_ids_accounted`, `deferred_replay_fifo`, `handshake_releases_in_order` |
 | [Checkout validation](examples/checkout/proof/CheckoutProofs.lean) | `startup_agreement`, `macrostep_agreement` |
