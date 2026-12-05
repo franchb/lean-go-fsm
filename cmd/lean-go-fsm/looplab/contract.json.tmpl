@@ -1,0 +1,10 @@
+{
+  "schema": "lean-go-proof-contract/v1",
+  "source_dir": "source",
+  "proof_dir": "proof",
+  "module": "{{.Module}}",
+  "roots": ["{{.Module}}.initialState", "{{.Module}}.enabled", "{{.Module}}.stepResult"],
+  "claims": [
+    {"theorem": "{{.Module}}Proofs.agrees_with_rows", "expected": "{{.Module}}Contract.lookupAgreement"}
+  ]
+}

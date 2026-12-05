@@ -51,6 +51,28 @@ The core library defines inductive reachability, event runs, and ordered action 
 | `precedes a b` | Every emission of `b` has a strictly earlier `a`, including earlier positions in the same transition. |
 | `bounded_reach target n` | From every reachable state, at least one event sequence of length at most `n` reaches the target. The empty sequence is allowed. |
 
+## Import a looplab/fsm table from Go
+
+A service that already declares a callback-free `looplab/fsm` machine can use its Go table as the source for a Lean model. Put these directives next to the factory, install `lean-go-fsm` from this checkout, and run `go generate` with Lean available.
+
+```go
+//go:generate lean-go-fsm import-looplab door.go NewDoor -o model
+//go:generate lean-go-fsm gen model/source/LooplabNewDoor.lean -o machine
+
+func NewDoor() *fsm.FSM {
+    return fsm.NewFSM("closed", fsm.Events{
+        {Name: "open", Src: []string{"closed", "ajar"}, Dst: "open"},
+        {Name: "knock", Src: []string{"closed"}, Dst: "closed"},
+    }, fsm.Callbacks{})
+}
+```
+
+Review the expanded rows with their original strings in `model/proof/LooplabNewDoorContract.lean`. During generation Lean checks the initial state and every state/event pair against lookup in those rows. A missing row disables the event and keeps the state. An explicit self-loop enables it. The DSL supplies an action constructor named `NoAction`, and the theorem checks that every step emits an empty action list. Go services call the generated `Initial`, `Enabled`, and `Step` functions.
+
+The importer reads a named, parameterless function that directly returns `fsm.NewFSM` with keyed literal event descriptors, nonempty `[]string` sources, and an empty `fsm.Callbacks{}`. Labels start with an ASCII letter and may contain letters, digits, or underscores. Duplicate keys, computed expressions, and callbacks produce import errors. The Go parser and looplab's error and callback behavior are outside the Lean proof. Repeating either directive verifies existing output. After changing the table, generate into fresh directories to review the differences.
+
+Run `bash tests/looplab/verify.sh` to generate the model in a separate Go module and compare it with `looplab/fsm` v1.0.3 for every pair. The test checks missing events and the upstream self-loop result as well as the resulting state. [Go fixture and acceptance test](tests/looplab)
+
 ## Hierarchical machines
 
 Define a statechart in Lean and compile it to a flat transition table. The active leaf gets the first chance to handle an event, then its ancestors in order. An external transition emits exit actions, transition actions, then entry actions. A history target restores the last active direct child. The flattening theorems cover every run and its ordered actions. [Statechart semantics and extraction](docs/statecharts.md)

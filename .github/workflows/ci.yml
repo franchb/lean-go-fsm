@@ -5,7 +5,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -32,6 +32,8 @@ jobs:
           go run ./cmd/lean-go-fsm fixtures examples/order/source/Order.lean > "$RUNNER_TEMP/order-fixtures.json"
           diff -u tests/consumer/checkout/testdata/order.json "$RUNNER_TEMP/order-fixtures.json"
           go -C tests/consumer test -count=1 ./...
+      - name: Import a looplab Go table and compare every state and event
+        run: bash tests/looplab/verify.sh
       - run: bash tests/consumer/verify-initial.sh
       - run: bash tests/consumer/verify-ctoridx.sh
       - name: Migrate alpha.6 upload and connection snapshots with the same Go helper

@@ -1,0 +1,11 @@
+import {{.Module}}Contract
+
+namespace {{.Module}}Proofs
+
+theorem agrees_with_rows : {{.Module}}Contract.lookupAgreement := by
+  constructor
+  · decide +kernel
+  · intro s e
+    cases s <;> cases e <;> decide +kernel
+
+end {{.Module}}Proofs
