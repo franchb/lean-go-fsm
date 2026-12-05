@@ -1,0 +1,454 @@
+{
+ "schema": "lean-go-validation/v3",
+ "module": "ChildWork",
+ "roots": [
+  "ChildWork.bindEffect",
+  "ChildWork.enabledInput",
+  "ChildWork.initialState",
+  "ChildWork.stepInput",
+  "ChildWork.stepResult"
+ ],
+ "status": "completed",
+ "ir_file_matches": true,
+ "ir_sha256": "2ec358c0733162e1782d9373d888bf5ba76e1cc58b49e7a95e5f969eaff13ad3",
+ "lean_version": "4.36.0",
+ "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+ "budget": {
+  "heartbeats": 200000,
+  "timeout_ms": 120000,
+  "memory_mb": 4096,
+  "process_timeout_ms": 3600000
+ },
+ "library": {
+  "producer/LeanGo/Validate.lean": "7830c3286b8a079fed88fe503cf01415e6be8a56750b22e71d1390a4ca9fe668",
+  "producer/LeanGo/Validate/Attr.lean": "921c765cd3d6b1d545b736cd6543b57835a3781fef49f6dc8c894268c42d0ccd",
+  "producer/LeanGo/Validate/Command.lean": "0d339efde8f8a40e9929b601773a163a2fe498e968aa08cc92f7ae7103707a74",
+  "producer/LeanGo/Validate/Meta.lean": "d48de3a6582762bd0b2c3d2c32a16eff0b0a7bc5427e0c947ee4d64d2f340a14",
+  "producer/LeanGo/Validate/Meta/Axioms.lean": "790d7bc6a6098f85e8910c31f708f65a1189afa5b06a7a753c9d5784e6171320",
+  "producer/LeanGo/Validate/Meta/Derive.lean": "dbf13a8a75c3e71d3c5c5bbbb06d9687bbb766699bdc0577d6fbf5720a0f65fd",
+  "producer/LeanGo/Validate/Meta/Load.lean": "0577ddf48ec969a97c6c5f0ffdb7f87d399a0cd46921778e9f193c8215707d86",
+  "producer/LeanGo/Validate/Meta/Tactic.lean": "c748899c721685aa7d3e4a693738e4617045afae8b9fff620efe3979e46652a4",
+  "producer/LeanGo/Validate/Prim.lean": "589a0dd044cb6f05880df329d048048dcacf7b0b8b976d24e9840646baa27ee6",
+  "producer/LeanGo/Validate/Semantics.lean": "931ca0afa704842954cf28127d917a68b0eb6b5902a813354180491fe3b7ba44",
+  "producer/LeanGo/Validate/Soundness.lean": "e77e6ebfce735dd1be5f935f8071417842ed1899025cb2fad2aa9188666da8b4",
+  "producer/LeanGo/Validate/Spec.lean": "d93b152c7319d94dd21a8c131c44cb9a5c5a9b8d87bae6fdec079faf602a846d",
+  "producer/LeanGo/Validate/Syntax.lean": "c648dce4dbd711439d6a0bfb600bbba47ecfd0d96a02d6555f3e08563f5974d3",
+  "producer/LeanGo/Validate/Value.lean": "988344d71b95ffbbb301a96acaa1ae337e0f7e5f9b19747a778e5e5c44c8d0f2",
+  "tool/lean-go/validate": "b537b2e2ae6d81287054a9bd46f172d56ff667de316e01f74fec7f487c95d0e6"
+ },
+ "program": "LeanGo.Validated.prog",
+ "specification_list": "LeanGo.Validated.spec",
+ "encodings": [
+  {
+   "type": "ChildWork.Action",
+   "status": "available"
+  },
+  {
+   "type": "ChildWork.Actions",
+   "status": "available"
+  },
+  {
+   "type": "ChildWork.Data",
+   "status": "available"
+  },
+  {
+   "type": "ChildWork.Effect",
+   "status": "available"
+  },
+  {
+   "type": "ChildWork.Event",
+   "status": "available"
+  },
+  {
+   "type": "ChildWork.Input",
+   "status": "available"
+  },
+  {
+   "type": "ChildWork.State",
+   "status": "available"
+  },
+  {
+   "type": "ChildWork.InputResult",
+   "status": "available"
+  },
+  {
+   "type": "ChildWork.Result",
+   "status": "available"
+  }
+ ],
+ "functions": [
+  {
+   "name": "ChildWork.bindEffect",
+   "params": [
+    "ChildWork.State",
+    "ChildWork.Data",
+    "ChildWork.Input",
+    "ChildWork.State",
+    "ChildWork.Data",
+    "ChildWork.Action"
+   ],
+   "result": "ChildWork.Effect",
+   "kind": "source",
+   "source_owner": "ChildWork.bindEffect",
+   "specification": "ChildWork.bindEffect",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_0",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec)\n    LeanGo.Validated.prog.«ChildWork.bindEffect»)\n  ChildWork.bindEffect",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "ChildWork.bindEffect._redArg",
+   "params": [
+    "ChildWork.Data",
+    "ChildWork.Data",
+    "ChildWork.Action"
+   ],
+   "result": "ChildWork.Effect",
+   "kind": "reduced_helper",
+   "source_owner": "ChildWork.bindEffect",
+   "specification": "LeanGo.Validated.spec_1: ChildWork.bindEffect with retained parameters #[1, 4, 5]",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_1",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec)\n    LeanGo.Validated.prog.«ChildWork.bindEffect._redArg»)\n  LeanGo.Validated.spec_1",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "ChildWork.classify",
+   "params": [
+    "ChildWork.Data",
+    "ChildWork.Input"
+   ],
+   "result": "ChildWork.Event",
+   "kind": "source",
+   "source_owner": "ChildWork.classify",
+   "specification": "ChildWork.classify",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_2",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec) LeanGo.Validated.prog.«ChildWork.classify»)\n  ChildWork.classify",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "ChildWork.enabled",
+   "params": [
+    "ChildWork.State",
+    "ChildWork.Event"
+   ],
+   "result": "Bool",
+   "kind": "source",
+   "source_owner": "ChildWork.enabled",
+   "specification": "ChildWork.enabled",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_3",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec) LeanGo.Validated.prog.«ChildWork.enabled»)\n  ChildWork.enabled",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "ChildWork.enabledInput",
+   "params": [
+    "ChildWork.State",
+    "ChildWork.Data",
+    "ChildWork.Input"
+   ],
+   "result": "Bool",
+   "kind": "source",
+   "source_owner": "ChildWork.enabledInput",
+   "specification": "ChildWork.enabledInput",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_4",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec)\n    LeanGo.Validated.prog.«ChildWork.enabledInput»)\n  ChildWork.enabledInput",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "ChildWork.initialState",
+   "params": [],
+   "result": "ChildWork.State",
+   "kind": "source",
+   "source_owner": "ChildWork.initialState",
+   "specification": "ChildWork.initialState",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_5",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec)\n    LeanGo.Validated.prog.«ChildWork.initialState»)\n  ChildWork.initialState",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "ChildWork.stepInput",
+   "params": [
+    "ChildWork.State",
+    "ChildWork.Data",
+    "ChildWork.Input"
+   ],
+   "result": "ChildWork.InputResult",
+   "kind": "source",
+   "source_owner": "ChildWork.stepInput",
+   "specification": "ChildWork.stepInput",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_6",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec)\n    LeanGo.Validated.prog.«ChildWork.stepInput»)\n  ChildWork.stepInput",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "ChildWork.stepResult",
+   "params": [
+    "ChildWork.State",
+    "ChildWork.Event"
+   ],
+   "result": "ChildWork.Result",
+   "kind": "source",
+   "source_owner": "ChildWork.stepResult",
+   "specification": "ChildWork.stepResult",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_7",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec)\n    LeanGo.Validated.prog.«ChildWork.stepResult»)\n  ChildWork.stepResult",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  }
+ ],
+ "programs": [
+  {
+   "root": "ChildWork.bindEffect",
+   "closure": [
+    "ChildWork.bindEffect",
+    "ChildWork.bindEffect._redArg"
+   ],
+   "status": "proved",
+   "prefixed_theorem": "LeanGo.Validated.prefixed_0",
+   "theorem": "LeanGo.Validated.sound_0",
+   "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"ChildWork.bindEffect\")\n    ChildWork.bindEffect",
+   "explicit_theorem": "LeanGo.Validated.explicit_0",
+   "explicit_statement": "∀ (n : Nat) (x : ChildWork.State) (before : ChildWork.Data) (x_1 : ChildWork.Input) (x_2 : ChildWork.State)\n  (after : ChildWork.Data) (a : ChildWork.Action) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"ChildWork.bindEffect\"\n        [LeanGo.Validate.Encode.encode x, LeanGo.Validate.Encode.encode before, LeanGo.Validate.Encode.encode x_1,\n          LeanGo.Validate.Encode.encode x_2, LeanGo.Validate.Encode.encode after, LeanGo.Validate.Encode.encode a] =\n      some v →\n    v = LeanGo.Validate.Encode.encode (ChildWork.bindEffect x before x_1 x_2 after a)",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "witnesses": {
+    "status": "checked",
+    "fuel": 64,
+    "cases": [
+     {
+      "theorem": "LeanGo.Validated.witness_0_0",
+      "statement": "LeanGo.Validated.prog.run 64 \"ChildWork.bindEffect\"\n    [LeanGo.Validate.Encode.encode ChildWork.State.Idle, LeanGo.Validate.Encode.encode { attempt := 1 },\n      LeanGo.Validate.Encode.encode (ChildWork.Input.Success 0), LeanGo.Validate.Encode.encode ChildWork.State.Failed,\n      LeanGo.Validate.Encode.encode { attempt := 0 }, LeanGo.Validate.Encode.encode ChildWork.Action.CancelChild] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (ChildWork.bindEffect ChildWork.State.Idle { attempt := 1 } (ChildWork.Input.Success 0) ChildWork.State.Failed\n        { attempt := 0 } ChildWork.Action.CancelChild))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_0_1",
+      "statement": "LeanGo.Validated.prog.run 64 \"ChildWork.bindEffect\"\n    [LeanGo.Validate.Encode.encode ChildWork.State.Running,\n      LeanGo.Validate.Encode.encode { attempt := 18446744073709551615 },\n      LeanGo.Validate.Encode.encode (ChildWork.Input.Failure 0), LeanGo.Validate.Encode.encode ChildWork.State.Idle,\n      LeanGo.Validate.Encode.encode { attempt := 1 }, LeanGo.Validate.Encode.encode ChildWork.Action.ParentSucceeded] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (ChildWork.bindEffect ChildWork.State.Running { attempt := 18446744073709551615 } (ChildWork.Input.Failure 0)\n        ChildWork.State.Idle { attempt := 1 } ChildWork.Action.ParentSucceeded))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_0_2",
+      "statement": "LeanGo.Validated.prog.run 64 \"ChildWork.bindEffect\"\n    [LeanGo.Validate.Encode.encode ChildWork.State.Succeeded,\n      LeanGo.Validate.Encode.encode { attempt := 11944489850714860875 },\n      LeanGo.Validate.Encode.encode ChildWork.Input.Begin, LeanGo.Validate.Encode.encode ChildWork.State.Running,\n      LeanGo.Validate.Encode.encode { attempt := 18446744073709551615 },\n      LeanGo.Validate.Encode.encode ChildWork.Action.ParentFailed] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (ChildWork.bindEffect ChildWork.State.Succeeded { attempt := 11944489850714860875 } ChildWork.Input.Begin\n        ChildWork.State.Running { attempt := 18446744073709551615 } ChildWork.Action.ParentFailed))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_0_3",
+      "statement": "LeanGo.Validated.prog.run 64 \"ChildWork.bindEffect\"\n    [LeanGo.Validate.Encode.encode ChildWork.State.Failed, LeanGo.Validate.Encode.encode { attempt := 0 },\n      LeanGo.Validate.Encode.encode ChildWork.Input.Cancel, LeanGo.Validate.Encode.encode ChildWork.State.Succeeded,\n      LeanGo.Validate.Encode.encode { attempt := 11944489850714860875 },\n      LeanGo.Validate.Encode.encode ChildWork.Action.StartChild] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (ChildWork.bindEffect ChildWork.State.Failed { attempt := 0 } ChildWork.Input.Cancel ChildWork.State.Succeeded\n        { attempt := 11944489850714860875 } ChildWork.Action.StartChild))",
+      "status": "checked"
+     }
+    ]
+   }
+  },
+  {
+   "root": "ChildWork.enabledInput",
+   "closure": [
+    "ChildWork.enabledInput",
+    "ChildWork.classify",
+    "ChildWork.enabled"
+   ],
+   "status": "proved",
+   "prefixed_theorem": "LeanGo.Validated.prefixed_1",
+   "theorem": "LeanGo.Validated.sound_1",
+   "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"ChildWork.enabledInput\")\n    ChildWork.enabledInput",
+   "explicit_theorem": "LeanGo.Validated.explicit_1",
+   "explicit_statement": "∀ (n : Nat) (s : ChildWork.State) (d : ChildWork.Data) (i : ChildWork.Input) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"ChildWork.enabledInput\"\n        [LeanGo.Validate.Encode.encode s, LeanGo.Validate.Encode.encode d, LeanGo.Validate.Encode.encode i] =\n      some v →\n    v = LeanGo.Validate.Encode.encode (ChildWork.enabledInput s d i)",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "witnesses": {
+    "status": "checked",
+    "fuel": 64,
+    "cases": [
+     {
+      "theorem": "LeanGo.Validated.witness_1_0",
+      "statement": "LeanGo.Validated.prog.run 64 \"ChildWork.enabledInput\"\n    [LeanGo.Validate.Encode.encode ChildWork.State.Idle, LeanGo.Validate.Encode.encode { attempt := 1 },\n      LeanGo.Validate.Encode.encode (ChildWork.Input.Success 0)] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (ChildWork.enabledInput ChildWork.State.Idle { attempt := 1 } (ChildWork.Input.Success 0)))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_1_1",
+      "statement": "LeanGo.Validated.prog.run 64 \"ChildWork.enabledInput\"\n    [LeanGo.Validate.Encode.encode ChildWork.State.Running,\n      LeanGo.Validate.Encode.encode { attempt := 18446744073709551615 },\n      LeanGo.Validate.Encode.encode (ChildWork.Input.Failure 0)] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (ChildWork.enabledInput ChildWork.State.Running { attempt := 18446744073709551615 } (ChildWork.Input.Failure 0)))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_1_2",
+      "statement": "LeanGo.Validated.prog.run 64 \"ChildWork.enabledInput\"\n    [LeanGo.Validate.Encode.encode ChildWork.State.Succeeded,\n      LeanGo.Validate.Encode.encode { attempt := 11944489850714860875 },\n      LeanGo.Validate.Encode.encode ChildWork.Input.Begin] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (ChildWork.enabledInput ChildWork.State.Succeeded { attempt := 11944489850714860875 } ChildWork.Input.Begin))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_1_3",
+      "statement": "LeanGo.Validated.prog.run 64 \"ChildWork.enabledInput\"\n    [LeanGo.Validate.Encode.encode ChildWork.State.Failed, LeanGo.Validate.Encode.encode { attempt := 0 },\n      LeanGo.Validate.Encode.encode ChildWork.Input.Cancel] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (ChildWork.enabledInput ChildWork.State.Failed { attempt := 0 } ChildWork.Input.Cancel))",
+      "status": "checked"
+     }
+    ]
+   }
+  },
+  {
+   "root": "ChildWork.initialState",
+   "closure": [
+    "ChildWork.initialState"
+   ],
+   "status": "proved",
+   "prefixed_theorem": "LeanGo.Validated.prefixed_2",
+   "theorem": "LeanGo.Validated.sound_2",
+   "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"ChildWork.initialState\")\n    ChildWork.initialState",
+   "explicit_theorem": "LeanGo.Validated.explicit_2",
+   "explicit_statement": "∀ (n : Nat) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"ChildWork.initialState\" [] = some v →\n    v = LeanGo.Validate.Encode.encode ChildWork.initialState",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "witnesses": {
+    "status": "checked",
+    "fuel": 64,
+    "cases": [
+     {
+      "theorem": "LeanGo.Validated.witness_2_0",
+      "statement": "LeanGo.Validated.prog.run 64 \"ChildWork.initialState\" [] = some (LeanGo.Validate.Encode.encode ChildWork.initialState)",
+      "status": "checked"
+     }
+    ]
+   }
+  },
+  {
+   "root": "ChildWork.stepInput",
+   "closure": [
+    "ChildWork.stepInput",
+    "ChildWork.classify",
+    "ChildWork.stepResult",
+    "ChildWork.enabled"
+   ],
+   "status": "proved",
+   "prefixed_theorem": "LeanGo.Validated.prefixed_3",
+   "theorem": "LeanGo.Validated.sound_3",
+   "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"ChildWork.stepInput\")\n    ChildWork.stepInput",
+   "explicit_theorem": "LeanGo.Validated.explicit_3",
+   "explicit_statement": "∀ (n : Nat) (s : ChildWork.State) (d : ChildWork.Data) (i : ChildWork.Input) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"ChildWork.stepInput\"\n        [LeanGo.Validate.Encode.encode s, LeanGo.Validate.Encode.encode d, LeanGo.Validate.Encode.encode i] =\n      some v →\n    v = LeanGo.Validate.Encode.encode (ChildWork.stepInput s d i)",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "witnesses": {
+    "status": "checked",
+    "fuel": 64,
+    "cases": [
+     {
+      "theorem": "LeanGo.Validated.witness_3_0",
+      "statement": "LeanGo.Validated.prog.run 64 \"ChildWork.stepInput\"\n    [LeanGo.Validate.Encode.encode ChildWork.State.Idle, LeanGo.Validate.Encode.encode { attempt := 1 },\n      LeanGo.Validate.Encode.encode (ChildWork.Input.Success 0)] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (ChildWork.stepInput ChildWork.State.Idle { attempt := 1 } (ChildWork.Input.Success 0)))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_3_1",
+      "statement": "LeanGo.Validated.prog.run 64 \"ChildWork.stepInput\"\n    [LeanGo.Validate.Encode.encode ChildWork.State.Running,\n      LeanGo.Validate.Encode.encode { attempt := 18446744073709551615 },\n      LeanGo.Validate.Encode.encode (ChildWork.Input.Failure 0)] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (ChildWork.stepInput ChildWork.State.Running { attempt := 18446744073709551615 } (ChildWork.Input.Failure 0)))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_3_2",
+      "statement": "LeanGo.Validated.prog.run 64 \"ChildWork.stepInput\"\n    [LeanGo.Validate.Encode.encode ChildWork.State.Succeeded,\n      LeanGo.Validate.Encode.encode { attempt := 11944489850714860875 },\n      LeanGo.Validate.Encode.encode ChildWork.Input.Begin] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (ChildWork.stepInput ChildWork.State.Succeeded { attempt := 11944489850714860875 } ChildWork.Input.Begin))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_3_3",
+      "statement": "LeanGo.Validated.prog.run 64 \"ChildWork.stepInput\"\n    [LeanGo.Validate.Encode.encode ChildWork.State.Failed, LeanGo.Validate.Encode.encode { attempt := 0 },\n      LeanGo.Validate.Encode.encode ChildWork.Input.Cancel] =\n  some\n    (LeanGo.Validate.Encode.encode (ChildWork.stepInput ChildWork.State.Failed { attempt := 0 } ChildWork.Input.Cancel))",
+      "status": "checked"
+     }
+    ]
+   }
+  },
+  {
+   "root": "ChildWork.stepResult",
+   "closure": [
+    "ChildWork.stepResult"
+   ],
+   "status": "proved",
+   "prefixed_theorem": "LeanGo.Validated.prefixed_4",
+   "theorem": "LeanGo.Validated.sound_4",
+   "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"ChildWork.stepResult\")\n    ChildWork.stepResult",
+   "explicit_theorem": "LeanGo.Validated.explicit_4",
+   "explicit_statement": "∀ (n : Nat) (state : ChildWork.State) (event : ChildWork.Event) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"ChildWork.stepResult\"\n        [LeanGo.Validate.Encode.encode state, LeanGo.Validate.Encode.encode event] =\n      some v →\n    v = LeanGo.Validate.Encode.encode (ChildWork.stepResult state event)",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "witnesses": {
+    "status": "checked",
+    "fuel": 64,
+    "cases": [
+     {
+      "theorem": "LeanGo.Validated.witness_4_0",
+      "statement": "LeanGo.Validated.prog.run 64 \"ChildWork.stepResult\"\n    [LeanGo.Validate.Encode.encode ChildWork.State.Idle, LeanGo.Validate.Encode.encode ChildWork.Event.Cancel] =\n  some (LeanGo.Validate.Encode.encode (ChildWork.stepResult ChildWork.State.Idle ChildWork.Event.Cancel))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_4_1",
+      "statement": "LeanGo.Validated.prog.run 64 \"ChildWork.stepResult\"\n    [LeanGo.Validate.Encode.encode ChildWork.State.Running, LeanGo.Validate.Encode.encode ChildWork.Event.Success] =\n  some (LeanGo.Validate.Encode.encode (ChildWork.stepResult ChildWork.State.Running ChildWork.Event.Success))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_4_2",
+      "statement": "LeanGo.Validated.prog.run 64 \"ChildWork.stepResult\"\n    [LeanGo.Validate.Encode.encode ChildWork.State.Succeeded, LeanGo.Validate.Encode.encode ChildWork.Event.Failure] =\n  some (LeanGo.Validate.Encode.encode (ChildWork.stepResult ChildWork.State.Succeeded ChildWork.Event.Failure))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_4_3",
+      "statement": "LeanGo.Validated.prog.run 64 \"ChildWork.stepResult\"\n    [LeanGo.Validate.Encode.encode ChildWork.State.Failed, LeanGo.Validate.Encode.encode ChildWork.Event.Begin] =\n  some (LeanGo.Validate.Encode.encode (ChildWork.stepResult ChildWork.State.Failed ChildWork.Event.Begin))",
+      "status": "checked"
+     }
+    ]
+   }
+  }
+ ],
+ "summary": {
+  "functions": 8,
+  "proved": 8,
+  "failed": 0,
+  "not_attempted": 0,
+  "roots": 5,
+  "roots_proved": 5,
+  "roots_witnessed": 5
+ }
+}

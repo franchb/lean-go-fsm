@@ -1,0 +1,14 @@
+{
+  "schema": "lean-go-proof-contract/v1",
+  "source_dir": "source",
+  "proof_dir": "proof",
+  "module": "ChildWork",
+  "roots": ["ChildWork.initialState", "ChildWork.stepResult", "ChildWork.stepInput", "ChildWork.enabledInput", "ChildWork.bindEffect"],
+  "claims": [
+    {"theorem": "ChildWorkProofs.fresh_entry", "expected": "ChildWorkContract.freshEntry"},
+    {"theorem": "ChildWorkProofs.owned_report", "expected": "ChildWorkContract.ownedReport"},
+    {"theorem": "ChildWorkProofs.cancel_exit", "expected": "ChildWorkContract.cancelExit"},
+    {"theorem": "ChildWorkProofs.exit_retires", "expected": "ChildWorkContract.exitRetires"},
+    {"theorem": "ChildWorkProofs.retired_reports_silent", "expected": "ChildWorkContract.retiredReportsSilent"}
+  ]
+}
