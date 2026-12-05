@@ -174,6 +174,23 @@ state, actions, err := receipt.Wait()
 
 Lean proves that after every modeled execution prefix, processed events followed by pending events equal the admission sequence. The published state and actions in receipt order equal a serial run of the successfully saved commands. Go synchronization and the order in which callers execute external effects are outside the proof. The Go race test blocks a save, admits two competing callers, and checks their individual results against the generated order machine. [Lean mailbox model](Lean/LeanGoFsm/Mailbox.lean) · [Go acceptance test](runner/mailbox_test.go)
 
+## Declare a state-owned deadline
+
+A connection gives each handshake ten seconds to complete. Its chart emits the arm action on entry and the cancel action on exit. Restarting a handshake emits cancel followed by arm, so an already queued delivery carries the old activation. Declare the rule with the chart's generated Go constructors.
+
+```go
+rule := deadline.Rule[connection.Action, connection.Event]{
+    Arm: connection.ActionArmHandshakeTimer(), Cancel: connection.ActionCancelHandshakeTimer(),
+    Delay: 10, Timeout: connection.EventClose(),
+}
+```
+
+Create one `deadline.New(owner)` per instance and deadline, using a stable, unique owner key. Feed each step's ordered actions to `rule.Apply` with the current clock tick. Commit the returned snapshot together with the chart state, then schedule the token and absolute due tick returned by `Pending`. On restart, restore both from JSON and schedule the saved due tick. All workers must use the same clock epoch and tick unit.
+
+Serialize `rule.Deliver` with chart dispatch. An accepted token returns the timeout event once, at or after its due tick. Dispatch that event and commit consumption together with the resulting chart state. Early, stale and duplicate deliveries leave the session unchanged. The connection maps expiry to `Close`, which takes a handshaking connection to `Closing`. [Connection implementation](examples/connection/handshake.go)
+
+Lean proves the due and ownership check, retirement after consumption across arbitrary future inputs, and preservation of the remaining time and future responses across a modeled restore. Go exercises the JSON codec and worker restart. Run `go -C tests/consumer test -count=1 -run '^TestHandshakeDeadlineAfterRestart$' .` to check delivery just before, exactly at, and after the saved deadline. [Lean contract](deadline/proof/OneShotContract.lean) · [Fake-clock restart test](tests/consumer/deadline_test.go)
+
 ## Defer incoming commands during a handshake
 
 Use `deferqueue.Policy` when a service must save selected inputs until it leaves a holding state. Supply a queue capacity, a state predicate, a predicate for deferrable commands, and the service's pure step function. A connection can hold configuration changes during a handshake and still process the `Ready` signal when the queue is full. [Go policy](deferqueue/queue.go)

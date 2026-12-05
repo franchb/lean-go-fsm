@@ -1,0 +1,13 @@
+{
+  "schema": "lean-go-proof-contract/v1",
+  "source_dir": "source",
+  "proof_dir": "proof",
+  "module": "OneShot",
+  "roots": ["OneShot.initialState", "OneShot.stepResult", "OneShot.stepInput"],
+  "claims": [
+    {"theorem": "OneShotProofs.entry_exit", "expected": "OneShotContract.entryExit"},
+    {"theorem": "OneShotProofs.due_and_owned", "expected": "OneShotContract.dueAndOwned"},
+    {"theorem": "OneShotProofs.one_shot", "expected": "OneShotContract.oneShot"},
+    {"theorem": "OneShotProofs.restore_preserves", "expected": "OneShotContract.restorePreserves"}
+  ]
+}
