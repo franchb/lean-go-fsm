@@ -46,6 +46,26 @@
     {
       "theorem": "RolloutProofs.whole_observation_step",
       "expected": "RolloutContract.wholeObservation"
+    },
+    {
+      "theorem": "RolloutProofs.selected_exits_disjoint",
+      "expected": "RolloutContract.disjointExits"
+    },
+    {
+      "theorem": "RolloutProofs.next_configuration_legal",
+      "expected": "RolloutContract.legalStep"
+    },
+    {
+      "theorem": "RolloutProofs.traversal_independent",
+      "expected": "RolloutContract.traversalAgreement"
+    },
+    {
+      "theorem": "RolloutProofs.abort_suppresses_promotion",
+      "expected": "RolloutContract.abortWins"
+    },
+    {
+      "theorem": "RolloutProofs.review_enables_both",
+      "expected": "RolloutContract.competingReview"
     }
   ]
 }

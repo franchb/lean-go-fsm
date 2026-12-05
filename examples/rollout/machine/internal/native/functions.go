@@ -22,7 +22,11 @@ func Enabled(state State, event Event) bool {
 				goto j3
 			case 6: // Rollout.Event.ObserveTargetOnly
 				goto j3
-			default: // Rollout.Event.ObserveBothReady
+			case 7: // Rollout.Event.ObserveBothReady
+				goto j3
+			case 8: // Rollout.Event.ReviewHealthyTarget
+				goto j3
+			default: // Rollout.Event.ReviewHealthyTargetAndAbort
 				goto j3
 			}
 		}
@@ -37,6 +41,8 @@ func Enabled(state State, event Event) bool {
 				return false
 			case 6: // Rollout.Event.ObserveTargetOnly
 				return false
+			case 8: // Rollout.Event.ReviewHealthyTarget
+				return false
 			case 0: // Rollout.Event.ContainersReady
 				goto j8
 			case 3: // Rollout.Event.TargetUnhealthy
@@ -45,7 +51,9 @@ func Enabled(state State, event Event) bool {
 				goto j8
 			case 5: // Rollout.Event.ObserveContainersOnly
 				goto j8
-			default: // Rollout.Event.ObserveBothReady
+			case 7: // Rollout.Event.ObserveBothReady
+				goto j8
+			default: // Rollout.Event.ReviewHealthyTargetAndAbort
 				goto j8
 			}
 		}
@@ -64,17 +72,21 @@ func Enabled(state State, event Event) bool {
 				return true
 			case 7: // Rollout.Event.ObserveBothReady
 				return true
+			case 8: // Rollout.Event.ReviewHealthyTarget
+				return true
+			case 9: // Rollout.Event.ReviewHealthyTargetAndAbort
+				return true
 			case 0: // Rollout.Event.ContainersReady
-				goto j13
+				goto j14
 			case 3: // Rollout.Event.TargetUnhealthy
-				goto j13
+				goto j14
 			default: // Rollout.Event.ObserveContainersOnly
-				goto j13
+				goto j14
 			}
 		}
-	j13:
+	j14:
 		return false
-	default: // Rollout.State.BothReady
+	case 3: // Rollout.State.BothReady
 		{
 			switch event.tag {
 			case 1: // Rollout.Event.ContainersNotReady
@@ -87,15 +99,21 @@ func Enabled(state State, event Event) bool {
 				return true
 			case 6: // Rollout.Event.ObserveTargetOnly
 				return true
+			case 9: // Rollout.Event.ReviewHealthyTargetAndAbort
+				return true
 			case 0: // Rollout.Event.ContainersReady
-				goto j20
+				goto j23
 			case 2: // Rollout.Event.TargetHealthy
-				goto j20
-			default: // Rollout.Event.ObserveBothReady
-				goto j20
+				goto j23
+			case 7: // Rollout.Event.ObserveBothReady
+				goto j23
+			default: // Rollout.Event.ReviewHealthyTarget
+				goto j23
 			}
 		}
-	j20:
+	j23:
+		return false
+	default: // Rollout.State.Aborted
 		return false
 	}
 }
@@ -104,13 +122,15 @@ func Enabled(state State, event Event) bool {
 func EnabledEvents(v1 State) Events {
 	switch v1.tag {
 	case 0: // Rollout.State.NeitherReady
-		return Events{p: &eventsNode{tag: 1, f1_0: Event{}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 2}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 5}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 6}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 7}, f1_1: Events{}}}}}}}}}}}
+		return Events{p: &eventsNode{tag: 1, f1_0: Event{}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 2}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 5}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 6}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 7}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 8}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 9}, f1_1: Events{}}}}}}}}}}}}}}}
 	case 1: // Rollout.State.TargetOnly
-		return Events{p: &eventsNode{tag: 1, f1_0: Event{}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 3}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 4}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 5}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 7}, f1_1: Events{}}}}}}}}}}}
+		return Events{p: &eventsNode{tag: 1, f1_0: Event{}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 3}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 4}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 5}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 7}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 9}, f1_1: Events{}}}}}}}}}}}}}
 	case 2: // Rollout.State.ContainersOnly
-		return Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 1}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 2}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 4}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 6}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 7}, f1_1: Events{}}}}}}}}}}}
-	default: // Rollout.State.BothReady
-		return Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 1}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 3}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 4}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 5}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 6}, f1_1: Events{}}}}}}}}}}}
+		return Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 1}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 2}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 4}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 6}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 7}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 8}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 9}, f1_1: Events{}}}}}}}}}}}}}}}
+	case 3: // Rollout.State.BothReady
+		return Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 1}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 3}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 4}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 5}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 6}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 9}, f1_1: Events{}}}}}}}}}}}}}
+	default: // Rollout.State.Aborted
+		return Events{}
 	}
 }
 
@@ -118,60 +138,139 @@ func EnabledEvents(v1 State) Events {
 func InState(state State, node Node) bool {
 	switch state.tag {
 	case 0: // Rollout.State.NeitherReady
-		switch node.tag {
-		case 0: // Rollout.Node.NeitherReady
-			return true
-		case 1: // Rollout.Node.TargetOnly
-			return false
-		case 2: // Rollout.Node.ContainersOnly
-			return false
-		default: // Rollout.Node.BothReady
-			return false
+		{
+			switch node.tag {
+			case 1: // Rollout.Node.TargetOnly
+				return false
+			case 2: // Rollout.Node.ContainersOnly
+				return false
+			case 3: // Rollout.Node.BothReady
+				return false
+			case 4: // Rollout.Node.Aborted
+				return false
+			case 6: // Rollout.Node.ContainersUp
+				return false
+			case 8: // Rollout.Node.TargetUp
+				return false
+			case 0: // Rollout.Node.NeitherReady
+				goto j3
+			case 5: // Rollout.Node.Monitoring
+				goto j3
+			case 7: // Rollout.Node.ContainersDown
+				goto j3
+			default: // Rollout.Node.TargetDown
+				goto j3
+			}
 		}
+	j3:
+		return true
 	case 1: // Rollout.State.TargetOnly
 		{
 			switch node.tag {
 			case 1: // Rollout.Node.TargetOnly
 				return true
+			case 5: // Rollout.Node.Monitoring
+				return true
+			case 7: // Rollout.Node.ContainersDown
+				return true
+			case 8: // Rollout.Node.TargetUp
+				return true
 			case 0: // Rollout.Node.NeitherReady
-				goto j7
+				goto j11
 			case 2: // Rollout.Node.ContainersOnly
-				goto j7
-			default: // Rollout.Node.BothReady
-				goto j7
+				goto j11
+			case 3: // Rollout.Node.BothReady
+				goto j11
+			case 4: // Rollout.Node.Aborted
+				goto j11
+			case 6: // Rollout.Node.ContainersUp
+				goto j11
+			default: // Rollout.Node.TargetDown
+				goto j11
 			}
 		}
-	j7:
+	j11:
 		return false
 	case 2: // Rollout.State.ContainersOnly
 		{
 			switch node.tag {
 			case 2: // Rollout.Node.ContainersOnly
 				return true
+			case 5: // Rollout.Node.Monitoring
+				return true
+			case 6: // Rollout.Node.ContainersUp
+				return true
+			case 9: // Rollout.Node.TargetDown
+				return true
 			case 0: // Rollout.Node.NeitherReady
-				goto j10
+				goto j17
 			case 1: // Rollout.Node.TargetOnly
-				goto j10
-			default: // Rollout.Node.BothReady
-				goto j10
+				goto j17
+			case 3: // Rollout.Node.BothReady
+				goto j17
+			case 4: // Rollout.Node.Aborted
+				goto j17
+			case 7: // Rollout.Node.ContainersDown
+				goto j17
+			default: // Rollout.Node.TargetUp
+				goto j17
 			}
 		}
-	j10:
+	j17:
 		return false
-	default: // Rollout.State.BothReady
+	case 3: // Rollout.State.BothReady
 		{
 			switch node.tag {
 			case 3: // Rollout.Node.BothReady
 				return true
+			case 5: // Rollout.Node.Monitoring
+				return true
+			case 6: // Rollout.Node.ContainersUp
+				return true
+			case 8: // Rollout.Node.TargetUp
+				return true
 			case 0: // Rollout.Node.NeitherReady
-				goto j13
+				goto j23
 			case 1: // Rollout.Node.TargetOnly
-				goto j13
-			default: // Rollout.Node.ContainersOnly
-				goto j13
+				goto j23
+			case 2: // Rollout.Node.ContainersOnly
+				goto j23
+			case 4: // Rollout.Node.Aborted
+				goto j23
+			case 7: // Rollout.Node.ContainersDown
+				goto j23
+			default: // Rollout.Node.TargetDown
+				goto j23
 			}
 		}
-	j13:
+	j23:
+		return false
+	default: // Rollout.State.Aborted
+		{
+			switch node.tag {
+			case 4: // Rollout.Node.Aborted
+				return true
+			case 0: // Rollout.Node.NeitherReady
+				goto j29
+			case 1: // Rollout.Node.TargetOnly
+				goto j29
+			case 2: // Rollout.Node.ContainersOnly
+				goto j29
+			case 3: // Rollout.Node.BothReady
+				goto j29
+			case 5: // Rollout.Node.Monitoring
+				goto j29
+			case 6: // Rollout.Node.ContainersUp
+				goto j29
+			case 7: // Rollout.Node.ContainersDown
+				goto j29
+			case 8: // Rollout.Node.TargetUp
+				goto j29
+			default: // Rollout.Node.TargetDown
+				goto j29
+			}
+		}
+	j29:
 		return false
 	}
 }
@@ -207,6 +306,10 @@ func StepResult(state State, event Event) Result {
 												goto j6
 											case 7: // Rollout.Event.ObserveBothReady
 												return Result{State: State{tag: 3}, Actions: Actions{p: &actionsNode{tag: 1, f1_0: Action{}, f1_1: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 1}, f1_1: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 2}, f1_1: Actions{}}}}}}}}
+											case 8: // Rollout.Event.ReviewHealthyTarget
+												goto j6
+											case 9: // Rollout.Event.ReviewHealthyTargetAndAbort
+												return Result{State: State{tag: 4}, Actions: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 4}, f1_1: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 5}, f1_1: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 6}, f1_1: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 7}, f1_1: Actions{}}}}}}}}}}
 											case 0: // Rollout.Event.ContainersReady
 												goto j51
 											default: // Rollout.Event.ObserveContainersOnly
@@ -230,13 +333,17 @@ func StepResult(state State, event Event) Result {
 												return Result{State: State{tag: 2}, Actions: Actions{p: &actionsNode{tag: 1, f1_0: Action{}, f1_1: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 1}, f1_1: Actions{}}}}}}
 											case 6: // Rollout.Event.ObserveTargetOnly
 												goto j12
+											case 8: // Rollout.Event.ReviewHealthyTarget
+												goto j12
+											case 9: // Rollout.Event.ReviewHealthyTargetAndAbort
+												return Result{State: State{tag: 4}, Actions: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 4}, f1_1: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 5}, f1_1: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 6}, f1_1: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 7}, f1_1: Actions{}}}}}}}}}}
 											case 0: // Rollout.Event.ContainersReady
-												goto j66
+												goto j77
 											default: // Rollout.Event.ObserveBothReady
-												goto j66
+												goto j77
 											}
 										}
-									j66:
+									j77:
 										return Result{State: State{tag: 3}, Actions: Actions{p: &actionsNode{tag: 1, f1_0: Action{}, f1_1: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 2}, f1_1: Actions{}}}}}}
 									case 2: // Rollout.State.ContainersOnly
 										{
@@ -251,17 +358,21 @@ func StepResult(state State, event Event) Result {
 												return Result{State: State{tag: 1}, Actions: Actions{p: &actionsNode{tag: 1, f1_0: Action{}, f1_1: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 1}, f1_1: Actions{}}}}}}
 											case 7: // Rollout.Event.ObserveBothReady
 												goto j27
+											case 8: // Rollout.Event.ReviewHealthyTarget
+												return Result{State: State{tag: 3}, Actions: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 1}, f1_1: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 2}, f1_1: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 8}, f1_1: Actions{}}}}}}}}
+											case 9: // Rollout.Event.ReviewHealthyTargetAndAbort
+												return Result{State: State{tag: 4}, Actions: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 4}, f1_1: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 5}, f1_1: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 6}, f1_1: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 7}, f1_1: Actions{}}}}}}}}}}
 											case 0: // Rollout.Event.ContainersReady
-												goto j81
+												goto j103
 											case 3: // Rollout.Event.TargetUnhealthy
-												goto j81
+												goto j103
 											default: // Rollout.Event.ObserveContainersOnly
-												goto j81
+												goto j103
 											}
 										}
-									j81:
+									j103:
 										return Result{State: state, Actions: Actions{}}
-									default: // Rollout.State.BothReady
+									case 3: // Rollout.State.BothReady
 										{
 											switch event.tag {
 											case 1: // Rollout.Event.ContainersNotReady
@@ -274,15 +385,21 @@ func StepResult(state State, event Event) Result {
 												goto j43
 											case 6: // Rollout.Event.ObserveTargetOnly
 												goto j35
+											case 9: // Rollout.Event.ReviewHealthyTargetAndAbort
+												return Result{State: State{tag: 4}, Actions: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 4}, f1_1: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 5}, f1_1: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 6}, f1_1: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 7}, f1_1: Actions{}}}}}}}}}}
 											case 0: // Rollout.Event.ContainersReady
-												goto j91
+												goto j133
 											case 2: // Rollout.Event.TargetHealthy
-												goto j91
-											default: // Rollout.Event.ObserveBothReady
-												goto j91
+												goto j133
+											case 7: // Rollout.Event.ObserveBothReady
+												goto j133
+											default: // Rollout.Event.ReviewHealthyTarget
+												goto j133
 											}
 										}
-									j91:
+									j133:
+										return Result{State: state, Actions: Actions{}}
+									default: // Rollout.State.Aborted
 										return Result{State: state, Actions: Actions{}}
 									}
 								}

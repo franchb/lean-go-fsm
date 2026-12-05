@@ -4,7 +4,7 @@
   "generator": "lean-go-nativegen/v3",
   "generator_source_sha256": "01d95e0282ca7d3159197a708bb1b44b768e165194a61cd323ffc3de4f54a186",
   "validator_source_sha256": "aa4abf81bef5bc7bb1fe0b283fa1bf27caf0c19b202ec55d6b34f85a56d03907",
-  "ir_sha256": "cec5503543c943d91fe5eb2521dd942ec4f1c187b5243248c4197d37aee383ec",
+  "ir_sha256": "561453b45d1b72be40349c2dfffd8e82727dd60ed59c5853ef0ce065d5913f70",
   "max_depth": 10000,
   "program": {
     "schema": "lean-go-ir/v25",
@@ -33,7 +33,7 @@
       "producer/LeanGo/Module/Primitives.lean": "fc57dc3e82c4a90f2f390a67655eaac8e96891779bc31d99bc3b0afd2925e018",
       "producer/LeanGo/Module/Records.lean": "773eb71197429cbbb401a06a6cce6957a4114b2823a0e8dc99f36821df6d3f6b",
       "producer/LeanGo/Module/Reduced.lean": "59214d12ac71738687bb2009f50fadd6189cbbffffa723c3746f349d42a2dc6a",
-      "source/LeanGoFsm.lean": "eb65d84bd6d52ed1b8c85eeda96de5e809ac0c2a9fd687a8af360d38bfd90ad0",
+      "source/LeanGoFsm.lean": "e1298e3568a23b21766d9699964403770922e85cdd069129eedf5ec9a6377601",
       "source/LeanGoFsm/Completion.lean": "b5153110d44acdd6e917aab0840c667c96c9bbc38ded18b861009db96e124bab",
       "source/LeanGoFsm/Core.lean": "458a6d4e73763c0e9b357a870aac44ff78152de82cccdda706a22151710fb638",
       "source/LeanGoFsm/DSL.lean": "7fd510eed9e727d53a75a0189cf051ff9a1959cf95ae8b256f926b43a4807330",
@@ -46,9 +46,11 @@
       "source/LeanGoFsm/Product.lean": "2bcdc87a00f969bfb0296d112a57b45b8a1448a11a84a751e5a0af006b29c541",
       "source/LeanGoFsm/ProductTable.lean": "4c602a3ef1865b2803331f2b76eaeaf91af49efb019dd5ac43ffc5a431ae95ba",
       "source/LeanGoFsm/Properties.lean": "c1c3ea1ff99b4215dff1e3e57d04da80ce07d01d247bfaa492d3bb4230291f00",
+      "source/LeanGoFsm/Regions.lean": "1fc74afef9374dda85c71ae78f8c20463baf9032507dfe6d5ea5bc1ce43cd107",
       "source/LeanGoFsm/Specialize.lean": "50531e2375e34ddff4dd267dfae133d5045a29f5c6e9f943454568f10d3a8894",
       "source/LeanGoFsm/Statechart.lean": "dd05c64e520aa7946bc8af2f358410d37d1685dff3409cecce8267f448b023a2",
-      "source/Rollout.lean": "54754a75b7757eb0f9d0c7ccfe62b53499e941f0620da6c5530ef3e58ad36df0",
+      "source/Rollout.lean": "f97f4b5c4e5b3b68be99e6c895391517187a21f129c082d89072d4a0e03b8bd6",
+      "source/RolloutProduct.lean": "82d7ff0ce2a6e971300eecd51a04bf4cc6d835ca4ec5761a837dab2449f51100",
       "tool/lean-go/pipeline": "0ab58ea43c0002036916072da849b4880bc297598e8a2ce6fd23fa79e62cf335"
     },
     "types": [
@@ -88,6 +90,31 @@
           {
             "name": "Rollout.Action.LostReady",
             "tag": 3,
+            "fields": []
+          },
+          {
+            "name": "Rollout.Action.ExitContainers",
+            "tag": 4,
+            "fields": []
+          },
+          {
+            "name": "Rollout.Action.ExitTarget",
+            "tag": 5,
+            "fields": []
+          },
+          {
+            "name": "Rollout.Action.ExitMonitoring",
+            "tag": 6,
+            "fields": []
+          },
+          {
+            "name": "Rollout.Action.AbortRollout",
+            "tag": 7,
+            "fields": []
+          },
+          {
+            "name": "Rollout.Action.Promote",
+            "tag": 8,
             "fields": []
           }
         ]
@@ -152,6 +179,16 @@
             "name": "Rollout.Event.ObserveBothReady",
             "tag": 7,
             "fields": []
+          },
+          {
+            "name": "Rollout.Event.ReviewHealthyTarget",
+            "tag": 8,
+            "fields": []
+          },
+          {
+            "name": "Rollout.Event.ReviewHealthyTargetAndAbort",
+            "tag": 9,
+            "fields": []
           }
         ]
       },
@@ -195,6 +232,36 @@
             "name": "Rollout.Node.BothReady",
             "tag": 3,
             "fields": []
+          },
+          {
+            "name": "Rollout.Node.Aborted",
+            "tag": 4,
+            "fields": []
+          },
+          {
+            "name": "Rollout.Node.Monitoring",
+            "tag": 5,
+            "fields": []
+          },
+          {
+            "name": "Rollout.Node.ContainersUp",
+            "tag": 6,
+            "fields": []
+          },
+          {
+            "name": "Rollout.Node.ContainersDown",
+            "tag": 7,
+            "fields": []
+          },
+          {
+            "name": "Rollout.Node.TargetUp",
+            "tag": 8,
+            "fields": []
+          },
+          {
+            "name": "Rollout.Node.TargetDown",
+            "tag": 9,
+            "fields": []
           }
         ]
       },
@@ -233,6 +300,11 @@
             "name": "Rollout.State.BothReady",
             "tag": 3,
             "fields": []
+          },
+          {
+            "name": "Rollout.State.Aborted",
+            "tag": 4,
+            "fields": []
           }
         ]
       }
@@ -255,6 +327,8 @@
           "Rollout.Event.ObserveContainersOnly",
           "Rollout.Event.ObserveNeitherReady",
           "Rollout.Event.ObserveTargetOnly",
+          "Rollout.Event.ReviewHealthyTarget",
+          "Rollout.Event.ReviewHealthyTargetAndAbort",
           "Rollout.Event.TargetHealthy",
           "Rollout.Event.TargetUnhealthy",
           "Rollout.Event.rec"
@@ -275,10 +349,16 @@
         "name": "Rollout.Node.casesOn",
         "dependencies": [
           "Rollout.Node",
+          "Rollout.Node.Aborted",
           "Rollout.Node.BothReady",
+          "Rollout.Node.ContainersDown",
           "Rollout.Node.ContainersOnly",
+          "Rollout.Node.ContainersUp",
+          "Rollout.Node.Monitoring",
           "Rollout.Node.NeitherReady",
+          "Rollout.Node.TargetDown",
           "Rollout.Node.TargetOnly",
+          "Rollout.Node.TargetUp",
           "Rollout.Node.rec"
         ],
         "rewrites": []
@@ -297,6 +377,7 @@
         "name": "Rollout.State.casesOn",
         "dependencies": [
           "Rollout.State",
+          "Rollout.State.Aborted",
           "Rollout.State.BothReady",
           "Rollout.State.ContainersOnly",
           "Rollout.State.NeitherReady",
@@ -328,6 +409,8 @@
           "Rollout.Event.ObserveContainersOnly",
           "Rollout.Event.ObserveNeitherReady",
           "Rollout.Event.ObserveTargetOnly",
+          "Rollout.Event.ReviewHealthyTarget",
+          "Rollout.Event.ReviewHealthyTargetAndAbort",
           "Rollout.Event.TargetHealthy",
           "Rollout.Event.TargetUnhealthy",
           "Rollout.Events",
@@ -370,6 +453,8 @@
           "Rollout.Event.ObserveContainersOnly",
           "Rollout.Event.ObserveNeitherReady",
           "Rollout.Event.ObserveTargetOnly",
+          "Rollout.Event.ReviewHealthyTarget",
+          "Rollout.Event.ReviewHealthyTargetAndAbort",
           "Rollout.Event.TargetHealthy",
           "Rollout.Event.TargetUnhealthy",
           "Rollout.Event.casesOn",
@@ -382,10 +467,16 @@
         "name": "Rollout.instReprNode.repr.match_1",
         "dependencies": [
           "Rollout.Node",
+          "Rollout.Node.Aborted",
           "Rollout.Node.BothReady",
+          "Rollout.Node.ContainersDown",
           "Rollout.Node.ContainersOnly",
+          "Rollout.Node.ContainersUp",
+          "Rollout.Node.Monitoring",
           "Rollout.Node.NeitherReady",
+          "Rollout.Node.TargetDown",
           "Rollout.Node.TargetOnly",
+          "Rollout.Node.TargetUp",
           "Rollout.Node.casesOn",
           "Unit",
           "Unit.unit"
@@ -396,6 +487,7 @@
         "name": "Rollout.instReprState.repr.match_1",
         "dependencies": [
           "Rollout.State",
+          "Rollout.State.Aborted",
           "Rollout.State.BothReady",
           "Rollout.State.ContainersOnly",
           "Rollout.State.NeitherReady",
@@ -409,9 +501,14 @@
       {
         "name": "Rollout.stepResult",
         "dependencies": [
+          "Rollout.Action.AbortRollout",
           "Rollout.Action.BecameReady",
           "Rollout.Action.ContainersChanged",
+          "Rollout.Action.ExitContainers",
+          "Rollout.Action.ExitMonitoring",
+          "Rollout.Action.ExitTarget",
           "Rollout.Action.LostReady",
+          "Rollout.Action.Promote",
           "Rollout.Action.TargetChanged",
           "Rollout.Actions.cons",
           "Rollout.Actions.nil",
@@ -419,6 +516,7 @@
           "Rollout.Result",
           "Rollout.Result.mk",
           "Rollout.State",
+          "Rollout.State.Aborted",
           "Rollout.State.BothReady",
           "Rollout.State.ContainersOnly",
           "Rollout.State.NeitherReady",
@@ -565,6 +663,24 @@
                         "target": 3,
                         "args": []
                       }
+                    },
+                    {
+                      "constructor": "Rollout.Event.ReviewHealthyTarget",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 3,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Event.ReviewHealthyTargetAndAbort",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 3,
+                        "args": []
+                      }
                     }
                   ]
                 },
@@ -662,6 +778,26 @@
                       }
                     },
                     {
+                      "constructor": "Rollout.Event.ReviewHealthyTarget",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 13,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.false",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 13
+                        }
+                      }
+                    },
+                    {
                       "constructor": "Rollout.Event.ContainersReady",
                       "params": [],
                       "body": {
@@ -699,6 +835,15 @@
                     },
                     {
                       "constructor": "Rollout.Event.ObserveBothReady",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 8,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Event.ReviewHealthyTargetAndAbort",
                       "params": [],
                       "body": {
                         "op": "jump",
@@ -747,26 +892,6 @@
                       "body": {
                         "op": "let",
                         "bind": {
-                          "id": 15,
-                          "type": "Bool"
-                        },
-                        "value": {
-                          "kind": "constructor",
-                          "name": "Bool.true",
-                          "args": []
-                        },
-                        "next": {
-                          "op": "return",
-                          "var": 15
-                        }
-                      }
-                    },
-                    {
-                      "constructor": "Rollout.Event.TargetHealthy",
-                      "params": [],
-                      "body": {
-                        "op": "let",
-                        "bind": {
                           "id": 16,
                           "type": "Bool"
                         },
@@ -782,7 +907,7 @@
                       }
                     },
                     {
-                      "constructor": "Rollout.Event.ObserveNeitherReady",
+                      "constructor": "Rollout.Event.TargetHealthy",
                       "params": [],
                       "body": {
                         "op": "let",
@@ -802,7 +927,7 @@
                       }
                     },
                     {
-                      "constructor": "Rollout.Event.ObserveTargetOnly",
+                      "constructor": "Rollout.Event.ObserveNeitherReady",
                       "params": [],
                       "body": {
                         "op": "let",
@@ -822,7 +947,7 @@
                       }
                     },
                     {
-                      "constructor": "Rollout.Event.ObserveBothReady",
+                      "constructor": "Rollout.Event.ObserveTargetOnly",
                       "params": [],
                       "body": {
                         "op": "let",
@@ -842,11 +967,71 @@
                       }
                     },
                     {
+                      "constructor": "Rollout.Event.ObserveBothReady",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 20,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.true",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 20
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Event.ReviewHealthyTarget",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 21,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.true",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 21
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Event.ReviewHealthyTargetAndAbort",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 22,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.true",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 22
+                        }
+                      }
+                    },
+                    {
                       "constructor": "Rollout.Event.ContainersReady",
                       "params": [],
                       "body": {
                         "op": "jump",
-                        "target": 13,
+                        "target": 14,
                         "args": []
                       }
                     },
@@ -855,7 +1040,7 @@
                       "params": [],
                       "body": {
                         "op": "jump",
-                        "target": 13,
+                        "target": 14,
                         "args": []
                       }
                     },
@@ -864,19 +1049,19 @@
                       "params": [],
                       "body": {
                         "op": "jump",
-                        "target": 13,
+                        "target": 14,
                         "args": []
                       }
                     }
                   ]
                 },
                 "join": {
-                  "id": 13,
+                  "id": 14,
                   "params": [],
                   "body": {
                     "op": "let",
                     "bind": {
-                      "id": 14,
+                      "id": 15,
                       "type": "Bool"
                     },
                     "value": {
@@ -886,7 +1071,7 @@
                     },
                     "next": {
                       "op": "return",
-                      "var": 14
+                      "var": 15
                     }
                   }
                 }
@@ -909,66 +1094,6 @@
                       "body": {
                         "op": "let",
                         "bind": {
-                          "id": 22,
-                          "type": "Bool"
-                        },
-                        "value": {
-                          "kind": "constructor",
-                          "name": "Bool.true",
-                          "args": []
-                        },
-                        "next": {
-                          "op": "return",
-                          "var": 22
-                        }
-                      }
-                    },
-                    {
-                      "constructor": "Rollout.Event.TargetUnhealthy",
-                      "params": [],
-                      "body": {
-                        "op": "let",
-                        "bind": {
-                          "id": 23,
-                          "type": "Bool"
-                        },
-                        "value": {
-                          "kind": "constructor",
-                          "name": "Bool.true",
-                          "args": []
-                        },
-                        "next": {
-                          "op": "return",
-                          "var": 23
-                        }
-                      }
-                    },
-                    {
-                      "constructor": "Rollout.Event.ObserveNeitherReady",
-                      "params": [],
-                      "body": {
-                        "op": "let",
-                        "bind": {
-                          "id": 24,
-                          "type": "Bool"
-                        },
-                        "value": {
-                          "kind": "constructor",
-                          "name": "Bool.true",
-                          "args": []
-                        },
-                        "next": {
-                          "op": "return",
-                          "var": 24
-                        }
-                      }
-                    },
-                    {
-                      "constructor": "Rollout.Event.ObserveContainersOnly",
-                      "params": [],
-                      "body": {
-                        "op": "let",
-                        "bind": {
                           "id": 25,
                           "type": "Bool"
                         },
@@ -984,7 +1109,7 @@
                       }
                     },
                     {
-                      "constructor": "Rollout.Event.ObserveTargetOnly",
+                      "constructor": "Rollout.Event.TargetUnhealthy",
                       "params": [],
                       "body": {
                         "op": "let",
@@ -1004,11 +1129,91 @@
                       }
                     },
                     {
+                      "constructor": "Rollout.Event.ObserveNeitherReady",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 27,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.true",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 27
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Event.ObserveContainersOnly",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 28,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.true",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 28
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Event.ObserveTargetOnly",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 29,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.true",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 29
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Event.ReviewHealthyTargetAndAbort",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 30,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.true",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 30
+                        }
+                      }
+                    },
+                    {
                       "constructor": "Rollout.Event.ContainersReady",
                       "params": [],
                       "body": {
                         "op": "jump",
-                        "target": 20,
+                        "target": 23,
                         "args": []
                       }
                     },
@@ -1017,7 +1222,7 @@
                       "params": [],
                       "body": {
                         "op": "jump",
-                        "target": 20,
+                        "target": 23,
                         "args": []
                       }
                     },
@@ -1026,19 +1231,28 @@
                       "params": [],
                       "body": {
                         "op": "jump",
-                        "target": 20,
+                        "target": 23,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Event.ReviewHealthyTarget",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 23,
                         "args": []
                       }
                     }
                   ]
                 },
                 "join": {
-                  "id": 20,
+                  "id": 23,
                   "params": [],
                   "body": {
                     "op": "let",
                     "bind": {
-                      "id": 21,
+                      "id": 24,
                       "type": "Bool"
                     },
                     "value": {
@@ -1048,9 +1262,29 @@
                     },
                     "next": {
                       "op": "return",
-                      "var": 21
+                      "var": 24
                     }
                   }
+                }
+              }
+            },
+            {
+              "constructor": "Rollout.State.Aborted",
+              "params": [],
+              "body": {
+                "op": "let",
+                "bind": {
+                  "id": 31,
+                  "type": "Bool"
+                },
+                "value": {
+                  "kind": "constructor",
+                  "name": "Bool.false",
+                  "args": []
+                },
+                "next": {
+                  "op": "return",
+                  "var": 31
                 }
               }
             }
@@ -1134,26 +1368,23 @@
                           "op": "let",
                           "bind": {
                             "id": 7,
-                            "type": "Rollout.Events"
+                            "type": "Rollout.Event"
                           },
                           "value": {
                             "kind": "constructor",
-                            "name": "Rollout.Events.nil",
+                            "name": "Rollout.Event.ReviewHealthyTarget",
                             "args": []
                           },
                           "next": {
                             "op": "let",
                             "bind": {
                               "id": 8,
-                              "type": "Rollout.Events"
+                              "type": "Rollout.Event"
                             },
                             "value": {
                               "kind": "constructor",
-                              "name": "Rollout.Events.cons",
-                              "args": [
-                                6,
-                                7
-                              ]
+                              "name": "Rollout.Event.ReviewHealthyTargetAndAbort",
+                              "args": []
                             },
                             "next": {
                               "op": "let",
@@ -1163,11 +1394,8 @@
                               },
                               "value": {
                                 "kind": "constructor",
-                                "name": "Rollout.Events.cons",
-                                "args": [
-                                  5,
-                                  8
-                                ]
+                                "name": "Rollout.Events.nil",
+                                "args": []
                               },
                               "next": {
                                 "op": "let",
@@ -1179,7 +1407,7 @@
                                   "kind": "constructor",
                                   "name": "Rollout.Events.cons",
                                   "args": [
-                                    4,
+                                    8,
                                     9
                                   ]
                                 },
@@ -1193,7 +1421,7 @@
                                     "kind": "constructor",
                                     "name": "Rollout.Events.cons",
                                     "args": [
-                                      3,
+                                      7,
                                       10
                                     ]
                                   },
@@ -1207,13 +1435,73 @@
                                       "kind": "constructor",
                                       "name": "Rollout.Events.cons",
                                       "args": [
-                                        2,
+                                        6,
                                         11
                                       ]
                                     },
                                     "next": {
-                                      "op": "return",
-                                      "var": 12
+                                      "op": "let",
+                                      "bind": {
+                                        "id": 13,
+                                        "type": "Rollout.Events"
+                                      },
+                                      "value": {
+                                        "kind": "constructor",
+                                        "name": "Rollout.Events.cons",
+                                        "args": [
+                                          5,
+                                          12
+                                        ]
+                                      },
+                                      "next": {
+                                        "op": "let",
+                                        "bind": {
+                                          "id": 14,
+                                          "type": "Rollout.Events"
+                                        },
+                                        "value": {
+                                          "kind": "constructor",
+                                          "name": "Rollout.Events.cons",
+                                          "args": [
+                                            4,
+                                            13
+                                          ]
+                                        },
+                                        "next": {
+                                          "op": "let",
+                                          "bind": {
+                                            "id": 15,
+                                            "type": "Rollout.Events"
+                                          },
+                                          "value": {
+                                            "kind": "constructor",
+                                            "name": "Rollout.Events.cons",
+                                            "args": [
+                                              3,
+                                              14
+                                            ]
+                                          },
+                                          "next": {
+                                            "op": "let",
+                                            "bind": {
+                                              "id": 16,
+                                              "type": "Rollout.Events"
+                                            },
+                                            "value": {
+                                              "kind": "constructor",
+                                              "name": "Rollout.Events.cons",
+                                              "args": [
+                                                2,
+                                                15
+                                              ]
+                                            },
+                                            "next": {
+                                              "op": "return",
+                                              "var": 16
+                                            }
+                                          }
+                                        }
+                                      }
                                     }
                                   }
                                 }
@@ -1233,7 +1521,7 @@
               "body": {
                 "op": "let",
                 "bind": {
-                  "id": 13,
+                  "id": 17,
                   "type": "Rollout.Event"
                 },
                 "value": {
@@ -1244,7 +1532,7 @@
                 "next": {
                   "op": "let",
                   "bind": {
-                    "id": 14,
+                    "id": 18,
                     "type": "Rollout.Event"
                   },
                   "value": {
@@ -1255,7 +1543,7 @@
                   "next": {
                     "op": "let",
                     "bind": {
-                      "id": 15,
+                      "id": 19,
                       "type": "Rollout.Event"
                     },
                     "value": {
@@ -1266,7 +1554,7 @@
                     "next": {
                       "op": "let",
                       "bind": {
-                        "id": 16,
+                        "id": 20,
                         "type": "Rollout.Event"
                       },
                       "value": {
@@ -1277,7 +1565,7 @@
                       "next": {
                         "op": "let",
                         "bind": {
-                          "id": 17,
+                          "id": 21,
                           "type": "Rollout.Event"
                         },
                         "value": {
@@ -1288,87 +1576,114 @@
                         "next": {
                           "op": "let",
                           "bind": {
-                            "id": 18,
-                            "type": "Rollout.Events"
+                            "id": 22,
+                            "type": "Rollout.Event"
                           },
                           "value": {
                             "kind": "constructor",
-                            "name": "Rollout.Events.nil",
+                            "name": "Rollout.Event.ReviewHealthyTargetAndAbort",
                             "args": []
                           },
                           "next": {
                             "op": "let",
                             "bind": {
-                              "id": 19,
+                              "id": 23,
                               "type": "Rollout.Events"
                             },
                             "value": {
                               "kind": "constructor",
-                              "name": "Rollout.Events.cons",
-                              "args": [
-                                17,
-                                18
-                              ]
+                              "name": "Rollout.Events.nil",
+                              "args": []
                             },
                             "next": {
                               "op": "let",
                               "bind": {
-                                "id": 20,
+                                "id": 24,
                                 "type": "Rollout.Events"
                               },
                               "value": {
                                 "kind": "constructor",
                                 "name": "Rollout.Events.cons",
                                 "args": [
-                                  16,
-                                  19
+                                  22,
+                                  23
                                 ]
                               },
                               "next": {
                                 "op": "let",
                                 "bind": {
-                                  "id": 21,
+                                  "id": 25,
                                   "type": "Rollout.Events"
                                 },
                                 "value": {
                                   "kind": "constructor",
                                   "name": "Rollout.Events.cons",
                                   "args": [
-                                    15,
-                                    20
+                                    21,
+                                    24
                                   ]
                                 },
                                 "next": {
                                   "op": "let",
                                   "bind": {
-                                    "id": 22,
+                                    "id": 26,
                                     "type": "Rollout.Events"
                                   },
                                   "value": {
                                     "kind": "constructor",
                                     "name": "Rollout.Events.cons",
                                     "args": [
-                                      14,
-                                      21
+                                      20,
+                                      25
                                     ]
                                   },
                                   "next": {
                                     "op": "let",
                                     "bind": {
-                                      "id": 23,
+                                      "id": 27,
                                       "type": "Rollout.Events"
                                     },
                                     "value": {
                                       "kind": "constructor",
                                       "name": "Rollout.Events.cons",
                                       "args": [
-                                        13,
-                                        22
+                                        19,
+                                        26
                                       ]
                                     },
                                     "next": {
-                                      "op": "return",
-                                      "var": 23
+                                      "op": "let",
+                                      "bind": {
+                                        "id": 28,
+                                        "type": "Rollout.Events"
+                                      },
+                                      "value": {
+                                        "kind": "constructor",
+                                        "name": "Rollout.Events.cons",
+                                        "args": [
+                                          18,
+                                          27
+                                        ]
+                                      },
+                                      "next": {
+                                        "op": "let",
+                                        "bind": {
+                                          "id": 29,
+                                          "type": "Rollout.Events"
+                                        },
+                                        "value": {
+                                          "kind": "constructor",
+                                          "name": "Rollout.Events.cons",
+                                          "args": [
+                                            17,
+                                            28
+                                          ]
+                                        },
+                                        "next": {
+                                          "op": "return",
+                                          "var": 29
+                                        }
+                                      }
                                     }
                                   }
                                 }
@@ -1388,7 +1703,7 @@
               "body": {
                 "op": "let",
                 "bind": {
-                  "id": 24,
+                  "id": 30,
                   "type": "Rollout.Event"
                 },
                 "value": {
@@ -1399,7 +1714,7 @@
                 "next": {
                   "op": "let",
                   "bind": {
-                    "id": 25,
+                    "id": 31,
                     "type": "Rollout.Event"
                   },
                   "value": {
@@ -1410,7 +1725,7 @@
                   "next": {
                     "op": "let",
                     "bind": {
-                      "id": 26,
+                      "id": 32,
                       "type": "Rollout.Event"
                     },
                     "value": {
@@ -1421,7 +1736,7 @@
                     "next": {
                       "op": "let",
                       "bind": {
-                        "id": 27,
+                        "id": 33,
                         "type": "Rollout.Event"
                       },
                       "value": {
@@ -1432,7 +1747,7 @@
                       "next": {
                         "op": "let",
                         "bind": {
-                          "id": 28,
+                          "id": 34,
                           "type": "Rollout.Event"
                         },
                         "value": {
@@ -1443,87 +1758,141 @@
                         "next": {
                           "op": "let",
                           "bind": {
-                            "id": 29,
-                            "type": "Rollout.Events"
+                            "id": 35,
+                            "type": "Rollout.Event"
                           },
                           "value": {
                             "kind": "constructor",
-                            "name": "Rollout.Events.nil",
+                            "name": "Rollout.Event.ReviewHealthyTarget",
                             "args": []
                           },
                           "next": {
                             "op": "let",
                             "bind": {
-                              "id": 30,
-                              "type": "Rollout.Events"
+                              "id": 36,
+                              "type": "Rollout.Event"
                             },
                             "value": {
                               "kind": "constructor",
-                              "name": "Rollout.Events.cons",
-                              "args": [
-                                28,
-                                29
-                              ]
+                              "name": "Rollout.Event.ReviewHealthyTargetAndAbort",
+                              "args": []
                             },
                             "next": {
                               "op": "let",
                               "bind": {
-                                "id": 31,
+                                "id": 37,
                                 "type": "Rollout.Events"
                               },
                               "value": {
                                 "kind": "constructor",
-                                "name": "Rollout.Events.cons",
-                                "args": [
-                                  27,
-                                  30
-                                ]
+                                "name": "Rollout.Events.nil",
+                                "args": []
                               },
                               "next": {
                                 "op": "let",
                                 "bind": {
-                                  "id": 32,
+                                  "id": 38,
                                   "type": "Rollout.Events"
                                 },
                                 "value": {
                                   "kind": "constructor",
                                   "name": "Rollout.Events.cons",
                                   "args": [
-                                    26,
-                                    31
+                                    36,
+                                    37
                                   ]
                                 },
                                 "next": {
                                   "op": "let",
                                   "bind": {
-                                    "id": 33,
+                                    "id": 39,
                                     "type": "Rollout.Events"
                                   },
                                   "value": {
                                     "kind": "constructor",
                                     "name": "Rollout.Events.cons",
                                     "args": [
-                                      25,
-                                      32
+                                      35,
+                                      38
                                     ]
                                   },
                                   "next": {
                                     "op": "let",
                                     "bind": {
-                                      "id": 34,
+                                      "id": 40,
                                       "type": "Rollout.Events"
                                     },
                                     "value": {
                                       "kind": "constructor",
                                       "name": "Rollout.Events.cons",
                                       "args": [
-                                        24,
-                                        33
+                                        34,
+                                        39
                                       ]
                                     },
                                     "next": {
-                                      "op": "return",
-                                      "var": 34
+                                      "op": "let",
+                                      "bind": {
+                                        "id": 41,
+                                        "type": "Rollout.Events"
+                                      },
+                                      "value": {
+                                        "kind": "constructor",
+                                        "name": "Rollout.Events.cons",
+                                        "args": [
+                                          33,
+                                          40
+                                        ]
+                                      },
+                                      "next": {
+                                        "op": "let",
+                                        "bind": {
+                                          "id": 42,
+                                          "type": "Rollout.Events"
+                                        },
+                                        "value": {
+                                          "kind": "constructor",
+                                          "name": "Rollout.Events.cons",
+                                          "args": [
+                                            32,
+                                            41
+                                          ]
+                                        },
+                                        "next": {
+                                          "op": "let",
+                                          "bind": {
+                                            "id": 43,
+                                            "type": "Rollout.Events"
+                                          },
+                                          "value": {
+                                            "kind": "constructor",
+                                            "name": "Rollout.Events.cons",
+                                            "args": [
+                                              31,
+                                              42
+                                            ]
+                                          },
+                                          "next": {
+                                            "op": "let",
+                                            "bind": {
+                                              "id": 44,
+                                              "type": "Rollout.Events"
+                                            },
+                                            "value": {
+                                              "kind": "constructor",
+                                              "name": "Rollout.Events.cons",
+                                              "args": [
+                                                30,
+                                                43
+                                              ]
+                                            },
+                                            "next": {
+                                              "op": "return",
+                                              "var": 44
+                                            }
+                                          }
+                                        }
+                                      }
                                     }
                                   }
                                 }
@@ -1543,7 +1912,7 @@
               "body": {
                 "op": "let",
                 "bind": {
-                  "id": 35,
+                  "id": 45,
                   "type": "Rollout.Event"
                 },
                 "value": {
@@ -1554,7 +1923,7 @@
                 "next": {
                   "op": "let",
                   "bind": {
-                    "id": 36,
+                    "id": 46,
                     "type": "Rollout.Event"
                   },
                   "value": {
@@ -1565,7 +1934,7 @@
                   "next": {
                     "op": "let",
                     "bind": {
-                      "id": 37,
+                      "id": 47,
                       "type": "Rollout.Event"
                     },
                     "value": {
@@ -1576,7 +1945,7 @@
                     "next": {
                       "op": "let",
                       "bind": {
-                        "id": 38,
+                        "id": 48,
                         "type": "Rollout.Event"
                       },
                       "value": {
@@ -1587,7 +1956,7 @@
                       "next": {
                         "op": "let",
                         "bind": {
-                          "id": 39,
+                          "id": 49,
                           "type": "Rollout.Event"
                         },
                         "value": {
@@ -1598,87 +1967,114 @@
                         "next": {
                           "op": "let",
                           "bind": {
-                            "id": 40,
-                            "type": "Rollout.Events"
+                            "id": 50,
+                            "type": "Rollout.Event"
                           },
                           "value": {
                             "kind": "constructor",
-                            "name": "Rollout.Events.nil",
+                            "name": "Rollout.Event.ReviewHealthyTargetAndAbort",
                             "args": []
                           },
                           "next": {
                             "op": "let",
                             "bind": {
-                              "id": 41,
+                              "id": 51,
                               "type": "Rollout.Events"
                             },
                             "value": {
                               "kind": "constructor",
-                              "name": "Rollout.Events.cons",
-                              "args": [
-                                39,
-                                40
-                              ]
+                              "name": "Rollout.Events.nil",
+                              "args": []
                             },
                             "next": {
                               "op": "let",
                               "bind": {
-                                "id": 42,
+                                "id": 52,
                                 "type": "Rollout.Events"
                               },
                               "value": {
                                 "kind": "constructor",
                                 "name": "Rollout.Events.cons",
                                 "args": [
-                                  38,
-                                  41
+                                  50,
+                                  51
                                 ]
                               },
                               "next": {
                                 "op": "let",
                                 "bind": {
-                                  "id": 43,
+                                  "id": 53,
                                   "type": "Rollout.Events"
                                 },
                                 "value": {
                                   "kind": "constructor",
                                   "name": "Rollout.Events.cons",
                                   "args": [
-                                    37,
-                                    42
+                                    49,
+                                    52
                                   ]
                                 },
                                 "next": {
                                   "op": "let",
                                   "bind": {
-                                    "id": 44,
+                                    "id": 54,
                                     "type": "Rollout.Events"
                                   },
                                   "value": {
                                     "kind": "constructor",
                                     "name": "Rollout.Events.cons",
                                     "args": [
-                                      36,
-                                      43
+                                      48,
+                                      53
                                     ]
                                   },
                                   "next": {
                                     "op": "let",
                                     "bind": {
-                                      "id": 45,
+                                      "id": 55,
                                       "type": "Rollout.Events"
                                     },
                                     "value": {
                                       "kind": "constructor",
                                       "name": "Rollout.Events.cons",
                                       "args": [
-                                        35,
-                                        44
+                                        47,
+                                        54
                                       ]
                                     },
                                     "next": {
-                                      "op": "return",
-                                      "var": 45
+                                      "op": "let",
+                                      "bind": {
+                                        "id": 56,
+                                        "type": "Rollout.Events"
+                                      },
+                                      "value": {
+                                        "kind": "constructor",
+                                        "name": "Rollout.Events.cons",
+                                        "args": [
+                                          46,
+                                          55
+                                        ]
+                                      },
+                                      "next": {
+                                        "op": "let",
+                                        "bind": {
+                                          "id": 57,
+                                          "type": "Rollout.Events"
+                                        },
+                                        "value": {
+                                          "kind": "constructor",
+                                          "name": "Rollout.Events.cons",
+                                          "args": [
+                                            45,
+                                            56
+                                          ]
+                                        },
+                                        "next": {
+                                          "op": "return",
+                                          "var": 57
+                                        }
+                                      }
                                     }
                                   }
                                 }
@@ -1689,6 +2085,26 @@
                       }
                     }
                   }
+                }
+              }
+            },
+            {
+              "constructor": "Rollout.State.Aborted",
+              "params": [],
+              "body": {
+                "op": "let",
+                "bind": {
+                  "id": 58,
+                  "type": "Rollout.Events"
+                },
+                "value": {
+                  "kind": "constructor",
+                  "name": "Rollout.Events.nil",
+                  "args": []
+                },
+                "next": {
+                  "op": "return",
+                  "var": 58
                 }
               }
             }
@@ -1718,92 +2134,191 @@
               "constructor": "Rollout.State.NeitherReady",
               "params": [],
               "body": {
-                "op": "cases",
-                "var": 2,
-                "type": "Rollout.Node",
-                "result": "Bool",
-                "alts": [
-                  {
-                    "constructor": "Rollout.Node.NeitherReady",
-                    "params": [],
-                    "body": {
-                      "op": "let",
-                      "bind": {
-                        "id": 3,
-                        "type": "Bool"
-                      },
-                      "value": {
-                        "kind": "constructor",
-                        "name": "Bool.true",
+                "op": "join",
+                "next": {
+                  "op": "cases",
+                  "var": 2,
+                  "type": "Rollout.Node",
+                  "result": "Bool",
+                  "alts": [
+                    {
+                      "constructor": "Rollout.Node.TargetOnly",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 5,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.false",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 5
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Node.ContainersOnly",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 6,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.false",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 6
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Node.BothReady",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 7,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.false",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 7
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Node.Aborted",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 8,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.false",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 8
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Node.ContainersUp",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 9,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.false",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 9
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Node.TargetUp",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 10,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.false",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 10
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Node.NeitherReady",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 3,
                         "args": []
-                      },
-                      "next": {
-                        "op": "return",
-                        "var": 3
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Node.Monitoring",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 3,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Node.ContainersDown",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 3,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Node.TargetDown",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 3,
+                        "args": []
                       }
                     }
-                  },
-                  {
-                    "constructor": "Rollout.Node.TargetOnly",
-                    "params": [],
-                    "body": {
-                      "op": "let",
-                      "bind": {
-                        "id": 4,
-                        "type": "Bool"
-                      },
-                      "value": {
-                        "kind": "constructor",
-                        "name": "Bool.false",
-                        "args": []
-                      },
-                      "next": {
-                        "op": "return",
-                        "var": 4
-                      }
-                    }
-                  },
-                  {
-                    "constructor": "Rollout.Node.ContainersOnly",
-                    "params": [],
-                    "body": {
-                      "op": "let",
-                      "bind": {
-                        "id": 5,
-                        "type": "Bool"
-                      },
-                      "value": {
-                        "kind": "constructor",
-                        "name": "Bool.false",
-                        "args": []
-                      },
-                      "next": {
-                        "op": "return",
-                        "var": 5
-                      }
-                    }
-                  },
-                  {
-                    "constructor": "Rollout.Node.BothReady",
-                    "params": [],
-                    "body": {
-                      "op": "let",
-                      "bind": {
-                        "id": 6,
-                        "type": "Bool"
-                      },
-                      "value": {
-                        "kind": "constructor",
-                        "name": "Bool.false",
-                        "args": []
-                      },
-                      "next": {
-                        "op": "return",
-                        "var": 6
-                      }
+                  ]
+                },
+                "join": {
+                  "id": 3,
+                  "params": [],
+                  "body": {
+                    "op": "let",
+                    "bind": {
+                      "id": 4,
+                      "type": "Bool"
+                    },
+                    "value": {
+                      "kind": "constructor",
+                      "name": "Bool.true",
+                      "args": []
+                    },
+                    "next": {
+                      "op": "return",
+                      "var": 4
                     }
                   }
-                ]
+                }
               }
             },
             {
@@ -1823,7 +2338,7 @@
                       "body": {
                         "op": "let",
                         "bind": {
-                          "id": 9,
+                          "id": 13,
                           "type": "Bool"
                         },
                         "value": {
@@ -1833,7 +2348,67 @@
                         },
                         "next": {
                           "op": "return",
-                          "var": 9
+                          "var": 13
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Node.Monitoring",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 14,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.true",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 14
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Node.ContainersDown",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 15,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.true",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 15
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Node.TargetUp",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 16,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.true",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 16
                         }
                       }
                     },
@@ -1842,7 +2417,7 @@
                       "params": [],
                       "body": {
                         "op": "jump",
-                        "target": 7,
+                        "target": 11,
                         "args": []
                       }
                     },
@@ -1851,7 +2426,7 @@
                       "params": [],
                       "body": {
                         "op": "jump",
-                        "target": 7,
+                        "target": 11,
                         "args": []
                       }
                     },
@@ -1860,19 +2435,46 @@
                       "params": [],
                       "body": {
                         "op": "jump",
-                        "target": 7,
+                        "target": 11,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Node.Aborted",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 11,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Node.ContainersUp",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 11,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Node.TargetDown",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 11,
                         "args": []
                       }
                     }
                   ]
                 },
                 "join": {
-                  "id": 7,
+                  "id": 11,
                   "params": [],
                   "body": {
                     "op": "let",
                     "bind": {
-                      "id": 8,
+                      "id": 12,
                       "type": "Bool"
                     },
                     "value": {
@@ -1882,7 +2484,7 @@
                     },
                     "next": {
                       "op": "return",
-                      "var": 8
+                      "var": 12
                     }
                   }
                 }
@@ -1905,7 +2507,7 @@
                       "body": {
                         "op": "let",
                         "bind": {
-                          "id": 12,
+                          "id": 19,
                           "type": "Bool"
                         },
                         "value": {
@@ -1915,7 +2517,67 @@
                         },
                         "next": {
                           "op": "return",
-                          "var": 12
+                          "var": 19
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Node.Monitoring",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 20,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.true",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 20
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Node.ContainersUp",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 21,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.true",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 21
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Node.TargetDown",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 22,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.true",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 22
                         }
                       }
                     },
@@ -1924,7 +2586,7 @@
                       "params": [],
                       "body": {
                         "op": "jump",
-                        "target": 10,
+                        "target": 17,
                         "args": []
                       }
                     },
@@ -1933,7 +2595,7 @@
                       "params": [],
                       "body": {
                         "op": "jump",
-                        "target": 10,
+                        "target": 17,
                         "args": []
                       }
                     },
@@ -1942,19 +2604,46 @@
                       "params": [],
                       "body": {
                         "op": "jump",
-                        "target": 10,
+                        "target": 17,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Node.Aborted",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 17,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Node.ContainersDown",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 17,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Node.TargetUp",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 17,
                         "args": []
                       }
                     }
                   ]
                 },
                 "join": {
-                  "id": 10,
+                  "id": 17,
                   "params": [],
                   "body": {
                     "op": "let",
                     "bind": {
-                      "id": 11,
+                      "id": 18,
                       "type": "Bool"
                     },
                     "value": {
@@ -1964,7 +2653,7 @@
                     },
                     "next": {
                       "op": "return",
-                      "var": 11
+                      "var": 18
                     }
                   }
                 }
@@ -1987,7 +2676,7 @@
                       "body": {
                         "op": "let",
                         "bind": {
-                          "id": 15,
+                          "id": 25,
                           "type": "Bool"
                         },
                         "value": {
@@ -1997,7 +2686,67 @@
                         },
                         "next": {
                           "op": "return",
-                          "var": 15
+                          "var": 25
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Node.Monitoring",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 26,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.true",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 26
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Node.ContainersUp",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 27,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.true",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 27
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Node.TargetUp",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 28,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.true",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 28
                         }
                       }
                     },
@@ -2006,7 +2755,7 @@
                       "params": [],
                       "body": {
                         "op": "jump",
-                        "target": 13,
+                        "target": 23,
                         "args": []
                       }
                     },
@@ -2015,7 +2764,7 @@
                       "params": [],
                       "body": {
                         "op": "jump",
-                        "target": 13,
+                        "target": 23,
                         "args": []
                       }
                     },
@@ -2024,19 +2773,46 @@
                       "params": [],
                       "body": {
                         "op": "jump",
-                        "target": 13,
+                        "target": 23,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Node.Aborted",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 23,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Node.ContainersDown",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 23,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Node.TargetDown",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 23,
                         "args": []
                       }
                     }
                   ]
                 },
                 "join": {
-                  "id": 13,
+                  "id": 23,
                   "params": [],
                   "body": {
                     "op": "let",
                     "bind": {
-                      "id": 14,
+                      "id": 24,
                       "type": "Bool"
                     },
                     "value": {
@@ -2046,7 +2822,143 @@
                     },
                     "next": {
                       "op": "return",
-                      "var": 14
+                      "var": 24
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "constructor": "Rollout.State.Aborted",
+              "params": [],
+              "body": {
+                "op": "join",
+                "next": {
+                  "op": "cases",
+                  "var": 2,
+                  "type": "Rollout.Node",
+                  "result": "Bool",
+                  "alts": [
+                    {
+                      "constructor": "Rollout.Node.Aborted",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 31,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.true",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 31
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Node.NeitherReady",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 29,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Node.TargetOnly",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 29,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Node.ContainersOnly",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 29,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Node.BothReady",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 29,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Node.Monitoring",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 29,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Node.ContainersUp",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 29,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Node.ContainersDown",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 29,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Node.TargetUp",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 29,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Rollout.Node.TargetDown",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 29,
+                        "args": []
+                      }
+                    }
+                  ]
+                },
+                "join": {
+                  "id": 29,
+                  "params": [],
+                  "body": {
+                    "op": "let",
+                    "bind": {
+                      "id": 30,
+                      "type": "Bool"
+                    },
+                    "value": {
+                      "kind": "constructor",
+                      "name": "Bool.false",
+                      "args": []
+                    },
+                    "next": {
+                      "op": "return",
+                      "var": 30
                     }
                   }
                 }
@@ -2296,6 +3208,170 @@
                                       }
                                     },
                                     {
+                                      "constructor": "Rollout.Event.ReviewHealthyTarget",
+                                      "params": [],
+                                      "body": {
+                                        "op": "jump",
+                                        "target": 6,
+                                        "args": []
+                                      }
+                                    },
+                                    {
+                                      "constructor": "Rollout.Event.ReviewHealthyTargetAndAbort",
+                                      "params": [],
+                                      "body": {
+                                        "op": "let",
+                                        "bind": {
+                                          "id": 66,
+                                          "type": "Rollout.State"
+                                        },
+                                        "value": {
+                                          "kind": "constructor",
+                                          "name": "Rollout.State.Aborted",
+                                          "args": []
+                                        },
+                                        "next": {
+                                          "op": "let",
+                                          "bind": {
+                                            "id": 67,
+                                            "type": "Rollout.Action"
+                                          },
+                                          "value": {
+                                            "kind": "constructor",
+                                            "name": "Rollout.Action.ExitContainers",
+                                            "args": []
+                                          },
+                                          "next": {
+                                            "op": "let",
+                                            "bind": {
+                                              "id": 68,
+                                              "type": "Rollout.Action"
+                                            },
+                                            "value": {
+                                              "kind": "constructor",
+                                              "name": "Rollout.Action.ExitTarget",
+                                              "args": []
+                                            },
+                                            "next": {
+                                              "op": "let",
+                                              "bind": {
+                                                "id": 69,
+                                                "type": "Rollout.Action"
+                                              },
+                                              "value": {
+                                                "kind": "constructor",
+                                                "name": "Rollout.Action.ExitMonitoring",
+                                                "args": []
+                                              },
+                                              "next": {
+                                                "op": "let",
+                                                "bind": {
+                                                  "id": 70,
+                                                  "type": "Rollout.Action"
+                                                },
+                                                "value": {
+                                                  "kind": "constructor",
+                                                  "name": "Rollout.Action.AbortRollout",
+                                                  "args": []
+                                                },
+                                                "next": {
+                                                  "op": "let",
+                                                  "bind": {
+                                                    "id": 71,
+                                                    "type": "Rollout.Actions"
+                                                  },
+                                                  "value": {
+                                                    "kind": "constructor",
+                                                    "name": "Rollout.Actions.nil",
+                                                    "args": []
+                                                  },
+                                                  "next": {
+                                                    "op": "let",
+                                                    "bind": {
+                                                      "id": 72,
+                                                      "type": "Rollout.Actions"
+                                                    },
+                                                    "value": {
+                                                      "kind": "constructor",
+                                                      "name": "Rollout.Actions.cons",
+                                                      "args": [
+                                                        70,
+                                                        71
+                                                      ]
+                                                    },
+                                                    "next": {
+                                                      "op": "let",
+                                                      "bind": {
+                                                        "id": 73,
+                                                        "type": "Rollout.Actions"
+                                                      },
+                                                      "value": {
+                                                        "kind": "constructor",
+                                                        "name": "Rollout.Actions.cons",
+                                                        "args": [
+                                                          69,
+                                                          72
+                                                        ]
+                                                      },
+                                                      "next": {
+                                                        "op": "let",
+                                                        "bind": {
+                                                          "id": 74,
+                                                          "type": "Rollout.Actions"
+                                                        },
+                                                        "value": {
+                                                          "kind": "constructor",
+                                                          "name": "Rollout.Actions.cons",
+                                                          "args": [
+                                                            68,
+                                                            73
+                                                          ]
+                                                        },
+                                                        "next": {
+                                                          "op": "let",
+                                                          "bind": {
+                                                            "id": 75,
+                                                            "type": "Rollout.Actions"
+                                                          },
+                                                          "value": {
+                                                            "kind": "constructor",
+                                                            "name": "Rollout.Actions.cons",
+                                                            "args": [
+                                                              67,
+                                                              74
+                                                            ]
+                                                          },
+                                                          "next": {
+                                                            "op": "let",
+                                                            "bind": {
+                                                              "id": 76,
+                                                              "type": "Rollout.Result"
+                                                            },
+                                                            "value": {
+                                                              "kind": "constructor",
+                                                              "name": "Rollout.Result.mk",
+                                                              "args": [
+                                                                66,
+                                                                75
+                                                              ]
+                                                            },
+                                                            "next": {
+                                                              "op": "return",
+                                                              "var": 76
+                                                            }
+                                                          }
+                                                        }
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    },
+                                    {
                                       "constructor": "Rollout.Event.ContainersReady",
                                       "params": [],
                                       "body": {
@@ -2444,7 +3520,7 @@
                                       "body": {
                                         "op": "let",
                                         "bind": {
-                                          "id": 74,
+                                          "id": 85,
                                           "type": "Rollout.State"
                                         },
                                         "value": {
@@ -2455,7 +3531,7 @@
                                         "next": {
                                           "op": "let",
                                           "bind": {
-                                            "id": 75,
+                                            "id": 86,
                                             "type": "Rollout.Action"
                                           },
                                           "value": {
@@ -2466,7 +3542,7 @@
                                           "next": {
                                             "op": "let",
                                             "bind": {
-                                              "id": 76,
+                                              "id": 87,
                                               "type": "Rollout.Action"
                                             },
                                             "value": {
@@ -2477,7 +3553,7 @@
                                             "next": {
                                               "op": "let",
                                               "bind": {
-                                                "id": 77,
+                                                "id": 88,
                                                 "type": "Rollout.Actions"
                                               },
                                               "value": {
@@ -2488,48 +3564,48 @@
                                               "next": {
                                                 "op": "let",
                                                 "bind": {
-                                                  "id": 78,
+                                                  "id": 89,
                                                   "type": "Rollout.Actions"
                                                 },
                                                 "value": {
                                                   "kind": "constructor",
                                                   "name": "Rollout.Actions.cons",
                                                   "args": [
-                                                    76,
-                                                    77
+                                                    87,
+                                                    88
                                                   ]
                                                 },
                                                 "next": {
                                                   "op": "let",
                                                   "bind": {
-                                                    "id": 79,
+                                                    "id": 90,
                                                     "type": "Rollout.Actions"
                                                   },
                                                   "value": {
                                                     "kind": "constructor",
                                                     "name": "Rollout.Actions.cons",
                                                     "args": [
-                                                      75,
-                                                      78
+                                                      86,
+                                                      89
                                                     ]
                                                   },
                                                   "next": {
                                                     "op": "let",
                                                     "bind": {
-                                                      "id": 80,
+                                                      "id": 91,
                                                       "type": "Rollout.Result"
                                                     },
                                                     "value": {
                                                       "kind": "constructor",
                                                       "name": "Rollout.Result.mk",
                                                       "args": [
-                                                        74,
-                                                        79
+                                                        85,
+                                                        90
                                                       ]
                                                     },
                                                     "next": {
                                                       "op": "return",
-                                                      "var": 80
+                                                      "var": 91
                                                     }
                                                   }
                                                 }
@@ -2549,11 +3625,175 @@
                                       }
                                     },
                                     {
+                                      "constructor": "Rollout.Event.ReviewHealthyTarget",
+                                      "params": [],
+                                      "body": {
+                                        "op": "jump",
+                                        "target": 12,
+                                        "args": []
+                                      }
+                                    },
+                                    {
+                                      "constructor": "Rollout.Event.ReviewHealthyTargetAndAbort",
+                                      "params": [],
+                                      "body": {
+                                        "op": "let",
+                                        "bind": {
+                                          "id": 92,
+                                          "type": "Rollout.State"
+                                        },
+                                        "value": {
+                                          "kind": "constructor",
+                                          "name": "Rollout.State.Aborted",
+                                          "args": []
+                                        },
+                                        "next": {
+                                          "op": "let",
+                                          "bind": {
+                                            "id": 93,
+                                            "type": "Rollout.Action"
+                                          },
+                                          "value": {
+                                            "kind": "constructor",
+                                            "name": "Rollout.Action.ExitContainers",
+                                            "args": []
+                                          },
+                                          "next": {
+                                            "op": "let",
+                                            "bind": {
+                                              "id": 94,
+                                              "type": "Rollout.Action"
+                                            },
+                                            "value": {
+                                              "kind": "constructor",
+                                              "name": "Rollout.Action.ExitTarget",
+                                              "args": []
+                                            },
+                                            "next": {
+                                              "op": "let",
+                                              "bind": {
+                                                "id": 95,
+                                                "type": "Rollout.Action"
+                                              },
+                                              "value": {
+                                                "kind": "constructor",
+                                                "name": "Rollout.Action.ExitMonitoring",
+                                                "args": []
+                                              },
+                                              "next": {
+                                                "op": "let",
+                                                "bind": {
+                                                  "id": 96,
+                                                  "type": "Rollout.Action"
+                                                },
+                                                "value": {
+                                                  "kind": "constructor",
+                                                  "name": "Rollout.Action.AbortRollout",
+                                                  "args": []
+                                                },
+                                                "next": {
+                                                  "op": "let",
+                                                  "bind": {
+                                                    "id": 97,
+                                                    "type": "Rollout.Actions"
+                                                  },
+                                                  "value": {
+                                                    "kind": "constructor",
+                                                    "name": "Rollout.Actions.nil",
+                                                    "args": []
+                                                  },
+                                                  "next": {
+                                                    "op": "let",
+                                                    "bind": {
+                                                      "id": 98,
+                                                      "type": "Rollout.Actions"
+                                                    },
+                                                    "value": {
+                                                      "kind": "constructor",
+                                                      "name": "Rollout.Actions.cons",
+                                                      "args": [
+                                                        96,
+                                                        97
+                                                      ]
+                                                    },
+                                                    "next": {
+                                                      "op": "let",
+                                                      "bind": {
+                                                        "id": 99,
+                                                        "type": "Rollout.Actions"
+                                                      },
+                                                      "value": {
+                                                        "kind": "constructor",
+                                                        "name": "Rollout.Actions.cons",
+                                                        "args": [
+                                                          95,
+                                                          98
+                                                        ]
+                                                      },
+                                                      "next": {
+                                                        "op": "let",
+                                                        "bind": {
+                                                          "id": 100,
+                                                          "type": "Rollout.Actions"
+                                                        },
+                                                        "value": {
+                                                          "kind": "constructor",
+                                                          "name": "Rollout.Actions.cons",
+                                                          "args": [
+                                                            94,
+                                                            99
+                                                          ]
+                                                        },
+                                                        "next": {
+                                                          "op": "let",
+                                                          "bind": {
+                                                            "id": 101,
+                                                            "type": "Rollout.Actions"
+                                                          },
+                                                          "value": {
+                                                            "kind": "constructor",
+                                                            "name": "Rollout.Actions.cons",
+                                                            "args": [
+                                                              93,
+                                                              100
+                                                            ]
+                                                          },
+                                                          "next": {
+                                                            "op": "let",
+                                                            "bind": {
+                                                              "id": 102,
+                                                              "type": "Rollout.Result"
+                                                            },
+                                                            "value": {
+                                                              "kind": "constructor",
+                                                              "name": "Rollout.Result.mk",
+                                                              "args": [
+                                                                92,
+                                                                101
+                                                              ]
+                                                            },
+                                                            "next": {
+                                                              "op": "return",
+                                                              "var": 102
+                                                            }
+                                                          }
+                                                        }
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    },
+                                    {
                                       "constructor": "Rollout.Event.ContainersReady",
                                       "params": [],
                                       "body": {
                                         "op": "jump",
-                                        "target": 66,
+                                        "target": 77,
                                         "args": []
                                       }
                                     },
@@ -2562,19 +3802,19 @@
                                       "params": [],
                                       "body": {
                                         "op": "jump",
-                                        "target": 66,
+                                        "target": 77,
                                         "args": []
                                       }
                                     }
                                   ]
                                 },
                                 "join": {
-                                  "id": 66,
+                                  "id": 77,
                                   "params": [],
                                   "body": {
                                     "op": "let",
                                     "bind": {
-                                      "id": 67,
+                                      "id": 78,
                                       "type": "Rollout.State"
                                     },
                                     "value": {
@@ -2585,7 +3825,7 @@
                                     "next": {
                                       "op": "let",
                                       "bind": {
-                                        "id": 68,
+                                        "id": 79,
                                         "type": "Rollout.Action"
                                       },
                                       "value": {
@@ -2596,7 +3836,7 @@
                                       "next": {
                                         "op": "let",
                                         "bind": {
-                                          "id": 69,
+                                          "id": 80,
                                           "type": "Rollout.Action"
                                         },
                                         "value": {
@@ -2607,7 +3847,7 @@
                                         "next": {
                                           "op": "let",
                                           "bind": {
-                                            "id": 70,
+                                            "id": 81,
                                             "type": "Rollout.Actions"
                                           },
                                           "value": {
@@ -2618,48 +3858,48 @@
                                           "next": {
                                             "op": "let",
                                             "bind": {
-                                              "id": 71,
+                                              "id": 82,
                                               "type": "Rollout.Actions"
                                             },
                                             "value": {
                                               "kind": "constructor",
                                               "name": "Rollout.Actions.cons",
                                               "args": [
-                                                69,
-                                                70
+                                                80,
+                                                81
                                               ]
                                             },
                                             "next": {
                                               "op": "let",
                                               "bind": {
-                                                "id": 72,
+                                                "id": 83,
                                                 "type": "Rollout.Actions"
                                               },
                                               "value": {
                                                 "kind": "constructor",
                                                 "name": "Rollout.Actions.cons",
                                                 "args": [
-                                                  68,
-                                                  71
+                                                  79,
+                                                  82
                                                 ]
                                               },
                                               "next": {
                                                 "op": "let",
                                                 "bind": {
-                                                  "id": 73,
+                                                  "id": 84,
                                                   "type": "Rollout.Result"
                                                 },
                                                 "value": {
                                                   "kind": "constructor",
                                                   "name": "Rollout.Result.mk",
                                                   "args": [
-                                                    67,
-                                                    72
+                                                    78,
+                                                    83
                                                   ]
                                                 },
                                                 "next": {
                                                   "op": "return",
-                                                  "var": 73
+                                                  "var": 84
                                                 }
                                               }
                                             }
@@ -2715,7 +3955,7 @@
                                       "body": {
                                         "op": "let",
                                         "bind": {
-                                          "id": 84,
+                                          "id": 106,
                                           "type": "Rollout.State"
                                         },
                                         "value": {
@@ -2726,7 +3966,7 @@
                                         "next": {
                                           "op": "let",
                                           "bind": {
-                                            "id": 85,
+                                            "id": 107,
                                             "type": "Rollout.Action"
                                           },
                                           "value": {
@@ -2737,7 +3977,7 @@
                                           "next": {
                                             "op": "let",
                                             "bind": {
-                                              "id": 86,
+                                              "id": 108,
                                               "type": "Rollout.Action"
                                             },
                                             "value": {
@@ -2748,7 +3988,7 @@
                                             "next": {
                                               "op": "let",
                                               "bind": {
-                                                "id": 87,
+                                                "id": 109,
                                                 "type": "Rollout.Actions"
                                               },
                                               "value": {
@@ -2759,48 +3999,48 @@
                                               "next": {
                                                 "op": "let",
                                                 "bind": {
-                                                  "id": 88,
+                                                  "id": 110,
                                                   "type": "Rollout.Actions"
                                                 },
                                                 "value": {
                                                   "kind": "constructor",
                                                   "name": "Rollout.Actions.cons",
                                                   "args": [
-                                                    86,
-                                                    87
+                                                    108,
+                                                    109
                                                   ]
                                                 },
                                                 "next": {
                                                   "op": "let",
                                                   "bind": {
-                                                    "id": 89,
+                                                    "id": 111,
                                                     "type": "Rollout.Actions"
                                                   },
                                                   "value": {
                                                     "kind": "constructor",
                                                     "name": "Rollout.Actions.cons",
                                                     "args": [
-                                                      85,
-                                                      88
+                                                      107,
+                                                      110
                                                     ]
                                                   },
                                                   "next": {
                                                     "op": "let",
                                                     "bind": {
-                                                      "id": 90,
+                                                      "id": 112,
                                                       "type": "Rollout.Result"
                                                     },
                                                     "value": {
                                                       "kind": "constructor",
                                                       "name": "Rollout.Result.mk",
                                                       "args": [
-                                                        84,
-                                                        89
+                                                        106,
+                                                        111
                                                       ]
                                                     },
                                                     "next": {
                                                       "op": "return",
-                                                      "var": 90
+                                                      "var": 112
                                                     }
                                                   }
                                                 }
@@ -2820,11 +4060,294 @@
                                       }
                                     },
                                     {
+                                      "constructor": "Rollout.Event.ReviewHealthyTarget",
+                                      "params": [],
+                                      "body": {
+                                        "op": "let",
+                                        "bind": {
+                                          "id": 113,
+                                          "type": "Rollout.State"
+                                        },
+                                        "value": {
+                                          "kind": "constructor",
+                                          "name": "Rollout.State.BothReady",
+                                          "args": []
+                                        },
+                                        "next": {
+                                          "op": "let",
+                                          "bind": {
+                                            "id": 114,
+                                            "type": "Rollout.Action"
+                                          },
+                                          "value": {
+                                            "kind": "constructor",
+                                            "name": "Rollout.Action.TargetChanged",
+                                            "args": []
+                                          },
+                                          "next": {
+                                            "op": "let",
+                                            "bind": {
+                                              "id": 115,
+                                              "type": "Rollout.Action"
+                                            },
+                                            "value": {
+                                              "kind": "constructor",
+                                              "name": "Rollout.Action.BecameReady",
+                                              "args": []
+                                            },
+                                            "next": {
+                                              "op": "let",
+                                              "bind": {
+                                                "id": 116,
+                                                "type": "Rollout.Action"
+                                              },
+                                              "value": {
+                                                "kind": "constructor",
+                                                "name": "Rollout.Action.Promote",
+                                                "args": []
+                                              },
+                                              "next": {
+                                                "op": "let",
+                                                "bind": {
+                                                  "id": 117,
+                                                  "type": "Rollout.Actions"
+                                                },
+                                                "value": {
+                                                  "kind": "constructor",
+                                                  "name": "Rollout.Actions.nil",
+                                                  "args": []
+                                                },
+                                                "next": {
+                                                  "op": "let",
+                                                  "bind": {
+                                                    "id": 118,
+                                                    "type": "Rollout.Actions"
+                                                  },
+                                                  "value": {
+                                                    "kind": "constructor",
+                                                    "name": "Rollout.Actions.cons",
+                                                    "args": [
+                                                      116,
+                                                      117
+                                                    ]
+                                                  },
+                                                  "next": {
+                                                    "op": "let",
+                                                    "bind": {
+                                                      "id": 119,
+                                                      "type": "Rollout.Actions"
+                                                    },
+                                                    "value": {
+                                                      "kind": "constructor",
+                                                      "name": "Rollout.Actions.cons",
+                                                      "args": [
+                                                        115,
+                                                        118
+                                                      ]
+                                                    },
+                                                    "next": {
+                                                      "op": "let",
+                                                      "bind": {
+                                                        "id": 120,
+                                                        "type": "Rollout.Actions"
+                                                      },
+                                                      "value": {
+                                                        "kind": "constructor",
+                                                        "name": "Rollout.Actions.cons",
+                                                        "args": [
+                                                          114,
+                                                          119
+                                                        ]
+                                                      },
+                                                      "next": {
+                                                        "op": "let",
+                                                        "bind": {
+                                                          "id": 121,
+                                                          "type": "Rollout.Result"
+                                                        },
+                                                        "value": {
+                                                          "kind": "constructor",
+                                                          "name": "Rollout.Result.mk",
+                                                          "args": [
+                                                            113,
+                                                            120
+                                                          ]
+                                                        },
+                                                        "next": {
+                                                          "op": "return",
+                                                          "var": 121
+                                                        }
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "constructor": "Rollout.Event.ReviewHealthyTargetAndAbort",
+                                      "params": [],
+                                      "body": {
+                                        "op": "let",
+                                        "bind": {
+                                          "id": 122,
+                                          "type": "Rollout.State"
+                                        },
+                                        "value": {
+                                          "kind": "constructor",
+                                          "name": "Rollout.State.Aborted",
+                                          "args": []
+                                        },
+                                        "next": {
+                                          "op": "let",
+                                          "bind": {
+                                            "id": 123,
+                                            "type": "Rollout.Action"
+                                          },
+                                          "value": {
+                                            "kind": "constructor",
+                                            "name": "Rollout.Action.ExitContainers",
+                                            "args": []
+                                          },
+                                          "next": {
+                                            "op": "let",
+                                            "bind": {
+                                              "id": 124,
+                                              "type": "Rollout.Action"
+                                            },
+                                            "value": {
+                                              "kind": "constructor",
+                                              "name": "Rollout.Action.ExitTarget",
+                                              "args": []
+                                            },
+                                            "next": {
+                                              "op": "let",
+                                              "bind": {
+                                                "id": 125,
+                                                "type": "Rollout.Action"
+                                              },
+                                              "value": {
+                                                "kind": "constructor",
+                                                "name": "Rollout.Action.ExitMonitoring",
+                                                "args": []
+                                              },
+                                              "next": {
+                                                "op": "let",
+                                                "bind": {
+                                                  "id": 126,
+                                                  "type": "Rollout.Action"
+                                                },
+                                                "value": {
+                                                  "kind": "constructor",
+                                                  "name": "Rollout.Action.AbortRollout",
+                                                  "args": []
+                                                },
+                                                "next": {
+                                                  "op": "let",
+                                                  "bind": {
+                                                    "id": 127,
+                                                    "type": "Rollout.Actions"
+                                                  },
+                                                  "value": {
+                                                    "kind": "constructor",
+                                                    "name": "Rollout.Actions.nil",
+                                                    "args": []
+                                                  },
+                                                  "next": {
+                                                    "op": "let",
+                                                    "bind": {
+                                                      "id": 128,
+                                                      "type": "Rollout.Actions"
+                                                    },
+                                                    "value": {
+                                                      "kind": "constructor",
+                                                      "name": "Rollout.Actions.cons",
+                                                      "args": [
+                                                        126,
+                                                        127
+                                                      ]
+                                                    },
+                                                    "next": {
+                                                      "op": "let",
+                                                      "bind": {
+                                                        "id": 129,
+                                                        "type": "Rollout.Actions"
+                                                      },
+                                                      "value": {
+                                                        "kind": "constructor",
+                                                        "name": "Rollout.Actions.cons",
+                                                        "args": [
+                                                          125,
+                                                          128
+                                                        ]
+                                                      },
+                                                      "next": {
+                                                        "op": "let",
+                                                        "bind": {
+                                                          "id": 130,
+                                                          "type": "Rollout.Actions"
+                                                        },
+                                                        "value": {
+                                                          "kind": "constructor",
+                                                          "name": "Rollout.Actions.cons",
+                                                          "args": [
+                                                            124,
+                                                            129
+                                                          ]
+                                                        },
+                                                        "next": {
+                                                          "op": "let",
+                                                          "bind": {
+                                                            "id": 131,
+                                                            "type": "Rollout.Actions"
+                                                          },
+                                                          "value": {
+                                                            "kind": "constructor",
+                                                            "name": "Rollout.Actions.cons",
+                                                            "args": [
+                                                              123,
+                                                              130
+                                                            ]
+                                                          },
+                                                          "next": {
+                                                            "op": "let",
+                                                            "bind": {
+                                                              "id": 132,
+                                                              "type": "Rollout.Result"
+                                                            },
+                                                            "value": {
+                                                              "kind": "constructor",
+                                                              "name": "Rollout.Result.mk",
+                                                              "args": [
+                                                                122,
+                                                                131
+                                                              ]
+                                                            },
+                                                            "next": {
+                                                              "op": "return",
+                                                              "var": 132
+                                                            }
+                                                          }
+                                                        }
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    },
+                                    {
                                       "constructor": "Rollout.Event.ContainersReady",
                                       "params": [],
                                       "body": {
                                         "op": "jump",
-                                        "target": 81,
+                                        "target": 103,
                                         "args": []
                                       }
                                     },
@@ -2833,7 +4356,7 @@
                                       "params": [],
                                       "body": {
                                         "op": "jump",
-                                        "target": 81,
+                                        "target": 103,
                                         "args": []
                                       }
                                     },
@@ -2842,19 +4365,19 @@
                                       "params": [],
                                       "body": {
                                         "op": "jump",
-                                        "target": 81,
+                                        "target": 103,
                                         "args": []
                                       }
                                     }
                                   ]
                                 },
                                 "join": {
-                                  "id": 81,
+                                  "id": 103,
                                   "params": [],
                                   "body": {
                                     "op": "let",
                                     "bind": {
-                                      "id": 82,
+                                      "id": 104,
                                       "type": "Rollout.Actions"
                                     },
                                     "value": {
@@ -2865,7 +4388,7 @@
                                     "next": {
                                       "op": "let",
                                       "bind": {
-                                        "id": 83,
+                                        "id": 105,
                                         "type": "Rollout.Result"
                                       },
                                       "value": {
@@ -2873,12 +4396,12 @@
                                         "name": "Rollout.Result.mk",
                                         "args": [
                                           1,
-                                          82
+                                          104
                                         ]
                                       },
                                       "next": {
                                         "op": "return",
-                                        "var": 83
+                                        "var": 105
                                       }
                                     }
                                   }
@@ -2920,7 +4443,7 @@
                                       "body": {
                                         "op": "let",
                                         "bind": {
-                                          "id": 94,
+                                          "id": 136,
                                           "type": "Rollout.State"
                                         },
                                         "value": {
@@ -2931,7 +4454,7 @@
                                         "next": {
                                           "op": "let",
                                           "bind": {
-                                            "id": 95,
+                                            "id": 137,
                                             "type": "Rollout.Action"
                                           },
                                           "value": {
@@ -2942,7 +4465,7 @@
                                           "next": {
                                             "op": "let",
                                             "bind": {
-                                              "id": 96,
+                                              "id": 138,
                                               "type": "Rollout.Action"
                                             },
                                             "value": {
@@ -2953,7 +4476,7 @@
                                             "next": {
                                               "op": "let",
                                               "bind": {
-                                                "id": 97,
+                                                "id": 139,
                                                 "type": "Rollout.Action"
                                               },
                                               "value": {
@@ -2964,7 +4487,7 @@
                                               "next": {
                                                 "op": "let",
                                                 "bind": {
-                                                  "id": 98,
+                                                  "id": 140,
                                                   "type": "Rollout.Actions"
                                                 },
                                                 "value": {
@@ -2975,62 +4498,62 @@
                                                 "next": {
                                                   "op": "let",
                                                   "bind": {
-                                                    "id": 99,
+                                                    "id": 141,
                                                     "type": "Rollout.Actions"
                                                   },
                                                   "value": {
                                                     "kind": "constructor",
                                                     "name": "Rollout.Actions.cons",
                                                     "args": [
-                                                      97,
-                                                      98
+                                                      139,
+                                                      140
                                                     ]
                                                   },
                                                   "next": {
                                                     "op": "let",
                                                     "bind": {
-                                                      "id": 100,
+                                                      "id": 142,
                                                       "type": "Rollout.Actions"
                                                     },
                                                     "value": {
                                                       "kind": "constructor",
                                                       "name": "Rollout.Actions.cons",
                                                       "args": [
-                                                        96,
-                                                        99
+                                                        138,
+                                                        141
                                                       ]
                                                     },
                                                     "next": {
                                                       "op": "let",
                                                       "bind": {
-                                                        "id": 101,
+                                                        "id": 143,
                                                         "type": "Rollout.Actions"
                                                       },
                                                       "value": {
                                                         "kind": "constructor",
                                                         "name": "Rollout.Actions.cons",
                                                         "args": [
-                                                          95,
-                                                          100
+                                                          137,
+                                                          142
                                                         ]
                                                       },
                                                       "next": {
                                                         "op": "let",
                                                         "bind": {
-                                                          "id": 102,
+                                                          "id": 144,
                                                           "type": "Rollout.Result"
                                                         },
                                                         "value": {
                                                           "kind": "constructor",
                                                           "name": "Rollout.Result.mk",
                                                           "args": [
-                                                            94,
-                                                            101
+                                                            136,
+                                                            143
                                                           ]
                                                         },
                                                         "next": {
                                                           "op": "return",
-                                                          "var": 102
+                                                          "var": 144
                                                         }
                                                       }
                                                     }
@@ -3061,11 +4584,166 @@
                                       }
                                     },
                                     {
+                                      "constructor": "Rollout.Event.ReviewHealthyTargetAndAbort",
+                                      "params": [],
+                                      "body": {
+                                        "op": "let",
+                                        "bind": {
+                                          "id": 145,
+                                          "type": "Rollout.State"
+                                        },
+                                        "value": {
+                                          "kind": "constructor",
+                                          "name": "Rollout.State.Aborted",
+                                          "args": []
+                                        },
+                                        "next": {
+                                          "op": "let",
+                                          "bind": {
+                                            "id": 146,
+                                            "type": "Rollout.Action"
+                                          },
+                                          "value": {
+                                            "kind": "constructor",
+                                            "name": "Rollout.Action.ExitContainers",
+                                            "args": []
+                                          },
+                                          "next": {
+                                            "op": "let",
+                                            "bind": {
+                                              "id": 147,
+                                              "type": "Rollout.Action"
+                                            },
+                                            "value": {
+                                              "kind": "constructor",
+                                              "name": "Rollout.Action.ExitTarget",
+                                              "args": []
+                                            },
+                                            "next": {
+                                              "op": "let",
+                                              "bind": {
+                                                "id": 148,
+                                                "type": "Rollout.Action"
+                                              },
+                                              "value": {
+                                                "kind": "constructor",
+                                                "name": "Rollout.Action.ExitMonitoring",
+                                                "args": []
+                                              },
+                                              "next": {
+                                                "op": "let",
+                                                "bind": {
+                                                  "id": 149,
+                                                  "type": "Rollout.Action"
+                                                },
+                                                "value": {
+                                                  "kind": "constructor",
+                                                  "name": "Rollout.Action.AbortRollout",
+                                                  "args": []
+                                                },
+                                                "next": {
+                                                  "op": "let",
+                                                  "bind": {
+                                                    "id": 150,
+                                                    "type": "Rollout.Actions"
+                                                  },
+                                                  "value": {
+                                                    "kind": "constructor",
+                                                    "name": "Rollout.Actions.nil",
+                                                    "args": []
+                                                  },
+                                                  "next": {
+                                                    "op": "let",
+                                                    "bind": {
+                                                      "id": 151,
+                                                      "type": "Rollout.Actions"
+                                                    },
+                                                    "value": {
+                                                      "kind": "constructor",
+                                                      "name": "Rollout.Actions.cons",
+                                                      "args": [
+                                                        149,
+                                                        150
+                                                      ]
+                                                    },
+                                                    "next": {
+                                                      "op": "let",
+                                                      "bind": {
+                                                        "id": 152,
+                                                        "type": "Rollout.Actions"
+                                                      },
+                                                      "value": {
+                                                        "kind": "constructor",
+                                                        "name": "Rollout.Actions.cons",
+                                                        "args": [
+                                                          148,
+                                                          151
+                                                        ]
+                                                      },
+                                                      "next": {
+                                                        "op": "let",
+                                                        "bind": {
+                                                          "id": 153,
+                                                          "type": "Rollout.Actions"
+                                                        },
+                                                        "value": {
+                                                          "kind": "constructor",
+                                                          "name": "Rollout.Actions.cons",
+                                                          "args": [
+                                                            147,
+                                                            152
+                                                          ]
+                                                        },
+                                                        "next": {
+                                                          "op": "let",
+                                                          "bind": {
+                                                            "id": 154,
+                                                            "type": "Rollout.Actions"
+                                                          },
+                                                          "value": {
+                                                            "kind": "constructor",
+                                                            "name": "Rollout.Actions.cons",
+                                                            "args": [
+                                                              146,
+                                                              153
+                                                            ]
+                                                          },
+                                                          "next": {
+                                                            "op": "let",
+                                                            "bind": {
+                                                              "id": 155,
+                                                              "type": "Rollout.Result"
+                                                            },
+                                                            "value": {
+                                                              "kind": "constructor",
+                                                              "name": "Rollout.Result.mk",
+                                                              "args": [
+                                                                145,
+                                                                154
+                                                              ]
+                                                            },
+                                                            "next": {
+                                                              "op": "return",
+                                                              "var": 155
+                                                            }
+                                                          }
+                                                        }
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    },
+                                    {
                                       "constructor": "Rollout.Event.ContainersReady",
                                       "params": [],
                                       "body": {
                                         "op": "jump",
-                                        "target": 91,
+                                        "target": 133,
                                         "args": []
                                       }
                                     },
@@ -3074,7 +4752,7 @@
                                       "params": [],
                                       "body": {
                                         "op": "jump",
-                                        "target": 91,
+                                        "target": 133,
                                         "args": []
                                       }
                                     },
@@ -3083,19 +4761,28 @@
                                       "params": [],
                                       "body": {
                                         "op": "jump",
-                                        "target": 91,
+                                        "target": 133,
+                                        "args": []
+                                      }
+                                    },
+                                    {
+                                      "constructor": "Rollout.Event.ReviewHealthyTarget",
+                                      "params": [],
+                                      "body": {
+                                        "op": "jump",
+                                        "target": 133,
                                         "args": []
                                       }
                                     }
                                   ]
                                 },
                                 "join": {
-                                  "id": 91,
+                                  "id": 133,
                                   "params": [],
                                   "body": {
                                     "op": "let",
                                     "bind": {
-                                      "id": 92,
+                                      "id": 134,
                                       "type": "Rollout.Actions"
                                     },
                                     "value": {
@@ -3106,7 +4793,7 @@
                                     "next": {
                                       "op": "let",
                                       "bind": {
-                                        "id": 93,
+                                        "id": 135,
                                         "type": "Rollout.Result"
                                       },
                                       "value": {
@@ -3114,14 +4801,49 @@
                                         "name": "Rollout.Result.mk",
                                         "args": [
                                           1,
-                                          92
+                                          134
                                         ]
                                       },
                                       "next": {
                                         "op": "return",
-                                        "var": 93
+                                        "var": 135
                                       }
                                     }
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "constructor": "Rollout.State.Aborted",
+                              "params": [],
+                              "body": {
+                                "op": "let",
+                                "bind": {
+                                  "id": 156,
+                                  "type": "Rollout.Actions"
+                                },
+                                "value": {
+                                  "kind": "constructor",
+                                  "name": "Rollout.Actions.nil",
+                                  "args": []
+                                },
+                                "next": {
+                                  "op": "let",
+                                  "bind": {
+                                    "id": 157,
+                                    "type": "Rollout.Result"
+                                  },
+                                  "value": {
+                                    "kind": "constructor",
+                                    "name": "Rollout.Result.mk",
+                                    "args": [
+                                      1,
+                                      156
+                                    ]
+                                  },
+                                  "next": {
+                                    "op": "return",
+                                    "var": 157
                                   }
                                 }
                               }
@@ -3761,9 +5483,9 @@
     }
   },
   "generated_files": {
-    "functions.go": "af5317689687afc43e9401b91f9402fe3ec9e73d61f804d04fdf1c5c8f54da53",
+    "functions.go": "495897ad1953a317984dff6d14686b201c452e5260c003d5b3265b1d7ecb31cc",
     "native.go": "1db5ce009b6bd30c8dd75f8f965e7b4085a35a4b1206c59b5e7476086328e36e",
-    "types.go": "e346536461ce661e5dbd8605a9289ad72bbabb3bfe548fee318c0be710830988"
+    "types.go": "5427d4deaed005532b14489e7f5200c276cf8dcaeb3039f35c82b898ba8e7600"
   },
   "evidence": "Tested/trusted extraction; not an end-to-end proof of Go correctness. Native mode enforces no resource budgets other than MaxDepth.",
   "primitives": [],
@@ -3778,15 +5500,25 @@
         "kind": "sum",
         "zero": "Rollout.Action.ContainersChanged",
         "constructors": {
+          "Rollout.Action.AbortRollout": "ActionAbortRollout",
           "Rollout.Action.BecameReady": "ActionBecameReady",
           "Rollout.Action.ContainersChanged": "ActionContainersChanged",
+          "Rollout.Action.ExitContainers": "ActionExitContainers",
+          "Rollout.Action.ExitMonitoring": "ActionExitMonitoring",
+          "Rollout.Action.ExitTarget": "ActionExitTarget",
           "Rollout.Action.LostReady": "ActionLostReady",
+          "Rollout.Action.Promote": "ActionPromote",
           "Rollout.Action.TargetChanged": "ActionTargetChanged"
         },
         "is": {
+          "Rollout.Action.AbortRollout": "IsAbortRollout",
           "Rollout.Action.BecameReady": "IsBecameReady",
           "Rollout.Action.ContainersChanged": "IsContainersChanged",
+          "Rollout.Action.ExitContainers": "IsExitContainers",
+          "Rollout.Action.ExitMonitoring": "IsExitMonitoring",
+          "Rollout.Action.ExitTarget": "IsExitTarget",
           "Rollout.Action.LostReady": "IsLostReady",
+          "Rollout.Action.Promote": "IsPromote",
           "Rollout.Action.TargetChanged": "IsTargetChanged"
         },
         "string": "String"
@@ -3818,6 +5550,8 @@
           "Rollout.Event.ObserveContainersOnly": "EventObserveContainersOnly",
           "Rollout.Event.ObserveNeitherReady": "EventObserveNeitherReady",
           "Rollout.Event.ObserveTargetOnly": "EventObserveTargetOnly",
+          "Rollout.Event.ReviewHealthyTarget": "EventReviewHealthyTarget",
+          "Rollout.Event.ReviewHealthyTargetAndAbort": "EventReviewHealthyTargetAndAbort",
           "Rollout.Event.TargetHealthy": "EventTargetHealthy",
           "Rollout.Event.TargetUnhealthy": "EventTargetUnhealthy"
         },
@@ -3828,6 +5562,8 @@
           "Rollout.Event.ObserveContainersOnly": "IsObserveContainersOnly",
           "Rollout.Event.ObserveNeitherReady": "IsObserveNeitherReady",
           "Rollout.Event.ObserveTargetOnly": "IsObserveTargetOnly",
+          "Rollout.Event.ReviewHealthyTarget": "IsReviewHealthyTarget",
+          "Rollout.Event.ReviewHealthyTargetAndAbort": "IsReviewHealthyTargetAndAbort",
           "Rollout.Event.TargetHealthy": "IsTargetHealthy",
           "Rollout.Event.TargetUnhealthy": "IsTargetUnhealthy"
         },
@@ -3854,16 +5590,28 @@
         "kind": "sum",
         "zero": "Rollout.Node.NeitherReady",
         "constructors": {
+          "Rollout.Node.Aborted": "NodeAborted",
           "Rollout.Node.BothReady": "NodeBothReady",
+          "Rollout.Node.ContainersDown": "NodeContainersDown",
           "Rollout.Node.ContainersOnly": "NodeContainersOnly",
+          "Rollout.Node.ContainersUp": "NodeContainersUp",
+          "Rollout.Node.Monitoring": "NodeMonitoring",
           "Rollout.Node.NeitherReady": "NodeNeitherReady",
-          "Rollout.Node.TargetOnly": "NodeTargetOnly"
+          "Rollout.Node.TargetDown": "NodeTargetDown",
+          "Rollout.Node.TargetOnly": "NodeTargetOnly",
+          "Rollout.Node.TargetUp": "NodeTargetUp"
         },
         "is": {
+          "Rollout.Node.Aborted": "IsAborted",
           "Rollout.Node.BothReady": "IsBothReady",
+          "Rollout.Node.ContainersDown": "IsContainersDown",
           "Rollout.Node.ContainersOnly": "IsContainersOnly",
+          "Rollout.Node.ContainersUp": "IsContainersUp",
+          "Rollout.Node.Monitoring": "IsMonitoring",
           "Rollout.Node.NeitherReady": "IsNeitherReady",
-          "Rollout.Node.TargetOnly": "IsTargetOnly"
+          "Rollout.Node.TargetDown": "IsTargetDown",
+          "Rollout.Node.TargetOnly": "IsTargetOnly",
+          "Rollout.Node.TargetUp": "IsTargetUp"
         },
         "string": "String"
       },
@@ -3881,12 +5629,14 @@
         "kind": "sum",
         "zero": "Rollout.State.NeitherReady",
         "constructors": {
+          "Rollout.State.Aborted": "StateAborted",
           "Rollout.State.BothReady": "StateBothReady",
           "Rollout.State.ContainersOnly": "StateContainersOnly",
           "Rollout.State.NeitherReady": "StateNeitherReady",
           "Rollout.State.TargetOnly": "StateTargetOnly"
         },
         "is": {
+          "Rollout.State.Aborted": "IsAborted",
           "Rollout.State.BothReady": "IsBothReady",
           "Rollout.State.ContainersOnly": "IsContainersOnly",
           "Rollout.State.NeitherReady": "IsNeitherReady",

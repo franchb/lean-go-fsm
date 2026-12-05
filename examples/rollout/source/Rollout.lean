@@ -1,68 +1,112 @@
-import LeanGoFsm.ProductTable
+import RolloutProduct
+import LeanGoFsm.Regions
 
-namespace RolloutModel
-open LeanGoFsm
+namespace RolloutRegions
+open LeanGoFsm RolloutModel
 
-/- Each component tracks its latest accepted observation for one pod.
-Initially it has no positive observation. Duplicate observations emit nothing. -/
-fsm Condition where
-  states [Down, Up]
-  events [Positive, Negative, Unobserved]
-  actions [Changed]
-  initial Down
-  transitions {
-    Down on Positive => Up emits [Changed],
-    Up on Negative => Down emits [Changed]
-  } default stay
-
-def handlers : Machine.Handlers Condition.machine :=
-  ⟨Condition.enabled, by intro s e h; cases s <;> cases e <;> first | rfl | contradiction⟩
-abbrev Pair := Condition.State × Condition.State
-inductive Signal where
-  | containers (up : Bool)
-  | target (up : Bool)
-  | observed (containersUp targetUp : Bool)
+/-- A review observes a healthy target and requests promotion on a readiness crossing.
+The same observation can carry an abort from the container safety monitor. -/
+inductive Observation where
+  | sample (signal : Signal)
+  | review (abortRequested : Bool)
   deriving DecidableEq
 
-instance : Fintype Signal where
-  elems := [.containers true, .containers false, .target true, .target false,
-    .observed false false, .observed true false, .observed false true, .observed true true]
-  complete s := by
-    cases s with
-    | containers b | target b => cases b <;> decide
-    | observed a b => cases a <;> cases b <;> decide
+instance : Fintype Observation where
+  elems := Fintype.elems.map .sample ++ [.review false, .review true]
+  complete o := by cases o with
+    | sample s => simp [Fintype.complete s]
+    | review b => cases b <;> simp
 
-def reading (up : Bool) : Condition.Event := if up then .Positive else .Negative
+def observationName : Observation → String
+  | .sample s => signal s
+  | .review false => "ReviewHealthyTarget"
+  | .review true => "ReviewHealthyTargetAndAbort"
 
-def toContainers : Signal → Condition.Event
-  | .containers b | .observed b _ => reading b
-  | .target _ => .Unobserved
+def readings : Observation → Signal
+  | .sample s => s
+  | .review _ => .target true
 
-def toTarget : Signal → Condition.Event
-  | .target b | .observed _ b => reading b
-  | .containers _ => .Unobserved
+inductive Region where | containers | target deriving DecidableEq
+inductive Transition where | abort | updateContainers | updateTarget deriving DecidableEq
+inductive Site where
+  | containers (state : Condition.State)
+  | target (state : Condition.State)
+  | monitoring
+  deriving DecidableEq
 
-abbrev ComponentEffect := Condition.Action ⊕ Condition.Action
-abbrev Effect := ComponentEffect ⊕ PredicateChange
+def exits (p : Pair) : Transition → List Site
+  | .abort => [.containers p.1, .target p.2, .monitoring]
+  | .updateContainers => [.containers p.1]
+  | .updateTarget => [.target p.2]
 
-def configuration : Pair → String
-  | (.Down, .Down) => "NeitherReady" | (.Up, .Down) => "ContainersOnly"
-  | (.Down, .Up) => "TargetOnly" | (.Up, .Up) => "BothReady"
-def signal : Signal → String
-  | .containers true => "ContainersReady" | .containers false => "ContainersNotReady"
-  | .target true => "TargetHealthy" | .target false => "TargetUnhealthy"
-  | .observed false false => "ObserveNeitherReady" | .observed true false => "ObserveContainersOnly"
-  | .observed false true => "ObserveTargetOnly" | .observed true true => "ObserveBothReady"
-def effect : Effect → String
-  | .inl (.inl .Changed) => "ContainersChanged" | .inl (.inr .Changed) => "TargetChanged"
-  | .inr .becameTrue => "BecameReady" | .inr .becameFalse => "LostReady"
+def offers (p : Pair) (o : Observation) : Region → List Transition
+  | .containers =>
+    (if o == .review true then [.abort] else []) ++
+    (if Condition.enabled p.1 (toContainers (readings o)) then [.updateContainers] else [])
+  | .target => if Condition.enabled p.2 (toTarget (readings o)) then [.updateTarget] else []
 
-def ready (s : Pair) := s.1 == .Up && s.2 == .Up
-def base := Condition.machine.syncProduct Condition.machine toContainers toTarget
-def model := base.onChange ready
-def table := model.toFlatTable
-  ((Condition.machine.syncProductHandlers Condition.machine toContainers toTarget handlers handlers).onChange ready)
-  configuration signal effect
-end RolloutModel
+def priority : List Transition := [.abort, .updateTarget, .updateContainers]
+def traversal : List Region := [.containers, .target]
 
-specialize_fsm Rollout from RolloutModel.table
+def winners (order : List Region) (p : Pair) (o : Observation) :=
+  Regions.resolve (exits p) priority (order.flatMap (offers p o))
+
+inductive Command where
+  | exitContainers | exitTarget | exitMonitoring | abortRollout | promote
+  deriving DecidableEq
+
+instance : Fintype Command :=
+  ⟨[.exitContainers, .exitTarget, .exitMonitoring, .abortRollout, .promote], by intro c; cases c <;> decide⟩
+
+abbrev Output := Effect ⊕ Command
+
+def outputName : Output → String
+  | .inl a => effect a
+  | .inr .exitContainers => "ExitContainers" | .inr .exitTarget => "ExitTarget"
+  | .inr .exitMonitoring => "ExitMonitoring" | .inr .abortRollout => "AbortRollout"
+  | .inr .promote => "Promote"
+
+def exitAction : Site → Command
+  | .containers _ => .exitContainers | .target _ => .exitTarget | .monitoring => .exitMonitoring
+
+/-- Both regions run from the same pre-step pair. Commit in declaration order, then
+publish the readiness crossing and any promotion it enables. -/
+def commit (p : Pair) (o : Observation) (selected : List Transition) : Option Pair × List Output := Id.run do
+  if selected.contains .abort then
+    return (none, ((exits p .abort).map (fun n => .inr (exitAction n))) ++ [.inr .abortRollout])
+  let s := readings o
+  let (c, cs) := if selected.contains .updateContainers then Condition.step p.1 (toContainers s) else (p.1, [])
+  let (t, ts) := if selected.contains .updateTarget then Condition.step p.2 (toTarget s) else (p.2, [])
+  let next := (c, t)
+  let changes := PredicateChange.between (ready p) (ready next)
+  let promotion := match o with
+    | .review _ => if changes.contains .becameTrue then [.inr .promote] else []
+    | .sample _ => []
+  return (some next, cs.map (fun a => .inl (.inl (.inl a))) ++ ts.map (fun a => .inl (.inl (.inr a))) ++
+    changes.map (fun a => .inl (.inr a)) ++ promotion)
+
+def dispatch (order : List Region) : Option Pair → Observation → Option Pair × List Output
+  | none, _ => (none, [])
+  | some p, o => commit p o (winners order p o)
+
+def configs : List (Option Pair) := (Fintype.elems (α := Pair)).map some ++ [none]
+
+def stateName : Option Pair → String
+  | some p => configuration p
+  | none => "Aborted"
+
+def table := FlatTable.ofSteps configs (some model.init, [])
+  (fun s o => s.any fun p => !(winners traversal p o).isEmpty)
+  (dispatch traversal) stateName observationName outputName
+
+def containerLeaf (p : Pair) := if p.1 == .Up then "ContainersUp" else "ContainersDown"
+def targetLeaf (p : Pair) := if p.2 == .Up then "TargetUp" else "TargetDown"
+
+def nodes : DSL.NodePaths :=
+  ⟨configs.map stateName ++ ["Monitoring", "ContainersUp", "ContainersDown", "TargetUp", "TargetDown"],
+   configs.map fun s => (stateName s, match s with
+     | none => ["Aborted"]
+     | some p => [configuration p, "Monitoring", containerLeaf p, targetLeaf p])⟩
+end RolloutRegions
+
+specialize_fsm Rollout from RolloutRegions.table with_nodes RolloutRegions.nodes

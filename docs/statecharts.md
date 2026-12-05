@@ -11,6 +11,8 @@ A `LeanGoFsm.Statechart` has one active leaf. The `path` of a leaf lists its anc
 
 `Statechart.step` takes at most one transition per external event. Its single-leaf hierarchy shares innermost-first dispatch, internal descendant transitions, and direct-child history with SCXML. Timer delivery, storage, and execution of emitted actions belong to the Go application. [SCXML transition semantics](https://www.w3.org/TR/scxml/#transition)
 
+For an observation shared by parallel regions, `LeanGoFsm.Regions.resolve` takes each candidate’s exit set, a list of transition IDs in priority order, and the IDs enabled in the pre-step configuration. Declare each transition once in the priority list. The result contains the winners in priority order. The chart then applies them and publishes their actions in its declared action order. The rollout exits both active leaves before their common parent on abort. [Rollout example](../examples/rollout/README.md#resolve-an-abort-and-promotion-in-one-observation)
+
 The connection model declares `RestartHandshake` once on `Connected`. From `Open`, the generated Go step emits `ResetHandshake, ArmHandshakeTimer`. From `Handshaking`, it first emits `CancelHandshakeTimer`. Both paths end in `Handshaking` with the same socket. The Go test restores a JSON control snapshot while the application still owns its transport. [Connection chart](../examples/connection/source/ConnectionChart.lean) · [Go consumer](../tests/consumer/handshake_test.go)
 
 ## Resume a nested state with deep history

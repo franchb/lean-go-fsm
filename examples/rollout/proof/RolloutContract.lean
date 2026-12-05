@@ -1,68 +1,114 @@
 import Rollout
 
 namespace RolloutContract
-open LeanGoFsm Rollout RolloutModel
+open LeanGoFsm Rollout RolloutModel RolloutRegions
 
-def pair : State → Pair
-  | .NeitherReady => (.Down, .Down) | .ContainersOnly => (.Up, .Down)
-  | .TargetOnly => (.Down, .Up) | .BothReady => (.Up, .Up)
-def route : Event → Signal
-  | .ContainersReady => .containers true | .ContainersNotReady => .containers false
-  | .TargetHealthy => .target true | .TargetUnhealthy => .target false
-  | .ObserveNeitherReady => .observed false false | .ObserveContainersOnly => .observed true false
-  | .ObserveTargetOnly => .observed false true | .ObserveBothReady => .observed true true
-def owner : Action → Effect
-  | .ContainersChanged => .inl (.inl .Changed) | .TargetChanged => .inl (.inr .Changed)
-  | .BecameReady => .inr .becameTrue | .LostReady => .inr .becameFalse
+def active : Pair → State
+  | (.Down, .Down) => .NeitherReady | (.Up, .Down) => .ContainersOnly
+  | (.Down, .Up) => .TargetOnly | (.Up, .Up) => .BothReady
+
+def publicState : Option Pair → State
+  | some p => active p
+  | none => .Aborted
+
+def sample : Signal → Event
+  | .containers true => .ContainersReady | .containers false => .ContainersNotReady
+  | .target true => .TargetHealthy | .target false => .TargetUnhealthy
+  | .observed false false => .ObserveNeitherReady | .observed true false => .ObserveContainersOnly
+  | .observed false true => .ObserveTargetOnly | .observed true true => .ObserveBothReady
+
+def publicEvent : Observation → Event
+  | .sample s => sample s
+  | .review false => .ReviewHealthyTarget
+  | .review true => .ReviewHealthyTargetAndAbort
 
 def componentAction : ComponentEffect → Action
   | .inl .Changed => .ContainersChanged | .inr .Changed => .TargetChanged
+
 def readinessAction : PredicateChange → Action
   | .becameTrue => .BecameReady | .becameFalse => .LostReady
 
-def runAgreement : Prop := ∀ s es,
-  let (t, out) := machine.runFrom s es
-  (pair t, out.map owner) = model.runFrom (pair s) (es.map route)
+def productAction : Effect → Action := Sum.elim componentAction readinessAction
 
-def baseAgreement : Prop := ∀ s es,
-  let (t, out) := machine.runFrom s es
-  (pair t, (out.map owner).filterMap Sum.getLeft?) = base.runFrom (pair s) (es.map route)
+def publicAction : Output → Action
+  | .inl a => productAction a
+  | .inr .exitContainers => .ExitContainers | .inr .exitTarget => .ExitTarget
+  | .inr .exitMonitoring => .ExitMonitoring | .inr .abortRollout => .AbortRollout
+  | .inr .promote => .Promote
 
-def readinessChanges : Prop := ∀ s es,
-  ((machine.runFrom s es).2.map owner).filterMap Sum.getRight? =
-    base.predicateChanges ready (pair s) (es.map route)
+def component? : Action → Option ComponentEffect
+  | .ContainersChanged => some (.inl .Changed)
+  | .TargetChanged => some (.inr .Changed)
+  | _ => none
 
-def crossingOrder : Prop := ∀ s e,
-  let (t, out) := step s e
-  out = (base.step (pair s) (route e)).2.map componentAction ++
-    (PredicateChange.between (inState s .BothReady) (inState t .BothReady)).map readinessAction
+def crossing? : Action → Option PredicateChange
+  | .BecameReady => some .becameTrue | .LostReady => some .becameFalse | _ => none
 
-def containerProjection : Prop := ∀ s es,
-  let (t, out) := machine.runFrom s es
-  ((pair t).1, ((out.map owner).filterMap Sum.getLeft?).filterMap Sum.getLeft?) =
-    Condition.machine.runFrom (pair s).1 (((es.map route).map toContainers).filter (· != .Unobserved))
+def initialAgreement : Prop := initialState = active model.init
 
-def targetProjection : Prop := ∀ s es,
-  let (t, out) := machine.runFrom s es
-  ((pair t).2, ((out.map owner).filterMap Sum.getLeft?).filterMap Sum.getRight?) =
-    Condition.machine.runFrom (pair s).2 (((es.map route).map toTarget).filter (· != .Unobserved))
+/-- The eight original observations retain the product's state and entire action trace. -/
+def runAgreement : Prop := ∀ (p : Pair) (es : List Signal),
+  let result := model.runFrom p es
+  machine.runFrom (active p) (es.map sample) = (active result.1, result.2.map productAction)
 
-def observe (containers target : Bool) : Event :=
-  match containers, target with
-  | false, false => .ObserveNeitherReady | true, false => .ObserveContainersOnly
-  | false, true => .ObserveTargetOnly | true, true => .ObserveBothReady
+def baseAgreement : Prop := ∀ (p : Pair) (es : List Signal),
+  let (s, out) := machine.runFrom (active p) (es.map sample)
+  s = active (base.runFrom p es).1 ∧ out.filterMap component? = (base.runFrom p es).2
 
-/-- The expected state and outputs depend only on the previous pair and the two readings. -/
-def wholeObservation : Prop := ∀ s c t,
-  let before := pair s
-  let (next, out) := step s (observe c t)
-  pair next = (if c then .Up else .Down, if t then .Up else .Down) ∧
-    out = (if (before.1 == .Up) == c then [] else [.ContainersChanged]) ++
-          (if (before.2 == .Up) == t then [] else [.TargetChanged]) ++
-          (PredicateChange.between (ready before) (c && t)).map readinessAction
+def readinessChanges : Prop := ∀ (p : Pair) (es : List Signal),
+  ((machine.runFrom (active p) (es.map sample)).2.filterMap crossing?) = base.predicateChanges ready p es
 
-def readiness : Prop := ∀ s, inState s .BothReady = true ↔
-  (pair s).1 = .Up ∧ (pair s).2 = .Up
+def crossingOrder : Prop := ∀ p e,
+  let (t, out) := base.step p e
+  (step (active p) (sample e)).2 = out.map componentAction ++
+    (PredicateChange.between (ready p) (ready t)).map readinessAction
 
-def initialAgreement : Prop := pair initialState = model.init
+def projection (region : Region) : Prop := ∀ (p : Pair) (es : List Signal),
+  let (s, actions) := machine.runFrom (active p) (es.map sample)
+  let (route, before, project, leaf) := match region with
+    | .containers => (toContainers, p.1, Sum.getLeft?, Node.ContainersUp)
+    | .target => (toTarget, p.2, Sum.getRight?, Node.TargetUp)
+  let (after, out) := Condition.machine.runFrom before ((es.map route).filter (· != .Unobserved))
+  inState s leaf = (after == .Up) ∧ (actions.filterMap component?).filterMap project = out
+
+def containerProjection := projection .containers
+def targetProjection := projection .target
+
+def wholeObservation : Prop := ∀ p c t,
+  step (active p) (sample (.observed c t)) =
+    (active (if c then .Up else .Down, if t then .Up else .Down),
+     (if (p.1 == .Up) == c then [] else [.ContainersChanged]) ++
+     (if (p.2 == .Up) == t then [] else [.TargetChanged]) ++
+     (PredicateChange.between (ready p) (c && t)).map readinessAction)
+
+def readiness : Prop := ∀ s, inState s .BothReady = (inState s .ContainersUp && inState s .TargetUp)
+
+/-- Compare the public step, including all ordered actions, with any region traversal. -/
+def traversalAgreement : Prop := ∀ (order : List Region), order.Perm traversal → ∀ s o,
+  let (t, out) := dispatch order s o
+  step (publicState s) (publicEvent o) = (publicState t, out.map publicAction)
+
+def disjointExits : Prop := ∀ order p o,
+  (winners order p o).Pairwise (fun t u => ∀ n ∈ exits p u, n ∉ exits p t)
+
+def legal (s : State) : Prop :=
+  inState s .Aborted = (s == .Aborted) ∧
+  inState s .Monitoring = !inState s .Aborted ∧
+  (inState s .ContainersUp || inState s .ContainersDown) = inState s .Monitoring ∧
+  (inState s .TargetUp || inState s .TargetDown) = inState s .Monitoring ∧
+  (inState s .ContainersUp && inState s .ContainersDown) = false ∧
+  (inState s .TargetUp && inState s .TargetDown) = false
+
+def legalStep : Prop := ∀ s e, legal (step s e).1
+
+def abortWins : Prop := ∀ p, step (active p) .ReviewHealthyTargetAndAbort =
+  (.Aborted, [.ExitContainers, .ExitTarget, .ExitMonitoring, .AbortRollout])
+
+/-- Both guards hold before arbitration on a restored containers-only rollout. -/
+def competingReview : Prop :=
+  let p : Pair := (.Up, .Down)
+  traversal.flatMap (offers p (.review true)) = [.abort, .updateTarget] ∧
+  winners traversal p (.review true) = [.abort] ∧
+  step (active p) .ReviewHealthyTarget = (.BothReady, [.TargetChanged, .BecameReady, .Promote])
+
 end RolloutContract

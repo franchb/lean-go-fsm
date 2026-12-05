@@ -48,6 +48,56 @@ func (v Action) IsLostReady() bool {
 	return v.tag == 3
 }
 
+// ActionExitContainers returns the Lean value Rollout.Action.ExitContainers.
+func ActionExitContainers() Action {
+	return Action{tag: 4}
+}
+
+// IsExitContainers reports whether v was built by Rollout.Action.ExitContainers.
+func (v Action) IsExitContainers() bool {
+	return v.tag == 4
+}
+
+// ActionExitTarget returns the Lean value Rollout.Action.ExitTarget.
+func ActionExitTarget() Action {
+	return Action{tag: 5}
+}
+
+// IsExitTarget reports whether v was built by Rollout.Action.ExitTarget.
+func (v Action) IsExitTarget() bool {
+	return v.tag == 5
+}
+
+// ActionExitMonitoring returns the Lean value Rollout.Action.ExitMonitoring.
+func ActionExitMonitoring() Action {
+	return Action{tag: 6}
+}
+
+// IsExitMonitoring reports whether v was built by Rollout.Action.ExitMonitoring.
+func (v Action) IsExitMonitoring() bool {
+	return v.tag == 6
+}
+
+// ActionAbortRollout returns the Lean value Rollout.Action.AbortRollout.
+func ActionAbortRollout() Action {
+	return Action{tag: 7}
+}
+
+// IsAbortRollout reports whether v was built by Rollout.Action.AbortRollout.
+func (v Action) IsAbortRollout() bool {
+	return v.tag == 7
+}
+
+// ActionPromote returns the Lean value Rollout.Action.Promote.
+func ActionPromote() Action {
+	return Action{tag: 8}
+}
+
+// IsPromote reports whether v was built by Rollout.Action.Promote.
+func (v Action) IsPromote() bool {
+	return v.tag == 8
+}
+
 // String returns the full Lean constructor name.
 func (v Action) String() string {
 	switch v.tag {
@@ -57,8 +107,18 @@ func (v Action) String() string {
 		return "Rollout.Action.TargetChanged"
 	case 2:
 		return "Rollout.Action.BecameReady"
-	default:
+	case 3:
 		return "Rollout.Action.LostReady"
+	case 4:
+		return "Rollout.Action.ExitContainers"
+	case 5:
+		return "Rollout.Action.ExitTarget"
+	case 6:
+		return "Rollout.Action.ExitMonitoring"
+	case 7:
+		return "Rollout.Action.AbortRollout"
+	default:
+		return "Rollout.Action.Promote"
 	}
 }
 
@@ -199,6 +259,26 @@ func (v Event) IsObserveBothReady() bool {
 	return v.tag == 7
 }
 
+// EventReviewHealthyTarget returns the Lean value Rollout.Event.ReviewHealthyTarget.
+func EventReviewHealthyTarget() Event {
+	return Event{tag: 8}
+}
+
+// IsReviewHealthyTarget reports whether v was built by Rollout.Event.ReviewHealthyTarget.
+func (v Event) IsReviewHealthyTarget() bool {
+	return v.tag == 8
+}
+
+// EventReviewHealthyTargetAndAbort returns the Lean value Rollout.Event.ReviewHealthyTargetAndAbort.
+func EventReviewHealthyTargetAndAbort() Event {
+	return Event{tag: 9}
+}
+
+// IsReviewHealthyTargetAndAbort reports whether v was built by Rollout.Event.ReviewHealthyTargetAndAbort.
+func (v Event) IsReviewHealthyTargetAndAbort() bool {
+	return v.tag == 9
+}
+
 // String returns the full Lean constructor name.
 func (v Event) String() string {
 	switch v.tag {
@@ -216,8 +296,12 @@ func (v Event) String() string {
 		return "Rollout.Event.ObserveContainersOnly"
 	case 6:
 		return "Rollout.Event.ObserveTargetOnly"
-	default:
+	case 7:
 		return "Rollout.Event.ObserveBothReady"
+	case 8:
+		return "Rollout.Event.ReviewHealthyTarget"
+	default:
+		return "Rollout.Event.ReviewHealthyTargetAndAbort"
 	}
 }
 
@@ -318,6 +402,66 @@ func (v Node) IsBothReady() bool {
 	return v.tag == 3
 }
 
+// NodeAborted returns the Lean value Rollout.Node.Aborted.
+func NodeAborted() Node {
+	return Node{tag: 4}
+}
+
+// IsAborted reports whether v was built by Rollout.Node.Aborted.
+func (v Node) IsAborted() bool {
+	return v.tag == 4
+}
+
+// NodeMonitoring returns the Lean value Rollout.Node.Monitoring.
+func NodeMonitoring() Node {
+	return Node{tag: 5}
+}
+
+// IsMonitoring reports whether v was built by Rollout.Node.Monitoring.
+func (v Node) IsMonitoring() bool {
+	return v.tag == 5
+}
+
+// NodeContainersUp returns the Lean value Rollout.Node.ContainersUp.
+func NodeContainersUp() Node {
+	return Node{tag: 6}
+}
+
+// IsContainersUp reports whether v was built by Rollout.Node.ContainersUp.
+func (v Node) IsContainersUp() bool {
+	return v.tag == 6
+}
+
+// NodeContainersDown returns the Lean value Rollout.Node.ContainersDown.
+func NodeContainersDown() Node {
+	return Node{tag: 7}
+}
+
+// IsContainersDown reports whether v was built by Rollout.Node.ContainersDown.
+func (v Node) IsContainersDown() bool {
+	return v.tag == 7
+}
+
+// NodeTargetUp returns the Lean value Rollout.Node.TargetUp.
+func NodeTargetUp() Node {
+	return Node{tag: 8}
+}
+
+// IsTargetUp reports whether v was built by Rollout.Node.TargetUp.
+func (v Node) IsTargetUp() bool {
+	return v.tag == 8
+}
+
+// NodeTargetDown returns the Lean value Rollout.Node.TargetDown.
+func NodeTargetDown() Node {
+	return Node{tag: 9}
+}
+
+// IsTargetDown reports whether v was built by Rollout.Node.TargetDown.
+func (v Node) IsTargetDown() bool {
+	return v.tag == 9
+}
+
 // String returns the full Lean constructor name.
 func (v Node) String() string {
 	switch v.tag {
@@ -327,8 +471,20 @@ func (v Node) String() string {
 		return "Rollout.Node.TargetOnly"
 	case 2:
 		return "Rollout.Node.ContainersOnly"
-	default:
+	case 3:
 		return "Rollout.Node.BothReady"
+	case 4:
+		return "Rollout.Node.Aborted"
+	case 5:
+		return "Rollout.Node.Monitoring"
+	case 6:
+		return "Rollout.Node.ContainersUp"
+	case 7:
+		return "Rollout.Node.ContainersDown"
+	case 8:
+		return "Rollout.Node.TargetUp"
+	default:
+		return "Rollout.Node.TargetDown"
 	}
 }
 
@@ -385,6 +541,16 @@ func (v State) IsBothReady() bool {
 	return v.tag == 3
 }
 
+// StateAborted returns the Lean value Rollout.State.Aborted.
+func StateAborted() State {
+	return State{tag: 4}
+}
+
+// IsAborted reports whether v was built by Rollout.State.Aborted.
+func (v State) IsAborted() bool {
+	return v.tag == 4
+}
+
 // String returns the full Lean constructor name.
 func (v State) String() string {
 	switch v.tag {
@@ -394,7 +560,9 @@ func (v State) String() string {
 		return "Rollout.State.TargetOnly"
 	case 2:
 		return "Rollout.State.ContainersOnly"
-	default:
+	case 3:
 		return "Rollout.State.BothReady"
+	default:
+		return "Rollout.State.Aborted"
 	}
 }
