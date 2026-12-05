@@ -18,6 +18,10 @@ theorem flat_trace_agreement : traceAgreement := by
     rw [← later]
     rfl
 
+theorem resume_saved_grandchild : deepResume := by
+  intro s
+  cases s <;> decide +kernel
+
 theorem startup_agreement : startup := rfl
 
 private theorem ignore (s : State) : (stepResult s .Ignore).state = s ∧

@@ -71,6 +71,14 @@
       "axioms": [
         "propext"
       ],
+      "expected": "UploadContract.deepResume",
+      "name": "UploadProofs.resume_saved_grandchild",
+      "statement": "∀ (s : Upload.State), let leaf : UploadChart.Leaf := Prod.fst UploadChart.Leaf (LeanGoFsm.History UploadChart.Node (OfNat.ofNat Nat 1 (instOfNatNat 1))) (UploadContract.config s); Or (Eq UploadChart.Leaf leaf UploadChart.Leaf.Sending) (Eq UploadChart.Leaf leaf UploadChart.Leaf.AwaitingAck) → let paused : Upload.State := Upload.Result.state (Upload.stepResult s Upload.Event.Pause); let resumed : Upload.Result := Upload.stepResult paused Upload.Event.Resume; And (Eq UploadChart.Leaf (Prod.fst UploadChart.Leaf (LeanGoFsm.History UploadChart.Node (OfNat.ofNat Nat 1 (instOfNatNat 1))) (UploadContract.config paused)) UploadChart.Leaf.Paused) (And (Eq (Option UploadChart.Node) (LeanGoFsm.History.get UploadChart.Node (OfNat.ofNat Nat 1 (instOfNatNat 1)) (Prod.snd UploadChart.Leaf (LeanGoFsm.History UploadChart.Node (OfNat.ofNat Nat 1 (instOfNatNat 1))) (UploadContract.config paused)) (OfNat.ofNat (Fin (OfNat.ofNat Nat 1 (instOfNatNat 1))) 0 (Fin.instOfNat (OfNat.ofNat Nat 1 (instOfNatNat 1)) UploadContract.deepResume._proof_1 0))) (List.getLast? UploadChart.Node (LeanGoFsm.Statechart.path UploadChart.Leaf UploadChart.Node UploadChart.Signal UploadChart.Effect (OfNat.ofNat Nat 1 (instOfNatNat 1)) UploadChart.chart leaf))) (And (Eq UploadChart.Leaf (Prod.fst UploadChart.Leaf (LeanGoFsm.History UploadChart.Node (OfNat.ofNat Nat 1 (instOfNatNat 1))) (UploadContract.config (Upload.Result.state resumed))) leaf) (Eq (List Upload.Action) (Upload.Actions.toList (Upload.Result.actions resumed)) (ite (List Upload.Action) (Eq UploadChart.Leaf leaf UploadChart.Leaf.Sending) (UploadChart.instDecidableEqLeaf leaf UploadChart.Leaf.Sending) (List.cons Upload.Action Upload.Action.SendPart (List.nil Upload.Action)) (List.cons Upload.Action Upload.Action.ArmTimer (List.nil Upload.Action))))))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
       "expected": "UploadContract.staleTimeoutEffects",
       "name": "UploadProofs.stale_timeout_emits_no_effects",
       "statement": "∀ (s : Upload.State) (d : Upload.Data) (t : UInt64), Ne UInt64 t (Upload.Data.attempt d) → And (Eq Upload.State (Upload.InputResult.state (Upload.stepInput s d (Upload.Input.Timeout t))) s) (And (Eq Upload.Data (Upload.InputResult.data (Upload.stepInput s d (Upload.Input.Timeout t))) d) (Eq (List Upload.Effect) (UploadContract.emittedEffects s d (Upload.Input.Timeout t)) (List.nil Upload.Effect)))"
@@ -108,8 +116,8 @@
       "statement": "∀ (s : Upload.State) (d : Upload.Data) (p : UInt32) (t : UInt64), Or (Ne UInt32 p (Upload.Data.part d)) (Ne UInt64 t (Upload.Data.attempt d)) → UploadContract.unchanged s d (Upload.Input.Ack p t)"
     }
   ],
-  "contract_sha256": "0d8ae697f82b4dfa36a35696c1ce59b05b06def04b0bca6c1efa1b7ec985acbc",
-  "generated_manifest_sha256": "d180304bd07993062ddafd05062c3a2414830e21b4f4857343d6ea197249b80b",
+  "contract_sha256": "3b942e8180efba2f7e3a793efb59dbe0b475b0692a08296203fb7b15efeab685",
+  "generated_manifest_sha256": "6d459da7eb4b802af8f8945ec2ce1dd8611f7db6c6e9dd476ec0347276c2f22c",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
   "lean_version": "4.36.0",
@@ -117,10 +125,10 @@
   "project_inputs": {
     "proof/LegacyUpload.lean": "3e12a207b0f785846c1a8b4165ec468e8bf3051920134e9b923ad03f2ecdbbf1",
     "proof/LegacyUploadChart.lean": "08aac3c57a80219ce1b3879c7cb7313969241bc53fdc986c55ff83c2abb9f8b4",
-    "proof/UploadContract.lean": "d8509fc9241836313c2b8b73b010ce3e186bdb38c913a899e2deedce3562e2f2",
+    "proof/UploadContract.lean": "eb0c7166c11237cc4cc843374236277d49bff6262820d98fc04cf0c5621dbd48",
     "proof/UploadMigration.lean": "e9b16d3f536b9e6fb3200749beabf287829b47d9d0366ca661c49ed89ed643a4",
     "proof/UploadMigrationProofs.lean": "f06a420686d5bfff4ab6220b57c75e88c6096c5bd6aeea17db2673e9fd8ae4c9",
-    "proof/UploadProofs.lean": "74964b5fe35e24be1a98d62ba034e7c8d2320d871376cad009bfde6f7e5521b6",
+    "proof/UploadProofs.lean": "cffdce27ffecc3789dfb51912e7667719ac878e7b4c3abff2191bc52049042a3",
     "source/LeanGoFsm.lean": "eb65d84bd6d52ed1b8c85eeda96de5e809ac0c2a9fd687a8af360d38bfd90ad0",
     "source/LeanGoFsm/Completion.lean": "b5153110d44acdd6e917aab0840c667c96c9bbc38ded18b861009db96e124bab",
     "source/LeanGoFsm/Core.lean": "458a6d4e73763c0e9b357a870aac44ff78152de82cccdda706a22151710fb638",
@@ -134,10 +142,10 @@
     "source/LeanGoFsm/Product.lean": "2bcdc87a00f969bfb0296d112a57b45b8a1448a11a84a751e5a0af006b29c541",
     "source/LeanGoFsm/ProductTable.lean": "4c602a3ef1865b2803331f2b76eaeaf91af49efb019dd5ac43ffc5a431ae95ba",
     "source/LeanGoFsm/Properties.lean": "c1c3ea1ff99b4215dff1e3e57d04da80ce07d01d247bfaa492d3bb4230291f00",
-    "source/LeanGoFsm/Specialize.lean": "4ced2cf9f3b02e73ee7f7ae7b87d8f949927f930bfec7cf05f4e524b2380bebe",
-    "source/LeanGoFsm/Statechart.lean": "3f031081d1fdbf857376f81588b160a040afd2a6727af997f434b7cdee38f2e8",
+    "source/LeanGoFsm/Specialize.lean": "50531e2375e34ddff4dd267dfae133d5045a29f5c6e9f943454568f10d3a8894",
+    "source/LeanGoFsm/Statechart.lean": "dd05c64e520aa7946bc8af2f358410d37d1685dff3409cecce8267f448b023a2",
     "source/Upload.lean": "1bae6efd31e2849387710fffbaf6fa693871387fb4c429b5e9a61b39d99aceb5",
-    "source/UploadChart.lean": "873424bd5ec3324c38710f8434bf0b5934f012d4090d6a6746cfca0f4c22cc49"
+    "source/UploadChart.lean": "94d6dab44bce9c956f8ee4194d5d4805cb508e8737097297dbfed04b335ac51b"
   },
   "roots": [
     "Upload.bindEffect",

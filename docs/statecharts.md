@@ -6,12 +6,35 @@ A `LeanGoFsm.Statechart` has one active leaf. The `path` of a leaf lists its anc
 - **Resolution.** Offer one event to the leaf, then each ancestor. The first handler wins. With no handler, keep the entire configuration and emit nothing. A `stay` handler may emit actions and consumes the event.
 - **External transitions.** Retain the common strict ancestors of the declaring source and target node. Exit the old suffix from leaf to parent, emit the transition's actions, then enter the new suffix from parent to leaf. Siblings retain their common parent. An external self-transition exits and re-enters the declaring node.
 - **Internal transitions.** Use `.internal target actions` on a composite to enter a proper descendant while retaining the composite and its ancestors. The current descendants exit from the inside out, the transition actions run, and the target's path enters from the outside in, including its default children. Exited composites record history. The retained source keeps its own history slot. A self-target or a target outside the declaring source follows the external transition rules. Internal transitions take a direct node target. [Interpreter and retention theorem](../Lean/LeanGoFsm/Statechart.lean)
-- **Shallow history.** When a composite exits, save its active direct child. A history target enters that child and follows its ordinary initial descent. The first visit uses the composite's declared initial descent. History is recorded before resolving a history target on the same transition.
+- **History.** A composite with a slot records its history when it exits. The default depth, `.shallow`, saves the active direct child. A `.deep` slot saves the active leaf node. A `.history composite` destination follows initial descent from the saved node. On first use it enters the composite's declared initial leaf. A transition that exits and re-enters the same composite reads the history it just recorded.
 - **Flattening.** `chart.flatten` builds a finite table indexed by the active leaf, all history slots, and the event. `flatten_step`, `flatten_runFrom`, and `flatten_trace` prove agreement with the interpreter, including ordered entry and exit actions. Table size grows with the number of independently remembered composites.
 
 `Statechart.step` takes at most one transition per external event. Its single-leaf hierarchy shares innermost-first dispatch, internal descendant transitions, and direct-child history with SCXML. Timer delivery, storage, and execution of emitted actions belong to the Go application. [SCXML transition semantics](https://www.w3.org/TR/scxml/#transition)
 
 The connection model declares `RestartHandshake` once on `Connected`. From `Open`, the generated Go step emits `ResetHandshake, ArmHandshakeTimer`. From `Handshaking`, it first emits `CancelHandshakeTimer`. Both paths end in `Handshaking` with the same socket. The Go test restores a JSON control snapshot while the application still owns its transport. [Connection chart](../examples/connection/source/ConnectionChart.lean) · [Go consumer](../tests/consumer/handshake_test.go)
+
+## Resume a nested state with deep history
+
+Assign a slot to the composite and select its depth. The upload has one slot, owned by `Transfer`. The same transition syntax works for either depth.
+
+```lean
+slot | .Transfer => some 0 | _ => none
+historyDepth _ := .deep
+handle
+  | .Paused, .Resume => some (.external (.history .Transfer) [])
+  -- other handlers
+```
+
+Under `Transfer / Part`, `Sending` sends a part on entry and `AwaitingAck` arms its timer. Deep history restores the saved leaf and enters its path from the outside in. The stored configuration distinguishes the two paused snapshots even when the part and attempt are identical. [Upload chart](../examples/upload/source/UploadChart.lean) · [Go round-trip test](../tests/consumer/upload_test.go)
+
+| Depth of the Transfer slot | Reachable configurations | Handled state/event pairs | Resume after pausing in AwaitingAck |
+| --- | ---: | ---: | --- |
+| Shallow | 9 | 18 | Enter Sending and emit SendPart |
+| Deep | 13 | 27 | Enter AwaitingAck and emit ArmTimer |
+
+Run `lake env lean --run tests/UploadHistory.lean` to reproduce the counts. Both measurements use the same nested chart and differ only in the slot depth. In charts with multiple slots, `historyDepth` can select a depth for each slot index. [Measurement](../tests/UploadHistory.lean)
+
+Lean proves that exit records the leaf node in a deep slot, that a history target restores the leaf identified by that node, and that an empty slot selects the declared initial leaf. The flattening theorem includes history in its configuration for every subsequent event sequence. The upload contract binds this correspondence to the generated table and checks the exact resume actions for both grandchildren. [Interpreter and theorems](../Lean/LeanGoFsm/Statechart.lean) · [Upload proof contract](../examples/upload/proof/UploadContract.lean)
 
 ## Settle a final child and automatic transitions
 
@@ -38,4 +61,4 @@ def nodes := chart.nodePaths stateName shortName
 specialize_fsm Upload from UploadChart.table with_nodes UploadChart.nodes
 ```
 
-Select the `Upload.inState` root in the proof contract. The resulting `InState(state, node)` tests the root-to-leaf path for the active configuration. Shallow history only determines which leaf to restore on a later transition. The upload contract proves membership for every configuration and node using the original chart's path.
+Select the `Upload.inState` root in the proof contract. The resulting `InState(state, node)` tests the root-to-leaf path for the active configuration. History slots determine which leaf to restore on a later transition. The upload contract proves membership for every configuration and node using the original chart's path.

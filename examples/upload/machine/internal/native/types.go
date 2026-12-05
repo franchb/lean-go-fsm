@@ -514,6 +514,16 @@ func (v Node) IsCancelled() bool {
 	return v.tag == 7
 }
 
+// NodePart returns the Lean value Upload.Node.Part.
+func NodePart() Node {
+	return Node{tag: 8}
+}
+
+// IsPart reports whether v was built by Upload.Node.Part.
+func (v Node) IsPart() bool {
+	return v.tag == 8
+}
+
 // String returns the full Lean constructor name.
 func (v Node) String() string {
 	switch v.tag {
@@ -531,8 +541,10 @@ func (v Node) String() string {
 		return "Upload.Node.Paused"
 	case 6:
 		return "Upload.Node.Done"
-	default:
+	case 7:
 		return "Upload.Node.Cancelled"
+	default:
+		return "Upload.Node.Part"
 	}
 }
 

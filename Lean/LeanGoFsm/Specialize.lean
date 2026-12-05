@@ -42,7 +42,7 @@ def Statechart.table [DecidableEq L] [Fintype L] [DecidableEq N] [Fintype N]
     (fun s e => (c.selectHandler s.1 e).isSome) c.step stateName eventName actionName
 
 /-- Name active nodes from the same reachable configurations as the flat table.
-Shallow-history slots affect the configuration ID, but membership uses only its active leaf. -/
+History slots affect the configuration ID, but membership uses only its active leaf. -/
 def Statechart.nodePaths [DecidableEq L] [Fintype L] [DecidableEq N] [Fintype N]
     [DecidableEq E] [Fintype E] (c : Statechart L N E A k)
     (stateName : Statechart.Config L N k → String) (nodeName : N → String) : DSL.NodePaths :=

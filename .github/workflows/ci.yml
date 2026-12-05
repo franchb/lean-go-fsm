@@ -24,6 +24,7 @@ jobs:
       - run: lake build
       - run: lake env lean tests/DSL.lean
       - run: lake env lean tests/Statechart.lean
+      - run: lake env lean --run tests/UploadHistory.lean
       - run: lake env lean tests/Completion.lean
       - run: lake env lean tests/Product.lean
       - run: go vet ./...

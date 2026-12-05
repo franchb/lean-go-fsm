@@ -31,6 +31,18 @@ def traceAgreement : Prop := ∀ s es,
   (config (machine.runFrom s es).1, (machine.runFrom s es).2.map effect) =
     UploadChart.chart.runFrom (config s) (es.map signal)
 
+/-- Pause stores the current grandchild's leaf node. Resume from that complete
+configuration enters the saved leaf and emits its exact entry actions. -/
+def deepResume : Prop := ∀ s,
+  let leaf := (config s).1
+  leaf = .Sending ∨ leaf = .AwaitingAck →
+  let paused := (stepResult s .Pause).state
+  let resumed := stepResult paused .Resume
+  (config paused).1 = .Paused ∧
+    (config paused).2.get 0 = (UploadChart.chart.path leaf).getLast? ∧
+    (config resumed.state).1 = leaf ∧
+    resumed.actions.toList = (if leaf = .Sending then [.SendPart] else [.ArmTimer])
+
 def startup : Prop :=
   (config startResult.state, startResult.actions.toList.map effect) = UploadChart.chart.start
 
@@ -54,7 +66,7 @@ def inputHandlerAgreement : Prop := ∀ s d i,
   enabledInput s d i = (UploadChart.chart.selectHandler (config s).1 (signal (classify d i))).isSome
 
 def sourceNode : Node → UploadChart.Node
-  | .Live => .Live | .Idle => .Idle | .Transfer => .Transfer | .Sending => .Sending
+  | .Live => .Live | .Idle => .Idle | .Transfer => .Transfer | .Part => .Part | .Sending => .Sending
   | .AwaitingAck => .AwaitingAck | .Paused => .Paused | .Done => .Done | .Cancelled => .Cancelled
 
 def activePathAgreement : Prop := ∀ s n,
