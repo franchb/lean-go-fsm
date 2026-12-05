@@ -30,6 +30,18 @@
     {
       "theorem": "ConnectionProofs.restart_keeps_socket",
       "expected": "ConnectionContract.restartKeepsSocket"
+    },
+    {
+      "theorem": "ConnectionProofs.deferred_ids_accounted",
+      "expected": "ConnectionContract.deferredAccounting"
+    },
+    {
+      "theorem": "ConnectionProofs.deferred_replay_fifo",
+      "expected": "ConnectionContract.deferredFIFO"
+    },
+    {
+      "theorem": "ConnectionProofs.handshake_releases_in_order",
+      "expected": "ConnectionContract.handshakeRelease"
     }
   ]
 }

@@ -41,4 +41,10 @@ theorem flat_trace_agreement : chartAgreement := by
 
 theorem restart_keeps_socket : restartKeepsSocket := by intro s; cases s <;> decide +kernel
 
+theorem deferred_ids_accounted : deferredAccounting := fun h id => h.exactly_once client id
+
+theorem deferred_replay_fifo : deferredFIFO := fun h next => h.release_in_order client next
+
+theorem handshake_releases_in_order : handshakeRelease := fun _ _ _ => ⟨rfl, rfl, rfl, rfl⟩
+
 end ConnectionProofs
