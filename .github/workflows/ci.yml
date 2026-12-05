@@ -56,8 +56,9 @@ jobs:
             sudo apt-get install -y --no-install-recommends graphviz
           fi
           go test -tags graphcheck -count=1 ./tests/graphs
-      - name: Extract and replay all example proof contracts
+      - name: Extract and replay the child lifecycle and example proof contracts
         run: |
+          go run ./cmd/lean-go-fsm gen childwork/source/ChildWork.lean -o childwork/machine
           go run ./cmd/lean-go-fsm gen examples/order/source/Order.lean -o examples/order/machine
           go run ./cmd/lean-go-fsm gen examples/checkout/source/Checkout.lean -o examples/checkout/machine
           go run ./cmd/lean-go-fsm gen examples/connection/source/Connection.lean -o examples/connection/machine

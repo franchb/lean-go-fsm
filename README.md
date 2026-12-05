@@ -25,7 +25,7 @@ A Go service that imports a generated machine needs only Go and the standard lib
 | Test a Go handler against the model | Export replayable JSON cases. Lean checks their expected states, ordered actions and coverage of every reachable handled finite transition. [Conformance fixtures](#test-a-go-handler-against-the-model) |
 | Review a deployment | Diff control tables, check saved state IDs, apply reviewed renames, find a shortest distinguishing finite event sequence, and replay concrete payloads against both versions. [Upgrade checks](#review-changes-between-model-versions) |
 
-The [four examples](#examples) list their kernel-checked claims. The [public roadmap](ROADMAP.md) records the milestones and their Go use cases.
+The [examples](#examples) list their kernel-checked claims. The [public roadmap](ROADMAP.md) records the milestones and their Go use cases.
 
 ## Declare a flat machine
 
@@ -168,6 +168,18 @@ Each accepted input gets the next admission ID. A deferred input returns an empt
 Serialize calls per instance. Persist `next` as one snapshot containing the control state, last admission ID, and pending commands with their payloads. Use an event type with a round-trip codec. If actions need durable delivery, enqueue them in the same transaction. On save failure, retry from the previous snapshot. IDs identify admissions within an instance. Submitting the same request again after a successful save creates a new admission.
 
 Lean proves the queue bound, silent deferral, FIFO release, and that each admitted ID occurs exactly once across pending commands and completed deliveries. Release depends on the machine leaving the holding state. The connection proof checks arbitrary configuration payloads against the extracted connection step. The separate Go test fills the queue, rejects a third input, writes JSON to disk, and starts a fresh process that finishes the handshake and applies the original two settings. Run `go -C tests/consumer test -count=1 -run TestDeferredHandshakeRestart .`. [Lean model](Lean/LeanGoFsm/Deferral.lean) · [Connection contract](examples/connection/proof/ConnectionContract.lean) · [Go restart test](tests/consumer/deferral_test.go)
+
+## Bind asynchronous work to a state
+
+Use `childwork` when entering a parent state starts a job whose result may arrive after cancellation. Create one session per child slot with a stable instance ID, and persist it alongside the parent. For a document scanner, bind it to the parent's `Scanning` state.
+
+```go
+next, intents := saved.OnTransition(before == Scanning, after == Scanning)
+```
+
+On a worker callback, pass its original key to `saved.Report(childwork.Result{Key: job.Key, Success: job.Succeeded})`. Serialize callbacks with parent transitions and commit the updated parent, session, and any durable intents together. Deliver committed intents in order with `adapter.Deliver(ctx, intent)`. The adapter calls the worker's `Start` and `Cancel` methods with the captured instance and attempt. Its `Notify` callback receives the accepted outcome. Workers and notification handlers that retry delivery can use the instance, attempt, and action as their idempotency key. For an explicit exit and re-entry of the same state, apply `Cancel` then `Begin` and retain both calls' intents in order. [Go session and transition API](childwork/session.go) · [Worker adapter](childwork/adapter.go)
+
+Restore the latest committed session before handling callbacks. An active session resumes with its existing attempt. Every new start increases the counter, and a start at the maximum `uint64` is disabled. Lean proves that only the owned attempt can succeed or fail, that exiting retires it and emits its cancellation, and that its later reports stay silent across any future input sequence. The Go consumer cancels scan 7, restores scan 8 in a fresh process, and receives one parent completion after the worker reports success for 7, 8, and 8. Run `go -C tests/consumer test -count=1 -run TestScanIgnoresRetiredResultsAfterRestart .`. [Lean proof contract](childwork/proof/ChildWorkContract.lean) · [Go restart test](tests/consumer/childwork_test.go)
 
 ## Generate and verify
 
@@ -318,6 +330,7 @@ The upload example splits a 64-bit attempt ID into two JSON-safe 32-bit words. I
 | [Rollout readiness](examples/rollout/proof/RolloutProofs.lean) | `initial_pair`, `specialized_run_agrees`, `containers_run_independently`, `target_runs_independently`, `ready_iff_both`, `base_run_agrees`, `readiness_changes_exact`, `step_actions_in_order`, `whole_observation_step` |
 | [Connection](examples/connection/proof/ConnectionProofs.lean) | `no_double_open`, `close_always_reachable`, `close_in_two`, `flat_trace_agreement`, `restart_keeps_socket`, `deferred_ids_accounted`, `deferred_replay_fifo`, `handshake_releases_in_order` |
 | [Checkout validation](examples/checkout/proof/CheckoutProofs.lean) | `startup_agreement`, `macrostep_agreement` |
+| [State-owned child work](childwork/proof/ChildWorkProofs.lean) | `fresh_entry`, `owned_report`, `cancel_exit`, `exit_retires`, `retired_reports_silent` |
 
 The order proof requires a visit to Paid before reaching Shipped. In the connection model the Open action occurs at most once over the entire trace. A handshake retry from either connected leaf resets the handshake and arms its timer while retaining the socket. Two Cancel events from any reachable order state suffice to reach Delivered or Cancelled. Two Close events from any reachable connection state suffice to reach Closed. These event-specific claims are stronger than the existential bounded-reach checks.
 
