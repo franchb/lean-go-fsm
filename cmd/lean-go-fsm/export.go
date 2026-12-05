@@ -21,6 +21,9 @@ var exportDriver string
 //go:embed fixtures.lean.tmpl
 var fixtureDriver string
 
+//go:embed typed-fixtures.lean.tmpl
+var typedFixtureDriver string
+
 const tableSchema = modeltable.Schema
 
 type modelTable = modeltable.Table
@@ -48,8 +51,8 @@ func exportTable(machine string) (modelTable, error) {
 	return table, err
 }
 
-func writeFixtures(out io.Writer, machine string) error {
-	data, _, err := evaluateModel(machine, fixtureDriver)
+func writeFixtures(out io.Writer, machine, driver string) error {
+	data, _, err := evaluateModel(machine, driver)
 	if err == nil {
 		_, err = out.Write(data)
 	}

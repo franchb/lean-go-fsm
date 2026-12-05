@@ -23,7 +23,7 @@ A Go service that imports a generated machine needs only Go and the standard lib
 | Resolve competing region transitions | Give a parent exit priority over a local update. A single rollout review can abort monitoring and suppress promotion. [Rollout conflict example](examples/rollout/README.md#resolve-an-abort-and-promotion-in-one-observation) |
 | Resume work after restart | Versioned JSON state snapshots and a Go runner with an optional save hook. The shared SQLite outbox commits effects with a workflow snapshot and retries delivery with stable IDs. Order uses it for payments and upload adds durable timers. A restarted worker can call `DeliverAny` to discover pending effects across instances and deliver them in per-instance order. Handlers can call `Renew(ctx)` on progress during a long-running delivery, return `RetryAfter` to persist a retry deadline, or return `Park` to wait for repair. Operators inspect and requeue parked effects while other instances progress. Versioned effect payloads let new workers drain old queues. Upload also provides `ApplyOnce` to retry a command after a lost response. [Persistence](#persist-a-state) |
 | Inspect and verify a build | Native Go extraction, required translation validation, and proof evidence bound to the build. Export a JSON control table or render a Graphviz diagram. [Generation](#generate-and-verify) · [Model review](#review-a-model) |
-| Test a Go handler against the model | Export replayable JSON cases. Lean checks their expected states, ordered actions and coverage of every reachable handled finite transition. [Conformance fixtures](#test-a-go-handler-against-the-model) |
+| Test a Go handler against the model | Export finite transition cases or concrete typed requests. Lean checks replay and coverage, including typed guard outcomes and effect arguments. [Conformance fixtures](#test-a-go-handler-against-the-model) |
 | Review a deployment | Diff control tables, check saved state IDs, apply reviewed renames, find a shortest distinguishing finite event sequence, and replay concrete payloads against both versions. [Upgrade checks](#review-changes-between-model-versions) |
 
 The [examples](#examples) list their kernel-checked claims. The [public roadmap](ROADMAP.md) records the milestones and their Go use cases.
@@ -208,9 +208,32 @@ go -C tests/consumer test -v ./checkout
 
 The versioned JSON object contains `schema` (`lean-go-fsm/fixtures/v1`), `machine`, `initial`, and `cases`. Each case is an independent sequence starting at `initial`. Each step records `source`, `event`, `target`, and an ordered array of `actions` using fully qualified constructor names. Start a fresh handler for each case. For every step send the event through the application's normal input path, then compare the resulting state and the actions observed at its output boundary.
 
-The exporter builds a path from startup to each reachable state, extending it once for each handled event. Before publishing JSON, Lean's kernel checks that every step replays from its case's initial state and that every reachable pair with `enabled state event = true` occurs in a case. This includes explicitly handled silent self-loops. A machine with no reachable handlers exports an empty case list. The coverage claim applies to the finite control model. Applications with typed inputs need additional cases for their payload guards and effect arguments.
+The exporter builds a path from startup to each reachable state, extending it once for each handled event. Before publishing JSON, Lean's kernel checks that every step replays from its case's initial state and that every reachable pair with `enabled state event = true` occurs in a case. This includes explicitly handled silent self-loops. A machine with no reachable handlers exports an empty case list. The coverage claim applies to the finite control model. Use the typed exporter below to exercise payload guards and effect arguments.
 
 The [separate Go project](tests/consumer/go.mod) runs ten exported cases through its [checkout HTTP handler](tests/consumer/checkout/handler.go) and records delivered actions. The suite checks that shipping followed by delivery emits `Confirm` before `CloseOrder`. A regression test routes `POST /pay` to cancellation and verifies that the fixture catches the wrong state and action. [Consumer tests](tests/consumer/checkout/handler_test.go)
+
+### Test payload guards and effect arguments
+
+```sh
+lean-go-fsm fixtures --typed examples/upload/source/Upload.lean > tests/consumer/uploadhandler/testdata/upload.json
+go -C tests/consumer test -v ./uploadhandler
+```
+
+Each case in `lean-go-fsm/typed-fixtures/v1` starts at the declared initial control state and data. Send each row’s `input` to the handler. Compare acceptance with `enabled`, the new snapshot with `target` and `data`, and the delivered effects with `effects` in order, including their arguments. Rejected requests are steps too. The suite lists each class and its predicted guard outcome in `classes`. Startup effects precede the first request and are outside this format.
+
+The upload has 14 classes. One case sends part 42 on attempt 7, pauses, resumes on attempt 8, then sends stale, wrong-part, future and matching acknowledgements. Only the matching acknowledgement completes the upload and delivers `CancelTimer(42,8)` followed by `Commit(42,8)`. A second case exercises timeout and cancel at the largest `uint64` attempt. The upload wire format carries attempts as decimal strings. [Fixture plan](examples/upload/source/Upload/Fixtures.lean) · [Go handler](tests/consumer/uploadhandler/handler.go) · [Consumer tests](tests/consumer/uploadhandler/handler_test.go)
+
+To export another typed machine `M`, add a module `M.Fixtures` under its source directory that imports `M`. Define these declarations in the `M.Fixtures` namespace.
+
+| Declaration | Purpose |
+| --- | --- |
+| `Class` | A finite type of payload classes with `LeanGoFsm.Fintype`, `DecidableEq` and distinct `Repr` names. |
+| `classifyCase : State → Data → Input → Class`, `accepts : Class → Bool` | Assign each request one class and give its expected guard outcome. |
+| `guard_agreement s d i` | Prove `accepts (classifyCase s d i) = enabledInput s d i` for all states, data and inputs. |
+| `initialData : Data`, `witnesses : List (List Input)` | Supply a starting data value and concrete request sequences that reach every declared class. |
+| `DecidableEq`, `Lean.ToJson`, `Lean.FromJson` instances | Supply these for `Data`, `Input` and `Effect` using the consumer’s wire format. |
+
+The exporter replays the concrete prefixes from `initialState` using `enabledInput`, `stepInput` and `bindEffect`. Lean’s kernel checks the recorded states, data, acceptance and ordered typed effects, and requires a reachable witness for every class. A class can represent many payload values. The universal proof covers their guard outcome. Lean checks the exact effect arguments for the concrete requests in the suite. Before writing JSON the exporter also checks the concrete values round-trip through the model’s codecs. Run `bash tests/consumer/verify-typed-fixtures.sh` to reproduce the export and the missing-witness rejection.
 
 ## Review a model
 
@@ -327,7 +350,7 @@ The upload example splits a 64-bit attempt ID into two JSON-safe 32-bit words. I
 | Example | Kernel-checked claims |
 | --- | --- |
 | [Order](examples/order/proof/OrderProofs.lean) | `no_shipped_without_paid`, `refund_only_after_charge`, `cancel_terminal_in_two`, `bounded_terminal`, `step_total`, `mailbox_is_serial` |
-| [Resumable upload](examples/upload/README.md) | `flat_trace_agreement`, `startup_agreement`, `stale_timeout_ignored`, `wrong_ack_ignored`, `resume_rearms_pending_part`, `typed_step_refines_policy`, `enabled_input_iff_handler_selected`, `in_state_iff_active_path`, `cancel_from_every_live_phase`, `effect_trace_erases_to_actions`, `pause_resume_timer_arguments`, `stale_timeout_emits_no_effects`, `resume_saved_grandchild` |
+| [Resumable upload](examples/upload/README.md) | `flat_trace_agreement`, `startup_agreement`, `stale_timeout_ignored`, `wrong_ack_ignored`, `resume_rearms_pending_part`, `typed_step_refines_policy`, `enabled_input_iff_handler_selected`, `in_state_iff_active_path`, `cancel_from_every_live_phase`, `effect_trace_erases_to_actions`, `pause_resume_timer_arguments`, `stale_timeout_emits_no_effects`, `resume_saved_grandchild`, `typed_fixture_partition` |
 | [Rollout readiness](examples/rollout/proof/RolloutProofs.lean) | `initial_pair`, `specialized_run_agrees`, `containers_run_independently`, `target_runs_independently`, `ready_iff_both`, `base_run_agrees`, `readiness_changes_exact`, `step_actions_in_order`, `whole_observation_step`, `selected_exits_disjoint`, `next_configuration_legal`, `traversal_independent`, `abort_suppresses_promotion`, `review_enables_both` |
 | [Connection](examples/connection/proof/ConnectionProofs.lean) | `no_double_open`, `close_always_reachable`, `close_in_two`, `flat_trace_agreement`, `restart_keeps_socket`, `deferred_ids_accounted`, `deferred_replay_fifo`, `handshake_releases_in_order` |
 | [Checkout validation](examples/checkout/proof/CheckoutProofs.lean) | `startup_agreement`, `macrostep_agreement` |

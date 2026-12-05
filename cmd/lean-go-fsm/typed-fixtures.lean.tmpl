@@ -1,0 +1,87 @@
+import @MODULE@.Fixtures
+
+open Lean LeanGoFsm @MODULE@ @MODULE@.Fixtures
+
+private structure Row where
+  source : State
+  input : Input
+  «class» : Class
+  enabled : Bool
+  target : State
+  data : Data
+  effects : List Effect
+
+/-- Use the same monomorphic roots as the public Go StepEffects. -/
+private def observe (s : State) (d : Data) (i : Input) : Row :=
+  let r := stepInput s d i
+  let effects := r.actions.toList.map (bindEffect s d i r.state r.data)
+  ⟨s, i, classifyCase s d i, enabledInput s d i,
+    r.state, r.data, effects⟩
+
+private def traceFrom (s : State) (d : Data) : List Input → List Row
+  | [] => []
+  | i :: rest =>
+    let row := observe s d i
+    row :: traceFrom row.target row.data rest
+
+private def cases := witnesses.map (traceFrom initialState initialData)
+private def classes := Fintype.elems (α := Class)
+
+private def validFrom (s : State) (d : Data) : List Row → Bool
+  | [] => true
+  | row :: rest =>
+    let i := row.input
+    let r := stepInput s d i
+    decide (row.source = s ∧ row.class = classifyCase s d i ∧ row.enabled = enabledInput s d i ∧
+      row.target = r.state ∧ row.data = r.data ∧
+      row.effects = r.actions.toList.map (bindEffect s d i r.state r.data)) &&
+      validFrom r.state r.data rest
+
+private theorem fixture_replay : cases.all (validFrom initialState initialData) = true := by decide +kernel
+
+-- The classifier is total even for data values that never occur in the sample.
+private theorem class_partition (s : State) (d : Data) (i : Input) :
+    ∃ k ∈ classes, (∀ c, classifyCase s d i = c ↔ c = k) ∧ accepts k = enabledInput s d i :=
+  ⟨classifyCase s d i, Fintype.complete _, fun _ => eq_comm, guard_agreement s d i⟩
+
+private def covered (k : Class) := cases.any fun rows => rows.any fun row => row.class == k
+
+private theorem coverage_certificate :
+    classes.Nodup ∧ classes.all covered = true := by decide +kernel
+
+private theorem every_class_has_witness (k : Class) : covered k = true :=
+  List.all_eq_true.mp coverage_certificate.2 k (Fintype.complete k)
+
+-- Apply the extractor's standard axiom policy to the model-supplied partition proof as well.
+run_cmd
+  for claim in [``class_partition, ``fixture_replay, ``every_class_has_witness] do
+    let axioms ← Lean.Elab.Command.liftCoreM (Lean.collectAxioms claim)
+    let extra := axioms.filter fun a => ![``propext, ``Classical.choice, ``Quot.sound].contains a
+    unless extra.isEmpty do throwError "typed fixture proof {claim} uses nonstandard axioms {extra}"
+
+private def checkedJson [ToJson α] [FromJson α] [DecidableEq α] (x : α) : IO Json := do
+  let j := toJson x
+  unless (fromJson? j : Except String α).toOption = some x do
+    throw (IO.userError s!"typed fixture JSON value failed to round-trip: {j}")
+  return j
+
+private def rowJson (r : Row) : IO Json := do
+  return Json.mkObj [
+    ("source", toJson (reprStr r.source)), ("input", ← checkedJson r.input),
+    ("class", toJson (reprStr r.class)), ("enabled", toJson r.enabled),
+    ("target", toJson (reprStr r.target)), ("data", ← checkedJson r.data),
+    ("effects", ← checkedJson r.effects)]
+
+#eval show IO Unit from do
+  let some output ← IO.getEnv "LEAN_GO_FSM_TABLE" | throw (IO.userError "missing export path")
+  let missing := classes.filter fun k => !covered k
+  unless missing.isEmpty do
+    throw (IO.userError s!"missing reachable typed fixture witnesses: {missing.map reprStr}")
+  unless (classes.map reprStr).Nodup && ((Fintype.elems (α := State)).eraseDups.map reprStr).Nodup do
+    throw (IO.userError "duplicate typed fixture class or state name")
+  let declared := classes.map fun k => Json.mkObj [("name", toJson (reprStr k)), ("enabled", toJson (accepts k))]
+  let suite := Json.mkObj [
+    ("schema", toJson "lean-go-fsm/typed-fixtures/v1"), ("machine", toJson (`@MODULE@.machine).getPrefix.toString),
+    ("initial", Json.mkObj [("state", toJson (reprStr initialState)), ("data", ← checkedJson initialData)]),
+    ("classes", toJson declared), ("cases", toJson (← cases.mapM (List.mapM rowJson)))]
+  IO.FS.writeFile output (suite.pretty ++ "\n")
