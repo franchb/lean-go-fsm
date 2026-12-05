@@ -8,8 +8,8 @@ import (
 )
 
 var model = oracletest.Model[conn.State, conn.Event, conn.Action]{
-	States: []conn.State{conn.StateIdle(), conn.StateConnecting(), conn.StateOpen(), conn.StateClosing(), conn.StateClosed()},
-	Events: []conn.Event{conn.EventConnect(), conn.EventReady(), conn.EventClose(), conn.EventAck()},
+	States: []conn.State{conn.StateIdle(), conn.StateConnecting(), conn.StateOpen(), conn.StateClosing(), conn.StateClosed(), conn.StateHandshaking()},
+	Events: []conn.Event{conn.EventConnect(), conn.EventReady(), conn.EventClose(), conn.EventAck(), conn.EventRestartHandshake()},
 	Step:   conn.Step,
 }
 

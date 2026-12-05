@@ -5,7 +5,10 @@ open LeanGoFsm
 namespace HierarchyTest
 inductive Leaf where | sending | waiting | paused deriving DecidableEq
 inductive Node where | active | work | sending | waiting | paused deriving DecidableEq
-inductive Event where | next | pause | resume | resumeWork | reset | noop deriving DecidableEq
+inductive Event where
+  | next | pause | resume | resumeWork | reset | noop
+  | restartActive | restartWork | internalSelf | internalOutside
+  deriving DecidableEq
 inductive Action where | enter (n : Node) | leave (n : Node) | effect deriving DecidableEq
 
 def chart : Statechart Leaf Node Event Action 2 where
@@ -32,6 +35,10 @@ def chart : Statechart Leaf Node Event Action 2 where
     | .paused, .resume => some (.external (.history .active) [])
     | .paused, .resumeWork => some (.external (.history .work) [])
     | .waiting, .reset => some (.external (.direct .waiting) [])
+    | .active, .restartActive => some (.internal .work [.effect])
+    | .work, .restartWork => some (.internal .sending [.effect])
+    | .work, .internalSelf => some (.internal .work [.effect])
+    | .work, .internalOutside => some (.internal .paused [])
     | _, _ => none
 
 example : chart.WellFormed := by
@@ -56,5 +63,17 @@ private def paused := (chart.step waitState .pause).1
 example : (chart.step paused .resume).1.1 = .sending := rfl
 example : (chart.step paused .resumeWork).1.1 = .waiting := rfl
 example : (chart.step (.paused, History.empty 2) .resumeWork).1.1 = .sending := rfl
+
+-- Restarting at Active retains its slot but exits Work and records Waiting.
+example : chart.step waitState .restartActive =
+    ((.sending, none, some .waiting, ()),
+     [.leave .waiting, .leave .work, .effect, .enter .work, .enter .sending]) := rfl
+-- Restarting at Work retains both composites, including their saved children.
+example : chart.step (.waiting, some .work, some .waiting, ()) .restartWork =
+    ((.sending, some .work, some .waiting, ()), [.leave .waiting, .effect, .enter .sending]) := rfl
+example : (chart.step waitState .internalSelf).2 =
+    [.leave .waiting, .leave .work, .effect, .enter .work, .enter .sending] := rfl
+example : (chart.step waitState .internalOutside).2 =
+    [.leave .waiting, .leave .work, .leave .active, .enter .paused] := rfl
 
 end HierarchyTest

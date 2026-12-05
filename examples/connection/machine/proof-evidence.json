@@ -22,21 +22,38 @@
       "axioms": [
         "propext"
       ],
+      "expected": "ConnectionContract.chartAgreement",
+      "name": "ConnectionProofs.flat_trace_agreement",
+      "statement": "∀ (s : Connection.State) (es : List Connection.Event), Eq (Prod (LeanGoFsm.Statechart.Config ConnectionChart.Leaf ConnectionChart.Node (OfNat.ofNat Nat 0 (instOfNatNat 0))) (List ConnectionChart.Effect)) (Prod.mk (LeanGoFsm.Statechart.Config ConnectionChart.Leaf ConnectionChart.Node (OfNat.ofNat Nat 0 (instOfNatNat 0))) (List ConnectionChart.Effect) (ConnectionContract.config (Prod.fst Connection.State (List Connection.Action) (LeanGoFsm.Machine.runFrom Connection.State Connection.Event Connection.Action Connection.instDecidableEqState Connection.instFintypeState Connection.instFintypeEvent Connection.machine s es))) (List.map Connection.Action ConnectionChart.Effect ConnectionContract.effect (Prod.snd Connection.State (List Connection.Action) (LeanGoFsm.Machine.runFrom Connection.State Connection.Event Connection.Action Connection.instDecidableEqState Connection.instFintypeState Connection.instFintypeEvent Connection.machine s es)))) (LeanGoFsm.Statechart.runFrom ConnectionChart.Leaf ConnectionChart.Node ConnectionChart.Signal ConnectionChart.Effect (OfNat.ofNat Nat 0 (instOfNatNat 0)) ConnectionChart.instDecidableEqNode ConnectionChart.chart (ConnectionContract.config s) (List.map Connection.Event ConnectionChart.Signal ConnectionContract.signal es))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
       "expected": "ConnectionContract.noDoubleOpen",
       "name": "ConnectionProofs.no_double_open",
       "statement": "∀ (es : List Connection.Event), LE.le Nat instLENat (List.count Connection.Action (instBEqOfDecidableEq Connection.Action Connection.instDecidableEqAction) Connection.Action.Open (LeanGoFsm.Machine.trace Connection.State Connection.Event Connection.Action Connection.instDecidableEqState Connection.instFintypeState Connection.instFintypeEvent Connection.machine es)) (OfNat.ofNat Nat 1 (instOfNatNat 1))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "ConnectionContract.restartKeepsSocket",
+      "name": "ConnectionProofs.restart_keeps_socket",
+      "statement": "∀ (s : Connection.State), ite Prop (Membership.mem ConnectionChart.Node (List ConnectionChart.Node) (List.instMembership ConnectionChart.Node) (LeanGoFsm.Statechart.path ConnectionChart.Leaf ConnectionChart.Node ConnectionChart.Signal ConnectionChart.Effect (OfNat.ofNat Nat 0 (instOfNatNat 0)) ConnectionChart.chart (ConnectionContract.leaf s)) ConnectionChart.Node.Connected) (List.instDecidableMemOfLawfulBEq ConnectionChart.Node (instBEqOfDecidableEq ConnectionChart.Node ConnectionChart.instDecidableEqNode) (instLawfulBEq ConnectionChart.Node ConnectionChart.instDecidableEqNode) ConnectionChart.Node.Connected (LeanGoFsm.Statechart.path ConnectionChart.Leaf ConnectionChart.Node ConnectionChart.Signal ConnectionChart.Effect (OfNat.ofNat Nat 0 (instOfNatNat 0)) ConnectionChart.chart (ConnectionContract.leaf s))) (And (Eq Bool (Connection.enabled s Connection.Event.RestartHandshake) Bool.true) (And (Eq Bool (Connection.inState s Connection.Node.Connected) Bool.true) (Eq (Prod Connection.State (List Connection.Action)) (Connection.step s Connection.Event.RestartHandshake) (Prod.mk Connection.State (List Connection.Action) Connection.State.Handshaking (HAppend.hAppend (List Connection.Action) (List Connection.Action) (List Connection.Action) (instHAppendOfAppend (List Connection.Action) (List.instAppend Connection.Action)) (ite (List Connection.Action) (Eq Connection.State s Connection.State.Handshaking) (Connection.instDecidableEqState s Connection.State.Handshaking) (List.cons Connection.Action Connection.Action.CancelHandshakeTimer (List.nil Connection.Action)) (List.nil Connection.Action)) (List.cons Connection.Action Connection.Action.ResetHandshake (List.cons Connection.Action Connection.Action.ArmHandshakeTimer (List.nil Connection.Action)))))))) (And (Eq Bool (Connection.enabled s Connection.Event.RestartHandshake) Bool.false) (Eq (Prod Connection.State (List Connection.Action)) (Connection.step s Connection.Event.RestartHandshake) (Prod.mk Connection.State (List Connection.Action) s (List.nil Connection.Action))))"
     }
   ],
-  "contract_sha256": "8884ab722a15aca1abf36bba6732cdb2c25c4a761886d63910d01426663014db",
-  "generated_manifest_sha256": "91108da89799280fb08895f94a7c88750f4d7adcb5061081aa637b9667b0239b",
+  "contract_sha256": "58766fbf7e2ab8b65213032bfa162e092348d398278098f18f29921e56e9556e",
+  "generated_manifest_sha256": "0c6e63b370c1a7c296fc83e8102f997a8de120a83faf44373a5383a97538bb5e",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
   "lean_version": "4.36.0",
   "module": "Connection",
   "project_inputs": {
-    "proof/ConnectionContract.lean": "b3acf25b6df31e8e03a2c4d3aaf069c2c8b6b51f668a654698a3d8bfb0292d00",
-    "proof/ConnectionProofs.lean": "10225bf3977d6dda854571fcb4f81d8d71ccbb9e94258452e2fe86b82cc533e1",
-    "source/Connection.lean": "e8455aa4594e1f5ffcedfd0f2dd1d14ca3b69577dc435b53bd58d47b9d2879ee",
+    "proof/ConnectionContract.lean": "bd335c39fd2dad890ea30de798730ace1c2b38e292fb6736501cf9e094b6553b",
+    "proof/ConnectionProofs.lean": "5a652ee497c2546fa5d0773c98c9ac3d16b346d3b0eef6c24ffd9cf5e9d1e3d7",
+    "source/Connection.lean": "10cf8c73f9ce22fd1a32930f9957a576fc4e767555ea5982f82e00bd2c2d22a9",
+    "source/ConnectionChart.lean": "9fefd070284145ca73f32ef64c867cfd5a64115e023d8799efedf5676cef074a",
     "source/LeanGoFsm.lean": "203ff95617d5bdee8572caf03f155ffebbc7388b6816be15cdee3ef75a682af6",
     "source/LeanGoFsm/Core.lean": "458a6d4e73763c0e9b357a870aac44ff78152de82cccdda706a22151710fb638",
     "source/LeanGoFsm/DSL.lean": "7fd510eed9e727d53a75a0189cf051ff9a1959cf95ae8b256f926b43a4807330",
@@ -47,7 +64,7 @@
     "source/LeanGoFsm/ProductTable.lean": "4c602a3ef1865b2803331f2b76eaeaf91af49efb019dd5ac43ffc5a431ae95ba",
     "source/LeanGoFsm/Properties.lean": "c1c3ea1ff99b4215dff1e3e57d04da80ce07d01d247bfaa492d3bb4230291f00",
     "source/LeanGoFsm/Specialize.lean": "2d82ae2725a22e03198c81a332692b5fef12448086889947a85d4ea08fe8ce72",
-    "source/LeanGoFsm/Statechart.lean": "558ff1275edab438aa0d61386c66ca6fcdf9c4e336d3c6c2ce7d8c21b25d438e"
+    "source/LeanGoFsm/Statechart.lean": "403eb560d00c981fa43a318c1f37d7431616b6412ba6e22b4306227a5a9651f7"
   },
   "roots": [
     "Connection.enabled",

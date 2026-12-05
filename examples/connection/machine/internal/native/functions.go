@@ -12,6 +12,8 @@ func Enabled(state State, event Event) bool {
 				return false
 			case 3: // Connection.Event.Ack
 				return false
+			case 4: // Connection.Event.RestartHandshake
+				return false
 			case 0: // Connection.Event.Connect
 				goto j3
 			default: // Connection.Event.Close
@@ -28,27 +30,31 @@ func Enabled(state State, event Event) bool {
 			case 2: // Connection.Event.Close
 				return true
 			case 0: // Connection.Event.Connect
-				goto j7
-			default: // Connection.Event.Ack
-				goto j7
+				goto j8
+			case 3: // Connection.Event.Ack
+				goto j8
+			default: // Connection.Event.RestartHandshake
+				goto j8
 			}
 		}
-	j7:
+	j8:
 		return false
 	case 2: // Connection.State.Open
 		{
 			switch event.tag {
 			case 2: // Connection.Event.Close
 				return true
+			case 4: // Connection.Event.RestartHandshake
+				return true
 			case 0: // Connection.Event.Connect
-				goto j11
+				goto j12
 			case 1: // Connection.Event.Ready
-				goto j11
+				goto j12
 			default: // Connection.Event.Ack
-				goto j11
+				goto j12
 			}
 		}
-	j11:
+	j12:
 		return false
 	case 3: // Connection.State.Closing
 		{
@@ -58,14 +64,33 @@ func Enabled(state State, event Event) bool {
 			case 3: // Connection.Event.Ack
 				return true
 			case 0: // Connection.Event.Connect
-				goto j14
-			default: // Connection.Event.Ready
-				goto j14
+				goto j16
+			case 1: // Connection.Event.Ready
+				goto j16
+			default: // Connection.Event.RestartHandshake
+				goto j16
 			}
 		}
-	j14:
+	j16:
 		return false
-	default: // Connection.State.Closed
+	case 4: // Connection.State.Closed
+		return false
+	default: // Connection.State.Handshaking
+		{
+			switch event.tag {
+			case 1: // Connection.Event.Ready
+				return true
+			case 2: // Connection.Event.Close
+				return true
+			case 4: // Connection.Event.RestartHandshake
+				return true
+			case 0: // Connection.Event.Connect
+				goto j21
+			default: // Connection.Event.Ack
+				goto j21
+			}
+		}
+	j21:
 		return false
 	}
 }
@@ -78,11 +103,13 @@ func EnabledEvents(v1 State) Events {
 	case 1: // Connection.State.Connecting
 		return Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 1}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 2}, f1_1: Events{}}}}}
 	case 2: // Connection.State.Open
-		return Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 2}, f1_1: Events{}}}
+		return Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 2}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 4}, f1_1: Events{}}}}}
 	case 3: // Connection.State.Closing
 		return Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 2}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 3}, f1_1: Events{}}}}}
-	default: // Connection.State.Closed
+	case 4: // Connection.State.Closed
 		return Events{}
+	default: // Connection.State.Handshaking
+		return Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 1}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 2}, f1_1: Events{p: &eventsNode{tag: 1, f1_0: Event{tag: 4}, f1_1: Events{}}}}}}}
 	}
 }
 
@@ -99,7 +126,11 @@ func InState(state State, node Node) bool {
 			return false
 		case 3: // Connection.Node.Closing
 			return false
-		default: // Connection.Node.Closed
+		case 4: // Connection.Node.Closed
+			return false
+		case 5: // Connection.Node.Connected
+			return false
+		default: // Connection.Node.Handshaking
 			return false
 		}
 	case 1: // Connection.State.Connecting
@@ -108,33 +139,41 @@ func InState(state State, node Node) bool {
 			case 1: // Connection.Node.Connecting
 				return true
 			case 0: // Connection.Node.Idle
-				goto j8
+				goto j10
 			case 2: // Connection.Node.Open
-				goto j8
+				goto j10
 			case 3: // Connection.Node.Closing
-				goto j8
-			default: // Connection.Node.Closed
-				goto j8
+				goto j10
+			case 4: // Connection.Node.Closed
+				goto j10
+			case 5: // Connection.Node.Connected
+				goto j10
+			default: // Connection.Node.Handshaking
+				goto j10
 			}
 		}
-	j8:
+	j10:
 		return false
 	case 2: // Connection.State.Open
 		{
 			switch node.tag {
 			case 2: // Connection.Node.Open
 				return true
+			case 5: // Connection.Node.Connected
+				return true
 			case 0: // Connection.Node.Idle
-				goto j11
+				goto j13
 			case 1: // Connection.Node.Connecting
-				goto j11
+				goto j13
 			case 3: // Connection.Node.Closing
-				goto j11
-			default: // Connection.Node.Closed
-				goto j11
+				goto j13
+			case 4: // Connection.Node.Closed
+				goto j13
+			default: // Connection.Node.Handshaking
+				goto j13
 			}
 		}
-	j11:
+	j13:
 		return false
 	case 3: // Connection.State.Closing
 		{
@@ -142,33 +181,62 @@ func InState(state State, node Node) bool {
 			case 3: // Connection.Node.Closing
 				return true
 			case 0: // Connection.Node.Idle
-				goto j14
+				goto j17
 			case 1: // Connection.Node.Connecting
-				goto j14
+				goto j17
 			case 2: // Connection.Node.Open
-				goto j14
-			default: // Connection.Node.Closed
-				goto j14
+				goto j17
+			case 4: // Connection.Node.Closed
+				goto j17
+			case 5: // Connection.Node.Connected
+				goto j17
+			default: // Connection.Node.Handshaking
+				goto j17
 			}
 		}
-	j14:
+	j17:
 		return false
-	default: // Connection.State.Closed
+	case 4: // Connection.State.Closed
 		{
 			switch node.tag {
 			case 4: // Connection.Node.Closed
 				return true
 			case 0: // Connection.Node.Idle
-				goto j17
+				goto j20
 			case 1: // Connection.Node.Connecting
-				goto j17
+				goto j20
 			case 2: // Connection.Node.Open
-				goto j17
-			default: // Connection.Node.Closing
-				goto j17
+				goto j20
+			case 3: // Connection.Node.Closing
+				goto j20
+			case 5: // Connection.Node.Connected
+				goto j20
+			default: // Connection.Node.Handshaking
+				goto j20
 			}
 		}
-	j17:
+	j20:
+		return false
+	default: // Connection.State.Handshaking
+		{
+			switch node.tag {
+			case 5: // Connection.Node.Connected
+				return true
+			case 6: // Connection.Node.Handshaking
+				return true
+			case 0: // Connection.Node.Idle
+				goto j23
+			case 1: // Connection.Node.Connecting
+				goto j23
+			case 2: // Connection.Node.Open
+				goto j23
+			case 3: // Connection.Node.Closing
+				goto j23
+			default: // Connection.Node.Closed
+				goto j23
+			}
+		}
+	j23:
 		return false
 	}
 }
@@ -191,7 +259,9 @@ func StepResult(state State, event Event) Result {
 					goto j3
 				case 2: // Connection.Event.Close
 					return Result{State: State{tag: 4}, Actions: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 3}, f1_1: Actions{}}}}
-				default: // Connection.Event.Ack
+				case 3: // Connection.Event.Ack
+					goto j3
+				default: // Connection.Event.RestartHandshake
 					goto j3
 				}
 			case 1: // Connection.State.Connecting
@@ -203,7 +273,9 @@ func StepResult(state State, event Event) Result {
 						return Result{State: State{tag: 3}, Actions: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 2}, f1_1: Actions{}}}}
 					case 0: // Connection.Event.Connect
 						goto j22
-					default: // Connection.Event.Ack
+					case 3: // Connection.Event.Ack
+						goto j22
+					default: // Connection.Event.RestartHandshake
 						goto j22
 					}
 				}
@@ -214,6 +286,8 @@ func StepResult(state State, event Event) Result {
 					switch event.tag {
 					case 2: // Connection.Event.Close
 						return Result{State: State{tag: 3}, Actions: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 2}, f1_1: Actions{}}}}
+					case 4: // Connection.Event.RestartHandshake
+						return Result{State: State{tag: 5}, Actions: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 5}, f1_1: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 6}, f1_1: Actions{}}}}}}
 					case 0: // Connection.Event.Connect
 						goto j35
 					case 1: // Connection.Event.Ready
@@ -232,14 +306,33 @@ func StepResult(state State, event Event) Result {
 					case 3: // Connection.Event.Ack
 						goto j6
 					case 0: // Connection.Event.Connect
-						goto j43
-					default: // Connection.Event.Ready
-						goto j43
+						goto j50
+					case 1: // Connection.Event.Ready
+						goto j50
+					default: // Connection.Event.RestartHandshake
+						goto j50
 					}
 				}
-			j43:
+			j50:
 				return Result{State: state, Actions: Actions{}}
-			default: // Connection.State.Closed
+			case 4: // Connection.State.Closed
+				return Result{State: state, Actions: Actions{}}
+			default: // Connection.State.Handshaking
+				{
+					switch event.tag {
+					case 1: // Connection.Event.Ready
+						return Result{State: State{tag: 2}, Actions: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 4}, f1_1: Actions{}}}}
+					case 2: // Connection.Event.Close
+						return Result{State: State{tag: 3}, Actions: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 4}, f1_1: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 2}, f1_1: Actions{}}}}}}
+					case 4: // Connection.Event.RestartHandshake
+						return Result{State: state, Actions: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 4}, f1_1: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 5}, f1_1: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 6}, f1_1: Actions{}}}}}}}}
+					case 0: // Connection.Event.Connect
+						goto j55
+					default: // Connection.Event.Ack
+						goto j55
+					}
+				}
+			j55:
 				return Result{State: state, Actions: Actions{}}
 			}
 		}

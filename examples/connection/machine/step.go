@@ -15,24 +15,31 @@ type Event = native.Event
 type Action = native.Action
 type Node = native.Node
 
-func StateIdle() State         { return State{native.StateIdle()} }
-func StateConnecting() State   { return State{native.StateConnecting()} }
-func StateOpen() State         { return State{native.StateOpen()} }
-func StateClosing() State      { return State{native.StateClosing()} }
-func StateClosed() State       { return State{native.StateClosed()} }
-func EventConnect() Event      { return native.EventConnect() }
-func EventReady() Event        { return native.EventReady() }
-func EventClose() Event        { return native.EventClose() }
-func EventAck() Event          { return native.EventAck() }
-func ActionDial() Action       { return native.ActionDial() }
-func ActionOpen() Action       { return native.ActionOpen() }
-func ActionBeginClose() Action { return native.ActionBeginClose() }
-func ActionRelease() Action    { return native.ActionRelease() }
-func NodeIdle() Node           { return native.NodeIdle() }
-func NodeConnecting() Node     { return native.NodeConnecting() }
-func NodeOpen() Node           { return native.NodeOpen() }
-func NodeClosing() Node        { return native.NodeClosing() }
-func NodeClosed() Node         { return native.NodeClosed() }
+func StateIdle() State                   { return State{native.StateIdle()} }
+func StateConnecting() State             { return State{native.StateConnecting()} }
+func StateOpen() State                   { return State{native.StateOpen()} }
+func StateClosing() State                { return State{native.StateClosing()} }
+func StateClosed() State                 { return State{native.StateClosed()} }
+func StateHandshaking() State            { return State{native.StateHandshaking()} }
+func EventConnect() Event                { return native.EventConnect() }
+func EventReady() Event                  { return native.EventReady() }
+func EventClose() Event                  { return native.EventClose() }
+func EventAck() Event                    { return native.EventAck() }
+func EventRestartHandshake() Event       { return native.EventRestartHandshake() }
+func ActionDial() Action                 { return native.ActionDial() }
+func ActionOpen() Action                 { return native.ActionOpen() }
+func ActionBeginClose() Action           { return native.ActionBeginClose() }
+func ActionRelease() Action              { return native.ActionRelease() }
+func ActionCancelHandshakeTimer() Action { return native.ActionCancelHandshakeTimer() }
+func ActionResetHandshake() Action       { return native.ActionResetHandshake() }
+func ActionArmHandshakeTimer() Action    { return native.ActionArmHandshakeTimer() }
+func NodeIdle() Node                     { return native.NodeIdle() }
+func NodeConnecting() Node               { return native.NodeConnecting() }
+func NodeOpen() Node                     { return native.NodeOpen() }
+func NodeClosing() Node                  { return native.NodeClosing() }
+func NodeClosed() Node                   { return native.NodeClosed() }
+func NodeConnected() Node                { return native.NodeConnected() }
+func NodeHandshaking() Node              { return native.NodeHandshaking() }
 
 // InState reports whether node is on the active path, including the leaf.
 func InState(s State, node Node) bool { return native.InState(s.stateValue, node) }
@@ -85,6 +92,8 @@ func (s *State) UnmarshalJSON(data []byte) error {
 		*s = StateClosing()
 	case StateClosed().String():
 		*s = StateClosed()
+	case StateHandshaking().String():
+		*s = StateHandshaking()
 	default:
 		return fmt.Errorf("unknown %s state %q", machineName, saved.State)
 	}
