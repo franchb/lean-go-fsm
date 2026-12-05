@@ -22,6 +22,14 @@
       "axioms": [
         "propext"
       ],
+      "expected": "OrderContract.mailboxPrefix",
+      "name": "OrderProofs.mailbox_is_serial",
+      "statement": "∀ (initial : Order.State) (s : Order.State) (admitted : List Order.Event) (pending : List Order.Event) (replies : List (LeanGoFsm.Mailbox.Reply Order.State Order.Event Order.Action)), LeanGoFsm.Mailbox.Execution Order.State Order.Event Order.Action Order.step initial admitted pending s replies → And (Eq (List Order.Event) (HAppend.hAppend (List Order.Event) (List Order.Event) (List Order.Event) (instHAppendOfAppend (List Order.Event) (List.instAppend Order.Event)) (List.map (LeanGoFsm.Mailbox.Reply Order.State Order.Event Order.Action) Order.Event (LeanGoFsm.Mailbox.Reply.event Order.State Order.Event Order.Action) replies) pending) admitted) (Eq (Prod Order.State (List Order.Action)) (Prod.mk Order.State (List Order.Action) s (List.flatMap (LeanGoFsm.Mailbox.Reply Order.State Order.Event Order.Action) Order.Action (LeanGoFsm.Mailbox.Reply.actions Order.State Order.Event Order.Action) replies)) (LeanGoFsm.Machine.runFrom Order.State Order.Event Order.Action Order.instDecidableEqState Order.instFintypeState Order.instFintypeEvent Order.machine initial (List.filterMap (LeanGoFsm.Mailbox.Reply Order.State Order.Event Order.Action) Order.Event (LeanGoFsm.Mailbox.Reply.committedEvent Order.State Order.Event Order.Action) replies)))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
       "expected": "OrderContract.shippedAfterPaid",
       "name": "OrderProofs.no_shipped_without_paid",
       "statement": "∀ (es : List Order.Event), Eq Order.State (Prod.fst Order.State (List Order.Action) (LeanGoFsm.Machine.run Order.State Order.Event Order.Action Order.instDecidableEqState Order.instFintypeState Order.instFintypeEvent Order.machine es)) Order.State.Shipped → Membership.mem Order.State (List Order.State) (List.instMembership Order.State) (OrderContract.beforeStates (LeanGoFsm.Machine.init Order.State Order.Event Order.Action Order.instDecidableEqState Order.instFintypeState Order.instFintypeEvent Order.machine) es) Order.State.Paid"
@@ -42,20 +50,21 @@
       "statement": "∀ (s : Order.State) (e : Order.Event), Exists Order.State (fun (t : Order.State) => Exists (List Order.Action) (fun (as : List Order.Action) => Eq (Prod Order.State (List Order.Action)) (Order.step s e) (Prod.mk Order.State (List Order.Action) t as)))"
     }
   ],
-  "contract_sha256": "adcd2950a14c693d80c03946bf10a60a327d26dc5beed502ab7dece5106a6de8",
-  "generated_manifest_sha256": "c545661632f0ce6c60e6501b20dcee861433b59cfee34e7449f3ee02f9d3e092",
+  "contract_sha256": "d5092182fcbabc47179a98883575de8019ff3f01b0333cb59738a72c6d05388e",
+  "generated_manifest_sha256": "dbf34282d9be0099a2a144d0482d5240be3424a8ee26acd58c97931a51d5597b",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
   "lean_version": "4.36.0",
   "module": "Order",
   "project_inputs": {
-    "proof/OrderContract.lean": "c57fd1b44a8488b1ed179437fdbb4228455e1bf8f61bd24bf38a5c8330005d5e",
-    "proof/OrderProofs.lean": "b604e4e1d7ff6e312168274d3733a21a5d54dda166ee9a7505e5c2dcbb7506ea",
-    "source/LeanGoFsm.lean": "29a4377421266407d896a7eba69d32f83f6829540853ebdb85b8a41a5788d195",
+    "proof/OrderContract.lean": "279c3d1d5dbcb4c4d559c2bec336251393b37039512477afeee49a6d4f7485e0",
+    "proof/OrderProofs.lean": "a438bfb6f501835d349eb63b57500632480e7aba2a2b6e01cac76504bdf3ef7e",
+    "source/LeanGoFsm.lean": "541341b037863a9457095f96dcb444f3628fa3dc557ee07191e945b110223b47",
     "source/LeanGoFsm/Core.lean": "458a6d4e73763c0e9b357a870aac44ff78152de82cccdda706a22151710fb638",
     "source/LeanGoFsm/DSL.lean": "7fd510eed9e727d53a75a0189cf051ff9a1959cf95ae8b256f926b43a4807330",
     "source/LeanGoFsm/Effects.lean": "565ef63bf17cd123614994301c044cc846ce1fb88d34009f08b299a8905a8131",
     "source/LeanGoFsm/Inputs.lean": "3f0ac5043508635832e586c0ef5c6788af5868b1ef851422ec886a2edfa4df60",
+    "source/LeanGoFsm/Mailbox.lean": "be5100b0ad6f873afbd289deee7e0b90fede84d569722a88877b65383d1688aa",
     "source/LeanGoFsm/Migration.lean": "dc50aa7b9843141e00993d6932a87463490884ede1c3ab90da7de38a9bd00f5b",
     "source/LeanGoFsm/OnChange.lean": "f3a857243ea6b633f08a7237843809ee6196c85b836034640b9d01b5b12b5d82",
     "source/LeanGoFsm/Product.lean": "2bcdc87a00f969bfb0296d112a57b45b8a1448a11a84a751e5a0af006b29c541",

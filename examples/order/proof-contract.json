@@ -30,6 +30,10 @@
     {
       "theorem": "OrderProofs.step_total",
       "expected": "OrderContract.total"
+    },
+    {
+      "theorem": "OrderProofs.mailbox_is_serial",
+      "expected": "OrderContract.mailboxPrefix"
     }
   ]
 }

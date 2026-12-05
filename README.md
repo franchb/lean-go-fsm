@@ -131,6 +131,22 @@ The order example retries a charge after the processor accepted it and the worke
 
 Use `effectpayload.Encode` to write JSON arguments with a wire version and `effectpayload.Decoders[T]` to read older versions into your current type. The upload worker can drain timers queued by alpha.14. If the oldest effect uses an unknown version, delivery returns `*effectpayload.UnknownVersionError` and preserves that upload’s queue in order. [Worker upgrade test](tests/upgrade/outbox.sh)
 
+## Dispatch from concurrent Go callers
+
+Share one `runner.NewMailbox` per machine instance when HTTP handlers, timers or other goroutines submit commands concurrently. Each `Submit` assigns a sequence number and returns a receipt as soon as the event enters the queue. A worker processes events in that order and exits when the queue empties.
+
+```go
+orders := runner.NewMailbox(restoredState, order.Step, save)
+
+// In a request handler sharing orders with other callers.
+receipt := orders.Submit(order.EventPay())
+state, actions, err := receipt.Wait()
+```
+
+`Wait` returns the committed state at that command’s position. On a save error it returns the previous state, an empty action slice, and the hook’s error. The next command starts from that state. `orders.State()` can read the last published state while a save is blocked. The queue is in memory. Use the save hook to persist actions with the state when delivery must survive a restart.
+
+Lean proves that after every modeled execution prefix, processed events followed by pending events equal the admission sequence. The published state and actions in receipt order equal a serial run of the successfully saved commands. Go synchronization and the order in which callers execute external effects are outside the proof. The Go race test blocks a save, admits two competing callers, and checks their individual results against the generated order machine. [Lean mailbox model](Lean/LeanGoFsm/Mailbox.lean) · [Go acceptance test](runner/mailbox_test.go)
+
 ## Generate and verify
 
 Install the CLI with `go install github.com/franchb/lean-go-fsm/cmd/lean-go-fsm@v0.1.0-alpha.22`. Generation requires Go 1.27.4 and Lean/Lake 4.36.0. The Go module pins the extractor to release `v0.1.0-alpha.20`. The generated packages use only Go and the standard library.
@@ -275,7 +291,7 @@ The upload example splits a 64-bit attempt ID into two JSON-safe 32-bit words. I
 
 | Example | Kernel-checked claims |
 | --- | --- |
-| [Order](examples/order/proof/OrderProofs.lean) | `no_shipped_without_paid`, `refund_only_after_charge`, `cancel_terminal_in_two`, `bounded_terminal`, `step_total` |
+| [Order](examples/order/proof/OrderProofs.lean) | `no_shipped_without_paid`, `refund_only_after_charge`, `cancel_terminal_in_two`, `bounded_terminal`, `step_total`, `mailbox_is_serial` |
 | [Resumable upload](examples/upload/README.md) | `flat_trace_agreement`, `startup_agreement`, `stale_timeout_ignored`, `wrong_ack_ignored`, `resume_rearms_pending_part`, `typed_step_refines_policy`, `enabled_input_iff_handler_selected`, `in_state_iff_active_path`, `cancel_from_every_live_phase`, `effect_trace_erases_to_actions`, `pause_resume_timer_arguments`, `stale_timeout_emits_no_effects` |
 | [Rollout readiness](examples/rollout/proof/RolloutProofs.lean) | `initial_pair`, `specialized_run_agrees`, `containers_run_independently`, `target_runs_independently`, `ready_iff_both`, `base_run_agrees`, `readiness_changes_exact`, `step_actions_in_order`, `whole_observation_step` |
 | [Connection](examples/connection/proof/ConnectionProofs.lean) | `no_double_open`, `close_always_reachable`, `close_in_two`, `flat_trace_agreement`, `restart_keeps_socket` |

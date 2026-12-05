@@ -23,4 +23,6 @@ theorem cancel_terminal_in_two : cancelTerminates := by
 theorem bounded_terminal : boundedTermination := by unfold boundedTermination; decide +kernel
 theorem step_total : total := fun s e => ⟨_, _, (Prod.eta (step s e)).symm⟩
 
+theorem mailbox_is_serial : mailboxPrefix := fun h => LeanGoFsm.Mailbox.serial_prefix machine h
+
 end OrderProofs
