@@ -33,7 +33,7 @@ roots = ["UploadChart", "Upload"]
 [[lean_lib]]
 name = "UploadProofs"
 srcDir = "examples/upload/proof"
-roots = ["UploadContract", "UploadProofs"]
+roots = ["UploadContract", "UploadProofs", "LegacyUploadChart", "LegacyUpload", "UploadMigration", "UploadMigrationProofs"]
 
 [[lean_lib]]
 name = "Rollout"

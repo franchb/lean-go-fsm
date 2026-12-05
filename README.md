@@ -243,6 +243,12 @@ The upload upgrade fixture changes the accepted part range to 1–10,000. The fi
 
 For models emitting typed effects, use `replay.CompareEffects` with an `EffectAdapter` for each version. Supply equality functions for both the normalized data and the effects. Compare each effect’s kind and captured arguments in emission order. In the [timer upgrade test](tests/upgrade/testdata/effects_test.go), both packages enter the same state with attempt 7 and emit `ArmTimer`. Comparing arguments reveals that the candidate armed attempt 0. Run `bash tests/upgrade/typed.sh --effects` to check both examples.
 
+### Prove compatibility after a typed snapshot migration
+
+Use `LeanGoFsm.Migration.Contract` when a deployment changes how it stores a session. Define a relation over both versions’ control state and data. Prove that migrating a valid old snapshot establishes the relation and that one shared typed input preserves it, including handler availability and the ordered list of effects with all arguments. The library then proves agreement for every finite input stream. [Reusable Lean contract](Lean/LeanGoFsm/Migration.lean)
+
+The upload example splits a 64-bit attempt ID into two JSON-safe 32-bit words. Its proof compares both versions’ upload logic, including the released guards and timer argument binder. Go tests restore a waiting upload written by v0.1.0-alpha.22 and exercise both codecs. Run `bash tests/upgrade/typed-migration.sh` to replay the acknowledgements and see generation reject a changed timer ID even with identical finite tables. [Go migration example](examples/upload/README.md#upgrade-a-saved-upload) · [Upload proof](examples/upload/proof/UploadMigrationProofs.lean)
+
 ## Examples
 
 | Example | Kernel-checked claims |

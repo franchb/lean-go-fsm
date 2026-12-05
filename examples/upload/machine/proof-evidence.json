@@ -3,6 +3,15 @@
   "claims": [
     {
       "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "UploadMigration.futureBehavior",
+      "name": "UploadMigrationProofs.future_behavior",
+      "statement": "∀ (s : UploadMigration.Old) (inputs : List Upload.Input), And (UploadMigration.related (Prod.fst UploadMigration.Old (List (LeanGoFsm.Migration.Observation Upload.Effect)) (LeanGoFsm.Migration.run UploadMigration.Old Upload.Input Upload.Effect UploadMigration.oldStep s inputs)) (Prod.fst UploadMigration.Saved (List (LeanGoFsm.Migration.Observation Upload.Effect)) (LeanGoFsm.Migration.run UploadMigration.Saved Upload.Input Upload.Effect UploadMigration.newStep (UploadMigration.migrate s) inputs))) (Eq (List (LeanGoFsm.Migration.Observation Upload.Effect)) (Prod.snd UploadMigration.Old (List (LeanGoFsm.Migration.Observation Upload.Effect)) (LeanGoFsm.Migration.run UploadMigration.Old Upload.Input Upload.Effect UploadMigration.oldStep s inputs)) (Prod.snd UploadMigration.Saved (List (LeanGoFsm.Migration.Observation Upload.Effect)) (LeanGoFsm.Migration.run UploadMigration.Saved Upload.Input Upload.Effect UploadMigration.newStep (UploadMigration.migrate s) inputs)))"
+    },
+    {
+      "axioms": [
         "propext"
       ],
       "expected": "UploadContract.parentCancel",
@@ -99,20 +108,25 @@
       "statement": "∀ (s : Upload.State) (d : Upload.Data) (p : UInt32) (t : UInt64), Or (Ne UInt32 p (Upload.Data.part d)) (Ne UInt64 t (Upload.Data.attempt d)) → UploadContract.unchanged s d (Upload.Input.Ack p t)"
     }
   ],
-  "contract_sha256": "dbd1192090c24a932876bca33a8ab5261f8b0ad5e03688d92acaafc649b5da25",
-  "generated_manifest_sha256": "cad13ad4d9dda54bc4bb542f710ae9d613577ab26697f895328467526dd6a338",
+  "contract_sha256": "0d8ae697f82b4dfa36a35696c1ce59b05b06def04b0bca6c1efa1b7ec985acbc",
+  "generated_manifest_sha256": "03a9a2765a8b9b754e4589f347ceba99c3b23122ab7991ba77421a3b35287383",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
   "lean_version": "4.36.0",
   "module": "Upload",
   "project_inputs": {
+    "proof/LegacyUpload.lean": "3e12a207b0f785846c1a8b4165ec468e8bf3051920134e9b923ad03f2ecdbbf1",
+    "proof/LegacyUploadChart.lean": "08aac3c57a80219ce1b3879c7cb7313969241bc53fdc986c55ff83c2abb9f8b4",
     "proof/UploadContract.lean": "d8509fc9241836313c2b8b73b010ce3e186bdb38c913a899e2deedce3562e2f2",
+    "proof/UploadMigration.lean": "e9b16d3f536b9e6fb3200749beabf287829b47d9d0366ca661c49ed89ed643a4",
+    "proof/UploadMigrationProofs.lean": "f06a420686d5bfff4ab6220b57c75e88c6096c5bd6aeea17db2673e9fd8ae4c9",
     "proof/UploadProofs.lean": "74964b5fe35e24be1a98d62ba034e7c8d2320d871376cad009bfde6f7e5521b6",
-    "source/LeanGoFsm.lean": "203ff95617d5bdee8572caf03f155ffebbc7388b6816be15cdee3ef75a682af6",
+    "source/LeanGoFsm.lean": "29a4377421266407d896a7eba69d32f83f6829540853ebdb85b8a41a5788d195",
     "source/LeanGoFsm/Core.lean": "458a6d4e73763c0e9b357a870aac44ff78152de82cccdda706a22151710fb638",
     "source/LeanGoFsm/DSL.lean": "7fd510eed9e727d53a75a0189cf051ff9a1959cf95ae8b256f926b43a4807330",
     "source/LeanGoFsm/Effects.lean": "565ef63bf17cd123614994301c044cc846ce1fb88d34009f08b299a8905a8131",
     "source/LeanGoFsm/Inputs.lean": "3f0ac5043508635832e586c0ef5c6788af5868b1ef851422ec886a2edfa4df60",
+    "source/LeanGoFsm/Migration.lean": "dc50aa7b9843141e00993d6932a87463490884ede1c3ab90da7de38a9bd00f5b",
     "source/LeanGoFsm/OnChange.lean": "f3a857243ea6b633f08a7237843809ee6196c85b836034640b9d01b5b12b5d82",
     "source/LeanGoFsm/Product.lean": "2bcdc87a00f969bfb0296d112a57b45b8a1448a11a84a751e5a0af006b29c541",
     "source/LeanGoFsm/ProductTable.lean": "4c602a3ef1865b2803331f2b76eaeaf91af49efb019dd5ac43ffc5a431ae95ba",

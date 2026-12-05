@@ -63,6 +63,10 @@
     {
       "theorem": "UploadProofs.stale_timeout_emits_no_effects",
       "expected": "UploadContract.staleTimeoutEffects"
+    },
+    {
+      "theorem": "UploadMigrationProofs.future_behavior",
+      "expected": "UploadMigration.futureBehavior"
     }
   ]
 }
