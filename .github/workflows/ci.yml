@@ -39,6 +39,8 @@ jobs:
           go -C tests/consumer test -count=1 ./...
       - name: Import a looplab Go table and compare every state and event
         run: bash tests/looplab/verify.sh
+      - name: Compare an imported hierarchy with qmuntal/stateless
+        run: bash tests/stateless/verify.sh
       - run: bash tests/consumer/verify-initial.sh
       - run: bash tests/consumer/verify-ctoridx.sh
       - name: Reject an unconditional checkout cycle before generation

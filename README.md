@@ -74,6 +74,30 @@ The importer reads a named, parameterless function that directly returns `fsm.Ne
 
 Run `bash tests/looplab/verify.sh` to generate the model in a separate Go module and compare it with `looplab/fsm` v1.0.3 for every pair. The test checks missing events and the upstream self-loop result as well as the resulting state. [Go fixture and acceptance test](tests/looplab)
 
+## Import a qmuntal/stateless hierarchy from Go
+
+For an existing `qmuntal/stateless` factory, add these directives alongside the function and run `go generate`. The second command checks the Lean proofs and writes a Go package with `Initial`, `InState`, `Enabled` and `Step`.
+
+```go
+//go:generate lean-go-fsm import-stateless link.go NewLink -o model
+//go:generate lean-go-fsm gen model/source/StatelessNewLink.lean -o machine
+
+func NewLink() *stateless.StateMachine {
+    sm := stateless.NewStateMachine("offline")
+    sm.Configure("offline").Permit("connect", "handshake")
+    sm.Configure("connected").Permit("disconnect", "offline")
+    sm.Configure("handshake").SubstateOf("connected").Permit("ready", "open")
+    sm.Configure("open").SubstateOf("connected").Permit("retry", "handshake")
+    return sm
+}
+```
+
+Both connected leaves inherit `disconnect`. Only `open` enables `retry`. A leaf's own permit takes precedence over an ancestor's permit for the same trigger. An unavailable trigger leaves the generated state unchanged and emits no actions.
+
+The importer reads a parameterless factory that creates and returns one machine. Its name starts with an ASCII letter and may contain letters, digits and underscores. Use literal UTF-8 string labels and declare at least one `Permit`. Chain `Configure`, `SubstateOf` and guard-free `Permit` calls, or bind a configuration to a local with `:=`. The initial state and every destination must be leaves. Guards, callbacks, dynamic destinations, conflicting declarations and cycles produce source-located errors.
+
+The proof contract records the original parent and permit declarations in `model/proof/StatelessNewLinkContract.lean`. Lean proves acyclic ancestry and compares the generated membership, availability, destination and empty action list against a leaf-first lookup for every modeled leaf and trigger. Run `bash tests/stateless/verify.sh` to generate into a separate Go module and compare the public API with Stateless v1.8.0 using `go test`. [Go fixture and comparison](tests/stateless)
+
 ## Hierarchical machines
 
 Define a statechart in Lean and compile it to a flat transition table. The active leaf gets the first chance to handle an event, then its ancestors in order. An external transition emits exit actions, transition actions, then entry actions. A shallow history slot remembers the direct child. A deep slot remembers the leaf, so a paused upload waiting for acknowledgement can resume without sending the part again. The flattening theorems cover every run and its ordered actions. [Statechart semantics and extraction](docs/statecharts.md)

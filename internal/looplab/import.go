@@ -4,11 +4,11 @@ package looplab
 import (
 	"fmt"
 	"go/ast"
-	"go/parser"
 	"go/token"
-	"regexp"
 	"slices"
 	"strconv"
+
+	"github.com/franchb/lean-go-fsm/internal/gofactory"
 )
 
 type Row struct{ Source, Event, Target string }
@@ -19,49 +19,17 @@ type Table struct {
 	Rows            []Row
 }
 
-var identifier = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]*$`)
-
 // Parse reads a named zero-argument factory whose only statement returns NewFSM.
 func Parse(filename, factory string) (Table, error) {
-	fset := token.NewFileSet()
-	file, err := parser.ParseFile(fset, filename, nil, parser.SkipObjectResolution)
+	f, err := gofactory.Read(filename, factory, "github.com/looplab/fsm", "fsm")
 	if err != nil {
 		return Table{}, err
 	}
-	pkg := ""
-	for _, spec := range file.Imports {
-		path, _ := strconv.Unquote(spec.Path.Value)
-		if path == "github.com/looplab/fsm" {
-			pkg = "fsm"
-			if spec.Name != nil {
-				pkg = spec.Name.Name
-			}
-		}
+	table, err := parseFactory(f.Decl, f.Package)
+	if err != nil {
+		return Table{}, fmt.Errorf("%s: %s: %w", f.Files.Position(f.Decl.Pos()), factory, err)
 	}
-	if pkg == "" || pkg == "." || pkg == "_" {
-		return Table{}, fmt.Errorf("%s: expected a named import of github.com/looplab/fsm", filename)
-	}
-	for _, decl := range file.Decls {
-		f, ok := decl.(*ast.FuncDecl)
-		if !ok || f.Recv != nil || f.Name.Name != factory {
-			continue
-		}
-		table, err := parseFactory(f, pkg)
-		if err != nil {
-			return Table{}, fmt.Errorf("%s: %s: %w", fset.Position(f.Pos()), factory, err)
-		}
-		return table, nil
-	}
-	return Table{}, fmt.Errorf("%s: factory %q not found", filename, factory)
-}
-
-func selected(expr ast.Expr, pkg, name string) bool {
-	sel, ok := expr.(*ast.SelectorExpr)
-	if !ok {
-		return false
-	}
-	id, ok := sel.X.(*ast.Ident)
-	return ok && id.Name == pkg && sel.Sel.Name == name
+	return table, nil
 }
 
 func parseFactory(f *ast.FuncDecl, pkg string) (Table, error) {
@@ -71,7 +39,7 @@ func parseFactory(f *ast.FuncDecl, pkg string) (Table, error) {
 	}
 	result := f.Type.Results.List[0]
 	ptr, ok := result.Type.(*ast.StarExpr)
-	if !ok || !selected(ptr.X, pkg, "FSM") || len(result.Names) != 0 {
+	if !ok || !gofactory.Selected(ptr.X, pkg, "FSM") || len(result.Names) != 0 {
 		return Table{}, fmt.Errorf("expected an unnamed *%s.FSM result", pkg)
 	}
 	ret, ok := f.Body.List[0].(*ast.ReturnStmt)
@@ -79,18 +47,18 @@ func parseFactory(f *ast.FuncDecl, pkg string) (Table, error) {
 		return Table{}, fmt.Errorf("expected return %s.NewFSM(...)", pkg)
 	}
 	call, ok := ret.Results[0].(*ast.CallExpr)
-	if !ok || !selected(call.Fun, pkg, "NewFSM") || len(call.Args) != 3 || call.Ellipsis.IsValid() {
+	if !ok || !gofactory.Selected(call.Fun, pkg, "NewFSM") || len(call.Args) != 3 || call.Ellipsis.IsValid() {
 		return Table{}, fmt.Errorf("expected a direct %s.NewFSM(initial, events, callbacks) call", pkg)
 	}
 	callbacks, ok := call.Args[2].(*ast.CompositeLit)
-	if !ok || !selected(callbacks.Type, pkg, "Callbacks") || len(callbacks.Elts) != 0 {
+	if !ok || !gofactory.Selected(callbacks.Type, pkg, "Callbacks") || len(callbacks.Elts) != 0 {
 		return Table{}, fmt.Errorf("expected empty %s.Callbacks{} for a callback-free table", pkg)
 	}
 	initial, err := literal(call.Args[0])
 	if err != nil {
 		return Table{}, fmt.Errorf("initial state: %w", err)
 	}
-	if !identifier.MatchString(f.Name.Name) {
+	if !gofactory.PlainIdentifier.MatchString(f.Name.Name) {
 		return Table{}, fmt.Errorf("factory name must be an ASCII identifier beginning with a letter")
 	}
 	return parseEvents(call.Args[1], pkg, Table{Module: "Looplab" + f.Name.Name, Initial: initial})
@@ -98,7 +66,7 @@ func parseFactory(f *ast.FuncDecl, pkg string) (Table, error) {
 
 func parseEvents(expr ast.Expr, pkg string, table Table) (Table, error) {
 	events, ok := expr.(*ast.CompositeLit)
-	if !ok || !selected(events.Type, pkg, "Events") || len(events.Elts) == 0 {
+	if !ok || !gofactory.Selected(events.Type, pkg, "Events") || len(events.Elts) == 0 {
 		return Table{}, fmt.Errorf("expected a nonempty %s.Events literal", pkg)
 	}
 	seen := make(map[[2]string]bool)
@@ -132,15 +100,15 @@ func literal(expr ast.Expr) (string, error) {
 		return "", fmt.Errorf("expected a string literal")
 	}
 	value, err := strconv.Unquote(lit.Value)
-	if err != nil || !identifier.MatchString(value) {
-		return "", fmt.Errorf("expected a literal matching %s, got %s", identifier, lit.Value)
+	if err != nil || !gofactory.PlainIdentifier.MatchString(value) {
+		return "", fmt.Errorf("expected a literal matching %s, got %s", gofactory.PlainIdentifier, lit.Value)
 	}
 	return value, nil
 }
 
 func eventFields(expr ast.Expr, pkg string) (map[string]ast.Expr, error) {
 	event, ok := expr.(*ast.CompositeLit)
-	if !ok || (event.Type != nil && !selected(event.Type, pkg, "EventDesc")) {
+	if !ok || (event.Type != nil && !gofactory.Selected(event.Type, pkg, "EventDesc")) {
 		return nil, fmt.Errorf("expected a literal EventDesc")
 	}
 	fields := make(map[string]ast.Expr)

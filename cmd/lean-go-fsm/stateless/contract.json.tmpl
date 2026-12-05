@@ -1,0 +1,12 @@
+{
+  "schema": "lean-go-proof-contract/v1",
+  "source_dir": "source",
+  "proof_dir": "proof",
+  "module": "{{.Module}}",
+  "roots": ["{{.Module}}.initialState", "{{.Module}}.inState", "{{.Module}}.enabled", "{{.Module}}.stepResult"],
+  "claims": [
+    {"theorem": "{{.Module}}Proofs.acyclic_parents", "expected": "{{.Module}}Contract.acyclic"},
+    {"theorem": "{{.Module}}Proofs.active_membership", "expected": "{{.Module}}Contract.membershipAgreement"},
+    {"theorem": "{{.Module}}Proofs.agrees_with_permits", "expected": "{{.Module}}Contract.lookupAgreement"}
+  ]
+}

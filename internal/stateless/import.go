@@ -1,0 +1,282 @@
+// Package stateless reads literal qmuntal/stateless hierarchies without executing Go code.
+package stateless
+
+import (
+	"fmt"
+	"go/ast"
+	"go/token"
+	"maps"
+	"slices"
+	"strconv"
+	"unicode/utf8"
+
+	"github.com/franchb/lean-go-fsm/internal/gofactory"
+)
+
+type Parent struct{ Child, Parent string }
+type Permit struct{ Source, Event, Target string }
+type Leaf struct {
+	Name string
+	Path []string // leaf first
+}
+
+type Hierarchy struct {
+	Module, Initial string
+	Nodes, Events   []string
+	Leaves          []Leaf
+	Parents         []Parent
+	Permits, Rows   []Permit // local declarations and flattened rows respectively
+}
+
+type key struct{ state, event string }
+
+type reader struct {
+	*gofactory.Factory
+	machine string
+	configs map[string]string
+	nodes   map[string]bool
+	events  map[string]bool
+	parent  map[string]string
+	permit  map[key]string
+	targets []label
+	model   Hierarchy
+}
+
+type label struct {
+	value string
+	pos   token.Pos
+}
+
+func Parse(filename, factory string) (Hierarchy, error) {
+	f, err := gofactory.Read(filename, factory, "github.com/qmuntal/stateless", "stateless")
+	if err != nil {
+		return Hierarchy{}, err
+	}
+	r := reader{Factory: f, configs: map[string]string{}, nodes: map[string]bool{}, events: map[string]bool{},
+		parent: map[string]string{}, permit: map[key]string{}}
+	if err := r.readFactory(); err != nil {
+		return Hierarchy{}, err
+	}
+	if err := r.flatten(); err != nil {
+		return Hierarchy{}, err
+	}
+	return r.model, nil
+}
+
+func (r *reader) fail(pos token.Pos, message string, args ...any) error {
+	return fmt.Errorf("%s: %s: %s", r.Files.Position(pos), r.Decl.Name.Name, fmt.Sprintf(message, args...))
+}
+
+func (r *reader) literal(expr ast.Expr) (label, error) {
+	if lit, ok := expr.(*ast.BasicLit); ok && lit.Kind == token.STRING {
+		s, err := strconv.Unquote(lit.Value)
+		if err == nil && utf8.ValidString(s) {
+			return label{s, expr.Pos()}, nil
+		}
+	}
+	return label{}, r.fail(expr.Pos(), "expected a literal UTF-8 string label")
+}
+
+func binding(stmt ast.Stmt) (string, *ast.CallExpr, bool) {
+	assign, ok := stmt.(*ast.AssignStmt)
+	if !ok || assign.Tok != token.DEFINE || len(assign.Lhs) != 1 || len(assign.Rhs) != 1 {
+		return "", nil, false
+	}
+	id, ok := assign.Lhs[0].(*ast.Ident)
+	call, isCall := assign.Rhs[0].(*ast.CallExpr)
+	if !ok || id.Name == "_" || !isCall {
+		return "", nil, false
+	}
+	return id.Name, call, true
+}
+
+func (r *reader) readFactory() error {
+	f := r.Decl
+	if f.Type.TypeParams != nil || f.Type.Params.NumFields() != 0 || f.Type.Results.NumFields() != 1 ||
+		f.Body == nil || len(f.Body.List) < 2 {
+		return r.fail(f.Pos(), "expected a parameterless factory that constructs and returns a StateMachine")
+	}
+	out := f.Type.Results.List[0]
+	ptr, ok := out.Type.(*ast.StarExpr)
+	if !ok || len(out.Names) != 0 || !gofactory.Selected(ptr.X, r.Package, "StateMachine") {
+		return r.fail(out.Pos(), "expected an unnamed *%s.StateMachine result", r.Package)
+	}
+	stmts := f.Body.List
+	name, call, ok := binding(stmts[0])
+	if !ok || !gofactory.Selected(call.Fun, r.Package, "NewStateMachine") || len(call.Args) != 1 || call.Ellipsis.IsValid() {
+		return r.fail(stmts[0].Pos(), "expected machine := %s.NewStateMachine(initial)", r.Package)
+	}
+	initial, err := r.literal(call.Args[0])
+	if err != nil {
+		return err
+	}
+	r.machine = name
+	if !gofactory.PlainIdentifier.MatchString(f.Name.Name) {
+		return r.fail(f.Name.Pos(), "factory name must be an ASCII identifier beginning with a letter")
+	}
+	r.model.Module = "Stateless" + f.Name.Name
+	r.model.Initial = initial.value
+	r.nodes[initial.value] = true
+	r.targets = append(r.targets, initial)
+	for _, stmt := range stmts[1 : len(stmts)-1] {
+		if err := r.statement(stmt); err != nil {
+			return err
+		}
+	}
+	ret, ok := stmts[len(stmts)-1].(*ast.ReturnStmt)
+	if ok && len(ret.Results) == 1 {
+		if id, ok := ret.Results[0].(*ast.Ident); ok && id.Name == name {
+			return nil
+		}
+	}
+	return r.fail(stmts[len(stmts)-1].Pos(), "expected return %s", name)
+}
+
+func (r *reader) statement(stmt ast.Stmt) error {
+	if name, call, ok := binding(stmt); ok {
+		if _, exists := r.configs[name]; exists || name == r.machine {
+			return r.fail(stmt.Pos(), "duplicate binding %q", name)
+		}
+		state, err := r.chain(call)
+		if err == nil {
+			r.configs[name] = state
+		}
+		return err
+	}
+	if expr, ok := stmt.(*ast.ExprStmt); ok {
+		if call, ok := expr.X.(*ast.CallExpr); ok {
+			_, err := r.chain(call)
+			return err
+		}
+	}
+	return r.fail(stmt.Pos(), "expected a literal state configuration")
+}
+
+// Visit a fluent chain from its receiver outwards, in Go evaluation order.
+func (r *reader) chain(call *ast.CallExpr) (string, error) {
+	sel, ok := call.Fun.(*ast.SelectorExpr)
+	if !ok {
+		return "", r.fail(call.Pos(), "expected a configuration method call")
+	}
+	if id, ok := sel.X.(*ast.Ident); ok && id.Name == r.machine {
+		if sel.Sel.Name != "Configure" || len(call.Args) != 1 || call.Ellipsis.IsValid() {
+			return "", r.fail(sel.Sel.Pos(), "expected Configure(state), got %s", sel.Sel.Name)
+		}
+		state, err := r.literal(call.Args[0])
+		if err != nil {
+			return "", err
+		}
+		r.nodes[state.value] = true
+		return state.value, nil
+	}
+	var owner string
+	switch recv := sel.X.(type) {
+	case *ast.CallExpr:
+		var err error
+		owner, err = r.chain(recv)
+		if err != nil {
+			return "", err
+		}
+	case *ast.Ident:
+		var found bool
+		owner, found = r.configs[recv.Name]
+		if !found {
+			return "", r.fail(recv.Pos(), "unknown configuration receiver %s", recv.Name)
+		}
+	default:
+		return "", r.fail(sel.X.Pos(), "expected a Configure call or its local binding")
+	}
+	return owner, r.method(owner, sel.Sel, call)
+}
+
+func (r *reader) method(owner string, method *ast.Ident, call *ast.CallExpr) error {
+	switch method.Name {
+	case "SubstateOf":
+		if len(call.Args) != 1 || call.Ellipsis.IsValid() {
+			return r.fail(method.Pos(), "expected SubstateOf(parent)")
+		}
+		p, err := r.literal(call.Args[0])
+		if err != nil {
+			return err
+		}
+		if _, ok := r.parent[owner]; ok {
+			return r.fail(method.Pos(), "duplicate parent for %q", owner)
+		}
+		for n := p.value; ; {
+			if n == owner {
+				return r.fail(method.Pos(), "cyclic parent for %q", owner)
+			}
+			next, ok := r.parent[n]
+			if !ok {
+				break
+			}
+			n = next
+		}
+		r.nodes[p.value] = true
+		r.parent[owner] = p.value
+		r.model.Parents = append(r.model.Parents, Parent{owner, p.value})
+	case "Permit":
+		if len(call.Args) != 2 || call.Ellipsis.IsValid() {
+			return r.fail(method.Pos(), "expected guard-free Permit(trigger, leaf)")
+		}
+		event, err := r.literal(call.Args[0])
+		if err != nil {
+			return err
+		}
+		target, err := r.literal(call.Args[1])
+		if err != nil {
+			return err
+		}
+		k := key{owner, event.value}
+		if _, ok := r.permit[k]; ok {
+			return r.fail(method.Pos(), "duplicate permit for %q on %q", owner, event.value)
+		}
+		if target.value == owner {
+			return r.fail(target.pos, "Permit cannot target its declaring state %q", owner)
+		}
+		r.permit[k] = target.value
+		r.targets = append(r.targets, target)
+		r.events[event.value] = true
+		r.nodes[target.value] = true
+		r.model.Permits = append(r.model.Permits, Permit{owner, event.value, target.value})
+	default:
+		return r.fail(method.Pos(), "unsupported configuration method %s", method.Name)
+	}
+	return nil
+}
+
+func (r *reader) flatten() error {
+	composites := map[string]bool{}
+	for _, p := range r.parent {
+		composites[p] = true
+	}
+	for _, target := range r.targets {
+		if composites[target.value] {
+			return r.fail(target.pos, "initial and destination states must be leaves: %q is a composite", target.value)
+		}
+	}
+	if len(r.events) == 0 {
+		return r.fail(r.Decl.Pos(), "expected at least one Permit to define the event alphabet")
+	}
+	r.model.Nodes = slices.Sorted(maps.Keys(r.nodes))
+	r.model.Events = slices.Sorted(maps.Keys(r.events))
+	for _, n := range r.model.Nodes {
+		if composites[n] {
+			continue
+		}
+		path := []string{n}
+		for p, ok := r.parent[n]; ok; p, ok = r.parent[p] {
+			path = append(path, p)
+		}
+		r.model.Leaves = append(r.model.Leaves, Leaf{n, path})
+		for _, e := range r.model.Events {
+			for _, owner := range path {
+				if dst, ok := r.permit[key{owner, e}]; ok {
+					r.model.Rows = append(r.model.Rows, Permit{n, e, dst})
+					break
+				}
+			}
+		}
+	}
+	return nil
+}
