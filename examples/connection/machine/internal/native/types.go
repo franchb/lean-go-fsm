@@ -48,6 +48,36 @@ func (v Action) IsRelease() bool {
 	return v.tag == 3
 }
 
+// ActionCancelHandshakeTimer returns the Lean value Connection.Action.CancelHandshakeTimer.
+func ActionCancelHandshakeTimer() Action {
+	return Action{tag: 4}
+}
+
+// IsCancelHandshakeTimer reports whether v was built by Connection.Action.CancelHandshakeTimer.
+func (v Action) IsCancelHandshakeTimer() bool {
+	return v.tag == 4
+}
+
+// ActionResetHandshake returns the Lean value Connection.Action.ResetHandshake.
+func ActionResetHandshake() Action {
+	return Action{tag: 5}
+}
+
+// IsResetHandshake reports whether v was built by Connection.Action.ResetHandshake.
+func (v Action) IsResetHandshake() bool {
+	return v.tag == 5
+}
+
+// ActionArmHandshakeTimer returns the Lean value Connection.Action.ArmHandshakeTimer.
+func ActionArmHandshakeTimer() Action {
+	return Action{tag: 6}
+}
+
+// IsArmHandshakeTimer reports whether v was built by Connection.Action.ArmHandshakeTimer.
+func (v Action) IsArmHandshakeTimer() bool {
+	return v.tag == 6
+}
+
 // String returns the full Lean constructor name.
 func (v Action) String() string {
 	switch v.tag {
@@ -57,8 +87,14 @@ func (v Action) String() string {
 		return "Connection.Action.Open"
 	case 2:
 		return "Connection.Action.BeginClose"
-	default:
+	case 3:
 		return "Connection.Action.Release"
+	case 4:
+		return "Connection.Action.CancelHandshakeTimer"
+	case 5:
+		return "Connection.Action.ResetHandshake"
+	default:
+		return "Connection.Action.ArmHandshakeTimer"
 	}
 }
 
@@ -159,6 +195,16 @@ func (v Event) IsAck() bool {
 	return v.tag == 3
 }
 
+// EventRestartHandshake returns the Lean value Connection.Event.RestartHandshake.
+func EventRestartHandshake() Event {
+	return Event{tag: 4}
+}
+
+// IsRestartHandshake reports whether v was built by Connection.Event.RestartHandshake.
+func (v Event) IsRestartHandshake() bool {
+	return v.tag == 4
+}
+
 // String returns the full Lean constructor name.
 func (v Event) String() string {
 	switch v.tag {
@@ -168,8 +214,10 @@ func (v Event) String() string {
 		return "Connection.Event.Ready"
 	case 2:
 		return "Connection.Event.Close"
-	default:
+	case 3:
 		return "Connection.Event.Ack"
+	default:
+		return "Connection.Event.RestartHandshake"
 	}
 }
 
@@ -280,6 +328,26 @@ func (v Node) IsClosed() bool {
 	return v.tag == 4
 }
 
+// NodeConnected returns the Lean value Connection.Node.Connected.
+func NodeConnected() Node {
+	return Node{tag: 5}
+}
+
+// IsConnected reports whether v was built by Connection.Node.Connected.
+func (v Node) IsConnected() bool {
+	return v.tag == 5
+}
+
+// NodeHandshaking returns the Lean value Connection.Node.Handshaking.
+func NodeHandshaking() Node {
+	return Node{tag: 6}
+}
+
+// IsHandshaking reports whether v was built by Connection.Node.Handshaking.
+func (v Node) IsHandshaking() bool {
+	return v.tag == 6
+}
+
 // String returns the full Lean constructor name.
 func (v Node) String() string {
 	switch v.tag {
@@ -291,8 +359,12 @@ func (v Node) String() string {
 		return "Connection.Node.Open"
 	case 3:
 		return "Connection.Node.Closing"
-	default:
+	case 4:
 		return "Connection.Node.Closed"
+	case 5:
+		return "Connection.Node.Connected"
+	default:
+		return "Connection.Node.Handshaking"
 	}
 }
 
@@ -359,6 +431,16 @@ func (v State) IsClosed() bool {
 	return v.tag == 4
 }
 
+// StateHandshaking returns the Lean value Connection.State.Handshaking.
+func StateHandshaking() State {
+	return State{tag: 5}
+}
+
+// IsHandshaking reports whether v was built by Connection.State.Handshaking.
+func (v State) IsHandshaking() bool {
+	return v.tag == 5
+}
+
 // String returns the full Lean constructor name.
 func (v State) String() string {
 	switch v.tag {
@@ -370,7 +452,9 @@ func (v State) String() string {
 		return "Connection.State.Open"
 	case 3:
 		return "Connection.State.Closing"
-	default:
+	case 4:
 		return "Connection.State.Closed"
+	default:
+		return "Connection.State.Handshaking"
 	}
 }

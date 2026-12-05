@@ -33,8 +33,8 @@ func checkEveryState[S, E, A comparable](t *testing.T, states []S, events []E, s
 func TestStateSnapshots(t *testing.T) {
 	checkEveryState(t, []order.State{order.StateCreated(), order.StatePaid(), order.StateShipped(), order.StateDelivered(), order.StateRefunding(), order.StateCancelled()},
 		[]order.Event{order.EventPay(), order.EventShip(), order.EventDeliver(), order.EventCancel(), order.EventRefund()}, order.Step)
-	checkEveryState(t, []connection.State{connection.StateIdle(), connection.StateConnecting(), connection.StateOpen(), connection.StateClosing(), connection.StateClosed()},
-		[]connection.Event{connection.EventConnect(), connection.EventReady(), connection.EventClose(), connection.EventAck()}, connection.Step)
+	checkEveryState(t, []connection.State{connection.StateIdle(), connection.StateConnecting(), connection.StateOpen(), connection.StateClosing(), connection.StateClosed(), connection.StateHandshaking()},
+		[]connection.Event{connection.EventConnect(), connection.EventReady(), connection.EventClose(), connection.EventAck(), connection.EventRestartHandshake()}, connection.Step)
 }
 
 func TestRestoreValidatesBeforeChangingState(t *testing.T) {

@@ -2,19 +2,29 @@ Connection.State.Idle	Connection.Event.Connect	Connection.State.Connecting	Conne
 Connection.State.Idle	Connection.Event.Ready	Connection.State.Idle
 Connection.State.Idle	Connection.Event.Close	Connection.State.Closed	Connection.Action.Release
 Connection.State.Idle	Connection.Event.Ack	Connection.State.Idle
+Connection.State.Idle	Connection.Event.RestartHandshake	Connection.State.Idle
 Connection.State.Connecting	Connection.Event.Connect	Connection.State.Connecting
 Connection.State.Connecting	Connection.Event.Ready	Connection.State.Open	Connection.Action.Open
 Connection.State.Connecting	Connection.Event.Close	Connection.State.Closing	Connection.Action.BeginClose
 Connection.State.Connecting	Connection.Event.Ack	Connection.State.Connecting
+Connection.State.Connecting	Connection.Event.RestartHandshake	Connection.State.Connecting
 Connection.State.Open	Connection.Event.Connect	Connection.State.Open
 Connection.State.Open	Connection.Event.Ready	Connection.State.Open
 Connection.State.Open	Connection.Event.Close	Connection.State.Closing	Connection.Action.BeginClose
 Connection.State.Open	Connection.Event.Ack	Connection.State.Open
+Connection.State.Open	Connection.Event.RestartHandshake	Connection.State.Handshaking	Connection.Action.ResetHandshake	Connection.Action.ArmHandshakeTimer
 Connection.State.Closing	Connection.Event.Connect	Connection.State.Closing
 Connection.State.Closing	Connection.Event.Ready	Connection.State.Closing
 Connection.State.Closing	Connection.Event.Close	Connection.State.Closed	Connection.Action.Release
 Connection.State.Closing	Connection.Event.Ack	Connection.State.Closed	Connection.Action.Release
+Connection.State.Closing	Connection.Event.RestartHandshake	Connection.State.Closing
 Connection.State.Closed	Connection.Event.Connect	Connection.State.Closed
 Connection.State.Closed	Connection.Event.Ready	Connection.State.Closed
 Connection.State.Closed	Connection.Event.Close	Connection.State.Closed
 Connection.State.Closed	Connection.Event.Ack	Connection.State.Closed
+Connection.State.Closed	Connection.Event.RestartHandshake	Connection.State.Closed
+Connection.State.Handshaking	Connection.Event.Connect	Connection.State.Handshaking
+Connection.State.Handshaking	Connection.Event.Ready	Connection.State.Open	Connection.Action.CancelHandshakeTimer
+Connection.State.Handshaking	Connection.Event.Close	Connection.State.Closing	Connection.Action.CancelHandshakeTimer	Connection.Action.BeginClose
+Connection.State.Handshaking	Connection.Event.Ack	Connection.State.Handshaking
+Connection.State.Handshaking	Connection.Event.RestartHandshake	Connection.State.Handshaking	Connection.Action.CancelHandshakeTimer	Connection.Action.ResetHandshake	Connection.Action.ArmHandshakeTimer

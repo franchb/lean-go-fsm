@@ -24,4 +24,21 @@ theorem no_double_open : noDoubleOpen := fun es => countRun _ es
 theorem close_always_reachable : closeReachable := by unfold closeReachable; decide +kernel
 theorem close_in_two : closeTerminates := by intro s _; cases s <;> decide +kernel
 
+private theorem one_step (s : State) (e : Event) :
+    (config (step s e).1, (step s e).2.map effect) =
+      ConnectionChart.chart.step (config s) (signal e) := by
+  cases s <;> cases e <;> rfl
+
+theorem flat_trace_agreement : chartAgreement := by
+  intro s es
+  induction es generalizing s with
+  | nil => rfl
+  | cons e es ih =>
+    simp only [List.map_cons, LeanGoFsm.Statechart.runFrom, ← one_step,
+      LeanGoFsm.Machine.runFrom, List.map_append]
+    rw [← ih (step s e).1]
+    rfl
+
+theorem restart_keeps_socket : restartKeepsSocket := by intro s; cases s <;> decide +kernel
+
 end ConnectionProofs

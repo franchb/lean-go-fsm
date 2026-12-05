@@ -6,13 +6,18 @@ digraph "Connection" {
   "Connection.State.Closed" [label="Closed"];
   "Connection.State.Closing" [label="Closing"];
   "Connection.State.Connecting" [label="Connecting"];
+  "Connection.State.Handshaking" [label="Handshaking"];
   "Connection.State.Idle" [label="Idle"];
   "Connection.State.Open" [label="Open"];
   "Connection.State.Closing" -> "Connection.State.Closed" [label="Ack / Release"];
   "Connection.State.Closing" -> "Connection.State.Closed" [label="Close / Release"];
   "Connection.State.Connecting" -> "Connection.State.Closing" [label="Close / BeginClose"];
   "Connection.State.Connecting" -> "Connection.State.Open" [label="Ready / Open"];
+  "Connection.State.Handshaking" -> "Connection.State.Closing" [label="Close / CancelHandshakeTimer, BeginClose"];
+  "Connection.State.Handshaking" -> "Connection.State.Open" [label="Ready / CancelHandshakeTimer"];
+  "Connection.State.Handshaking" -> "Connection.State.Handshaking" [label="RestartHandshake / CancelHandshakeTimer, ResetHandshake, ArmHandshakeTimer"];
   "Connection.State.Idle" -> "Connection.State.Closed" [label="Close / Release"];
   "Connection.State.Idle" -> "Connection.State.Connecting" [label="Connect / Dial"];
   "Connection.State.Open" -> "Connection.State.Closing" [label="Close / BeginClose"];
+  "Connection.State.Open" -> "Connection.State.Handshaking" [label="RestartHandshake / ResetHandshake, ArmHandshakeTimer"];
 }

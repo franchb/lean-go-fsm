@@ -230,18 +230,23 @@ func TestExampleGraphs(t *testing.T) {
 				conn.StateOpen(),
 				conn.StateClosing(),
 				conn.StateClosed(),
+				conn.StateHandshaking(),
 			},
 			[]conn.Event{
 				conn.EventConnect(),
 				conn.EventReady(),
 				conn.EventClose(),
 				conn.EventAck(),
+				conn.EventRestartHandshake(),
 			},
 			[]conn.Action{
 				conn.ActionDial(),
 				conn.ActionOpen(),
 				conn.ActionBeginClose(),
 				conn.ActionRelease(),
+				conn.ActionCancelHandshakeTimer(),
+				conn.ActionResetHandshake(),
+				conn.ActionArmHandshakeTimer(),
 			},
 			conn.Enabled, conn.Step)
 	})

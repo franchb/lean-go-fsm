@@ -22,6 +22,14 @@
     {
       "theorem": "ConnectionProofs.close_in_two",
       "expected": "ConnectionContract.closeTerminates"
+    },
+    {
+      "theorem": "ConnectionProofs.flat_trace_agreement",
+      "expected": "ConnectionContract.chartAgreement"
+    },
+    {
+      "theorem": "ConnectionProofs.restart_keeps_socket",
+      "expected": "ConnectionContract.restartKeepsSocket"
     }
   ]
 }

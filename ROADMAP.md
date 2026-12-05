@@ -169,6 +169,10 @@ Release checks cover a charge retried with the same ID and amount before a refun
 
 An order service can route a payment to the wrong command even when its generated machine is correct. The `fixtures` command exports paths from startup. Lean checks every expected state and ordered action list, and verifies coverage of all reachable handled state/event pairs. The [checkout consumer](tests/consumer/checkout/handler_test.go) runs those paths through its own HTTP routes and catches a payment routed to cancellation. [Usage](README.md#test-a-go-handler-against-the-model) · [Plan and acceptance criteria](https://github.com/franchb/lean-go-fsm/issues/66)
 
+## 26. Retry a handshake while retaining its connection
+
+A parent-defined internal transition can select a proper descendant while retaining the path through the declaring parent and its history slot. The connection model uses it to retry a handshake from either connected leaf. Its proof contract checks the specialized machine against the interpreter for every event stream and proves the exact retry actions. The Go consumer restores a handshake snapshot, retries, and counts one socket open across both retries and one close at shutdown. [Chart semantics](docs/statecharts.md) · [Connection proof contract](examples/connection/proof-contract.json) · [Consumer test](tests/consumer/handshake_test.go) · [Issue #66](https://github.com/franchb/lean-go-fsm/issues/66)
+
 ## Research behind the milestones
 
 The [Go FSM feature-gap survey](docs/go-fsm-feature-gaps.md) compares the alpha.22 release with Go and cross-language projects. Each candidate includes a Go use case, a proposed Lean theorem and a consumer acceptance test.

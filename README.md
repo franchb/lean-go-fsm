@@ -16,7 +16,7 @@ A Go service that imports a generated machine needs only Go and the standard lib
 | What your Go application needs | What the project provides |
 | --- | --- |
 | Define legal transitions and prove workflow rules | A total transition-table DSL with coverage checks, inductive reachability, ordered traces, and decision procedures for safety, precedence, and bounded reachability. [Flat machines](#declare-a-flat-machine) |
-| Share behavior across related states | Single-active-leaf statecharts with inherited handlers, ordered exit and entry actions, explicit re-entry, and shallow history. Lean proves flattening preserves the trace. [Hierarchical machines](#hierarchical-machines) |
+| Share behavior across related states | Single-active-leaf statecharts with inherited handlers, ordered exit and entry actions, explicit re-entry, internal transitions to descendants, and shallow history. Lean proves flattening preserves the trace. [Hierarchical machines](#hierarchical-machines) |
 | Accept commands carrying real data | Typed input constructors, data-dependent guards and updates, and generated `StepInput` and `StepEffects` functions. The upload uses attempt IDs to ignore stale acknowledgements and timers. [Typed inputs](#typed-inputs-and-guards) |
 | Inspect which commands apply | `Enabled` checks a finite event, `EnabledEvents` lists handled kinds, `EnabledInput` checks a particular payload, and `InState` tests leaf or ancestor membership. [Go inspection API](#inspect-a-machine-from-go) |
 | Combine independent observations | Route an event to one component or update both from one observation. Derive ordered actions when a predicate changes, such as a rollout gaining or losing readiness. [Composition](#independent-machines) · [Predicate changes](#emit-actions-on-predicate-changes) |
@@ -250,9 +250,9 @@ For models emitting typed effects, use `replay.CompareEffects` with an `EffectAd
 | [Order](examples/order/proof/OrderProofs.lean) | `no_shipped_without_paid`, `refund_only_after_charge`, `cancel_terminal_in_two`, `bounded_terminal`, `step_total` |
 | [Resumable upload](examples/upload/README.md) | `flat_trace_agreement`, `startup_agreement`, `stale_timeout_ignored`, `wrong_ack_ignored`, `resume_rearms_pending_part`, `typed_step_refines_policy`, `enabled_input_iff_handler_selected`, `in_state_iff_active_path`, `cancel_from_every_live_phase`, `effect_trace_erases_to_actions`, `pause_resume_timer_arguments`, `stale_timeout_emits_no_effects` |
 | [Rollout readiness](examples/rollout/proof/RolloutProofs.lean) | `initial_pair`, `specialized_run_agrees`, `containers_run_independently`, `target_runs_independently`, `ready_iff_both`, `base_run_agrees`, `readiness_changes_exact`, `step_actions_in_order`, `whole_observation_step` |
-| [Connection](examples/connection/proof/ConnectionProofs.lean) | `no_double_open`, `close_always_reachable`, `close_in_two` |
+| [Connection](examples/connection/proof/ConnectionProofs.lean) | `no_double_open`, `close_always_reachable`, `close_in_two`, `flat_trace_agreement`, `restart_keeps_socket` |
 
-The order proof requires a visit to Paid before reaching Shipped. In the connection model the Open action occurs at most once over the entire trace. Two Cancel events from any reachable order state suffice to reach Delivered or Cancelled. Two Close events from any reachable connection state suffice to reach Closed. These event-specific claims are stronger than the existential bounded-reach checks.
+The order proof requires a visit to Paid before reaching Shipped. In the connection model the Open action occurs at most once over the entire trace. A handshake retry from either connected leaf resets the handshake and arms its timer while retaining the socket. Two Cancel events from any reachable order state suffice to reach Delivered or Cancelled. Two Close events from any reachable connection state suffice to reach Closed. These event-specific claims are stronger than the existential bounded-reach checks.
 
 ## What is and is not guaranteed
 

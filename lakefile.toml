@@ -13,6 +13,7 @@ srcDir = "examples/order/source"
 [[lean_lib]]
 name = "Connection"
 srcDir = "examples/connection/source"
+roots = ["ConnectionChart", "Connection"]
 
 [[lean_lib]]
 name = "OrderProofs"
