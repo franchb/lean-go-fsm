@@ -1,0 +1,21 @@
+import LeanGoFsm.Specialize
+
+open LeanGoFsm
+
+private def table : FlatTable where
+  states := [{{range $i, $s := .Leaves}}{{if $i}}, {{end}}"{{ctor $s.Name}}"{{end}}]
+  events := [{{range $i, $e := .Events}}{{if $i}}, {{end}}"{{ctor $e}}"{{end}}]
+  actions := ["NoAction"]
+  initial := "{{ctor .Initial}}"
+  startup := []
+  rows := [
+{{- range $i, $r := .Rows}}{{if $i}},{{end}}
+    ⟨"{{ctor $r.Source}}", "{{ctor $r.Event}}", "{{ctor $r.Target}}", []⟩{{end}}]
+
+private def membership : DSL.NodePaths where
+  nodes := [{{range $i, $n := .Nodes}}{{if $i}}, {{end}}"{{ctor $n}}"{{end}}]
+  paths := [
+{{- range $i, $s := .Leaves}}{{if $i}},{{end}}
+    ("{{ctor $s.Name}}", [{{range $j, $n := $s.Path}}{{if $j}}, {{end}}"{{ctor $n}}"{{end}}]){{end}}]
+
+specialize_fsm {{.Module}} from table with_nodes membership

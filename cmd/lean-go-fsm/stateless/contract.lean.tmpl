@@ -1,0 +1,47 @@
+import {{.Module}}
+
+namespace {{.Module}}Contract
+open {{.Module}}
+
+/-- Original, local Go declarations, before inherited permits are expanded. -/
+def parents : List (String × String) := [
+{{- range $i, $p := .Parents}}{{if $i}},{{end}}
+  ({{quote $p.Child}}, {{quote $p.Parent}}){{end}}]
+
+def permits : List ((String × String) × String) := [
+{{- range $i, $r := .Permits}}{{if $i}},{{end}}
+  (({{quote $r.Source}}, {{quote $r.Event}}), {{quote $r.Target}}){{end}}]
+
+def stateName : State → String
+{{- range .Leaves}}
+  | .{{ctor .Name}} => {{quote .Name}}{{end}}
+
+def eventName : Event → String
+{{- range .Events}}
+  | .{{ctor .}} => {{quote .}}{{end}}
+
+def nodeName : Node → String
+{{- range .Nodes}}
+  | .{{ctor .}} => {{quote .}}{{end}}
+
+private def walk : Nat → String → List String
+  | 0, _ => []
+  | n + 1, s => s :: ((parents.lookup s).map (walk n)).getD []
+
+def ancestors (s : String) := walk (parents.length + 1) s
+
+def acyclic : Prop := WellFounded (fun p c : String => (c, p) ∈ parents)
+
+def membershipAgreement : Prop := ∀ (s : State) (n : Node),
+  inState s n = (ancestors (stateName s)).contains (nodeName n)
+
+def lookupAgreement : Prop :=
+  stateName initialState = {{quote .Initial}} ∧
+  (∀ row ∈ permits, row.1.2 ∈ (LeanGoFsm.Fintype.elems (α := Event)).map eventName) ∧
+  ∀ (s : State) (e : Event),
+    let target := (ancestors (stateName s)).findSome? (fun owner => permits.lookup (owner, eventName e))
+    enabled s e = target.isSome ∧
+      stateName (stepResult s e).state = target.getD (stateName s) ∧
+      (stepResult s e).actions.toList = []
+
+end {{.Module}}Contract

@@ -1,0 +1,22 @@
+import {{.Module}}Contract
+
+namespace {{.Module}}Proofs
+open {{.Module}}Contract
+
+theorem acyclic_parents : acyclic := by
+  let depth := fun s => (ancestors s).length
+  have decreases : ∀ edge ∈ parents, depth edge.2 < depth edge.1 := by decide +kernel
+  exact Subrelation.wf (fun {p c} h => decreases (c, p) h) (measure depth).wf
+
+theorem active_membership : membershipAgreement := by
+  intro s n
+  cases s <;> cases n <;> decide +kernel
+
+theorem agrees_with_permits : lookupAgreement := by
+  refine ⟨?_, ?_, ?_⟩
+  · decide +kernel
+  · decide +kernel
+  · intro s e
+    cases s <;> cases e <;> decide +kernel
+
+end {{.Module}}Proofs
