@@ -6,3 +6,4 @@ import LeanGoFsm.Inputs
 import LeanGoFsm.Effects
 import LeanGoFsm.ProductTable
 import LeanGoFsm.OnChange
+import LeanGoFsm.Migration

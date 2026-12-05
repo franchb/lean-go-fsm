@@ -34,3 +34,18 @@ transferring := machine.InState(resumed.State, machine.NodeTransfer())
 While paused, the available commands are Resume and Cancel. After resuming an upload that was awaiting an acknowledgement, Transfer is active again and the acknowledgement must match the pending part and attempt.
 
 The [statechart](source/UploadChart.lean) defines the hierarchy. The [input policy](source/Upload.lean) classifies payloads and updates data. The [proof contract](proof-contract.json) binds the specialized flat table to the hierarchical interpreter and checks stale inputs and restart behavior. CI builds the Lean reference executable and compares the Go observations after every event in fuzzed traces.
+
+## Upgrade a saved upload
+
+The opt-in `snapshotv2` codec stores the attempt ID in `attemptHigh` and `attemptLow`. Each field fits exactly in a JSON reader that uses IEEE 754 doubles, even when the full ID exceeds 2⁵³. The existing `upload.Session` codec writes the original format. Upgrade readers before writing v2 snapshots.
+
+```go
+v2, err := snapshotv2.Migrate(oldJSON)
+if err != nil { return err }
+session, err := snapshotv2.Unmarshal(v2)
+if err != nil { return err }
+state, data, effects := machine.StepEffects(session.State, session.Data, input)
+nextJSON, err := snapshotv2.Marshal(upload.Session{State: state, Data: data})
+```
+
+The [compatibility claim](proof/UploadMigration.lean) relates the complete control configuration, including shallow history, and the exact part and attempt. Every future typed input has the same availability and ordered effect payloads, and the resulting sessions stay related. Normal generation checks this claim alongside the other upload proofs. The [upgrade test](../../tests/upgrade/typed-migration.sh) checks the frozen Lean model against the published module and exercises the Go JSON boundary in separate writer and reader processes.

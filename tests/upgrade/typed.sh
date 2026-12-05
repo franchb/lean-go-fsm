@@ -46,14 +46,16 @@ cp "$here/testdata/typed_test.go" .
 go test -v -count=1 .
 
 if [[ $check_effects == false ]]; then exit 0; fi
-# Compare the current package with a new build whose only change is an ArmTimer argument.
-current=$(go list -m -f '{{.Dir}}' "$mod")/examples/upload
+# Use the released single-version contract to generate the intentionally incompatible worker.
+effect_baseline=v0.1.0-alpha.22
+go mod download "$mod@$effect_baseline"
+released=$(go list -m -f '{{.Dir}}' "$mod@$effect_baseline")/examples/upload
 mkdir effect-model
-cp -R "$current/source" "$current/proof" "$current/proof-contract.json" effect-model/
+cp -R "$released/source" "$released/proof" "$released/proof-contract.json" effect-model/
 chmod -R u+w effect-model
 (cd effect-model && git apply "$here/testdata/effect-argument.patch")
 ./lean-go-fsm gen effect-model/source/Upload.lean -o revised/machine
-sed "s|$mod/examples/upload/machine|example.org/typed-upgrade/revised/machine|" "$current/upload.go" > revised/upload.go
+sed "s|$mod/examples/upload/machine|example.org/typed-upgrade/revised/machine|" "$released/upload.go" > revised/upload.go
 mkdir effecttest
 cp "$here/testdata/effects_test.go" effecttest/
 go test -v -count=1 ./effecttest
