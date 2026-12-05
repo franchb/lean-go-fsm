@@ -49,6 +49,16 @@ Supply `workflow.table wellFormed rank decreasing stateName eventName actionName
 
 In the checkout model, `Step(state, EventPaymentVerified())` from `CheckingPayment` enters the final validation child, completes `Validating`, and follows an automatic transition to `ReadyToCharge`. Go receives the actions `RecordPayment`, `MarkValidated`, `CloseValidation`, `ApproveOrder`, and `NotifyReady` in that order. The separate Go module exercises this call after a JSON round trip. Run it with `go -C tests/consumer test -v -run TestCheckoutSettlesBeforeReturning .`. [Chart](../examples/checkout/source/CheckoutChart.lean) · [Proof contract](../examples/checkout/proof/CheckoutContract.lean) · [Go test](../tests/consumer/completion_test.go)
 
+## Raise internal events in one dispatch
+
+Define the underlying completion chart over `Trigger (Sum Input InternalEvent)` and `Instruction InternalEvent Effect`. Public commands use `.input (.inl command)` and internal handlers use `.input (.inr event)`. In entry, exit, or transition actions, `.emit effect` adds to the public action list and `.raise event` adds to the internal FIFO.
+
+Startup and each external command first settle pending parent completion and then enabled automatic rules. Take the oldest raised event only after those rules have settled. Handle that event on the current active path, settle again, and append any new raises behind the remaining queue. An unhandled event consumes one queue entry. The public step returns when the chart is stable and the queue is empty.
+
+Wrap the completion chart and its termination proof in a `RaisedChart`. Its `table` also takes a natural-number rank over the configuration and pending queue. Each pop, including the work it creates, must strictly decrease that rank. Checkout gives A a cost of two and B and C a cost of one. Handling A can append C, so the queue loses one unit of work. A handler that continually requeues C fails verification. [Checkout chart and ranks](../examples/checkout/source/CheckoutChart.lean)
+
+Lean proves that the list of delivered internal events equals the initial queue followed by everything raised during delivery. It also proves that the stable public state and ordered effects agree with the reference execution. The Go table exposes only public commands, states and effects. Run `go -C tests/consumer test -count=1 -run '^TestCheckoutDrainsRaisedEventsBeforeQueuedCancel$' .` to queue a cancel while verification is in progress and check both receipts. [FIFO interpreter and proofs](../Lean/LeanGoFsm/Raised.lean) · [Go acceptance test](../tests/consumer/completion_test.go)
+
 ## Generate a Go package
 
 Define a named table with `def table := chart.table wellFormed stateName eventName actionName`. Give each reachable configuration a unique, stable identifier that includes its history. Declare `specialize_fsm Workflow from table` in the extraction module. It emits the ordinary flat DSL definitions for reachable configurations, and a `Workflow.startResult` root. Include that root in the proof contract to expose `Start() (State, []Action)` in Go. Use `Start` once when creating a workflow. Resume from the saved state with `Step`.

@@ -15,10 +15,13 @@ type Event = native.Event
 type Action = native.Action
 
 func StateCheckingAddress() State   { return State{native.StateCheckingAddress()} }
+func StateCanceled() State          { return State{native.StateCanceled()} }
 func StateReadyToCharge() State     { return State{native.StateReadyToCharge()} }
 func StateCheckingPayment() State   { return State{native.StateCheckingPayment()} }
 func EventAddressVerified() Event   { return native.EventAddressVerified() }
 func EventPaymentVerified() Event   { return native.EventPaymentVerified() }
+func EventVerifyAndAudit() Event    { return native.EventVerifyAndAudit() }
+func EventCancel() Event            { return native.EventCancel() }
 func ActionOpenCheckout() Action    { return native.ActionOpenCheckout() }
 func ActionBeginValidation() Action { return native.ActionBeginValidation() }
 func ActionCheckAddress() Action    { return native.ActionCheckAddress() }
@@ -28,6 +31,10 @@ func ActionMarkValidated() Action   { return native.ActionMarkValidated() }
 func ActionCloseValidation() Action { return native.ActionCloseValidation() }
 func ActionApproveOrder() Action    { return native.ActionApproveOrder() }
 func ActionNotifyReady() Action     { return native.ActionNotifyReady() }
+func ActionAuditA() Action          { return native.ActionAuditA() }
+func ActionAuditB() Action          { return native.ActionAuditB() }
+func ActionAuditC() Action          { return native.ActionAuditC() }
+func ActionCancelOrder() Action     { return native.ActionCancelOrder() }
 
 // Initial returns the declared initial state.
 func Initial() State { return State{native.InitialState()} }
@@ -61,6 +68,8 @@ func (s *State) UnmarshalJSON(data []byte) error {
 	switch saved.State {
 	case StateCheckingAddress().String():
 		*s = StateCheckingAddress()
+	case StateCanceled().String():
+		*s = StateCanceled()
 	case StateReadyToCharge().String():
 		*s = StateReadyToCharge()
 	case StateCheckingPayment().String():

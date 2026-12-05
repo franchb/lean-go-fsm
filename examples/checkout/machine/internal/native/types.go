@@ -98,6 +98,46 @@ func (v Action) IsNotifyReady() bool {
 	return v.tag == 8
 }
 
+// ActionAuditA returns the Lean value Checkout.Action.AuditA.
+func ActionAuditA() Action {
+	return Action{tag: 9}
+}
+
+// IsAuditA reports whether v was built by Checkout.Action.AuditA.
+func (v Action) IsAuditA() bool {
+	return v.tag == 9
+}
+
+// ActionAuditB returns the Lean value Checkout.Action.AuditB.
+func ActionAuditB() Action {
+	return Action{tag: 10}
+}
+
+// IsAuditB reports whether v was built by Checkout.Action.AuditB.
+func (v Action) IsAuditB() bool {
+	return v.tag == 10
+}
+
+// ActionAuditC returns the Lean value Checkout.Action.AuditC.
+func ActionAuditC() Action {
+	return Action{tag: 11}
+}
+
+// IsAuditC reports whether v was built by Checkout.Action.AuditC.
+func (v Action) IsAuditC() bool {
+	return v.tag == 11
+}
+
+// ActionCancelOrder returns the Lean value Checkout.Action.CancelOrder.
+func ActionCancelOrder() Action {
+	return Action{tag: 12}
+}
+
+// IsCancelOrder reports whether v was built by Checkout.Action.CancelOrder.
+func (v Action) IsCancelOrder() bool {
+	return v.tag == 12
+}
+
 // String returns the full Lean constructor name.
 func (v Action) String() string {
 	switch v.tag {
@@ -117,8 +157,16 @@ func (v Action) String() string {
 		return "Checkout.Action.CloseValidation"
 	case 7:
 		return "Checkout.Action.ApproveOrder"
-	default:
+	case 8:
 		return "Checkout.Action.NotifyReady"
+	case 9:
+		return "Checkout.Action.AuditA"
+	case 10:
+		return "Checkout.Action.AuditB"
+	case 11:
+		return "Checkout.Action.AuditC"
+	default:
+		return "Checkout.Action.CancelOrder"
 	}
 }
 
@@ -199,13 +247,37 @@ func (v Event) IsPaymentVerified() bool {
 	return v.tag == 1
 }
 
+// EventVerifyAndAudit returns the Lean value Checkout.Event.VerifyAndAudit.
+func EventVerifyAndAudit() Event {
+	return Event{tag: 2}
+}
+
+// IsVerifyAndAudit reports whether v was built by Checkout.Event.VerifyAndAudit.
+func (v Event) IsVerifyAndAudit() bool {
+	return v.tag == 2
+}
+
+// EventCancel returns the Lean value Checkout.Event.Cancel.
+func EventCancel() Event {
+	return Event{tag: 3}
+}
+
+// IsCancel reports whether v was built by Checkout.Event.Cancel.
+func (v Event) IsCancel() bool {
+	return v.tag == 3
+}
+
 // String returns the full Lean constructor name.
 func (v Event) String() string {
 	switch v.tag {
 	case 0:
 		return "Checkout.Event.AddressVerified"
-	default:
+	case 1:
 		return "Checkout.Event.PaymentVerified"
+	case 2:
+		return "Checkout.Event.VerifyAndAudit"
+	default:
+		return "Checkout.Event.Cancel"
 	}
 }
 
@@ -232,24 +304,34 @@ func (v State) IsCheckingAddress() bool {
 	return v.tag == 0
 }
 
+// StateCanceled returns the Lean value Checkout.State.Canceled.
+func StateCanceled() State {
+	return State{tag: 1}
+}
+
+// IsCanceled reports whether v was built by Checkout.State.Canceled.
+func (v State) IsCanceled() bool {
+	return v.tag == 1
+}
+
 // StateReadyToCharge returns the Lean value Checkout.State.ReadyToCharge.
 func StateReadyToCharge() State {
-	return State{tag: 1}
+	return State{tag: 2}
 }
 
 // IsReadyToCharge reports whether v was built by Checkout.State.ReadyToCharge.
 func (v State) IsReadyToCharge() bool {
-	return v.tag == 1
+	return v.tag == 2
 }
 
 // StateCheckingPayment returns the Lean value Checkout.State.CheckingPayment.
 func StateCheckingPayment() State {
-	return State{tag: 2}
+	return State{tag: 3}
 }
 
 // IsCheckingPayment reports whether v was built by Checkout.State.CheckingPayment.
 func (v State) IsCheckingPayment() bool {
-	return v.tag == 2
+	return v.tag == 3
 }
 
 // String returns the full Lean constructor name.
@@ -258,6 +340,8 @@ func (v State) String() string {
 	case 0:
 		return "Checkout.State.CheckingAddress"
 	case 1:
+		return "Checkout.State.Canceled"
+	case 2:
 		return "Checkout.State.ReadyToCharge"
 	default:
 		return "Checkout.State.CheckingPayment"

@@ -7,11 +7,14 @@ def config (s : State) : Statechart.Config Leaf CheckoutChart.Node 0 :=
   (match s with
     | .CheckingAddress => .CheckingAddress
     | .CheckingPayment => .CheckingPayment
-    | .ReadyToCharge => .ReadyToCharge, ())
+    | .ReadyToCharge => .ReadyToCharge
+    | .Canceled => .Canceled, ())
 
 def input : Event → Input
   | .AddressVerified => .AddressVerified
   | .PaymentVerified => .PaymentVerified
+  | .VerifyAndAudit => .VerifyAndAudit
+  | .Cancel => .Cancel
 
 def effect : Action → Effect
   | .OpenCheckout => .OpenCheckout
@@ -23,19 +26,27 @@ def effect : Action → Effect
   | .CloseValidation => .CloseValidation
   | .ApproveOrder => .ApproveOrder
   | .NotifyReady => .NotifyReady
+  | .AuditA => .AuditA | .AuditB => .AuditB | .AuditC => .AuditC | .CancelOrder => .CancelOrder
 
 def startup : Prop :=
-  (config startResult.state, startResult.actions.toList.map effect) = workflow.start rank decreasing ∧
-  initialState = startResult.state ∧ workflow.micro ⟨config initialState, false⟩ = none
+  let result := (config startResult.state, startResult.actions.toList.map effect)
+  result = checkout.start queueRank queue_decreases ∧ initialState = startResult.state ∧
+    checkout.Outcome (workflow.start rank decreasing) result
 
-/-- Each extracted row exposes only a stable boundary and the exact action list of the macrostep. -/
+/-- The extracted step agrees with an external rule followed by completion,
+automatic transitions and a FIFO of internal deliveries, all before returning. -/
 def macrostepAgreement : Prop := ∀ s e,
-  let first := workflow.dispatch (config s) (input e)
+  let signal : Signal := .inl (input e)
   let result := stepResult s e
-  let boundary : CompletionChart.Internal Leaf CheckoutChart.Node 0 := ⟨config result.state, false⟩
-  enabled s e = (chart.selectHandler (config s).1 (.input (input e))).isSome ∧
-  ∃ tail, workflow.Settles first.1 boundary tail ∧ workflow.micro boundary = none ∧
-    result.actions.toList.map effect = first.2 ++ tail ∧
-    ∀ other actions, workflow.Settles first.1 other actions → boundary = other ∧ tail = actions
+  enabled s e = (chart.selectHandler (config s).1 (.input signal)).isSome ∧
+  ∃ next ops, checkout.Burst (config s) signal next ops ∧
+    checkout.Outcome (next, ops) (config result.state, result.actions.toList.map effect)
+
+def auditBeforeCancel : Prop :=
+  Instruction.events (checkout.burst (config .CheckingPayment) (.inl .VerifyAndAudit)).2 = [.A, .B] ∧
+  Instruction.events (checkout.burst (config .ReadyToCharge) (.inr .A)).2 = [.C] ∧
+  step .CheckingPayment .VerifyAndAudit = (.ReadyToCharge,
+    [.RecordPayment, .MarkValidated, .CloseValidation, .ApproveOrder, .NotifyReady, .AuditA, .AuditB, .AuditC]) ∧
+  step .ReadyToCharge .Cancel = (.Canceled, [.CancelOrder])
 
 end CheckoutContract

@@ -30,8 +30,10 @@ jobs:
       - run: lake env lean tests/Product.lean
       - run: go vet ./...
       - run: go test -count=1 ./...
-      - name: Race concurrent mailbox senders through a failed save
-        run: go test -race -count=1 ./runner
+      - name: Race mailbox submissions through a failed save and a checkout audit
+        run: |
+          go test -race -count=1 ./runner
+          go -C tests/consumer test -race -count=1 -run '^TestCheckoutDrainsRaisedEventsBeforeQueuedCancel$' .
       - name: Regenerate checked conformance cases and test the Go consumer
         run: |
           go run ./cmd/lean-go-fsm fixtures examples/order/source/Order.lean > "$RUNNER_TEMP/order-fixtures.json"
@@ -46,7 +48,7 @@ jobs:
         run: bash tests/approval/verify.sh
       - run: bash tests/consumer/verify-initial.sh
       - run: bash tests/consumer/verify-ctoridx.sh
-      - name: Reject an unconditional checkout cycle before generation
+      - name: Reject automatic and self-raising checkout cycles before generation
         run: bash tests/consumer/verify-completion-cycle.sh
       - name: Migrate alpha.6 upload and connection snapshots with the same Go helper
         run: bash tests/upgrade/verify.sh

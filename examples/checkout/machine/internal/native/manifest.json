@@ -4,7 +4,7 @@
   "generator": "lean-go-nativegen/v3",
   "generator_source_sha256": "01d95e0282ca7d3159197a708bb1b44b768e165194a61cd323ffc3de4f54a186",
   "validator_source_sha256": "aa4abf81bef5bc7bb1fe0b283fa1bf27caf0c19b202ec55d6b34f85a56d03907",
-  "ir_sha256": "11bd2a43e2d5f2d8a0308a6bf1e0422485d7e1230d3f0a9959f9f0db0531b01a",
+  "ir_sha256": "21880b4f6617f5b31138dd1258281a16678bfdcd7348bc5cd9a74503f595915c",
   "max_depth": 10000,
   "program": {
     "schema": "lean-go-ir/v25",
@@ -19,7 +19,9 @@
       "Checkout.startResult",
       "Checkout.stepResult"
     ],
-    "features": [],
+    "features": [
+      "join"
+    ],
     "inputs": {
       "producer/LeanGo/Module/Audit.lean": "5f4fa0a55452f23d95e39cce0a9f3754969cc5af110b2b2b1ca6cb08e4e82191",
       "producer/LeanGo/Module/Diagnostics.lean": "f0c088bc2d62384fcaaf89c371e15d36d2cb974c37b4f87415e9529a27e689e7",
@@ -31,8 +33,8 @@
       "producer/LeanGo/Module/Records.lean": "773eb71197429cbbb401a06a6cce6957a4114b2823a0e8dc99f36821df6d3f6b",
       "producer/LeanGo/Module/Reduced.lean": "59214d12ac71738687bb2009f50fadd6189cbbffffa723c3746f349d42a2dc6a",
       "source/Checkout.lean": "06c8187dc7819755bbab89098dedfcc6dd44048c3740b2982c99732bbcc5f8be",
-      "source/CheckoutChart.lean": "bc3d12e1b9825879f06aaa44ae4ece8e867ebbbb980666439802a60d2e4fddb0",
-      "source/LeanGoFsm.lean": "b9387aabf9e0f843453e9b08200eb65048859a2ab914dbf3086b1a1b17dfaf41",
+      "source/CheckoutChart.lean": "2a7324f4db46b0d4243a269e4b35edd0e206a1315562f69f733badc4e297d1f2",
+      "source/LeanGoFsm.lean": "412349adf074d846b31592005848dfe3cc961806aa1a145deddaccf9552163d9",
       "source/LeanGoFsm/Completion.lean": "b5153110d44acdd6e917aab0840c667c96c9bbc38ded18b861009db96e124bab",
       "source/LeanGoFsm/Core.lean": "458a6d4e73763c0e9b357a870aac44ff78152de82cccdda706a22151710fb638",
       "source/LeanGoFsm/DSL.lean": "7fd510eed9e727d53a75a0189cf051ff9a1959cf95ae8b256f926b43a4807330",
@@ -46,6 +48,7 @@
       "source/LeanGoFsm/Product.lean": "2bcdc87a00f969bfb0296d112a57b45b8a1448a11a84a751e5a0af006b29c541",
       "source/LeanGoFsm/ProductTable.lean": "4c602a3ef1865b2803331f2b76eaeaf91af49efb019dd5ac43ffc5a431ae95ba",
       "source/LeanGoFsm/Properties.lean": "c1c3ea1ff99b4215dff1e3e57d04da80ce07d01d247bfaa492d3bb4230291f00",
+      "source/LeanGoFsm/Raised.lean": "a2d7f8dfe8cebbbd6be64870b107a24a83683161d98ec40c8832581ef4a766d0",
       "source/LeanGoFsm/Regions.lean": "1fc74afef9374dda85c71ae78f8c20463baf9032507dfe6d5ea5bc1ce43cd107",
       "source/LeanGoFsm/Specialize.lean": "50531e2375e34ddff4dd267dfae133d5045a29f5c6e9f943454568f10d3a8894",
       "source/LeanGoFsm/Statechart.lean": "dd05c64e520aa7946bc8af2f358410d37d1685dff3409cecce8267f448b023a2",
@@ -114,6 +117,26 @@
             "name": "Checkout.Action.NotifyReady",
             "tag": 8,
             "fields": []
+          },
+          {
+            "name": "Checkout.Action.AuditA",
+            "tag": 9,
+            "fields": []
+          },
+          {
+            "name": "Checkout.Action.AuditB",
+            "tag": 10,
+            "fields": []
+          },
+          {
+            "name": "Checkout.Action.AuditC",
+            "tag": 11,
+            "fields": []
+          },
+          {
+            "name": "Checkout.Action.CancelOrder",
+            "tag": 12,
+            "fields": []
           }
         ]
       },
@@ -147,6 +170,16 @@
             "name": "Checkout.Event.PaymentVerified",
             "tag": 1,
             "fields": []
+          },
+          {
+            "name": "Checkout.Event.VerifyAndAudit",
+            "tag": 2,
+            "fields": []
+          },
+          {
+            "name": "Checkout.Event.Cancel",
+            "tag": 3,
+            "fields": []
           }
         ]
       },
@@ -172,13 +205,18 @@
             "fields": []
           },
           {
-            "name": "Checkout.State.ReadyToCharge",
+            "name": "Checkout.State.Canceled",
             "tag": 1,
             "fields": []
           },
           {
-            "name": "Checkout.State.CheckingPayment",
+            "name": "Checkout.State.ReadyToCharge",
             "tag": 2,
+            "fields": []
+          },
+          {
+            "name": "Checkout.State.CheckingPayment",
+            "tag": 3,
             "fields": []
           }
         ]
@@ -197,7 +235,9 @@
         "dependencies": [
           "Checkout.Event",
           "Checkout.Event.AddressVerified",
+          "Checkout.Event.Cancel",
           "Checkout.Event.PaymentVerified",
+          "Checkout.Event.VerifyAndAudit",
           "Checkout.Event.rec"
         ],
         "rewrites": []
@@ -216,6 +256,7 @@
         "name": "Checkout.State.casesOn",
         "dependencies": [
           "Checkout.State",
+          "Checkout.State.Canceled",
           "Checkout.State.CheckingAddress",
           "Checkout.State.CheckingPayment",
           "Checkout.State.ReadyToCharge",
@@ -249,7 +290,9 @@
         "dependencies": [
           "Checkout.Event",
           "Checkout.Event.AddressVerified",
+          "Checkout.Event.Cancel",
           "Checkout.Event.PaymentVerified",
+          "Checkout.Event.VerifyAndAudit",
           "Checkout.Event.casesOn",
           "Unit",
           "Unit.unit"
@@ -260,6 +303,7 @@
         "name": "Checkout.instReprState.repr.match_1",
         "dependencies": [
           "Checkout.State",
+          "Checkout.State.Canceled",
           "Checkout.State.CheckingAddress",
           "Checkout.State.CheckingPayment",
           "Checkout.State.ReadyToCharge",
@@ -286,6 +330,10 @@
         "name": "Checkout.stepResult",
         "dependencies": [
           "Checkout.Action.ApproveOrder",
+          "Checkout.Action.AuditA",
+          "Checkout.Action.AuditB",
+          "Checkout.Action.AuditC",
+          "Checkout.Action.CancelOrder",
           "Checkout.Action.CheckPayment",
           "Checkout.Action.CloseValidation",
           "Checkout.Action.MarkValidated",
@@ -297,6 +345,7 @@
           "Checkout.Result",
           "Checkout.Result.mk",
           "Checkout.State",
+          "Checkout.State.Canceled",
           "Checkout.State.CheckingAddress",
           "Checkout.State.CheckingPayment",
           "Checkout.State.ReadyToCharge",
@@ -375,41 +424,29 @@
                         "var": 4
                       }
                     }
-                  }
-                ]
-              }
-            },
-            {
-              "constructor": "Checkout.State.ReadyToCharge",
-              "params": [],
-              "body": {
-                "op": "let",
-                "bind": {
-                  "id": 5,
-                  "type": "Bool"
-                },
-                "value": {
-                  "kind": "constructor",
-                  "name": "Bool.false",
-                  "args": []
-                },
-                "next": {
-                  "op": "return",
-                  "var": 5
-                }
-              }
-            },
-            {
-              "constructor": "Checkout.State.CheckingPayment",
-              "params": [],
-              "body": {
-                "op": "cases",
-                "var": 2,
-                "type": "Checkout.Event",
-                "result": "Bool",
-                "alts": [
+                  },
                   {
-                    "constructor": "Checkout.Event.AddressVerified",
+                    "constructor": "Checkout.Event.VerifyAndAudit",
+                    "params": [],
+                    "body": {
+                      "op": "let",
+                      "bind": {
+                        "id": 5,
+                        "type": "Bool"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "Bool.false",
+                        "args": []
+                      },
+                      "next": {
+                        "op": "return",
+                        "var": 5
+                      }
+                    }
+                  },
+                  {
+                    "constructor": "Checkout.Event.Cancel",
                     "params": [],
                     "body": {
                       "op": "let",
@@ -427,28 +464,203 @@
                         "var": 6
                       }
                     }
-                  },
-                  {
-                    "constructor": "Checkout.Event.PaymentVerified",
-                    "params": [],
-                    "body": {
-                      "op": "let",
-                      "bind": {
-                        "id": 7,
-                        "type": "Bool"
-                      },
-                      "value": {
-                        "kind": "constructor",
-                        "name": "Bool.true",
-                        "args": []
-                      },
-                      "next": {
-                        "op": "return",
-                        "var": 7
-                      }
-                    }
                   }
                 ]
+              }
+            },
+            {
+              "constructor": "Checkout.State.Canceled",
+              "params": [],
+              "body": {
+                "op": "let",
+                "bind": {
+                  "id": 7,
+                  "type": "Bool"
+                },
+                "value": {
+                  "kind": "constructor",
+                  "name": "Bool.false",
+                  "args": []
+                },
+                "next": {
+                  "op": "return",
+                  "var": 7
+                }
+              }
+            },
+            {
+              "constructor": "Checkout.State.ReadyToCharge",
+              "params": [],
+              "body": {
+                "op": "join",
+                "next": {
+                  "op": "cases",
+                  "var": 2,
+                  "type": "Checkout.Event",
+                  "result": "Bool",
+                  "alts": [
+                    {
+                      "constructor": "Checkout.Event.Cancel",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 10,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.true",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 10
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Checkout.Event.AddressVerified",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 8,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Checkout.Event.PaymentVerified",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 8,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Checkout.Event.VerifyAndAudit",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 8,
+                        "args": []
+                      }
+                    }
+                  ]
+                },
+                "join": {
+                  "id": 8,
+                  "params": [],
+                  "body": {
+                    "op": "let",
+                    "bind": {
+                      "id": 9,
+                      "type": "Bool"
+                    },
+                    "value": {
+                      "kind": "constructor",
+                      "name": "Bool.false",
+                      "args": []
+                    },
+                    "next": {
+                      "op": "return",
+                      "var": 9
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "constructor": "Checkout.State.CheckingPayment",
+              "params": [],
+              "body": {
+                "op": "join",
+                "next": {
+                  "op": "cases",
+                  "var": 2,
+                  "type": "Checkout.Event",
+                  "result": "Bool",
+                  "alts": [
+                    {
+                      "constructor": "Checkout.Event.PaymentVerified",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 13,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.true",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 13
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Checkout.Event.VerifyAndAudit",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 14,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.true",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 14
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Checkout.Event.AddressVerified",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 11,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Checkout.Event.Cancel",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 11,
+                        "args": []
+                      }
+                    }
+                  ]
+                },
+                "join": {
+                  "id": 11,
+                  "params": [],
+                  "body": {
+                    "op": "let",
+                    "bind": {
+                      "id": 12,
+                      "type": "Bool"
+                    },
+                    "value": {
+                      "kind": "constructor",
+                      "name": "Bool.false",
+                      "args": []
+                    },
+                    "next": {
+                      "op": "return",
+                      "var": 12
+                    }
+                  }
+                }
               }
             }
           ]
@@ -618,245 +830,184 @@
         ],
         "result": "Checkout.Result",
         "body": {
-          "op": "cases",
-          "var": 1,
-          "type": "Checkout.State",
-          "result": "Checkout.Result",
-          "alts": [
-            {
-              "constructor": "Checkout.State.CheckingAddress",
-              "params": [],
-              "body": {
-                "op": "cases",
-                "var": 2,
-                "type": "Checkout.Event",
-                "result": "Checkout.Result",
-                "alts": [
-                  {
-                    "constructor": "Checkout.Event.AddressVerified",
-                    "params": [],
-                    "body": {
-                      "op": "let",
-                      "bind": {
-                        "id": 3,
-                        "type": "Checkout.State"
-                      },
-                      "value": {
-                        "kind": "constructor",
-                        "name": "Checkout.State.CheckingPayment",
-                        "args": []
-                      },
-                      "next": {
+          "op": "join",
+          "next": {
+            "op": "cases",
+            "var": 1,
+            "type": "Checkout.State",
+            "result": "Checkout.Result",
+            "alts": [
+              {
+                "constructor": "Checkout.State.CheckingAddress",
+                "params": [],
+                "body": {
+                  "op": "cases",
+                  "var": 2,
+                  "type": "Checkout.Event",
+                  "result": "Checkout.Result",
+                  "alts": [
+                    {
+                      "constructor": "Checkout.Event.AddressVerified",
+                      "params": [],
+                      "body": {
                         "op": "let",
                         "bind": {
-                          "id": 4,
-                          "type": "Checkout.Action"
+                          "id": 6,
+                          "type": "Checkout.State"
                         },
                         "value": {
                           "kind": "constructor",
-                          "name": "Checkout.Action.CheckPayment",
+                          "name": "Checkout.State.CheckingPayment",
                           "args": []
                         },
                         "next": {
                           "op": "let",
                           "bind": {
-                            "id": 5,
-                            "type": "Checkout.Actions"
+                            "id": 7,
+                            "type": "Checkout.Action"
                           },
                           "value": {
                             "kind": "constructor",
-                            "name": "Checkout.Actions.nil",
+                            "name": "Checkout.Action.CheckPayment",
                             "args": []
                           },
                           "next": {
                             "op": "let",
                             "bind": {
-                              "id": 6,
+                              "id": 8,
                               "type": "Checkout.Actions"
                             },
                             "value": {
                               "kind": "constructor",
-                              "name": "Checkout.Actions.cons",
-                              "args": [
-                                4,
-                                5
-                              ]
+                              "name": "Checkout.Actions.nil",
+                              "args": []
                             },
                             "next": {
                               "op": "let",
                               "bind": {
-                                "id": 7,
-                                "type": "Checkout.Result"
+                                "id": 9,
+                                "type": "Checkout.Actions"
                               },
                               "value": {
                                 "kind": "constructor",
-                                "name": "Checkout.Result.mk",
+                                "name": "Checkout.Actions.cons",
                                 "args": [
-                                  3,
-                                  6
+                                  7,
+                                  8
                                 ]
                               },
                               "next": {
-                                "op": "return",
-                                "var": 7
+                                "op": "let",
+                                "bind": {
+                                  "id": 10,
+                                  "type": "Checkout.Result"
+                                },
+                                "value": {
+                                  "kind": "constructor",
+                                  "name": "Checkout.Result.mk",
+                                  "args": [
+                                    6,
+                                    9
+                                  ]
+                                },
+                                "next": {
+                                  "op": "return",
+                                  "var": 10
+                                }
                               }
                             }
                           }
                         }
                       }
-                    }
-                  },
-                  {
-                    "constructor": "Checkout.Event.PaymentVerified",
-                    "params": [],
-                    "body": {
-                      "op": "let",
-                      "bind": {
-                        "id": 8,
-                        "type": "Checkout.Actions"
-                      },
-                      "value": {
-                        "kind": "constructor",
-                        "name": "Checkout.Actions.nil",
+                    },
+                    {
+                      "constructor": "Checkout.Event.PaymentVerified",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 3,
                         "args": []
-                      },
-                      "next": {
-                        "op": "let",
-                        "bind": {
-                          "id": 9,
-                          "type": "Checkout.Result"
-                        },
-                        "value": {
-                          "kind": "constructor",
-                          "name": "Checkout.Result.mk",
-                          "args": [
-                            1,
-                            8
-                          ]
-                        },
-                        "next": {
-                          "op": "return",
-                          "var": 9
-                        }
+                      }
+                    },
+                    {
+                      "constructor": "Checkout.Event.VerifyAndAudit",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 3,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Checkout.Event.Cancel",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 3,
+                        "args": []
                       }
                     }
-                  }
-                ]
-              }
-            },
-            {
-              "constructor": "Checkout.State.ReadyToCharge",
-              "params": [],
-              "body": {
-                "op": "let",
-                "bind": {
-                  "id": 10,
-                  "type": "Checkout.Actions"
-                },
-                "value": {
-                  "kind": "constructor",
-                  "name": "Checkout.Actions.nil",
-                  "args": []
-                },
-                "next": {
+                  ]
+                }
+              },
+              {
+                "constructor": "Checkout.State.Canceled",
+                "params": [],
+                "body": {
                   "op": "let",
                   "bind": {
                     "id": 11,
-                    "type": "Checkout.Result"
+                    "type": "Checkout.Actions"
                   },
                   "value": {
                     "kind": "constructor",
-                    "name": "Checkout.Result.mk",
-                    "args": [
-                      1,
-                      10
-                    ]
+                    "name": "Checkout.Actions.nil",
+                    "args": []
                   },
                   "next": {
-                    "op": "return",
-                    "var": 11
+                    "op": "let",
+                    "bind": {
+                      "id": 12,
+                      "type": "Checkout.Result"
+                    },
+                    "value": {
+                      "kind": "constructor",
+                      "name": "Checkout.Result.mk",
+                      "args": [
+                        1,
+                        11
+                      ]
+                    },
+                    "next": {
+                      "op": "return",
+                      "var": 12
+                    }
                   }
                 }
-              }
-            },
-            {
-              "constructor": "Checkout.State.CheckingPayment",
-              "params": [],
-              "body": {
-                "op": "cases",
-                "var": 2,
-                "type": "Checkout.Event",
-                "result": "Checkout.Result",
-                "alts": [
-                  {
-                    "constructor": "Checkout.Event.AddressVerified",
-                    "params": [],
-                    "body": {
-                      "op": "let",
-                      "bind": {
-                        "id": 12,
-                        "type": "Checkout.Actions"
-                      },
-                      "value": {
-                        "kind": "constructor",
-                        "name": "Checkout.Actions.nil",
-                        "args": []
-                      },
-                      "next": {
-                        "op": "let",
-                        "bind": {
-                          "id": 13,
-                          "type": "Checkout.Result"
-                        },
-                        "value": {
-                          "kind": "constructor",
-                          "name": "Checkout.Result.mk",
-                          "args": [
-                            1,
-                            12
-                          ]
-                        },
-                        "next": {
-                          "op": "return",
-                          "var": 13
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "constructor": "Checkout.Event.PaymentVerified",
-                    "params": [],
-                    "body": {
-                      "op": "let",
-                      "bind": {
-                        "id": 14,
-                        "type": "Checkout.State"
-                      },
-                      "value": {
-                        "kind": "constructor",
-                        "name": "Checkout.State.ReadyToCharge",
-                        "args": []
-                      },
-                      "next": {
-                        "op": "let",
-                        "bind": {
-                          "id": 15,
-                          "type": "Checkout.Action"
-                        },
-                        "value": {
-                          "kind": "constructor",
-                          "name": "Checkout.Action.RecordPayment",
-                          "args": []
-                        },
-                        "next": {
+              },
+              {
+                "constructor": "Checkout.State.ReadyToCharge",
+                "params": [],
+                "body": {
+                  "op": "join",
+                  "next": {
+                    "op": "cases",
+                    "var": 2,
+                    "type": "Checkout.Event",
+                    "result": "Checkout.Result",
+                    "alts": [
+                      {
+                        "constructor": "Checkout.Event.Cancel",
+                        "params": [],
+                        "body": {
                           "op": "let",
                           "bind": {
                             "id": 16,
-                            "type": "Checkout.Action"
+                            "type": "Checkout.State"
                           },
                           "value": {
                             "kind": "constructor",
-                            "name": "Checkout.Action.MarkValidated",
+                            "name": "Checkout.State.Canceled",
                             "args": []
                           },
                           "next": {
@@ -867,129 +1018,304 @@
                             },
                             "value": {
                               "kind": "constructor",
-                              "name": "Checkout.Action.CloseValidation",
+                              "name": "Checkout.Action.CancelOrder",
                               "args": []
                             },
                             "next": {
                               "op": "let",
                               "bind": {
                                 "id": 18,
-                                "type": "Checkout.Action"
+                                "type": "Checkout.Actions"
                               },
                               "value": {
                                 "kind": "constructor",
-                                "name": "Checkout.Action.ApproveOrder",
+                                "name": "Checkout.Actions.nil",
                                 "args": []
                               },
                               "next": {
                                 "op": "let",
                                 "bind": {
                                   "id": 19,
-                                  "type": "Checkout.Action"
+                                  "type": "Checkout.Actions"
                                 },
                                 "value": {
                                   "kind": "constructor",
-                                  "name": "Checkout.Action.NotifyReady",
-                                  "args": []
+                                  "name": "Checkout.Actions.cons",
+                                  "args": [
+                                    17,
+                                    18
+                                  ]
                                 },
                                 "next": {
                                   "op": "let",
                                   "bind": {
                                     "id": 20,
-                                    "type": "Checkout.Actions"
+                                    "type": "Checkout.Result"
                                   },
                                   "value": {
                                     "kind": "constructor",
-                                    "name": "Checkout.Actions.nil",
+                                    "name": "Checkout.Result.mk",
+                                    "args": [
+                                      16,
+                                      19
+                                    ]
+                                  },
+                                  "next": {
+                                    "op": "return",
+                                    "var": 20
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "constructor": "Checkout.Event.AddressVerified",
+                        "params": [],
+                        "body": {
+                          "op": "jump",
+                          "target": 13,
+                          "args": []
+                        }
+                      },
+                      {
+                        "constructor": "Checkout.Event.PaymentVerified",
+                        "params": [],
+                        "body": {
+                          "op": "jump",
+                          "target": 13,
+                          "args": []
+                        }
+                      },
+                      {
+                        "constructor": "Checkout.Event.VerifyAndAudit",
+                        "params": [],
+                        "body": {
+                          "op": "jump",
+                          "target": 13,
+                          "args": []
+                        }
+                      }
+                    ]
+                  },
+                  "join": {
+                    "id": 13,
+                    "params": [],
+                    "body": {
+                      "op": "let",
+                      "bind": {
+                        "id": 14,
+                        "type": "Checkout.Actions"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "Checkout.Actions.nil",
+                        "args": []
+                      },
+                      "next": {
+                        "op": "let",
+                        "bind": {
+                          "id": 15,
+                          "type": "Checkout.Result"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Checkout.Result.mk",
+                          "args": [
+                            1,
+                            14
+                          ]
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 15
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "constructor": "Checkout.State.CheckingPayment",
+                "params": [],
+                "body": {
+                  "op": "join",
+                  "next": {
+                    "op": "cases",
+                    "var": 2,
+                    "type": "Checkout.Event",
+                    "result": "Checkout.Result",
+                    "alts": [
+                      {
+                        "constructor": "Checkout.Event.PaymentVerified",
+                        "params": [],
+                        "body": {
+                          "op": "let",
+                          "bind": {
+                            "id": 24,
+                            "type": "Checkout.State"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "Checkout.State.ReadyToCharge",
+                            "args": []
+                          },
+                          "next": {
+                            "op": "let",
+                            "bind": {
+                              "id": 25,
+                              "type": "Checkout.Action"
+                            },
+                            "value": {
+                              "kind": "constructor",
+                              "name": "Checkout.Action.RecordPayment",
+                              "args": []
+                            },
+                            "next": {
+                              "op": "let",
+                              "bind": {
+                                "id": 26,
+                                "type": "Checkout.Action"
+                              },
+                              "value": {
+                                "kind": "constructor",
+                                "name": "Checkout.Action.MarkValidated",
+                                "args": []
+                              },
+                              "next": {
+                                "op": "let",
+                                "bind": {
+                                  "id": 27,
+                                  "type": "Checkout.Action"
+                                },
+                                "value": {
+                                  "kind": "constructor",
+                                  "name": "Checkout.Action.CloseValidation",
+                                  "args": []
+                                },
+                                "next": {
+                                  "op": "let",
+                                  "bind": {
+                                    "id": 28,
+                                    "type": "Checkout.Action"
+                                  },
+                                  "value": {
+                                    "kind": "constructor",
+                                    "name": "Checkout.Action.ApproveOrder",
                                     "args": []
                                   },
                                   "next": {
                                     "op": "let",
                                     "bind": {
-                                      "id": 21,
-                                      "type": "Checkout.Actions"
+                                      "id": 29,
+                                      "type": "Checkout.Action"
                                     },
                                     "value": {
                                       "kind": "constructor",
-                                      "name": "Checkout.Actions.cons",
-                                      "args": [
-                                        19,
-                                        20
-                                      ]
+                                      "name": "Checkout.Action.NotifyReady",
+                                      "args": []
                                     },
                                     "next": {
                                       "op": "let",
                                       "bind": {
-                                        "id": 22,
+                                        "id": 30,
                                         "type": "Checkout.Actions"
                                       },
                                       "value": {
                                         "kind": "constructor",
-                                        "name": "Checkout.Actions.cons",
-                                        "args": [
-                                          18,
-                                          21
-                                        ]
+                                        "name": "Checkout.Actions.nil",
+                                        "args": []
                                       },
                                       "next": {
                                         "op": "let",
                                         "bind": {
-                                          "id": 23,
+                                          "id": 31,
                                           "type": "Checkout.Actions"
                                         },
                                         "value": {
                                           "kind": "constructor",
                                           "name": "Checkout.Actions.cons",
                                           "args": [
-                                            17,
-                                            22
+                                            29,
+                                            30
                                           ]
                                         },
                                         "next": {
                                           "op": "let",
                                           "bind": {
-                                            "id": 24,
+                                            "id": 32,
                                             "type": "Checkout.Actions"
                                           },
                                           "value": {
                                             "kind": "constructor",
                                             "name": "Checkout.Actions.cons",
                                             "args": [
-                                              16,
-                                              23
+                                              28,
+                                              31
                                             ]
                                           },
                                           "next": {
                                             "op": "let",
                                             "bind": {
-                                              "id": 25,
+                                              "id": 33,
                                               "type": "Checkout.Actions"
                                             },
                                             "value": {
                                               "kind": "constructor",
                                               "name": "Checkout.Actions.cons",
                                               "args": [
-                                                15,
-                                                24
+                                                27,
+                                                32
                                               ]
                                             },
                                             "next": {
                                               "op": "let",
                                               "bind": {
-                                                "id": 26,
-                                                "type": "Checkout.Result"
+                                                "id": 34,
+                                                "type": "Checkout.Actions"
                                               },
                                               "value": {
                                                 "kind": "constructor",
-                                                "name": "Checkout.Result.mk",
+                                                "name": "Checkout.Actions.cons",
                                                 "args": [
-                                                  14,
-                                                  25
+                                                  26,
+                                                  33
                                                 ]
                                               },
                                               "next": {
-                                                "op": "return",
-                                                "var": 26
+                                                "op": "let",
+                                                "bind": {
+                                                  "id": 35,
+                                                  "type": "Checkout.Actions"
+                                                },
+                                                "value": {
+                                                  "kind": "constructor",
+                                                  "name": "Checkout.Actions.cons",
+                                                  "args": [
+                                                    25,
+                                                    34
+                                                  ]
+                                                },
+                                                "next": {
+                                                  "op": "let",
+                                                  "bind": {
+                                                    "id": 36,
+                                                    "type": "Checkout.Result"
+                                                  },
+                                                  "value": {
+                                                    "kind": "constructor",
+                                                    "name": "Checkout.Result.mk",
+                                                    "args": [
+                                                      24,
+                                                      35
+                                                    ]
+                                                  },
+                                                  "next": {
+                                                    "op": "return",
+                                                    "var": 36
+                                                  }
+                                                }
                                               }
                                             }
                                           }
@@ -1002,13 +1328,364 @@
                             }
                           }
                         }
+                      },
+                      {
+                        "constructor": "Checkout.Event.VerifyAndAudit",
+                        "params": [],
+                        "body": {
+                          "op": "let",
+                          "bind": {
+                            "id": 37,
+                            "type": "Checkout.State"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "Checkout.State.ReadyToCharge",
+                            "args": []
+                          },
+                          "next": {
+                            "op": "let",
+                            "bind": {
+                              "id": 38,
+                              "type": "Checkout.Action"
+                            },
+                            "value": {
+                              "kind": "constructor",
+                              "name": "Checkout.Action.RecordPayment",
+                              "args": []
+                            },
+                            "next": {
+                              "op": "let",
+                              "bind": {
+                                "id": 39,
+                                "type": "Checkout.Action"
+                              },
+                              "value": {
+                                "kind": "constructor",
+                                "name": "Checkout.Action.MarkValidated",
+                                "args": []
+                              },
+                              "next": {
+                                "op": "let",
+                                "bind": {
+                                  "id": 40,
+                                  "type": "Checkout.Action"
+                                },
+                                "value": {
+                                  "kind": "constructor",
+                                  "name": "Checkout.Action.CloseValidation",
+                                  "args": []
+                                },
+                                "next": {
+                                  "op": "let",
+                                  "bind": {
+                                    "id": 41,
+                                    "type": "Checkout.Action"
+                                  },
+                                  "value": {
+                                    "kind": "constructor",
+                                    "name": "Checkout.Action.ApproveOrder",
+                                    "args": []
+                                  },
+                                  "next": {
+                                    "op": "let",
+                                    "bind": {
+                                      "id": 42,
+                                      "type": "Checkout.Action"
+                                    },
+                                    "value": {
+                                      "kind": "constructor",
+                                      "name": "Checkout.Action.NotifyReady",
+                                      "args": []
+                                    },
+                                    "next": {
+                                      "op": "let",
+                                      "bind": {
+                                        "id": 43,
+                                        "type": "Checkout.Action"
+                                      },
+                                      "value": {
+                                        "kind": "constructor",
+                                        "name": "Checkout.Action.AuditA",
+                                        "args": []
+                                      },
+                                      "next": {
+                                        "op": "let",
+                                        "bind": {
+                                          "id": 44,
+                                          "type": "Checkout.Action"
+                                        },
+                                        "value": {
+                                          "kind": "constructor",
+                                          "name": "Checkout.Action.AuditB",
+                                          "args": []
+                                        },
+                                        "next": {
+                                          "op": "let",
+                                          "bind": {
+                                            "id": 45,
+                                            "type": "Checkout.Action"
+                                          },
+                                          "value": {
+                                            "kind": "constructor",
+                                            "name": "Checkout.Action.AuditC",
+                                            "args": []
+                                          },
+                                          "next": {
+                                            "op": "let",
+                                            "bind": {
+                                              "id": 46,
+                                              "type": "Checkout.Actions"
+                                            },
+                                            "value": {
+                                              "kind": "constructor",
+                                              "name": "Checkout.Actions.nil",
+                                              "args": []
+                                            },
+                                            "next": {
+                                              "op": "let",
+                                              "bind": {
+                                                "id": 47,
+                                                "type": "Checkout.Actions"
+                                              },
+                                              "value": {
+                                                "kind": "constructor",
+                                                "name": "Checkout.Actions.cons",
+                                                "args": [
+                                                  45,
+                                                  46
+                                                ]
+                                              },
+                                              "next": {
+                                                "op": "let",
+                                                "bind": {
+                                                  "id": 48,
+                                                  "type": "Checkout.Actions"
+                                                },
+                                                "value": {
+                                                  "kind": "constructor",
+                                                  "name": "Checkout.Actions.cons",
+                                                  "args": [
+                                                    44,
+                                                    47
+                                                  ]
+                                                },
+                                                "next": {
+                                                  "op": "let",
+                                                  "bind": {
+                                                    "id": 49,
+                                                    "type": "Checkout.Actions"
+                                                  },
+                                                  "value": {
+                                                    "kind": "constructor",
+                                                    "name": "Checkout.Actions.cons",
+                                                    "args": [
+                                                      43,
+                                                      48
+                                                    ]
+                                                  },
+                                                  "next": {
+                                                    "op": "let",
+                                                    "bind": {
+                                                      "id": 50,
+                                                      "type": "Checkout.Actions"
+                                                    },
+                                                    "value": {
+                                                      "kind": "constructor",
+                                                      "name": "Checkout.Actions.cons",
+                                                      "args": [
+                                                        42,
+                                                        49
+                                                      ]
+                                                    },
+                                                    "next": {
+                                                      "op": "let",
+                                                      "bind": {
+                                                        "id": 51,
+                                                        "type": "Checkout.Actions"
+                                                      },
+                                                      "value": {
+                                                        "kind": "constructor",
+                                                        "name": "Checkout.Actions.cons",
+                                                        "args": [
+                                                          41,
+                                                          50
+                                                        ]
+                                                      },
+                                                      "next": {
+                                                        "op": "let",
+                                                        "bind": {
+                                                          "id": 52,
+                                                          "type": "Checkout.Actions"
+                                                        },
+                                                        "value": {
+                                                          "kind": "constructor",
+                                                          "name": "Checkout.Actions.cons",
+                                                          "args": [
+                                                            40,
+                                                            51
+                                                          ]
+                                                        },
+                                                        "next": {
+                                                          "op": "let",
+                                                          "bind": {
+                                                            "id": 53,
+                                                            "type": "Checkout.Actions"
+                                                          },
+                                                          "value": {
+                                                            "kind": "constructor",
+                                                            "name": "Checkout.Actions.cons",
+                                                            "args": [
+                                                              39,
+                                                              52
+                                                            ]
+                                                          },
+                                                          "next": {
+                                                            "op": "let",
+                                                            "bind": {
+                                                              "id": 54,
+                                                              "type": "Checkout.Actions"
+                                                            },
+                                                            "value": {
+                                                              "kind": "constructor",
+                                                              "name": "Checkout.Actions.cons",
+                                                              "args": [
+                                                                38,
+                                                                53
+                                                              ]
+                                                            },
+                                                            "next": {
+                                                              "op": "let",
+                                                              "bind": {
+                                                                "id": 55,
+                                                                "type": "Checkout.Result"
+                                                              },
+                                                              "value": {
+                                                                "kind": "constructor",
+                                                                "name": "Checkout.Result.mk",
+                                                                "args": [
+                                                                  37,
+                                                                  54
+                                                                ]
+                                                              },
+                                                              "next": {
+                                                                "op": "return",
+                                                                "var": 55
+                                                              }
+                                                            }
+                                                          }
+                                                        }
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "constructor": "Checkout.Event.AddressVerified",
+                        "params": [],
+                        "body": {
+                          "op": "jump",
+                          "target": 21,
+                          "args": []
+                        }
+                      },
+                      {
+                        "constructor": "Checkout.Event.Cancel",
+                        "params": [],
+                        "body": {
+                          "op": "jump",
+                          "target": 21,
+                          "args": []
+                        }
+                      }
+                    ]
+                  },
+                  "join": {
+                    "id": 21,
+                    "params": [],
+                    "body": {
+                      "op": "let",
+                      "bind": {
+                        "id": 22,
+                        "type": "Checkout.Actions"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "Checkout.Actions.nil",
+                        "args": []
+                      },
+                      "next": {
+                        "op": "let",
+                        "bind": {
+                          "id": 23,
+                          "type": "Checkout.Result"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Checkout.Result.mk",
+                          "args": [
+                            1,
+                            22
+                          ]
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 23
+                        }
                       }
                     }
                   }
-                ]
+                }
+              }
+            ]
+          },
+          "join": {
+            "id": 3,
+            "params": [],
+            "body": {
+              "op": "let",
+              "bind": {
+                "id": 4,
+                "type": "Checkout.Actions"
+              },
+              "value": {
+                "kind": "constructor",
+                "name": "Checkout.Actions.nil",
+                "args": []
+              },
+              "next": {
+                "op": "let",
+                "bind": {
+                  "id": 5,
+                  "type": "Checkout.Result"
+                },
+                "value": {
+                  "kind": "constructor",
+                  "name": "Checkout.Result.mk",
+                  "args": [
+                    1,
+                    4
+                  ]
+                },
+                "next": {
+                  "op": "return",
+                  "var": 5
+                }
               }
             }
-          ]
+          }
         }
       }
     ],
@@ -1034,9 +1711,9 @@
     }
   },
   "generated_files": {
-    "functions.go": "258e9a8721fbb5cfa1b37b8fae36e319758787ae20a8e7cd62e0051a65ee5c11",
+    "functions.go": "e97fdfd6e02d0e5059352947b9fbcf5ed8f662692ad680bd6cbf59c1d154716f",
     "native.go": "a4c134a540ac5a17825ab88bb36ce1a6cbd531175a4bdda3560df7eeebd8419a",
-    "types.go": "bdb0088319fa3ff790ce3d0aa76033e83e9b83230df222eb90d831fe0ea1c9a4"
+    "types.go": "59022301b53d775eb3c2dfab326234bc04887c6125d4ad61a85adab3e9dfc486"
   },
   "evidence": "Tested/trusted extraction; not an end-to-end proof of Go correctness. Native mode enforces no resource budgets other than MaxDepth.",
   "primitives": [],
@@ -1052,7 +1729,11 @@
         "zero": "Checkout.Action.OpenCheckout",
         "constructors": {
           "Checkout.Action.ApproveOrder": "ActionApproveOrder",
+          "Checkout.Action.AuditA": "ActionAuditA",
+          "Checkout.Action.AuditB": "ActionAuditB",
+          "Checkout.Action.AuditC": "ActionAuditC",
           "Checkout.Action.BeginValidation": "ActionBeginValidation",
+          "Checkout.Action.CancelOrder": "ActionCancelOrder",
           "Checkout.Action.CheckAddress": "ActionCheckAddress",
           "Checkout.Action.CheckPayment": "ActionCheckPayment",
           "Checkout.Action.CloseValidation": "ActionCloseValidation",
@@ -1063,7 +1744,11 @@
         },
         "is": {
           "Checkout.Action.ApproveOrder": "IsApproveOrder",
+          "Checkout.Action.AuditA": "IsAuditA",
+          "Checkout.Action.AuditB": "IsAuditB",
+          "Checkout.Action.AuditC": "IsAuditC",
           "Checkout.Action.BeginValidation": "IsBeginValidation",
+          "Checkout.Action.CancelOrder": "IsCancelOrder",
           "Checkout.Action.CheckAddress": "IsCheckAddress",
           "Checkout.Action.CheckPayment": "IsCheckPayment",
           "Checkout.Action.CloseValidation": "IsCloseValidation",
@@ -1096,11 +1781,15 @@
         "zero": "Checkout.Event.AddressVerified",
         "constructors": {
           "Checkout.Event.AddressVerified": "EventAddressVerified",
-          "Checkout.Event.PaymentVerified": "EventPaymentVerified"
+          "Checkout.Event.Cancel": "EventCancel",
+          "Checkout.Event.PaymentVerified": "EventPaymentVerified",
+          "Checkout.Event.VerifyAndAudit": "EventVerifyAndAudit"
         },
         "is": {
           "Checkout.Event.AddressVerified": "IsAddressVerified",
-          "Checkout.Event.PaymentVerified": "IsPaymentVerified"
+          "Checkout.Event.Cancel": "IsCancel",
+          "Checkout.Event.PaymentVerified": "IsPaymentVerified",
+          "Checkout.Event.VerifyAndAudit": "IsVerifyAndAudit"
         },
         "string": "String"
       },
@@ -1118,11 +1807,13 @@
         "kind": "sum",
         "zero": "Checkout.State.CheckingAddress",
         "constructors": {
+          "Checkout.State.Canceled": "StateCanceled",
           "Checkout.State.CheckingAddress": "StateCheckingAddress",
           "Checkout.State.CheckingPayment": "StateCheckingPayment",
           "Checkout.State.ReadyToCharge": "StateReadyToCharge"
         },
         "is": {
+          "Checkout.State.Canceled": "IsCanceled",
           "Checkout.State.CheckingAddress": "IsCheckingAddress",
           "Checkout.State.CheckingPayment": "IsCheckingPayment",
           "Checkout.State.ReadyToCharge": "IsReadyToCharge"
