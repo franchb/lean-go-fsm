@@ -1,0 +1,28 @@
+import {{.Module}}
+
+namespace {{.Module}}Contract
+open {{.Module}}
+
+/-- Normalized rows retain the original Go labels. Each source gets one key. -/
+def rows : List ((String × String) × String) := [
+{{- range $i, $r := .Rows}}{{if $i}},{{end}}
+  (("{{$r.Source}}", "{{$r.Event}}"), "{{$r.Target}}"){{end}}]
+
+def stateName : State → String
+{{- range .States}}
+  | .{{ctor .}} => "{{.}}"{{end}}
+
+def eventName : Event → String
+{{- range .Events}}
+  | .{{ctor .}} => "{{.}}"{{end}}
+
+/-- Missing rows stay put. An explicit self-loop still enables the event. -/
+def lookupAgreement : Prop :=
+  stateName initialState = "{{.Initial}}" ∧
+  ∀ (s : State) (e : Event),
+    let target := rows.lookup (stateName s, eventName e)
+    enabled s e = target.isSome ∧
+      stateName (stepResult s e).state = target.getD (stateName s) ∧
+      (stepResult s e).actions.toList = []
+
+end {{.Module}}Contract

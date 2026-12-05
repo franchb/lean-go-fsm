@@ -17,6 +17,7 @@ import (
 )
 
 const usage = `usage: lean-go-fsm gen <machine.lean> -o <dir>
+       lean-go-fsm import-looplab <file.go> <factory> -o <model-dir>
        lean-go-fsm export <machine.lean>
        lean-go-fsm fixtures <machine.lean>
        lean-go-fsm graph <machine.lean|table.json>
@@ -28,6 +29,8 @@ func main() {
 	switch {
 	case len(args) == 4 && args[0] == "gen" && args[2] == "-o":
 		err = generate(args[1], args[3])
+	case len(args) == 5 && args[0] == "import-looplab" && args[3] == "-o":
+		err = importLooplab(args[1], args[2], args[4])
 	case len(args) == 2 && args[0] == "export":
 		var table modelTable
 		table, err = exportTable(args[1])
@@ -190,6 +193,10 @@ func generate(machine, dest string) error {
 	if err := writeAPI(stage, dest, c); err != nil {
 		return err
 	}
+	return publishGenerated(stage, dest)
+}
+
+func publishGenerated(stage, dest string) error {
 	if _, err := os.Lstat(dest); err == nil {
 		return verifyExisting(stage, dest)
 	} else if !os.IsNotExist(err) {
