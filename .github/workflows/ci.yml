@@ -23,6 +23,7 @@ jobs:
           echo "$RUNNER_TEMP/lean/bin" >> "$GITHUB_PATH"
       - run: lake build
       - run: lake env lean tests/DSL.lean
+      - run: lake env lean tests/GuardedChoice.lean
       - run: lake env lean tests/Statechart.lean
       - run: lake env lean --run tests/UploadHistory.lean
       - run: lake env lean tests/Completion.lean
@@ -41,6 +42,8 @@ jobs:
         run: bash tests/looplab/verify.sh
       - name: Compare an imported hierarchy with qmuntal/stateless
         run: bash tests/stateless/verify.sh
+      - name: Reject ambiguous and incomplete guard tables and test the repaired Go handler
+        run: bash tests/approval/verify.sh
       - run: bash tests/consumer/verify-initial.sh
       - run: bash tests/consumer/verify-ctoridx.sh
       - name: Reject an unconditional checkout cycle before generation

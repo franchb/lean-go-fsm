@@ -11,3 +11,4 @@ import LeanGoFsm.Mailbox
 import LeanGoFsm.Completion
 import LeanGoFsm.Deferral
 import LeanGoFsm.Regions
+import LeanGoFsm.GuardedChoice

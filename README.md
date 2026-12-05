@@ -110,6 +110,28 @@ An `InputPolicy` classifies a typed input using the current application data and
 
 For Go extraction, define concrete `Input` and `Data` types and select a monomorphic `stepInput` root returning a record with `state`, `data`, and `actions`. The generated `StepInput(state, data, input)` returns the three updated values. Persist both the control state and application data together.
 
+### Check a guarded choice before generating Go
+
+Use `guarded_choice` in a typed classifier to check named guards over a finite list of inputs. This approval table covers the entire range of a Go `uint8`.
+
+```lean
+import LeanGoFsm.GuardedChoice
+
+-- Inside namespace Approval, where Event has Review, Approve and Ignore.
+def scores : List UInt8 := (List.range 256).map UInt8.ofNat
+
+guarded_choice decision (score : UInt8) : Event where
+  exclusive over scores
+  | review if score < 70 => .Review
+  | approve if 70 ≤ score => .Approve
+```
+
+In `exclusive` mode, Lean proves that the guards are pairwise disjoint and that lookup returns a branch for every declared input. Changing `<` to `≤` reports `overlap at score=70 (review, approve)`. Changing the second guard to `70 < score` reports `gap at score=70`. An optional final `| _ => value` covers inputs that match no guard. In `ordered` mode, guards may overlap and the first matching row wins. Both modes check coverage and report the first failing input in domain order.
+
+Call `decision score .Ignore` inside `stepInput`. The last argument supplies a result for unmatched inputs outside the declared domain. `decision.valid` proves coverage on that domain, and `decision.first_match` proves the selector agrees with first-match lookup and its fallback for every input. The approval model also proves every Go byte belongs to its domain.
+
+Run `bash tests/approval/verify.sh` to reject both invalid tables, generate the repaired model, and compare its selected branch, next state and output with a separate Go handler at scores 69, 70 and 71. [Approval model](examples/approval/source/Approval.lean) · [Proof contract](examples/approval/proof/ApprovalContract.lean) · [Go comparison](tests/approval/handler_test.go)
+
 ### Emit effects with typed arguments
 
 Define a concrete Lean `Effect` for the values your caller will execute. Select the `stepInput` and `bindEffect` roots to generate `StepEffects(state, data, input) (State, Data, []Effect)`. The binder receives the source state and data, the input, the destination state and data, and one action. It runs for each action in emission order. The upload binds `CancelTimer` to the previous attempt and `ArmTimer` to the resumed attempt. Its proof contract checks the arguments and proves that erasing them recovers the ordered action trace. [Upload model](examples/upload/source/Upload.lean) · [Consumer test](tests/consumer/effects_test.go)

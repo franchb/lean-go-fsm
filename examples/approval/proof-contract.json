@@ -1,0 +1,12 @@
+{
+  "schema": "lean-go-proof-contract/v1",
+  "source_dir": "source",
+  "proof_dir": "proof",
+  "module": "Approval",
+  "roots": ["Approval.initialState", "Approval.stepResult", "Approval.stepInput"],
+  "claims": [
+    {"theorem": "ApprovalProofs.exclusive_approval", "expected": "ApprovalContract.exclusiveApproval"},
+    {"theorem": "ApprovalProofs.selected_branch", "expected": "ApprovalContract.selectedBranch"},
+    {"theorem": "ApprovalProofs.public_decision", "expected": "ApprovalContract.publicDecision"}
+  ]
+}
