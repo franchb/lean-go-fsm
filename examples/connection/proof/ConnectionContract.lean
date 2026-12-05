@@ -37,6 +37,16 @@ def restartKeepsSocket : Prop := ∀ s,
       (if s = .Handshaking then [.CancelHandshakeTimer] else []) ++ [.ResetHandshake, .ArmHandshakeTimer])
   else enabled s .RestartHandshake = false ∧ step s .RestartHandshake = (s, [])
 
+/-- Every exit cancels the handshake deadline, including an exit followed by entry
+in the same step. Only the handshaking leaf owns the timeout that closes the connection. -/
+def handshakeDeadline : Prop :=
+  (∀ s e, let (next, actions) := step s e
+    let reentry := s = .Handshaking ∧ e = .RestartHandshake
+    actions.filter (fun a => a == .CancelHandshakeTimer || a == .ArmHandshakeTimer) =
+      (if s = .Handshaking ∧ (next ≠ .Handshaking ∨ reentry) then [.CancelHandshakeTimer] else []) ++
+      (if next = .Handshaking ∧ (s ≠ .Handshaking ∨ reentry) then [.ArmHandshakeTimer] else [])) ∧
+  step .Handshaking .Close = (.Closing, [.CancelHandshakeTimer, .BeginClose])
+
 open LeanGoFsm.Deferral
 
 inductive ClientInput where

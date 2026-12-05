@@ -42,6 +42,10 @@
     {
       "theorem": "ConnectionProofs.handshake_releases_in_order",
       "expected": "ConnectionContract.handshakeRelease"
+    },
+    {
+      "theorem": "ConnectionProofs.handshake_deadline",
+      "expected": "ConnectionContract.handshakeDeadline"
     }
   ]
 }

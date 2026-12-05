@@ -41,6 +41,11 @@ theorem flat_trace_agreement : chartAgreement := by
 
 theorem restart_keeps_socket : restartKeepsSocket := by intro s; cases s <;> decide +kernel
 
+theorem handshake_deadline : handshakeDeadline := by
+  constructor
+  · intro s e; cases s <;> cases e <;> decide +kernel
+  · rfl
+
 theorem deferred_ids_accounted : deferredAccounting := fun h id => h.exactly_once client id
 
 theorem deferred_replay_fifo : deferredFIFO := fun h next => h.release_in_order client next

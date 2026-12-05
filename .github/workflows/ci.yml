@@ -5,7 +5,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -62,6 +62,7 @@ jobs:
           go test -tags graphcheck -count=1 ./tests/graphs
       - name: Extract and replay the child lifecycle and example proof contracts
         run: |
+          go run ./cmd/lean-go-fsm gen deadline/source/OneShot.lean -o deadline/machine
           go run ./cmd/lean-go-fsm gen childwork/source/ChildWork.lean -o childwork/machine
           go run ./cmd/lean-go-fsm gen examples/order/source/Order.lean -o examples/order/machine
           go run ./cmd/lean-go-fsm gen examples/checkout/source/Checkout.lean -o examples/checkout/machine

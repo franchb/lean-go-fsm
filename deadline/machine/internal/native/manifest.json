@@ -1,0 +1,2132 @@
+{
+  "schema": "lean-go-native-manifest/v2",
+  "mode": "native",
+  "generator": "lean-go-nativegen/v3",
+  "generator_source_sha256": "01d95e0282ca7d3159197a708bb1b44b768e165194a61cd323ffc3de4f54a186",
+  "validator_source_sha256": "aa4abf81bef5bc7bb1fe0b283fa1bf27caf0c19b202ec55d6b34f85a56d03907",
+  "ir_sha256": "5435de09273d30ff3f39f26c4a5a6aa8885dc5e9c7cc4365247a2fd2ce50cd24",
+  "max_depth": 10000,
+  "program": {
+    "schema": "lean-go-ir/v25",
+    "profile": "pure-module/v22",
+    "stage": "pure-mono",
+    "lean_version": "4.36.0",
+    "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+    "module": "OneShot",
+    "roots": [
+      "OneShot.initialState",
+      "OneShot.stepInput",
+      "OneShot.stepResult"
+    ],
+    "features": [
+      "join",
+      "uint64"
+    ],
+    "inputs": {
+      "producer/LeanGo/Module/Audit.lean": "5f4fa0a55452f23d95e39cce0a9f3754969cc5af110b2b2b1ca6cb08e4e82191",
+      "producer/LeanGo/Module/Diagnostics.lean": "f0c088bc2d62384fcaaf89c371e15d36d2cb974c37b4f87415e9529a27e689e7",
+      "producer/LeanGo/Module/Export.lean": "be5ea7b232eb8dbbf5a0a6b7acab537bec601b6d6c7fefb257bcd18f369f1809",
+      "producer/LeanGo/Module/Local.lean": "d6627c4d0914845b1b0a0d4649dddae2a26de3a227a6191102fcd3fc238a5e41",
+      "producer/LeanGo/Module/LocalObserve.lean": "e4de5b26e9771e848eb1cd511b0a8b0ba649eb8caddee38b7f66e4a1c6ff193b",
+      "producer/LeanGo/Module/LocalSource.lean": "e9b972aefa251c13302cd57841f0eb8dc0c4a70b7d8b188b46cf6e9ebd78c092",
+      "producer/LeanGo/Module/Primitives.lean": "fc57dc3e82c4a90f2f390a67655eaac8e96891779bc31d99bc3b0afd2925e018",
+      "producer/LeanGo/Module/Records.lean": "773eb71197429cbbb401a06a6cce6957a4114b2823a0e8dc99f36821df6d3f6b",
+      "producer/LeanGo/Module/Reduced.lean": "59214d12ac71738687bb2009f50fadd6189cbbffffa723c3746f349d42a2dc6a",
+      "source/LeanGoFsm.lean": "e1298e3568a23b21766d9699964403770922e85cdd069129eedf5ec9a6377601",
+      "source/LeanGoFsm/Completion.lean": "b5153110d44acdd6e917aab0840c667c96c9bbc38ded18b861009db96e124bab",
+      "source/LeanGoFsm/Core.lean": "458a6d4e73763c0e9b357a870aac44ff78152de82cccdda706a22151710fb638",
+      "source/LeanGoFsm/DSL.lean": "7fd510eed9e727d53a75a0189cf051ff9a1959cf95ae8b256f926b43a4807330",
+      "source/LeanGoFsm/Deferral.lean": "d0aa9b7eedb74696b72c109ed043d91faa97e37b4abf1f028c6d070405deb30e",
+      "source/LeanGoFsm/Effects.lean": "565ef63bf17cd123614994301c044cc846ce1fb88d34009f08b299a8905a8131",
+      "source/LeanGoFsm/Inputs.lean": "3f0ac5043508635832e586c0ef5c6788af5868b1ef851422ec886a2edfa4df60",
+      "source/LeanGoFsm/Mailbox.lean": "be5100b0ad6f873afbd289deee7e0b90fede84d569722a88877b65383d1688aa",
+      "source/LeanGoFsm/Migration.lean": "dc50aa7b9843141e00993d6932a87463490884ede1c3ab90da7de38a9bd00f5b",
+      "source/LeanGoFsm/OnChange.lean": "f3a857243ea6b633f08a7237843809ee6196c85b836034640b9d01b5b12b5d82",
+      "source/LeanGoFsm/Product.lean": "2bcdc87a00f969bfb0296d112a57b45b8a1448a11a84a751e5a0af006b29c541",
+      "source/LeanGoFsm/ProductTable.lean": "4c602a3ef1865b2803331f2b76eaeaf91af49efb019dd5ac43ffc5a431ae95ba",
+      "source/LeanGoFsm/Properties.lean": "c1c3ea1ff99b4215dff1e3e57d04da80ce07d01d247bfaa492d3bb4230291f00",
+      "source/LeanGoFsm/Regions.lean": "1fc74afef9374dda85c71ae78f8c20463baf9032507dfe6d5ea5bc1ce43cd107",
+      "source/LeanGoFsm/Specialize.lean": "50531e2375e34ddff4dd267dfae133d5045a29f5c6e9f943454568f10d3a8894",
+      "source/LeanGoFsm/Statechart.lean": "dd05c64e520aa7946bc8af2f358410d37d1685dff3409cecce8267f448b023a2",
+      "source/OneShot.lean": "737967684e3e6482596f9e2469568e1a27d814b83ecd07c0db9830a128fa9f99",
+      "tool/lean-go/pipeline": "0ab58ea43c0002036916072da849b4880bc297598e8a2ce6fd23fa79e62cf335"
+    },
+    "types": [
+      {
+        "name": "Bool",
+        "constructors": [
+          {
+            "name": "Bool.false",
+            "tag": 0,
+            "fields": []
+          },
+          {
+            "name": "Bool.true",
+            "tag": 1,
+            "fields": []
+          }
+        ]
+      },
+      {
+        "name": "OneShot.Action",
+        "constructors": [
+          {
+            "name": "OneShot.Action.Timeout",
+            "tag": 0,
+            "fields": []
+          }
+        ]
+      },
+      {
+        "name": "OneShot.Actions",
+        "constructors": [
+          {
+            "name": "OneShot.Actions.nil",
+            "tag": 0,
+            "fields": []
+          },
+          {
+            "name": "OneShot.Actions.cons",
+            "tag": 1,
+            "fields": [
+              "OneShot.Action",
+              "OneShot.Actions"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "OneShot.Data",
+        "constructors": [
+          {
+            "name": "OneShot.Data.mk",
+            "tag": 0,
+            "fields": [
+              "UInt64",
+              "UInt64"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "OneShot.Event",
+        "constructors": [
+          {
+            "name": "OneShot.Event.Arm",
+            "tag": 0,
+            "fields": []
+          },
+          {
+            "name": "OneShot.Event.Cancel",
+            "tag": 1,
+            "fields": []
+          },
+          {
+            "name": "OneShot.Event.Expire",
+            "tag": 2,
+            "fields": []
+          },
+          {
+            "name": "OneShot.Event.Ignore",
+            "tag": 3,
+            "fields": []
+          }
+        ]
+      },
+      {
+        "name": "OneShot.Input",
+        "constructors": [
+          {
+            "name": "OneShot.Input.Enter",
+            "tag": 0,
+            "fields": [
+              "UInt64"
+            ]
+          },
+          {
+            "name": "OneShot.Input.Exit",
+            "tag": 1,
+            "fields": []
+          },
+          {
+            "name": "OneShot.Input.Deliver",
+            "tag": 2,
+            "fields": [
+              "UInt64",
+              "UInt64"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "OneShot.InputResult",
+        "constructors": [
+          {
+            "name": "OneShot.InputResult.mk",
+            "tag": 0,
+            "fields": [
+              "OneShot.State",
+              "OneShot.Data",
+              "OneShot.Actions"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "OneShot.Result",
+        "constructors": [
+          {
+            "name": "OneShot.Result.mk",
+            "tag": 0,
+            "fields": [
+              "OneShot.State",
+              "OneShot.Actions"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "OneShot.State",
+        "constructors": [
+          {
+            "name": "OneShot.State.Inactive",
+            "tag": 0,
+            "fields": []
+          },
+          {
+            "name": "OneShot.State.Armed",
+            "tag": 1,
+            "fields": []
+          },
+          {
+            "name": "OneShot.State.Spent",
+            "tag": 2,
+            "fields": []
+          }
+        ]
+      }
+    ],
+    "claims": [],
+    "rewrites": [],
+    "provenance": [
+      {
+        "name": "HAdd.hAdd",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "LE.le",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "LT.lt",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "OfNat.ofNat",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "OneShot.Data",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "OneShot.Data.activation",
+        "dependencies": [
+          "OneShot.Data"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "OneShot.Data.due",
+        "dependencies": [
+          "OneShot.Data"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "OneShot.Event",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "OneShot.Event.casesOn",
+        "dependencies": [
+          "OneShot.Event",
+          "OneShot.Event.Arm",
+          "OneShot.Event.Cancel",
+          "OneShot.Event.Expire",
+          "OneShot.Event.Ignore",
+          "OneShot.Event.rec"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "OneShot.Input",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "OneShot.Input.casesOn",
+        "dependencies": [
+          "OneShot.Input",
+          "OneShot.Input.Deliver",
+          "OneShot.Input.Enter",
+          "OneShot.Input.Exit",
+          "OneShot.Input.rec",
+          "UInt64"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "OneShot.Result",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "OneShot.Result.actions",
+        "dependencies": [
+          "OneShot.Result"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "OneShot.Result.state",
+        "dependencies": [
+          "OneShot.Result"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "OneShot.State",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "OneShot.State.casesOn",
+        "dependencies": [
+          "OneShot.State",
+          "OneShot.State.Armed",
+          "OneShot.State.Inactive",
+          "OneShot.State.Spent",
+          "OneShot.State.rec"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "OneShot.classify",
+        "dependencies": [
+          "Eq",
+          "LE.le",
+          "LT.lt",
+          "OfNat.ofNat",
+          "OneShot.Data",
+          "OneShot.Data.activation",
+          "OneShot.Data.due",
+          "OneShot.Event",
+          "OneShot.Event.Arm",
+          "OneShot.Event.Cancel",
+          "OneShot.Event.Expire",
+          "OneShot.Event.Ignore",
+          "OneShot.Input",
+          "OneShot.instReprInput.repr.match_1",
+          "UInt64",
+          "UInt64.decLe",
+          "UInt64.decLt",
+          "UInt64.instOfNat",
+          "Unit",
+          "instDecidableEqUInt64",
+          "instLEUInt64",
+          "instLTUInt64",
+          "ite"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "OneShot.enabled",
+        "dependencies": [
+          "Bool",
+          "Bool.false",
+          "Bool.true",
+          "OneShot.Event",
+          "OneShot.State",
+          "OneShot.instReprEvent.repr.match_1",
+          "OneShot.instReprState.repr.match_1",
+          "Unit"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "OneShot.initialState",
+        "dependencies": [
+          "OneShot.State.Inactive"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "OneShot.instReprEvent.repr.match_1",
+        "dependencies": [
+          "OneShot.Event",
+          "OneShot.Event.Arm",
+          "OneShot.Event.Cancel",
+          "OneShot.Event.Expire",
+          "OneShot.Event.Ignore",
+          "OneShot.Event.casesOn",
+          "Unit",
+          "Unit.unit"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "OneShot.instReprInput.repr.match_1",
+        "dependencies": [
+          "OneShot.Input",
+          "OneShot.Input.Deliver",
+          "OneShot.Input.Enter",
+          "OneShot.Input.Exit",
+          "OneShot.Input.casesOn",
+          "UInt64",
+          "Unit",
+          "Unit.unit"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "OneShot.instReprState.repr.match_1",
+        "dependencies": [
+          "OneShot.State",
+          "OneShot.State.Armed",
+          "OneShot.State.Inactive",
+          "OneShot.State.Spent",
+          "OneShot.State.casesOn",
+          "Unit",
+          "Unit.unit"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "OneShot.stepInput",
+        "dependencies": [
+          "Bool",
+          "Bool.true",
+          "Eq",
+          "HAdd.hAdd",
+          "OfNat.ofNat",
+          "OneShot.Data",
+          "OneShot.Data.activation",
+          "OneShot.Data.mk",
+          "OneShot.Event",
+          "OneShot.Input",
+          "OneShot.InputResult.mk",
+          "OneShot.Result",
+          "OneShot.Result.actions",
+          "OneShot.Result.state",
+          "OneShot.State",
+          "OneShot.classify",
+          "OneShot.enabled",
+          "OneShot.stepInput.match_1",
+          "OneShot.stepResult",
+          "UInt64",
+          "UInt64.instOfNat",
+          "instAddUInt64",
+          "instDecidableEqBool",
+          "instHAdd",
+          "ite"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "OneShot.stepInput.match_1",
+        "dependencies": [
+          "OneShot.Input",
+          "OneShot.Input.Deliver",
+          "OneShot.Input.Enter",
+          "OneShot.Input.Exit",
+          "OneShot.Input.casesOn",
+          "UInt64"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "OneShot.stepResult",
+        "dependencies": [
+          "OneShot.Action.Timeout",
+          "OneShot.Actions.cons",
+          "OneShot.Actions.nil",
+          "OneShot.Event",
+          "OneShot.Result",
+          "OneShot.Result.mk",
+          "OneShot.State",
+          "OneShot.State.Armed",
+          "OneShot.State.Inactive",
+          "OneShot.State.Spent",
+          "OneShot.instReprEvent.repr.match_1",
+          "OneShot.instReprState.repr.match_1",
+          "Unit"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "UInt64.decLe",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "UInt64.decLt",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "UInt64.instOfNat",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "instAddUInt64",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "instDecidableEqBool",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "instDecidableEqUInt64",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "instHAdd",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "instLEUInt64",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "instLTUInt64",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "ite",
+        "dependencies": [],
+        "rewrites": []
+      }
+    ],
+    "functions": [
+      {
+        "name": "OneShot.classify",
+        "params": [
+          {
+            "id": 1,
+            "type": "OneShot.Data"
+          },
+          {
+            "id": 2,
+            "type": "OneShot.Input"
+          }
+        ],
+        "result": "OneShot.Event",
+        "body": {
+          "op": "cases",
+          "var": 2,
+          "type": "OneShot.Input",
+          "result": "OneShot.Event",
+          "alts": [
+            {
+              "constructor": "OneShot.Input.Enter",
+              "params": [
+                {
+                  "id": 3,
+                  "type": "UInt64"
+                }
+              ],
+              "body": {
+                "op": "cases",
+                "var": 1,
+                "type": "OneShot.Data",
+                "result": "OneShot.Event",
+                "alts": [
+                  {
+                    "constructor": "OneShot.Data.mk",
+                    "params": [
+                      {
+                        "id": 4,
+                        "type": "UInt64"
+                      },
+                      {
+                        "id": 5,
+                        "type": "UInt64"
+                      }
+                    ],
+                    "body": {
+                      "op": "let",
+                      "bind": {
+                        "id": 6,
+                        "type": "UInt64"
+                      },
+                      "value": {
+                        "kind": "uint64",
+                        "name": "18446744073709551615",
+                        "args": []
+                      },
+                      "next": {
+                        "op": "let",
+                        "bind": {
+                          "id": 7,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "primitive",
+                          "name": "UInt64.decLt",
+                          "args": [
+                            4,
+                            6
+                          ]
+                        },
+                        "next": {
+                          "op": "cases",
+                          "var": 7,
+                          "type": "Bool",
+                          "result": "OneShot.Event",
+                          "alts": [
+                            {
+                              "constructor": "Bool.false",
+                              "params": [],
+                              "body": {
+                                "op": "let",
+                                "bind": {
+                                  "id": 8,
+                                  "type": "OneShot.Event"
+                                },
+                                "value": {
+                                  "kind": "constructor",
+                                  "name": "OneShot.Event.Ignore",
+                                  "args": []
+                                },
+                                "next": {
+                                  "op": "return",
+                                  "var": 8
+                                }
+                              }
+                            },
+                            {
+                              "constructor": "Bool.true",
+                              "params": [],
+                              "body": {
+                                "op": "let",
+                                "bind": {
+                                  "id": 9,
+                                  "type": "OneShot.Event"
+                                },
+                                "value": {
+                                  "kind": "constructor",
+                                  "name": "OneShot.Event.Arm",
+                                  "args": []
+                                },
+                                "next": {
+                                  "op": "return",
+                                  "var": 9
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "constructor": "OneShot.Input.Exit",
+              "params": [],
+              "body": {
+                "op": "let",
+                "bind": {
+                  "id": 10,
+                  "type": "OneShot.Event"
+                },
+                "value": {
+                  "kind": "constructor",
+                  "name": "OneShot.Event.Cancel",
+                  "args": []
+                },
+                "next": {
+                  "op": "return",
+                  "var": 10
+                }
+              }
+            },
+            {
+              "constructor": "OneShot.Input.Deliver",
+              "params": [
+                {
+                  "id": 11,
+                  "type": "UInt64"
+                },
+                {
+                  "id": 12,
+                  "type": "UInt64"
+                }
+              ],
+              "body": {
+                "op": "cases",
+                "var": 1,
+                "type": "OneShot.Data",
+                "result": "OneShot.Event",
+                "alts": [
+                  {
+                    "constructor": "OneShot.Data.mk",
+                    "params": [
+                      {
+                        "id": 13,
+                        "type": "UInt64"
+                      },
+                      {
+                        "id": 14,
+                        "type": "UInt64"
+                      }
+                    ],
+                    "body": {
+                      "op": "let",
+                      "bind": {
+                        "id": 15,
+                        "type": "Bool"
+                      },
+                      "value": {
+                        "kind": "primitive",
+                        "name": "UInt64.decEq",
+                        "args": [
+                          11,
+                          13
+                        ]
+                      },
+                      "next": {
+                        "op": "cases",
+                        "var": 15,
+                        "type": "Bool",
+                        "result": "OneShot.Event",
+                        "alts": [
+                          {
+                            "constructor": "Bool.false",
+                            "params": [],
+                            "body": {
+                              "op": "let",
+                              "bind": {
+                                "id": 16,
+                                "type": "OneShot.Event"
+                              },
+                              "value": {
+                                "kind": "constructor",
+                                "name": "OneShot.Event.Ignore",
+                                "args": []
+                              },
+                              "next": {
+                                "op": "return",
+                                "var": 16
+                              }
+                            }
+                          },
+                          {
+                            "constructor": "Bool.true",
+                            "params": [],
+                            "body": {
+                              "op": "let",
+                              "bind": {
+                                "id": 17,
+                                "type": "Bool"
+                              },
+                              "value": {
+                                "kind": "primitive",
+                                "name": "UInt64.decLe",
+                                "args": [
+                                  14,
+                                  12
+                                ]
+                              },
+                              "next": {
+                                "op": "cases",
+                                "var": 17,
+                                "type": "Bool",
+                                "result": "OneShot.Event",
+                                "alts": [
+                                  {
+                                    "constructor": "Bool.false",
+                                    "params": [],
+                                    "body": {
+                                      "op": "let",
+                                      "bind": {
+                                        "id": 18,
+                                        "type": "OneShot.Event"
+                                      },
+                                      "value": {
+                                        "kind": "constructor",
+                                        "name": "OneShot.Event.Ignore",
+                                        "args": []
+                                      },
+                                      "next": {
+                                        "op": "return",
+                                        "var": 18
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "constructor": "Bool.true",
+                                    "params": [],
+                                    "body": {
+                                      "op": "let",
+                                      "bind": {
+                                        "id": 19,
+                                        "type": "OneShot.Event"
+                                      },
+                                      "value": {
+                                        "kind": "constructor",
+                                        "name": "OneShot.Event.Expire",
+                                        "args": []
+                                      },
+                                      "next": {
+                                        "op": "return",
+                                        "var": 19
+                                      }
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "OneShot.enabled",
+        "params": [
+          {
+            "id": 1,
+            "type": "OneShot.State"
+          },
+          {
+            "id": 2,
+            "type": "OneShot.Event"
+          }
+        ],
+        "result": "Bool",
+        "body": {
+          "op": "cases",
+          "var": 1,
+          "type": "OneShot.State",
+          "result": "Bool",
+          "alts": [
+            {
+              "constructor": "OneShot.State.Inactive",
+              "params": [],
+              "body": {
+                "op": "cases",
+                "var": 2,
+                "type": "OneShot.Event",
+                "result": "Bool",
+                "alts": [
+                  {
+                    "constructor": "OneShot.Event.Arm",
+                    "params": [],
+                    "body": {
+                      "op": "let",
+                      "bind": {
+                        "id": 3,
+                        "type": "Bool"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "Bool.true",
+                        "args": []
+                      },
+                      "next": {
+                        "op": "return",
+                        "var": 3
+                      }
+                    }
+                  },
+                  {
+                    "constructor": "OneShot.Event.Cancel",
+                    "params": [],
+                    "body": {
+                      "op": "let",
+                      "bind": {
+                        "id": 4,
+                        "type": "Bool"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "Bool.false",
+                        "args": []
+                      },
+                      "next": {
+                        "op": "return",
+                        "var": 4
+                      }
+                    }
+                  },
+                  {
+                    "constructor": "OneShot.Event.Expire",
+                    "params": [],
+                    "body": {
+                      "op": "let",
+                      "bind": {
+                        "id": 5,
+                        "type": "Bool"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "Bool.false",
+                        "args": []
+                      },
+                      "next": {
+                        "op": "return",
+                        "var": 5
+                      }
+                    }
+                  },
+                  {
+                    "constructor": "OneShot.Event.Ignore",
+                    "params": [],
+                    "body": {
+                      "op": "let",
+                      "bind": {
+                        "id": 6,
+                        "type": "Bool"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "Bool.false",
+                        "args": []
+                      },
+                      "next": {
+                        "op": "return",
+                        "var": 6
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "constructor": "OneShot.State.Armed",
+              "params": [],
+              "body": {
+                "op": "join",
+                "next": {
+                  "op": "cases",
+                  "var": 2,
+                  "type": "OneShot.Event",
+                  "result": "Bool",
+                  "alts": [
+                    {
+                      "constructor": "OneShot.Event.Cancel",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 9,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.true",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 9
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "OneShot.Event.Expire",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 10,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.true",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 10
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "OneShot.Event.Arm",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 7,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "OneShot.Event.Ignore",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 7,
+                        "args": []
+                      }
+                    }
+                  ]
+                },
+                "join": {
+                  "id": 7,
+                  "params": [],
+                  "body": {
+                    "op": "let",
+                    "bind": {
+                      "id": 8,
+                      "type": "Bool"
+                    },
+                    "value": {
+                      "kind": "constructor",
+                      "name": "Bool.false",
+                      "args": []
+                    },
+                    "next": {
+                      "op": "return",
+                      "var": 8
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "constructor": "OneShot.State.Spent",
+              "params": [],
+              "body": {
+                "op": "join",
+                "next": {
+                  "op": "cases",
+                  "var": 2,
+                  "type": "OneShot.Event",
+                  "result": "Bool",
+                  "alts": [
+                    {
+                      "constructor": "OneShot.Event.Cancel",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 13,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.true",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 13
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "OneShot.Event.Arm",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 11,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "OneShot.Event.Expire",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 11,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "OneShot.Event.Ignore",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 11,
+                        "args": []
+                      }
+                    }
+                  ]
+                },
+                "join": {
+                  "id": 11,
+                  "params": [],
+                  "body": {
+                    "op": "let",
+                    "bind": {
+                      "id": 12,
+                      "type": "Bool"
+                    },
+                    "value": {
+                      "kind": "constructor",
+                      "name": "Bool.false",
+                      "args": []
+                    },
+                    "next": {
+                      "op": "return",
+                      "var": 12
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "OneShot.initialState",
+        "params": [],
+        "result": "OneShot.State",
+        "body": {
+          "op": "let",
+          "bind": {
+            "id": 1,
+            "type": "OneShot.State"
+          },
+          "value": {
+            "kind": "constructor",
+            "name": "OneShot.State.Inactive",
+            "args": []
+          },
+          "next": {
+            "op": "return",
+            "var": 1
+          }
+        }
+      },
+      {
+        "name": "OneShot.stepInput",
+        "params": [
+          {
+            "id": 1,
+            "type": "OneShot.State"
+          },
+          {
+            "id": 2,
+            "type": "OneShot.Data"
+          },
+          {
+            "id": 3,
+            "type": "OneShot.Input"
+          }
+        ],
+        "result": "OneShot.InputResult",
+        "body": {
+          "op": "let",
+          "bind": {
+            "id": 4,
+            "type": "OneShot.Event"
+          },
+          "value": {
+            "kind": "call",
+            "name": "OneShot.classify",
+            "args": [
+              2,
+              3
+            ]
+          },
+          "next": {
+            "op": "let",
+            "bind": {
+              "id": 5,
+              "type": "OneShot.Result"
+            },
+            "value": {
+              "kind": "call",
+              "name": "OneShot.stepResult",
+              "args": [
+                1,
+                4
+              ]
+            },
+            "next": {
+              "op": "join",
+              "next": {
+                "op": "let",
+                "bind": {
+                  "id": 11,
+                  "type": "Bool"
+                },
+                "value": {
+                  "kind": "call",
+                  "name": "OneShot.enabled",
+                  "args": [
+                    1,
+                    4
+                  ]
+                },
+                "next": {
+                  "op": "cases",
+                  "var": 11,
+                  "type": "Bool",
+                  "result": "OneShot.InputResult",
+                  "alts": [
+                    {
+                      "constructor": "Bool.false",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 6,
+                        "args": [
+                          2
+                        ]
+                      }
+                    },
+                    {
+                      "constructor": "Bool.true",
+                      "params": [],
+                      "body": {
+                        "op": "join",
+                        "next": {
+                          "op": "cases",
+                          "var": 3,
+                          "type": "OneShot.Input",
+                          "result": "OneShot.InputResult",
+                          "alts": [
+                            {
+                              "constructor": "OneShot.Input.Enter",
+                              "params": [
+                                {
+                                  "id": 17,
+                                  "type": "UInt64"
+                                }
+                              ],
+                              "body": {
+                                "op": "cases",
+                                "var": 2,
+                                "type": "OneShot.Data",
+                                "result": "OneShot.InputResult",
+                                "alts": [
+                                  {
+                                    "constructor": "OneShot.Data.mk",
+                                    "params": [
+                                      {
+                                        "id": 18,
+                                        "type": "UInt64"
+                                      },
+                                      {
+                                        "id": 19,
+                                        "type": "UInt64"
+                                      }
+                                    ],
+                                    "body": {
+                                      "op": "let",
+                                      "bind": {
+                                        "id": 20,
+                                        "type": "UInt64"
+                                      },
+                                      "value": {
+                                        "kind": "uint64",
+                                        "name": "1",
+                                        "args": []
+                                      },
+                                      "next": {
+                                        "op": "let",
+                                        "bind": {
+                                          "id": 21,
+                                          "type": "UInt64"
+                                        },
+                                        "value": {
+                                          "kind": "primitive",
+                                          "name": "UInt64.add",
+                                          "args": [
+                                            18,
+                                            20
+                                          ]
+                                        },
+                                        "next": {
+                                          "op": "let",
+                                          "bind": {
+                                            "id": 22,
+                                            "type": "OneShot.Data"
+                                          },
+                                          "value": {
+                                            "kind": "constructor",
+                                            "name": "OneShot.Data.mk",
+                                            "args": [
+                                              21,
+                                              17
+                                            ]
+                                          },
+                                          "next": {
+                                            "op": "jump",
+                                            "target": 6,
+                                            "args": [
+                                              22
+                                            ]
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "constructor": "OneShot.Input.Exit",
+                              "params": [],
+                              "body": {
+                                "op": "jump",
+                                "target": 12,
+                                "args": []
+                              }
+                            },
+                            {
+                              "constructor": "OneShot.Input.Deliver",
+                              "params": [
+                                {
+                                  "id": 23,
+                                  "type": "UInt64"
+                                },
+                                {
+                                  "id": 24,
+                                  "type": "UInt64"
+                                }
+                              ],
+                              "body": {
+                                "op": "jump",
+                                "target": 12,
+                                "args": []
+                              }
+                            }
+                          ]
+                        },
+                        "join": {
+                          "id": 12,
+                          "params": [],
+                          "body": {
+                            "op": "cases",
+                            "var": 2,
+                            "type": "OneShot.Data",
+                            "result": "OneShot.InputResult",
+                            "alts": [
+                              {
+                                "constructor": "OneShot.Data.mk",
+                                "params": [
+                                  {
+                                    "id": 13,
+                                    "type": "UInt64"
+                                  },
+                                  {
+                                    "id": 14,
+                                    "type": "UInt64"
+                                  }
+                                ],
+                                "body": {
+                                  "op": "let",
+                                  "bind": {
+                                    "id": 15,
+                                    "type": "UInt64"
+                                  },
+                                  "value": {
+                                    "kind": "uint64",
+                                    "name": "0",
+                                    "args": []
+                                  },
+                                  "next": {
+                                    "op": "let",
+                                    "bind": {
+                                      "id": 16,
+                                      "type": "OneShot.Data"
+                                    },
+                                    "value": {
+                                      "kind": "constructor",
+                                      "name": "OneShot.Data.mk",
+                                      "args": [
+                                        13,
+                                        15
+                                      ]
+                                    },
+                                    "next": {
+                                      "op": "jump",
+                                      "target": 6,
+                                      "args": [
+                                        16
+                                      ]
+                                    }
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "join": {
+                "id": 6,
+                "params": [
+                  {
+                    "id": 7,
+                    "type": "OneShot.Data"
+                  }
+                ],
+                "body": {
+                  "op": "cases",
+                  "var": 5,
+                  "type": "OneShot.Result",
+                  "result": "OneShot.InputResult",
+                  "alts": [
+                    {
+                      "constructor": "OneShot.Result.mk",
+                      "params": [
+                        {
+                          "id": 8,
+                          "type": "OneShot.State"
+                        },
+                        {
+                          "id": 9,
+                          "type": "OneShot.Actions"
+                        }
+                      ],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 10,
+                          "type": "OneShot.InputResult"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "OneShot.InputResult.mk",
+                          "args": [
+                            8,
+                            7,
+                            9
+                          ]
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 10
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "name": "OneShot.stepResult",
+        "params": [
+          {
+            "id": 1,
+            "type": "OneShot.State"
+          },
+          {
+            "id": 2,
+            "type": "OneShot.Event"
+          }
+        ],
+        "result": "OneShot.Result",
+        "body": {
+          "op": "join",
+          "next": {
+            "op": "cases",
+            "var": 1,
+            "type": "OneShot.State",
+            "result": "OneShot.Result",
+            "alts": [
+              {
+                "constructor": "OneShot.State.Inactive",
+                "params": [],
+                "body": {
+                  "op": "cases",
+                  "var": 2,
+                  "type": "OneShot.Event",
+                  "result": "OneShot.Result",
+                  "alts": [
+                    {
+                      "constructor": "OneShot.Event.Arm",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 6,
+                          "type": "OneShot.State"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "OneShot.State.Armed",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "let",
+                          "bind": {
+                            "id": 7,
+                            "type": "OneShot.Actions"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "OneShot.Actions.nil",
+                            "args": []
+                          },
+                          "next": {
+                            "op": "let",
+                            "bind": {
+                              "id": 8,
+                              "type": "OneShot.Result"
+                            },
+                            "value": {
+                              "kind": "constructor",
+                              "name": "OneShot.Result.mk",
+                              "args": [
+                                6,
+                                7
+                              ]
+                            },
+                            "next": {
+                              "op": "return",
+                              "var": 8
+                            }
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "OneShot.Event.Cancel",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 3,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "OneShot.Event.Expire",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 3,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "OneShot.Event.Ignore",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 3,
+                        "args": []
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "constructor": "OneShot.State.Armed",
+                "params": [],
+                "body": {
+                  "op": "join",
+                  "next": {
+                    "op": "cases",
+                    "var": 2,
+                    "type": "OneShot.Event",
+                    "result": "OneShot.Result",
+                    "alts": [
+                      {
+                        "constructor": "OneShot.Event.Cancel",
+                        "params": [],
+                        "body": {
+                          "op": "let",
+                          "bind": {
+                            "id": 12,
+                            "type": "OneShot.State"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "OneShot.State.Inactive",
+                            "args": []
+                          },
+                          "next": {
+                            "op": "let",
+                            "bind": {
+                              "id": 13,
+                              "type": "OneShot.Actions"
+                            },
+                            "value": {
+                              "kind": "constructor",
+                              "name": "OneShot.Actions.nil",
+                              "args": []
+                            },
+                            "next": {
+                              "op": "let",
+                              "bind": {
+                                "id": 14,
+                                "type": "OneShot.Result"
+                              },
+                              "value": {
+                                "kind": "constructor",
+                                "name": "OneShot.Result.mk",
+                                "args": [
+                                  12,
+                                  13
+                                ]
+                              },
+                              "next": {
+                                "op": "return",
+                                "var": 14
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "constructor": "OneShot.Event.Expire",
+                        "params": [],
+                        "body": {
+                          "op": "let",
+                          "bind": {
+                            "id": 15,
+                            "type": "OneShot.State"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "OneShot.State.Spent",
+                            "args": []
+                          },
+                          "next": {
+                            "op": "let",
+                            "bind": {
+                              "id": 16,
+                              "type": "OneShot.Action"
+                            },
+                            "value": {
+                              "kind": "constructor",
+                              "name": "OneShot.Action.Timeout",
+                              "args": []
+                            },
+                            "next": {
+                              "op": "let",
+                              "bind": {
+                                "id": 17,
+                                "type": "OneShot.Actions"
+                              },
+                              "value": {
+                                "kind": "constructor",
+                                "name": "OneShot.Actions.nil",
+                                "args": []
+                              },
+                              "next": {
+                                "op": "let",
+                                "bind": {
+                                  "id": 18,
+                                  "type": "OneShot.Actions"
+                                },
+                                "value": {
+                                  "kind": "constructor",
+                                  "name": "OneShot.Actions.cons",
+                                  "args": [
+                                    16,
+                                    17
+                                  ]
+                                },
+                                "next": {
+                                  "op": "let",
+                                  "bind": {
+                                    "id": 19,
+                                    "type": "OneShot.Result"
+                                  },
+                                  "value": {
+                                    "kind": "constructor",
+                                    "name": "OneShot.Result.mk",
+                                    "args": [
+                                      15,
+                                      18
+                                    ]
+                                  },
+                                  "next": {
+                                    "op": "return",
+                                    "var": 19
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "constructor": "OneShot.Event.Arm",
+                        "params": [],
+                        "body": {
+                          "op": "jump",
+                          "target": 9,
+                          "args": []
+                        }
+                      },
+                      {
+                        "constructor": "OneShot.Event.Ignore",
+                        "params": [],
+                        "body": {
+                          "op": "jump",
+                          "target": 9,
+                          "args": []
+                        }
+                      }
+                    ]
+                  },
+                  "join": {
+                    "id": 9,
+                    "params": [],
+                    "body": {
+                      "op": "let",
+                      "bind": {
+                        "id": 10,
+                        "type": "OneShot.Actions"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "OneShot.Actions.nil",
+                        "args": []
+                      },
+                      "next": {
+                        "op": "let",
+                        "bind": {
+                          "id": 11,
+                          "type": "OneShot.Result"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "OneShot.Result.mk",
+                          "args": [
+                            1,
+                            10
+                          ]
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 11
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "constructor": "OneShot.State.Spent",
+                "params": [],
+                "body": {
+                  "op": "join",
+                  "next": {
+                    "op": "cases",
+                    "var": 2,
+                    "type": "OneShot.Event",
+                    "result": "OneShot.Result",
+                    "alts": [
+                      {
+                        "constructor": "OneShot.Event.Cancel",
+                        "params": [],
+                        "body": {
+                          "op": "let",
+                          "bind": {
+                            "id": 23,
+                            "type": "OneShot.State"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "OneShot.State.Inactive",
+                            "args": []
+                          },
+                          "next": {
+                            "op": "let",
+                            "bind": {
+                              "id": 24,
+                              "type": "OneShot.Actions"
+                            },
+                            "value": {
+                              "kind": "constructor",
+                              "name": "OneShot.Actions.nil",
+                              "args": []
+                            },
+                            "next": {
+                              "op": "let",
+                              "bind": {
+                                "id": 25,
+                                "type": "OneShot.Result"
+                              },
+                              "value": {
+                                "kind": "constructor",
+                                "name": "OneShot.Result.mk",
+                                "args": [
+                                  23,
+                                  24
+                                ]
+                              },
+                              "next": {
+                                "op": "return",
+                                "var": 25
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "constructor": "OneShot.Event.Arm",
+                        "params": [],
+                        "body": {
+                          "op": "jump",
+                          "target": 20,
+                          "args": []
+                        }
+                      },
+                      {
+                        "constructor": "OneShot.Event.Expire",
+                        "params": [],
+                        "body": {
+                          "op": "jump",
+                          "target": 20,
+                          "args": []
+                        }
+                      },
+                      {
+                        "constructor": "OneShot.Event.Ignore",
+                        "params": [],
+                        "body": {
+                          "op": "jump",
+                          "target": 20,
+                          "args": []
+                        }
+                      }
+                    ]
+                  },
+                  "join": {
+                    "id": 20,
+                    "params": [],
+                    "body": {
+                      "op": "let",
+                      "bind": {
+                        "id": 21,
+                        "type": "OneShot.Actions"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "OneShot.Actions.nil",
+                        "args": []
+                      },
+                      "next": {
+                        "op": "let",
+                        "bind": {
+                          "id": 22,
+                          "type": "OneShot.Result"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "OneShot.Result.mk",
+                          "args": [
+                            1,
+                            21
+                          ]
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 22
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "join": {
+            "id": 3,
+            "params": [],
+            "body": {
+              "op": "let",
+              "bind": {
+                "id": 4,
+                "type": "OneShot.Actions"
+              },
+              "value": {
+                "kind": "constructor",
+                "name": "OneShot.Actions.nil",
+                "args": []
+              },
+              "next": {
+                "op": "let",
+                "bind": {
+                  "id": 5,
+                  "type": "OneShot.Result"
+                },
+                "value": {
+                  "kind": "constructor",
+                  "name": "OneShot.Result.mk",
+                  "args": [
+                    1,
+                    4
+                  ]
+                },
+                "next": {
+                  "op": "return",
+                  "var": 5
+                }
+              }
+            }
+          }
+        }
+      }
+    ],
+    "api": {
+      "parameters": {
+        "OneShot.initialState": [],
+        "OneShot.stepInput": [
+          "s",
+          "d",
+          "i"
+        ],
+        "OneShot.stepResult": [
+          "state",
+          "event"
+        ]
+      },
+      "records": {
+        "OneShot.Data": [
+          "activation",
+          "due"
+        ],
+        "OneShot.InputResult": [
+          "state",
+          "data",
+          "actions"
+        ],
+        "OneShot.Result": [
+          "state",
+          "actions"
+        ]
+      }
+    }
+  },
+  "generated_files": {
+    "functions.go": "2cff288e224355c10a4f66826bb6a40a89238aac5ca84c5dbd3538c905215e5e",
+    "native.go": "c9830c6b85c29576e9d04aeaa0c4d9c1701465da7d01086aa336842f2a493d3b",
+    "types.go": "aadf7586da3c93b009063f5d2dc59f3c3b38c5caa27eccaeab5442522e874716"
+  },
+  "evidence": "Tested/trusted extraction; not an end-to-end proof of Go correctness. Native mode enforces no resource budgets other than MaxDepth.",
+  "primitives": [
+    {
+      "name": "UInt64.add",
+      "params": [
+        "UInt64",
+        "UInt64"
+      ],
+      "result": "UInt64",
+      "semantics": "(a + b) modulo 2^64"
+    },
+    {
+      "name": "UInt64.decEq",
+      "params": [
+        "UInt64",
+        "UInt64"
+      ],
+      "result": "Bool",
+      "semantics": "unsigned a == b"
+    },
+    {
+      "name": "UInt64.decLe",
+      "params": [
+        "UInt64",
+        "UInt64"
+      ],
+      "result": "Bool",
+      "semantics": "unsigned a \u003c= b"
+    },
+    {
+      "name": "UInt64.decLt",
+      "params": [
+        "UInt64",
+        "UInt64"
+      ],
+      "result": "Bool",
+      "semantics": "unsigned a \u003c b"
+    }
+  ],
+  "go_api": {
+    "types": {
+      "Bool": {
+        "go": "bool",
+        "kind": "bool"
+      },
+      "OneShot.Action": {
+        "go": "Action",
+        "kind": "sum",
+        "zero": "OneShot.Action.Timeout",
+        "constructors": {
+          "OneShot.Action.Timeout": "ActionTimeout"
+        },
+        "is": {
+          "OneShot.Action.Timeout": "IsTimeout"
+        },
+        "string": "String"
+      },
+      "OneShot.Actions": {
+        "go": "Actions",
+        "kind": "boxed",
+        "zero": "OneShot.Actions.nil",
+        "constructors": {
+          "OneShot.Actions.cons": "ActionsCons",
+          "OneShot.Actions.nil": "ActionsNil"
+        },
+        "is": {
+          "OneShot.Actions.cons": "IsCons",
+          "OneShot.Actions.nil": "IsNil"
+        },
+        "as": {
+          "OneShot.Actions.cons": "AsCons"
+        }
+      },
+      "OneShot.Data": {
+        "go": "Data",
+        "kind": "record",
+        "zero": "OneShot.Data.mk",
+        "fields": [
+          "Activation",
+          "Due"
+        ]
+      },
+      "OneShot.Event": {
+        "go": "Event",
+        "kind": "sum",
+        "zero": "OneShot.Event.Arm",
+        "constructors": {
+          "OneShot.Event.Arm": "EventArm",
+          "OneShot.Event.Cancel": "EventCancel",
+          "OneShot.Event.Expire": "EventExpire",
+          "OneShot.Event.Ignore": "EventIgnore"
+        },
+        "is": {
+          "OneShot.Event.Arm": "IsArm",
+          "OneShot.Event.Cancel": "IsCancel",
+          "OneShot.Event.Expire": "IsExpire",
+          "OneShot.Event.Ignore": "IsIgnore"
+        },
+        "string": "String"
+      },
+      "OneShot.Input": {
+        "go": "Input",
+        "kind": "sum",
+        "zero": "OneShot.Input.Enter",
+        "constructors": {
+          "OneShot.Input.Deliver": "InputDeliver",
+          "OneShot.Input.Enter": "InputEnter",
+          "OneShot.Input.Exit": "InputExit"
+        },
+        "is": {
+          "OneShot.Input.Deliver": "IsDeliver",
+          "OneShot.Input.Enter": "IsEnter",
+          "OneShot.Input.Exit": "IsExit"
+        },
+        "as": {
+          "OneShot.Input.Deliver": "AsDeliver",
+          "OneShot.Input.Enter": "AsEnter"
+        }
+      },
+      "OneShot.InputResult": {
+        "go": "InputResult",
+        "kind": "record",
+        "zero": "OneShot.InputResult.mk",
+        "fields": [
+          "State",
+          "Data",
+          "Actions"
+        ]
+      },
+      "OneShot.Result": {
+        "go": "Result",
+        "kind": "record",
+        "zero": "OneShot.Result.mk",
+        "fields": [
+          "State",
+          "Actions"
+        ]
+      },
+      "OneShot.State": {
+        "go": "State",
+        "kind": "sum",
+        "zero": "OneShot.State.Inactive",
+        "constructors": {
+          "OneShot.State.Armed": "StateArmed",
+          "OneShot.State.Inactive": "StateInactive",
+          "OneShot.State.Spent": "StateSpent"
+        },
+        "is": {
+          "OneShot.State.Armed": "IsArmed",
+          "OneShot.State.Inactive": "IsInactive",
+          "OneShot.State.Spent": "IsSpent"
+        },
+        "string": "String"
+      },
+      "UInt16": {
+        "go": "uint16",
+        "kind": "scalar"
+      },
+      "UInt32": {
+        "go": "uint32",
+        "kind": "scalar"
+      },
+      "UInt64": {
+        "go": "uint64",
+        "kind": "scalar"
+      },
+      "UInt8": {
+        "go": "uint8",
+        "kind": "scalar"
+      }
+    },
+    "functions": {
+      "OneShot.initialState": {
+        "go": "InitialState",
+        "params": [],
+        "error": false
+      },
+      "OneShot.stepInput": {
+        "go": "StepInput",
+        "params": [
+          "s",
+          "d",
+          "i"
+        ],
+        "error": false
+      },
+      "OneShot.stepResult": {
+        "go": "StepResult",
+        "params": [
+          "state",
+          "event"
+        ],
+        "error": false
+      }
+    }
+  }
+}
