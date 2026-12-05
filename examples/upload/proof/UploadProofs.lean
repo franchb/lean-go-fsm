@@ -69,4 +69,8 @@ theorem stale_timeout_emits_no_effects : staleTimeoutEffects := by
   obtain ⟨state, data, quiet⟩ := stale_timeout_ignored s d t stale
   exact ⟨state, data, by simp [emittedEffects, quiet]⟩
 
+theorem typed_fixture_partition : fixturePartition := by
+  intro s d i
+  exact ⟨_, LeanGoFsm.Fintype.complete (Fixtures.classifyCase s d i), fun _ => eq_comm, Fixtures.guard_agreement s d i⟩
+
 end UploadProofs

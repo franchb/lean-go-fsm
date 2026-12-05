@@ -1,4 +1,4 @@
-import Upload
+import Upload.Fixtures
 import LeanGoFsm.Effects
 
 namespace UploadContract
@@ -92,5 +92,9 @@ def pauseResumeTimers : Prop := ∀ s d t,
 def staleTimeoutEffects : Prop := ∀ s d t, t ≠ d.attempt →
   (stepInput s d (.Timeout t)).state = s ∧ (stepInput s d (.Timeout t)).data = d ∧
   emittedEffects s d (.Timeout t) = []
+
+/-- Every typed request has one declared fixture class which predicts availability. -/
+def fixturePartition : Prop := ∀ s d i, ∃ k ∈ (LeanGoFsm.Fintype.elems (α := Fixtures.Class)),
+  (∀ c, Fixtures.classifyCase s d i = c ↔ c = k) ∧ Fixtures.accepts k = enabledInput s d i
 
 end UploadContract

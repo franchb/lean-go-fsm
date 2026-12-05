@@ -69,6 +69,10 @@
       "expected": "UploadContract.staleTimeoutEffects"
     },
     {
+      "theorem": "UploadProofs.typed_fixture_partition",
+      "expected": "UploadContract.fixturePartition"
+    },
+    {
       "theorem": "UploadMigrationProofs.future_behavior",
       "expected": "UploadMigration.futureBehavior"
     }

@@ -28,7 +28,7 @@ roots = ["ConnectionContract", "ConnectionProofs"]
 [[lean_lib]]
 name = "Upload"
 srcDir = "examples/upload/source"
-roots = ["UploadChart", "Upload"]
+roots = ["UploadChart", "Upload", "Upload.Fixtures"]
 
 [[lean_lib]]
 name = "UploadProofs"

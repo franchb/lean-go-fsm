@@ -35,6 +35,7 @@ jobs:
         run: |
           go run ./cmd/lean-go-fsm fixtures examples/order/source/Order.lean > "$RUNNER_TEMP/order-fixtures.json"
           diff -u tests/consumer/checkout/testdata/order.json "$RUNNER_TEMP/order-fixtures.json"
+          bash tests/consumer/verify-typed-fixtures.sh
           go -C tests/consumer test -count=1 ./...
       - name: Import a looplab Go table and compare every state and event
         run: bash tests/looplab/verify.sh
