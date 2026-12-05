@@ -18,6 +18,7 @@ import (
 
 const usage = `usage: lean-go-fsm gen <machine.lean> -o <dir>
        lean-go-fsm export <machine.lean>
+       lean-go-fsm fixtures <machine.lean>
        lean-go-fsm graph <machine.lean|table.json>
        ` + diffUsage
 
@@ -37,6 +38,8 @@ func main() {
 		}
 	case len(args) > 0 && args[0] == "diff":
 		os.Exit(runDiff(args[1:], os.Stdout, os.Stderr))
+	case len(args) == 2 && args[0] == "fixtures":
+		err = writeFixtures(os.Stdout, args[1])
 	case len(args) == 2 && args[0] == "graph":
 		err = writeGraph(os.Stdout, args[1])
 	default:
