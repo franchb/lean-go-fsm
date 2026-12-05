@@ -106,6 +106,8 @@ A `CompletionChart` can finish a child and follow automatic transitions in one G
 
 A `RaisedChart` lets actions raise named internal events. Checkout's `VerifyAndAudit` raises A then B, and A raises C. The same Go `Step` finishes validation and returns the A, B and C effects in order. A queued external cancel runs in the following dispatch. [FIFO semantics and rank](docs/statecharts.md#raise-internal-events-in-one-dispatch) · [Go mailbox test](tests/consumer/completion_test.go)
 
+A `Subchart` gives a hierarchical child named entry and exit points. Provisioning and reconnect enter the same handshake through `fresh` or `resume`. Success registers a device for provisioning and restores traffic for reconnect. The generated Go state remembers the caller across a JSON round trip. [Subchart composition](docs/statecharts.md#reuse-a-child-through-named-ports) · [Go acceptance test](tests/subchart/device_test.go)
+
 ## Typed inputs and guards
 
 An `InputPolicy` classifies a typed input using the current application data and updates that data after each event. Its total Lean functions cover every payload. `Machine.classified_trace` proves that the finite control model preserves the final control state and ordered actions for every typed input stream. Keep the membership checks in Lean so extraction includes them.

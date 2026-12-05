@@ -46,6 +46,8 @@ jobs:
         run: bash tests/stateless/verify.sh
       - name: Reject ambiguous and incomplete guard tables and test the repaired Go handler
         run: bash tests/approval/verify.sh
+      - name: Restore and retry a shared handshake in two Go workflows
+        run: bash tests/subchart/verify.sh
       - run: bash tests/consumer/verify-initial.sh
       - run: bash tests/consumer/verify-ctoridx.sh
       - name: Reject automatic and self-raising checkout cycles before generation

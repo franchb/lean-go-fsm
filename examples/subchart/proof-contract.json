@@ -1,0 +1,12 @@
+{
+  "schema": "lean-go-proof-contract/v1",
+  "source_dir": "source",
+  "proof_dir": "proof",
+  "module": "Device",
+  "roots": ["Device.stepResult", "Device.initialState", "Device.startResult", "Device.enabled"],
+  "claims": [
+    {"theorem": "DeviceProofs.startup_agreement", "expected": "DeviceContract.startup"},
+    {"theorem": "DeviceProofs.port_trace_agreement", "expected": "DeviceContract.traceAgreement"},
+    {"theorem": "DeviceProofs.enabled_agreement", "expected": "DeviceContract.enabledAgreement"}
+  ]
+}

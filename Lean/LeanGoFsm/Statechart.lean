@@ -291,32 +291,15 @@ def runFrom (c : Statechart L N E A k) (s : Config L N k) : List E → Config L 
     let (u, b) := c.runFrom t es
     (u, a ++ b)
 
-private def lookup [DecidableEq K] (key : K) (fallback : V) : List (K × V) → V
-  | [] => fallback
-  | (k, v) :: rest => if key = k then v else lookup key fallback rest
-
-private theorem lookup_map [DecidableEq K] (f : K → V) (key : K) (fallback : V)
-    (keys : List K) (h : key ∈ keys) :
-    lookup key fallback (keys.map (fun k => (k, f k))) = f key := by
-  induction keys with
-  | nil => simp at h
-  | cons k ks ih =>
-    by_cases eq : key = k
-    · simp [lookup, eq]
-    · simp [lookup, eq, ih (List.mem_cons.mp h |>.resolve_left eq)]
-
 variable [DecidableEq L] [Fintype L] [Fintype N] [DecidableEq E] [Fintype E]
 
 /-- Materialize an ordinary flat transition table, including history in each key. -/
 def flatten (c : Statechart L N E A k) : Machine (Config L N k) E A :=
-  let keys := Fintype.elems (α := Config L N k × E)
-  let rows := keys.map fun key => (key, c.step key.1 key.2)
-  ⟨c.start.1, fun s e => lookup (s, e) (s, []) rows⟩
+  Machine.tabulate c.start.1 c.step
 
 theorem flatten_step (c : Statechart L N E A k) (s : Config L N k) (e : E) :
     c.flatten.step s e = c.step s e :=
-  lookup_map (fun (key : Config L N k × E) => c.step key.1 key.2)
-    (s, e) (s, []) _ (Fintype.complete _)
+  Machine.tabulate_step ..
 
 theorem flatten_runFrom (c : Statechart L N E A k) (s : Config L N k) (es : List E) :
     c.flatten.runFrom s es = c.runFrom s es := by
