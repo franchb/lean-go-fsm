@@ -8,3 +8,4 @@ import LeanGoFsm.ProductTable
 import LeanGoFsm.OnChange
 import LeanGoFsm.Migration
 import LeanGoFsm.Mailbox
+import LeanGoFsm.Completion

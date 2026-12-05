@@ -21,18 +21,25 @@ structure FlatTable where
   rows : List FlatRow
   deriving Inhabited
 
+/-- Build named public rows from the configurations visible between dispatches. -/
+def FlatTable.ofSteps [DecidableEq E] [Fintype E] [DecidableEq A] [Fintype A]
+    (states : List S) (start : S × List A) (enabled : S → E → Bool)
+    (step : S → E → S × List A) (stateName : S → String) (eventName : E → String)
+    (actionName : A → String) : FlatTable := Id.run do
+  let events := (Fintype.elems (α := E)).eraseDups
+  let rows := states.flatMap fun s => events.filterMap fun e => Id.run do
+    unless enabled s e do return none
+    let (next, emitted) := step s e
+    return some ⟨stateName s, eventName e, stateName next, emitted.map actionName⟩
+  return ⟨states.map stateName, events.map eventName, (Fintype.elems (α := A)).eraseDups.map actionName,
+    stateName start.1, start.2.map actionName, rows⟩
+
 def Statechart.table [DecidableEq L] [Fintype L] [DecidableEq N] [Fintype N]
     [DecidableEq E] [Fintype E] [DecidableEq A] [Fintype A] (c : Statechart L N E A k) (_ : c.WellFormed)
     (stateName : Statechart.Config L N k → String) (eventName : E → String)
-    (actionName : A → String) : FlatTable := Id.run do
-  let states := c.flatten.reachableStates.val.eraseDups
-  let events := (Fintype.elems (α := E)).eraseDups
-  let rows := states.flatMap fun s => events.filterMap fun e => Id.run do
-    unless (c.selectHandler s.1 e).isSome do return none
-    let (next, emitted) := c.step s e
-    return some ⟨stateName s, eventName e, stateName next, emitted.map actionName⟩
-  return ⟨states.map stateName, events.map eventName, (Fintype.elems (α := A)).eraseDups.map actionName,
-    stateName c.start.1, c.start.2.map actionName, rows⟩
+    (actionName : A → String) : FlatTable :=
+  FlatTable.ofSteps c.flatten.reachableStates.val.eraseDups c.start
+    (fun s e => (c.selectHandler s.1 e).isSome) c.step stateName eventName actionName
 
 /-- Name active nodes from the same reachable configurations as the flat table.
 Shallow-history slots affect the configuration ID, but membership uses only its active leaf. -/

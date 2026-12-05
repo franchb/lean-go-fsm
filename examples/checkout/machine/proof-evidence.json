@@ -1,0 +1,60 @@
+{
+  "assurance": "Kernel-replayed source statements; extraction and Go execution remain tested and trusted.",
+  "claims": [
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "CheckoutContract.macrostepAgreement",
+      "name": "CheckoutProofs.macrostep_agreement",
+      "statement": "∀ (s : Checkout.State) (e : Checkout.Event), let first : Prod (LeanGoFsm.CompletionChart.Internal CheckoutChart.Leaf CheckoutChart.Node (OfNat.ofNat Nat 0 (instOfNatNat 0))) (List CheckoutChart.Effect) := LeanGoFsm.CompletionChart.dispatch CheckoutChart.Leaf CheckoutChart.Node CheckoutChart.Input CheckoutChart.Effect (OfNat.ofNat Nat 0 (instOfNatNat 0)) CheckoutChart.instDecidableEqNode CheckoutChart.workflow (CheckoutContract.config s) (CheckoutContract.input e); let result : Checkout.Result := Checkout.stepResult s e; let boundary : LeanGoFsm.CompletionChart.Internal CheckoutChart.Leaf CheckoutChart.Node (OfNat.ofNat Nat 0 (instOfNatNat 0)) := LeanGoFsm.CompletionChart.Internal.mk CheckoutChart.Leaf CheckoutChart.Node (OfNat.ofNat Nat 0 (instOfNatNat 0)) (CheckoutContract.config (Checkout.Result.state result)) Bool.false; And (Eq Bool (Checkout.enabled s e) (Option.isSome (Prod CheckoutChart.Node (LeanGoFsm.Transition CheckoutChart.Node CheckoutChart.Effect)) (LeanGoFsm.Statechart.selectHandler CheckoutChart.Leaf CheckoutChart.Node (LeanGoFsm.Trigger CheckoutChart.Input) CheckoutChart.Effect (OfNat.ofNat Nat 0 (instOfNatNat 0)) CheckoutChart.chart (Prod.fst CheckoutChart.Leaf (LeanGoFsm.History CheckoutChart.Node (OfNat.ofNat Nat 0 (instOfNatNat 0))) (CheckoutContract.config s)) (LeanGoFsm.Trigger.input CheckoutChart.Input (CheckoutContract.input e))))) (Exists (List CheckoutChart.Effect) (fun (tail : List CheckoutChart.Effect) => And (LeanGoFsm.CompletionChart.Settles CheckoutChart.Leaf CheckoutChart.Node CheckoutChart.Input CheckoutChart.Effect (OfNat.ofNat Nat 0 (instOfNatNat 0)) CheckoutChart.instDecidableEqNode CheckoutChart.workflow (Prod.fst (LeanGoFsm.CompletionChart.Internal CheckoutChart.Leaf CheckoutChart.Node (OfNat.ofNat Nat 0 (instOfNatNat 0))) (List CheckoutChart.Effect) first) boundary tail) (And (Eq (Option (Prod (LeanGoFsm.CompletionChart.Internal CheckoutChart.Leaf CheckoutChart.Node (OfNat.ofNat Nat 0 (instOfNatNat 0))) (List CheckoutChart.Effect))) (LeanGoFsm.CompletionChart.micro CheckoutChart.Leaf CheckoutChart.Node CheckoutChart.Input CheckoutChart.Effect (OfNat.ofNat Nat 0 (instOfNatNat 0)) CheckoutChart.instDecidableEqNode CheckoutChart.workflow boundary) (Option.none (Prod (LeanGoFsm.CompletionChart.Internal CheckoutChart.Leaf CheckoutChart.Node (OfNat.ofNat Nat 0 (instOfNatNat 0))) (List CheckoutChart.Effect)))) (And (Eq (List CheckoutChart.Effect) (List.map Checkout.Action CheckoutChart.Effect CheckoutContract.effect (Checkout.Actions.toList (Checkout.Result.actions result))) (HAppend.hAppend (List CheckoutChart.Effect) (List CheckoutChart.Effect) (List CheckoutChart.Effect) (instHAppendOfAppend (List CheckoutChart.Effect) (List.instAppend CheckoutChart.Effect)) (Prod.snd (LeanGoFsm.CompletionChart.Internal CheckoutChart.Leaf CheckoutChart.Node (OfNat.ofNat Nat 0 (instOfNatNat 0))) (List CheckoutChart.Effect) first) tail)) (∀ (other : LeanGoFsm.CompletionChart.Internal CheckoutChart.Leaf CheckoutChart.Node (OfNat.ofNat Nat 0 (instOfNatNat 0))) (actions : List CheckoutChart.Effect), LeanGoFsm.CompletionChart.Settles CheckoutChart.Leaf CheckoutChart.Node CheckoutChart.Input CheckoutChart.Effect (OfNat.ofNat Nat 0 (instOfNatNat 0)) CheckoutChart.instDecidableEqNode CheckoutChart.workflow (Prod.fst (LeanGoFsm.CompletionChart.Internal CheckoutChart.Leaf CheckoutChart.Node (OfNat.ofNat Nat 0 (instOfNatNat 0))) (List CheckoutChart.Effect) first) other actions → And (Eq (LeanGoFsm.CompletionChart.Internal CheckoutChart.Leaf CheckoutChart.Node (OfNat.ofNat Nat 0 (instOfNatNat 0))) boundary other) (Eq (List CheckoutChart.Effect) tail actions))))))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "CheckoutContract.startup",
+      "name": "CheckoutProofs.startup_agreement",
+      "statement": "And (Eq (Prod (LeanGoFsm.Statechart.Config CheckoutChart.Leaf CheckoutChart.Node (OfNat.ofNat Nat 0 (instOfNatNat 0))) (List CheckoutChart.Effect)) (Prod.mk (LeanGoFsm.Statechart.Config CheckoutChart.Leaf CheckoutChart.Node (OfNat.ofNat Nat 0 (instOfNatNat 0))) (List CheckoutChart.Effect) (CheckoutContract.config (Checkout.Result.state Checkout.startResult)) (List.map Checkout.Action CheckoutChart.Effect CheckoutContract.effect (Checkout.Actions.toList (Checkout.Result.actions Checkout.startResult)))) (LeanGoFsm.CompletionChart.start CheckoutChart.Leaf CheckoutChart.Node CheckoutChart.Input CheckoutChart.Effect (OfNat.ofNat Nat 0 (instOfNatNat 0)) CheckoutChart.instDecidableEqNode CheckoutChart.workflow CheckoutChart.rank CheckoutChart.decreasing)) (And (Eq Checkout.State Checkout.initialState (Checkout.Result.state Checkout.startResult)) (Eq (Option (Prod (LeanGoFsm.CompletionChart.Internal CheckoutChart.Leaf CheckoutChart.Node (OfNat.ofNat Nat 0 (instOfNatNat 0))) (List CheckoutChart.Effect))) (LeanGoFsm.CompletionChart.micro CheckoutChart.Leaf CheckoutChart.Node CheckoutChart.Input CheckoutChart.Effect (OfNat.ofNat Nat 0 (instOfNatNat 0)) CheckoutChart.instDecidableEqNode CheckoutChart.workflow (LeanGoFsm.CompletionChart.Internal.mk CheckoutChart.Leaf CheckoutChart.Node (OfNat.ofNat Nat 0 (instOfNatNat 0)) (CheckoutContract.config Checkout.initialState) Bool.false)) (Option.none (Prod (LeanGoFsm.CompletionChart.Internal CheckoutChart.Leaf CheckoutChart.Node (OfNat.ofNat Nat 0 (instOfNatNat 0))) (List CheckoutChart.Effect)))))"
+    }
+  ],
+  "contract_sha256": "7f670c25ebfce5a2306db1b0ba23ad005e5a884539b0fe63bbf32c334631b835",
+  "generated_manifest_sha256": "9dc554b18622b6ae59ee52845aaf6d6cee6c4729472b8ed0df3c3007592a1b68",
+  "generated_mode": "native",
+  "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+  "lean_version": "4.36.0",
+  "module": "Checkout",
+  "project_inputs": {
+    "proof/CheckoutContract.lean": "03923af3e3f509d3fc4be5441b6880df50136a9399e4b81e5c9861d96ff04194",
+    "proof/CheckoutProofs.lean": "b070bec64e591b4f8c29061ae418f3b7f110a360fda702b74a31deac0fc271d3",
+    "source/Checkout.lean": "06c8187dc7819755bbab89098dedfcc6dd44048c3740b2982c99732bbcc5f8be",
+    "source/CheckoutChart.lean": "bc3d12e1b9825879f06aaa44ae4ece8e867ebbbb980666439802a60d2e4fddb0",
+    "source/LeanGoFsm.lean": "3c40d6167ca470cead1bb8f579b28b2215791e0929049875d87dec891a77d3f4",
+    "source/LeanGoFsm/Completion.lean": "b5153110d44acdd6e917aab0840c667c96c9bbc38ded18b861009db96e124bab",
+    "source/LeanGoFsm/Core.lean": "458a6d4e73763c0e9b357a870aac44ff78152de82cccdda706a22151710fb638",
+    "source/LeanGoFsm/DSL.lean": "7fd510eed9e727d53a75a0189cf051ff9a1959cf95ae8b256f926b43a4807330",
+    "source/LeanGoFsm/Effects.lean": "565ef63bf17cd123614994301c044cc846ce1fb88d34009f08b299a8905a8131",
+    "source/LeanGoFsm/Inputs.lean": "3f0ac5043508635832e586c0ef5c6788af5868b1ef851422ec886a2edfa4df60",
+    "source/LeanGoFsm/Mailbox.lean": "be5100b0ad6f873afbd289deee7e0b90fede84d569722a88877b65383d1688aa",
+    "source/LeanGoFsm/Migration.lean": "dc50aa7b9843141e00993d6932a87463490884ede1c3ab90da7de38a9bd00f5b",
+    "source/LeanGoFsm/OnChange.lean": "f3a857243ea6b633f08a7237843809ee6196c85b836034640b9d01b5b12b5d82",
+    "source/LeanGoFsm/Product.lean": "2bcdc87a00f969bfb0296d112a57b45b8a1448a11a84a751e5a0af006b29c541",
+    "source/LeanGoFsm/ProductTable.lean": "4c602a3ef1865b2803331f2b76eaeaf91af49efb019dd5ac43ffc5a431ae95ba",
+    "source/LeanGoFsm/Properties.lean": "c1c3ea1ff99b4215dff1e3e57d04da80ce07d01d247bfaa492d3bb4230291f00",
+    "source/LeanGoFsm/Specialize.lean": "4ced2cf9f3b02e73ee7f7ae7b87d8f949927f930bfec7cf05f4e524b2380bebe",
+    "source/LeanGoFsm/Statechart.lean": "3f031081d1fdbf857376f81588b160a040afd2a6727af997f434b7cdee38f2e8"
+  },
+  "roots": [
+    "Checkout.enabled",
+    "Checkout.initialState",
+    "Checkout.startResult",
+    "Checkout.stepResult"
+  ],
+  "schema": "lean-go-proof-evidence/v3",
+  "tool_inputs": {
+    "producer/LeanGo/Proofs/Check.lean": "18424adfd8114a2d3ded2f064a4be53199d3c3f2b06b2da3ab73d9394c3b3fbd",
+    "producer/lean-toolchain": "582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a",
+    "tool/lean-go/pipeline": "0ab58ea43c0002036916072da849b4880bc297598e8a2ce6fd23fa79e62cf335",
+    "tool/lean-go/proofcheck": "1028c76cec315fee431dec9519cfdca41e8cc8898ca2b1ccd4e7db57efed1ad7"
+  }
+}

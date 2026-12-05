@@ -77,6 +77,8 @@ Run `bash tests/looplab/verify.sh` to generate the model in a separate Go module
 
 Define a statechart in Lean and compile it to a flat transition table. The active leaf gets the first chance to handle an event, then its ancestors in order. An external transition emits exit actions, transition actions, then entry actions. A history target restores the last active direct child. The flattening theorems cover every run and its ordered actions. [Statechart semantics and extraction](docs/statecharts.md)
 
+A `CompletionChart` can finish a child and follow automatic transitions in one Go `Step` call. The checkout's last validation returns `ReadyToCharge` and all five actions in order. Lean checks that the internal steps terminate and produce a unique stable result. [Completion semantics](docs/statecharts.md#settle-a-final-child-and-automatic-transitions) · [Go consumer test](tests/consumer/completion_test.go)
+
 ## Typed inputs and guards
 
 An `InputPolicy` classifies a typed input using the current application data and updates that data after each event. Its total Lean functions cover every payload. `Machine.classified_trace` proves that the finite control model preserves the final control state and ordered actions for every typed input stream. Keep the membership checks in Lean so extraction includes them.
@@ -295,6 +297,7 @@ The upload example splits a 64-bit attempt ID into two JSON-safe 32-bit words. I
 | [Resumable upload](examples/upload/README.md) | `flat_trace_agreement`, `startup_agreement`, `stale_timeout_ignored`, `wrong_ack_ignored`, `resume_rearms_pending_part`, `typed_step_refines_policy`, `enabled_input_iff_handler_selected`, `in_state_iff_active_path`, `cancel_from_every_live_phase`, `effect_trace_erases_to_actions`, `pause_resume_timer_arguments`, `stale_timeout_emits_no_effects` |
 | [Rollout readiness](examples/rollout/proof/RolloutProofs.lean) | `initial_pair`, `specialized_run_agrees`, `containers_run_independently`, `target_runs_independently`, `ready_iff_both`, `base_run_agrees`, `readiness_changes_exact`, `step_actions_in_order`, `whole_observation_step` |
 | [Connection](examples/connection/proof/ConnectionProofs.lean) | `no_double_open`, `close_always_reachable`, `close_in_two`, `flat_trace_agreement`, `restart_keeps_socket` |
+| [Checkout validation](examples/checkout/proof/CheckoutProofs.lean) | `startup_agreement`, `macrostep_agreement` |
 
 The order proof requires a visit to Paid before reaching Shipped. In the connection model the Open action occurs at most once over the entire trace. A handshake retry from either connected leaf resets the handshake and arms its timer while retaining the socket. Two Cancel events from any reachable order state suffice to reach Delivered or Cancelled. Two Close events from any reachable connection state suffice to reach Closed. These event-specific claims are stronger than the existential bounded-reach checks.
 
