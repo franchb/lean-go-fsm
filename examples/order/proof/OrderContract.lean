@@ -1,5 +1,6 @@
 import Order
 import LeanGoFsm.Properties
+import LeanGoFsm.Mailbox
 
 namespace OrderContract
 open Order
@@ -21,5 +22,12 @@ def cancelTerminates : Prop := ∀ s, machine.Reachable s →
 def boundedTermination := machine.bounded_reach terminal 2
 
 def total : Prop := ∀ s e, ∃ t as, step s e = (t, as)
+
+def mailboxPrefix : Prop := ∀ {initial s : State} {admitted pending : List Event}
+    {replies : List (LeanGoFsm.Mailbox.Reply State Event Action)},
+  LeanGoFsm.Mailbox.Execution step initial admitted pending s replies →
+    replies.map LeanGoFsm.Mailbox.Reply.event ++ pending = admitted ∧
+    (s, replies.flatMap LeanGoFsm.Mailbox.Reply.actions) =
+      machine.runFrom initial (replies.filterMap LeanGoFsm.Mailbox.Reply.committedEvent)
 
 end OrderContract

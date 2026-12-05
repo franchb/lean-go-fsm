@@ -1,0 +1,120 @@
+package runner_test
+
+import (
+	"errors"
+	"slices"
+	"testing"
+	"testing/synctest"
+
+	order "github.com/franchb/lean-go-fsm/examples/order/machine"
+	"github.com/franchb/lean-go-fsm/runner"
+)
+
+type proposal struct {
+	previous, next order.State
+	event          order.Event
+	actions        []order.Action
+}
+
+type submission struct {
+	event   order.Event
+	receipt *runner.Receipt[order.State, order.Action]
+}
+
+func TestMailboxConcurrentAdmission(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		var attempts []proposal
+		entered, release := make(chan struct{}), make(chan struct{})
+		offline := errors.New("save failed")
+		initial := order.StateCreated()
+		box := runner.NewMailbox(initial, order.Step, func(s order.State, e order.Event, next order.State, actions []order.Action) error {
+			attempts = append(attempts, proposal{s, next, e, actions})
+			if len(attempts) == 1 {
+				close(entered)
+				<-release
+			}
+			if len(attempts) == 2 {
+				return offline
+			}
+			return nil
+		})
+
+		pay := order.EventPay()
+		first := submission{pay, box.Submit(pay)}
+		<-entered
+		start := make(chan struct{})
+		admissions := make(chan submission, 2)
+		for _, event := range []order.Event{order.EventShip(), order.EventRefund()} {
+			go func() {
+				<-start
+				admissions <- submission{event, box.Submit(event)}
+			}()
+		}
+		close(start)
+		// Both racing callers can observe admission while the first save is blocked.
+		second, third := <-admissions, <-admissions
+		if second.receipt.Sequence() > third.receipt.Sequence() {
+			second, third = third, second
+		}
+		if got := box.State(); got != initial {
+			t.Errorf("published %v before the save returned, want %v", got, initial)
+		}
+		close(release)
+
+		// Wait for the last command first. Each earlier caller must still get its own result.
+		third.receipt.Wait()
+		committed := checkSerialReceipts(t, initial, attempts, []submission{first, second, third}, offline)
+		if got := box.State(); got != committed {
+			t.Errorf("final state = %v, want %v", got, committed)
+		}
+	})
+}
+
+func checkSerialReceipts(t *testing.T, initial order.State, attempts []proposal, admissions []submission, secondSaveErr error) order.State {
+	t.Helper()
+	if len(attempts) != len(admissions) {
+		t.Fatalf("got %d save attempts for %d admissions", len(attempts), len(admissions))
+	}
+	committed := initial
+	for i, sub := range admissions {
+		if got := sub.receipt.Sequence(); got != uint64(i+1) {
+			t.Fatalf("admission %d has sequence %d", i+1, got)
+		}
+		next, actions := order.Step(committed, sub.event)
+		p := attempts[i]
+		if p.previous != committed || p.event != sub.event || p.next != next || !slices.Equal(p.actions, actions) {
+			t.Fatalf("save %d = %+v, want %v on %v -> %v %v", i+1, p, committed, sub.event, next, actions)
+		}
+		var wantErr error
+		if i == 1 {
+			wantErr, actions = secondSaveErr, nil
+		} else {
+			committed = next
+		}
+		state, emitted, err := sub.receipt.Wait()
+		if state != committed || !slices.Equal(emitted, actions) || !errors.Is(err, wantErr) {
+			t.Fatalf("receipt %d = %v %v %v, want %v %v %v", i+1, state, emitted, err, committed, actions, wantErr)
+		}
+	}
+	return committed
+}
+
+func TestMailboxKeepsReceiptAfterNextDispatch(t *testing.T) {
+	buffer := make([]int, 2)
+	box := runner.NewMailbox(10, func(s, event int) (int, []int) {
+		buffer[0], buffer[1] = s, event
+		return s + event, buffer
+	}, nil)
+	first := box.Submit(2)
+	_, actions, _ := first.Wait()
+	actions[0] = -1
+	second := box.Submit(5)
+	state, actions, err := second.Wait()
+	if second.Sequence() != 2 || state != 17 || !slices.Equal(actions, []int{12, 5}) || err != nil {
+		t.Fatalf("second receipt = %d, %d %v %v", second.Sequence(), state, actions, err)
+	}
+	state, actions, err = first.Wait()
+	if state != 12 || !slices.Equal(actions, []int{10, 2}) || err != nil {
+		t.Fatalf("first receipt = %d %v %v", state, actions, err)
+	}
+}

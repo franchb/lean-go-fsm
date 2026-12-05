@@ -27,6 +27,8 @@ jobs:
       - run: lake env lean tests/Product.lean
       - run: go vet ./...
       - run: go test -count=1 ./...
+      - name: Race concurrent mailbox senders through a failed save
+        run: go test -race -count=1 ./runner
       - name: Regenerate checked conformance cases and test the Go consumer
         run: |
           go run ./cmd/lean-go-fsm fixtures examples/order/source/Order.lean > "$RUNNER_TEMP/order-fixtures.json"
