@@ -149,6 +149,26 @@ state, actions, err := receipt.Wait()
 
 Lean proves that after every modeled execution prefix, processed events followed by pending events equal the admission sequence. The published state and actions in receipt order equal a serial run of the successfully saved commands. Go synchronization and the order in which callers execute external effects are outside the proof. The Go race test blocks a save, admits two competing callers, and checks their individual results against the generated order machine. [Lean mailbox model](Lean/LeanGoFsm/Mailbox.lean) · [Go acceptance test](runner/mailbox_test.go)
 
+## Defer incoming commands during a handshake
+
+Use `deferqueue.Policy` when a service must save selected inputs until it leaves a holding state. Supply a queue capacity, a state predicate, a predicate for deferrable commands, and the service's pure step function. A connection can hold configuration changes during a handshake and still process the `Ready` signal when the queue is full. [Go policy](deferqueue/queue.go)
+
+```go
+policy := deferqueue.Policy[connection.State, ClientInput, ClientEffect]{
+    Capacity:   2,
+    Holding:    func(s connection.State) bool { return connection.InState(s, connection.NodeHandshaking()) },
+    Deferrable: func(e ClientInput) bool { return e.Kind == "configure" },
+    Step:       stepClient,
+}
+next, deliveries, err := policy.Dispatch(saved, input)
+```
+
+Each accepted input gets the next admission ID. A deferred input returns an empty delivery list. At capacity, another deferrable input returns `deferqueue.ErrFull` with the original snapshot and spends no ID. On exit, deliveries start with the triggering command and continue with queued commands in admission order. If replay re-enters the holding state, the remaining suffix waits for its next exit.
+
+Serialize calls per instance. Persist `next` as one snapshot containing the control state, last admission ID, and pending commands with their payloads. Use an event type with a round-trip codec. If actions need durable delivery, enqueue them in the same transaction. On save failure, retry from the previous snapshot. IDs identify admissions within an instance. Submitting the same request again after a successful save creates a new admission.
+
+Lean proves the queue bound, silent deferral, FIFO release, and that each admitted ID occurs exactly once across pending commands and completed deliveries. Release depends on the machine leaving the holding state. The connection proof checks arbitrary configuration payloads against the extracted connection step. The separate Go test fills the queue, rejects a third input, writes JSON to disk, and starts a fresh process that finishes the handshake and applies the original two settings. Run `go -C tests/consumer test -count=1 -run TestDeferredHandshakeRestart .`. [Lean model](Lean/LeanGoFsm/Deferral.lean) · [Connection contract](examples/connection/proof/ConnectionContract.lean) · [Go restart test](tests/consumer/deferral_test.go)
+
 ## Generate and verify
 
 Install the CLI with `go install github.com/franchb/lean-go-fsm/cmd/lean-go-fsm@v0.1.0-alpha.22`. Generation requires Go 1.27.4 and Lean/Lake 4.36.0. The Go module pins the extractor to release `v0.1.0-alpha.20`. The generated packages use only Go and the standard library.
@@ -296,7 +316,7 @@ The upload example splits a 64-bit attempt ID into two JSON-safe 32-bit words. I
 | [Order](examples/order/proof/OrderProofs.lean) | `no_shipped_without_paid`, `refund_only_after_charge`, `cancel_terminal_in_two`, `bounded_terminal`, `step_total`, `mailbox_is_serial` |
 | [Resumable upload](examples/upload/README.md) | `flat_trace_agreement`, `startup_agreement`, `stale_timeout_ignored`, `wrong_ack_ignored`, `resume_rearms_pending_part`, `typed_step_refines_policy`, `enabled_input_iff_handler_selected`, `in_state_iff_active_path`, `cancel_from_every_live_phase`, `effect_trace_erases_to_actions`, `pause_resume_timer_arguments`, `stale_timeout_emits_no_effects` |
 | [Rollout readiness](examples/rollout/proof/RolloutProofs.lean) | `initial_pair`, `specialized_run_agrees`, `containers_run_independently`, `target_runs_independently`, `ready_iff_both`, `base_run_agrees`, `readiness_changes_exact`, `step_actions_in_order`, `whole_observation_step` |
-| [Connection](examples/connection/proof/ConnectionProofs.lean) | `no_double_open`, `close_always_reachable`, `close_in_two`, `flat_trace_agreement`, `restart_keeps_socket` |
+| [Connection](examples/connection/proof/ConnectionProofs.lean) | `no_double_open`, `close_always_reachable`, `close_in_two`, `flat_trace_agreement`, `restart_keeps_socket`, `deferred_ids_accounted`, `deferred_replay_fifo`, `handshake_releases_in_order` |
 | [Checkout validation](examples/checkout/proof/CheckoutProofs.lean) | `startup_agreement`, `macrostep_agreement` |
 
 The order proof requires a visit to Paid before reaching Shipped. In the connection model the Open action occurs at most once over the entire trace. A handshake retry from either connected leaf resets the handshake and arms its timer while retaining the socket. Two Cancel events from any reachable order state suffice to reach Delivered or Cancelled. Two Close events from any reachable connection state suffice to reach Closed. These event-specific claims are stronger than the existential bounded-reach checks.
