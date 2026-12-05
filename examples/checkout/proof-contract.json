@@ -6,6 +6,7 @@
   "roots": ["Checkout.stepResult", "Checkout.initialState", "Checkout.startResult", "Checkout.enabled"],
   "claims": [
     {"theorem": "CheckoutProofs.startup_agreement", "expected": "CheckoutContract.startup"},
-    {"theorem": "CheckoutProofs.macrostep_agreement", "expected": "CheckoutContract.macrostepAgreement"}
+    {"theorem": "CheckoutProofs.macrostep_agreement", "expected": "CheckoutContract.macrostepAgreement"},
+    {"theorem": "CheckoutProofs.audit_before_cancel", "expected": "CheckoutContract.auditBeforeCancel"}
   ]
 }

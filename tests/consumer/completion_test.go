@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	checkout "github.com/franchb/lean-go-fsm/examples/checkout/machine"
+	"github.com/franchb/lean-go-fsm/runner"
 )
 
 func TestCheckoutSettlesBeforeReturning(t *testing.T) {
@@ -46,5 +47,43 @@ func TestCheckoutSettlesBeforeReturning(t *testing.T) {
 	next, again := checkout.Step(s, payment)
 	if checkout.Enabled(s, payment) || next != s || len(again) != 0 {
 		t.Fatalf("repeated validation = %v %v", next, again)
+	}
+}
+
+func TestCheckoutDrainsRaisedEventsBeforeQueuedCancel(t *testing.T) {
+	s, _ := checkout.Step(checkout.Initial(), checkout.EventAddressVerified())
+	audit := checkout.EventVerifyAndAudit()
+	entered, proceed := make(chan struct{}), make(chan struct{})
+	var calls []checkout.Event
+	step := func(s checkout.State, e checkout.Event) (checkout.State, []checkout.Action) {
+		calls = append(calls, e)
+		if e == audit {
+			close(entered)
+			<-proceed
+		}
+		return checkout.Step(s, e)
+	}
+	mailbox := runner.NewMailbox(s, step, nil)
+	first := mailbox.Submit(audit)
+	<-entered
+	cancel := checkout.EventCancel()
+	second := mailbox.Submit(cancel)
+	close(proceed)
+
+	s, actions, err := first.Wait()
+	want := []checkout.Action{
+		checkout.ActionRecordPayment(), checkout.ActionMarkValidated(), checkout.ActionCloseValidation(),
+		checkout.ActionApproveOrder(), checkout.ActionNotifyReady(),
+		checkout.ActionAuditA(), checkout.ActionAuditB(), checkout.ActionAuditC(),
+	}
+	if err != nil || s != checkout.StateReadyToCharge() || !slices.Equal(actions, want) {
+		t.Fatalf("audit receipt = %v %v %v, want ReadyToCharge %v", s, actions, err, want)
+	}
+	s, actions, err = second.Wait()
+	if err != nil || s != checkout.StateCanceled() || !slices.Equal(actions, []checkout.Action{checkout.ActionCancelOrder()}) {
+		t.Fatalf("cancel receipt = %v %v %v", s, actions, err)
+	}
+	if !slices.Equal(calls, []checkout.Event{audit, cancel}) {
+		t.Fatalf("external Step calls = %v", calls)
 	}
 }

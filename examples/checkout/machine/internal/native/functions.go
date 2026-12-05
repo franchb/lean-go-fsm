@@ -9,18 +9,45 @@ func Enabled(state State, event Event) bool {
 		switch event.tag {
 		case 0: // Checkout.Event.AddressVerified
 			return true
-		default: // Checkout.Event.PaymentVerified
+		case 1: // Checkout.Event.PaymentVerified
+			return false
+		case 2: // Checkout.Event.VerifyAndAudit
+			return false
+		default: // Checkout.Event.Cancel
 			return false
 		}
-	case 1: // Checkout.State.ReadyToCharge
+	case 1: // Checkout.State.Canceled
+		return false
+	case 2: // Checkout.State.ReadyToCharge
+		{
+			switch event.tag {
+			case 3: // Checkout.Event.Cancel
+				return true
+			case 0: // Checkout.Event.AddressVerified
+				goto j8
+			case 1: // Checkout.Event.PaymentVerified
+				goto j8
+			default: // Checkout.Event.VerifyAndAudit
+				goto j8
+			}
+		}
+	j8:
 		return false
 	default: // Checkout.State.CheckingPayment
-		switch event.tag {
-		case 0: // Checkout.Event.AddressVerified
-			return false
-		default: // Checkout.Event.PaymentVerified
-			return true
+		{
+			switch event.tag {
+			case 1: // Checkout.Event.PaymentVerified
+				return true
+			case 2: // Checkout.Event.VerifyAndAudit
+				return true
+			case 0: // Checkout.Event.AddressVerified
+				goto j11
+			default: // Checkout.Event.Cancel
+				goto j11
+			}
 		}
+	j11:
+		return false
 	}
 }
 
@@ -36,22 +63,53 @@ func StartResult() Result {
 
 // StepResult is the Lean function Checkout.stepResult.
 func StepResult(state State, event Event) Result {
-	switch state.tag {
-	case 0: // Checkout.State.CheckingAddress
-		switch event.tag {
-		case 0: // Checkout.Event.AddressVerified
-			return Result{State: State{tag: 2}, Actions: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 3}, f1_1: Actions{}}}}
-		default: // Checkout.Event.PaymentVerified
+	{
+		switch state.tag {
+		case 0: // Checkout.State.CheckingAddress
+			switch event.tag {
+			case 0: // Checkout.Event.AddressVerified
+				return Result{State: State{tag: 3}, Actions: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 3}, f1_1: Actions{}}}}
+			case 1: // Checkout.Event.PaymentVerified
+				goto j3
+			case 2: // Checkout.Event.VerifyAndAudit
+				goto j3
+			default: // Checkout.Event.Cancel
+				goto j3
+			}
+		case 1: // Checkout.State.Canceled
 			return Result{State: state, Actions: Actions{}}
-		}
-	case 1: // Checkout.State.ReadyToCharge
-		return Result{State: state, Actions: Actions{}}
-	default: // Checkout.State.CheckingPayment
-		switch event.tag {
-		case 0: // Checkout.Event.AddressVerified
+		case 2: // Checkout.State.ReadyToCharge
+			{
+				switch event.tag {
+				case 3: // Checkout.Event.Cancel
+					return Result{State: State{tag: 1}, Actions: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 12}, f1_1: Actions{}}}}
+				case 0: // Checkout.Event.AddressVerified
+					goto j13
+				case 1: // Checkout.Event.PaymentVerified
+					goto j13
+				default: // Checkout.Event.VerifyAndAudit
+					goto j13
+				}
+			}
+		j13:
 			return Result{State: state, Actions: Actions{}}
-		default: // Checkout.Event.PaymentVerified
-			return Result{State: State{tag: 1}, Actions: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 4}, f1_1: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 5}, f1_1: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 6}, f1_1: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 7}, f1_1: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 8}, f1_1: Actions{}}}}}}}}}}}}
+		default: // Checkout.State.CheckingPayment
+			{
+				switch event.tag {
+				case 1: // Checkout.Event.PaymentVerified
+					return Result{State: State{tag: 2}, Actions: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 4}, f1_1: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 5}, f1_1: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 6}, f1_1: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 7}, f1_1: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 8}, f1_1: Actions{}}}}}}}}}}}}
+				case 2: // Checkout.Event.VerifyAndAudit
+					return Result{State: State{tag: 2}, Actions: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 4}, f1_1: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 5}, f1_1: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 6}, f1_1: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 7}, f1_1: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 8}, f1_1: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 9}, f1_1: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 10}, f1_1: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 11}, f1_1: Actions{}}}}}}}}}}}}}}}}}}
+				case 0: // Checkout.Event.AddressVerified
+					goto j21
+				default: // Checkout.Event.Cancel
+					goto j21
+				}
+			}
+		j21:
+			return Result{State: state, Actions: Actions{}}
 		}
 	}
+j3:
+	return Result{State: state, Actions: Actions{}}
 }

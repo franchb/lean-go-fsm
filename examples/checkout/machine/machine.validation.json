@@ -9,7 +9,7 @@
  ],
  "status": "completed",
  "ir_file_matches": true,
- "ir_sha256": "be2443cbf09d8e15e576d50d3f2eaa50c15da2eb015e0cca1753d41434dadba0",
+ "ir_sha256": "226df0a5113a6494cd1d9e4e18a7ae82fd08c63ada75771cf00ecd20235f9985",
  "lean_version": "4.36.0",
  "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
  "budget": {
@@ -159,12 +159,17 @@
      },
      {
       "theorem": "LeanGo.Validated.witness_0_1",
-      "statement": "LeanGo.Validated.prog.run 64 \"Checkout.enabled\"\n    [LeanGo.Validate.Encode.encode Checkout.State.ReadyToCharge,\n      LeanGo.Validate.Encode.encode Checkout.Event.AddressVerified] =\n  some (LeanGo.Validate.Encode.encode (Checkout.enabled Checkout.State.ReadyToCharge Checkout.Event.AddressVerified))",
+      "statement": "LeanGo.Validated.prog.run 64 \"Checkout.enabled\"\n    [LeanGo.Validate.Encode.encode Checkout.State.Canceled,\n      LeanGo.Validate.Encode.encode Checkout.Event.VerifyAndAudit] =\n  some (LeanGo.Validate.Encode.encode (Checkout.enabled Checkout.State.Canceled Checkout.Event.VerifyAndAudit))",
       "status": "checked"
      },
      {
       "theorem": "LeanGo.Validated.witness_0_2",
-      "statement": "LeanGo.Validated.prog.run 64 \"Checkout.enabled\"\n    [LeanGo.Validate.Encode.encode Checkout.State.CheckingPayment,\n      LeanGo.Validate.Encode.encode Checkout.Event.PaymentVerified] =\n  some (LeanGo.Validate.Encode.encode (Checkout.enabled Checkout.State.CheckingPayment Checkout.Event.PaymentVerified))",
+      "statement": "LeanGo.Validated.prog.run 64 \"Checkout.enabled\"\n    [LeanGo.Validate.Encode.encode Checkout.State.ReadyToCharge, LeanGo.Validate.Encode.encode Checkout.Event.Cancel] =\n  some (LeanGo.Validate.Encode.encode (Checkout.enabled Checkout.State.ReadyToCharge Checkout.Event.Cancel))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_0_3",
+      "statement": "LeanGo.Validated.prog.run 64 \"Checkout.enabled\"\n    [LeanGo.Validate.Encode.encode Checkout.State.CheckingPayment,\n      LeanGo.Validate.Encode.encode Checkout.Event.AddressVerified] =\n  some (LeanGo.Validate.Encode.encode (Checkout.enabled Checkout.State.CheckingPayment Checkout.Event.AddressVerified))",
       "status": "checked"
      }
     ]
@@ -253,12 +258,17 @@
      },
      {
       "theorem": "LeanGo.Validated.witness_3_1",
-      "statement": "LeanGo.Validated.prog.run 64 \"Checkout.stepResult\"\n    [LeanGo.Validate.Encode.encode Checkout.State.ReadyToCharge,\n      LeanGo.Validate.Encode.encode Checkout.Event.AddressVerified] =\n  some (LeanGo.Validate.Encode.encode (Checkout.stepResult Checkout.State.ReadyToCharge Checkout.Event.AddressVerified))",
+      "statement": "LeanGo.Validated.prog.run 64 \"Checkout.stepResult\"\n    [LeanGo.Validate.Encode.encode Checkout.State.Canceled,\n      LeanGo.Validate.Encode.encode Checkout.Event.VerifyAndAudit] =\n  some (LeanGo.Validate.Encode.encode (Checkout.stepResult Checkout.State.Canceled Checkout.Event.VerifyAndAudit))",
       "status": "checked"
      },
      {
       "theorem": "LeanGo.Validated.witness_3_2",
-      "statement": "LeanGo.Validated.prog.run 64 \"Checkout.stepResult\"\n    [LeanGo.Validate.Encode.encode Checkout.State.CheckingPayment,\n      LeanGo.Validate.Encode.encode Checkout.Event.PaymentVerified] =\n  some\n    (LeanGo.Validate.Encode.encode (Checkout.stepResult Checkout.State.CheckingPayment Checkout.Event.PaymentVerified))",
+      "statement": "LeanGo.Validated.prog.run 64 \"Checkout.stepResult\"\n    [LeanGo.Validate.Encode.encode Checkout.State.ReadyToCharge, LeanGo.Validate.Encode.encode Checkout.Event.Cancel] =\n  some (LeanGo.Validate.Encode.encode (Checkout.stepResult Checkout.State.ReadyToCharge Checkout.Event.Cancel))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_3_3",
+      "statement": "LeanGo.Validated.prog.run 64 \"Checkout.stepResult\"\n    [LeanGo.Validate.Encode.encode Checkout.State.CheckingPayment,\n      LeanGo.Validate.Encode.encode Checkout.Event.AddressVerified] =\n  some\n    (LeanGo.Validate.Encode.encode (Checkout.stepResult Checkout.State.CheckingPayment Checkout.Event.AddressVerified))",
       "status": "checked"
      }
     ]
