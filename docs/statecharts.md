@@ -59,6 +59,19 @@ Wrap the completion chart and its termination proof in a `RaisedChart`. Its `tab
 
 Lean proves that the list of delivered internal events equals the initial queue followed by everything raised during delivery. It also proves that the stable public state and ordered effects agree with the reference execution. The Go table exposes only public commands, states and effects. Run `go -C tests/consumer test -count=1 -run '^TestCheckoutDrainsRaisedEventsBeforeQueuedCancel$' .` to queue a cancel while verification is in progress and check both receipts. [FIFO interpreter and proofs](../Lean/LeanGoFsm/Raised.lean) · [Go acceptance test](../tests/consumer/completion_test.go)
 
+## Reuse a child through named ports
+
+Wrap a `Statechart` in a `Subchart`. Map each entry port to a live leaf with `entryLeaf`, and map terminal leaves to named outcomes with `exitPort`. For each call site, define a `Caller.continuation` from every outcome to a parent destination and its actions. Provisioning and reconnect share the handshake definition and bind its outcomes differently. [Handshake and caller definitions](../examples/subchart/source/Handshake.lean)
+
+| Site | Entry through `fresh` | Entry through `resume` | On success | On failure |
+| --- | --- | --- | --- | --- |
+| Provision | Hello | Proof | Register device → Provisioned | Quarantine → Denied |
+| Reconnect | Hello | Proof | Restore traffic → Online | Schedule retry → Backoff |
+
+A call leaves the parent phase, runs its transition actions, enters the owner, then enters the child from the outside in. Child history starts empty. While the child is active it receives the input events. A retry can change its leaf while retaining the owner. On return, the same dispatch completes the child transition, exits the remaining child path from the inside out, exits the owner, runs the site's continuation actions, and enters its destination. Lean proves that substituting concrete destinations and actions at every call and exit preserves the final configuration and ordered action list for every trace. [Composition and inlining proof](../Lean/LeanGoFsm/Subchart.lean)
+
+Export `child.table workflows wellFormed stateName eventName actionName` with `specialize_fsm`. Give each stable state a name that distinguishes the site, leaf, and any history slots. In Go, a restored `ProvisionProof` and a restored `ReconnectProof` both resume the proof phase, then return to their own caller. Run `bash tests/subchart/verify.sh` to generate the machine in a separate Go module and exercise both ports and outcomes with `go test`. [Extraction proof](../examples/subchart/proof/DeviceProofs.lean) · [Go acceptance test](../tests/subchart/device_test.go)
+
 ## Generate a Go package
 
 Define a named table with `def table := chart.table wellFormed stateName eventName actionName`. Give each reachable configuration a unique, stable identifier that includes its history. Declare `specialize_fsm Workflow from table` in the extraction module. It emits the ordinary flat DSL definitions for reachable configurations, and a `Workflow.startResult` root. Include that root in the proof contract to expose `Start() (State, []Action)` in Go. Use `Start` once when creating a workflow. Resume from the saved state with `Step`.

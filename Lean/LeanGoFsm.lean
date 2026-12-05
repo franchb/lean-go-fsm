@@ -13,3 +13,4 @@ import LeanGoFsm.Deferral
 import LeanGoFsm.Regions
 import LeanGoFsm.GuardedChoice
 import LeanGoFsm.Raised
+import LeanGoFsm.Subchart

@@ -22,6 +22,30 @@ structure Machine (S E A : Type) [DecidableEq S] [Fintype S] [Fintype E] where
 namespace Machine
 variable [DecidableEq S] [Fintype S] [Fintype E] (m : Machine S E A)
 
+private def lookup [DecidableEq K] (key : K) (fallback : V) : List (K × V) → V
+  | [] => fallback
+  | (k, v) :: rest => if key = k then v else lookup key fallback rest
+
+private theorem lookup_map [DecidableEq K] (f : K → V) (key : K) (fallback : V)
+    (keys : List K) (h : key ∈ keys) :
+    lookup key fallback (keys.map (fun k => (k, f k))) = f key := by
+  induction keys with
+  | nil => simp at h
+  | cons k ks ih =>
+    by_cases eq : key = k
+    · simp [lookup, eq]
+    · simp [lookup, eq, ih (List.mem_cons.mp h |>.resolve_left eq)]
+
+/-- Compile a finite transition function into an ordinary table of concrete rows. -/
+def tabulate [DecidableEq E] (initial : S) (next : S → E → S × List A) : Machine S E A :=
+  let keys := Fintype.elems (α := S × E)
+  let rows := keys.map fun key => (key, next key.1 key.2)
+  ⟨initial, fun s e => lookup (s, e) (s, []) rows⟩
+
+theorem tabulate_step [DecidableEq E] (initial : S) (next : S → E → S × List A) (s : S) (e : E) :
+    (tabulate initial next).step s e = next s e :=
+  lookup_map (fun (key : S × E) => next key.1 key.2) (s, e) (s, []) _ (Fintype.complete _)
+
 inductive Reachable : S → Prop where
   | init : Reachable m.init
   | next {s} : Reachable s → (e : E) → Reachable (m.step s e).1
