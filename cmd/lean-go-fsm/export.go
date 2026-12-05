@@ -4,6 +4,7 @@ import (
 	_ "embed"
 	"encoding/json"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -16,6 +17,9 @@ import (
 
 //go:embed export.lean.tmpl
 var exportDriver string
+
+//go:embed fixtures.lean.tmpl
+var fixtureDriver string
 
 const tableSchema = modeltable.Schema
 
@@ -35,59 +39,71 @@ func readTable(path string) (modelTable, error) {
 }
 
 func exportTable(machine string) (modelTable, error) {
+	data, module, err := evaluateModel(machine, exportDriver)
 	var table modelTable
+	if err == nil {
+		err = json.Unmarshal(data, &table)
+		table.Schema, table.Machine = tableSchema, module
+	}
+	return table, err
+}
+
+func writeFixtures(out io.Writer, machine string) error {
+	data, _, err := evaluateModel(machine, fixtureDriver)
+	if err == nil {
+		_, err = out.Write(data)
+	}
+	return err
+}
+
+func evaluateModel(machine, driverTemplate string) ([]byte, string, error) {
 	machine, err := filepath.Abs(machine)
 	if err != nil {
-		return table, err
+		return nil, "", err
 	}
 	work, err := os.MkdirTemp("", "fsm-table-")
 	if err != nil {
-		return table, err
+		return nil, "", err
 	}
 	defer os.RemoveAll(work)
 	c, err := stageProject(machine, work)
 	if err != nil {
-		return table, err
+		return nil, "", err
 	}
 	// Quote module components in Lean syntax, including components that are keywords.
 	parts := strings.Split(c.Module, ".")
 	for i, part := range parts {
 		if part == "" || strings.ContainsAny(part, "«»\r\n") {
-			return table, fmt.Errorf("invalid Lean module name %q", c.Module)
+			return nil, "", fmt.Errorf("invalid Lean module name %q", c.Module)
 		}
 		parts[i] = "«" + part + "»"
 	}
 	src := filepath.Join(work, c.Source)
 	driverDir, err := os.MkdirTemp(work, "driver-")
 	if err != nil {
-		return table, err
+		return nil, "", err
 	}
 	driver := filepath.Join(driverDir, "Export.lean")
 	output := filepath.Join(driverDir, "table.json")
 	if err := os.WriteFile(filepath.Join(src, "lean-toolchain"), []byte(fsm.LeanToolchain), 0600); err != nil {
-		return table, err
+		return nil, "", err
 	}
 	config := filepath.Join(driverDir, "lakefile.toml")
 	if err := writeExportProject(src, config); err != nil {
-		return table, err
+		return nil, "", err
 	}
-	if err := os.WriteFile(driver, []byte(strings.ReplaceAll(exportDriver, "@MODULE@", strings.Join(parts, "."))), 0600); err != nil {
-		return table, err
+	if err := os.WriteFile(driver, []byte(strings.ReplaceAll(driverTemplate, "@MODULE@", strings.Join(parts, "."))), 0600); err != nil {
+		return nil, "", err
 	}
 	cmd := exec.Command("lake", "-f", config, "lean", driver)
 	cmd.Dir = src
 	cmd.Env = append(os.Environ(), "LEAN_GO_FSM_TABLE="+output)
 	cmd.Stdout, cmd.Stderr = os.Stderr, os.Stderr
 	if err := cmd.Run(); err != nil {
-		return table, fmt.Errorf("export Lean model %s: %w", c.Module, err)
+		return nil, "", fmt.Errorf("export Lean model %s: %w", c.Module, err)
 	}
 	data, err := os.ReadFile(output)
-	if err != nil {
-		return table, err
-	}
-	err = json.Unmarshal(data, &table)
-	table.Schema, table.Machine = tableSchema, c.Module
-	return table, err
+	return data, c.Module, err
 }
 
 // List actual source modules so Lake builds user imports without shadowing Lean's

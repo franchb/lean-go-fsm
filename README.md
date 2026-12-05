@@ -22,6 +22,7 @@ A Go service that imports a generated machine needs only Go and the standard lib
 | Combine independent observations | Route an event to one component or update both from one observation. Derive ordered actions when a predicate changes, such as a rollout gaining or losing readiness. [Composition](#independent-machines) · [Predicate changes](#emit-actions-on-predicate-changes) |
 | Resume work after restart | Versioned JSON state snapshots and a Go runner with an optional save hook. The shared SQLite outbox commits effects with a workflow snapshot and retries delivery with stable IDs. Order uses it for payments and upload adds durable timers. A restarted worker can call `DeliverAny` to discover pending effects across instances and deliver them in per-instance order. Handlers can call `Renew(ctx)` on progress during a long-running delivery, return `RetryAfter` to persist a retry deadline, or return `Park` to wait for repair. Operators inspect and requeue parked effects while other instances progress. Versioned effect payloads let new workers drain old queues. Upload also provides `ApplyOnce` to retry a command after a lost response. [Persistence](#persist-a-state) |
 | Inspect and verify a build | Native Go extraction, required translation validation, and proof evidence bound to the build. Export a JSON control table or render a Graphviz diagram. [Generation](#generate-and-verify) · [Model review](#review-a-model) |
+| Test a Go handler against the model | Export replayable JSON cases. Lean checks their expected states, ordered actions and coverage of every reachable handled finite transition. [Conformance fixtures](#test-a-go-handler-against-the-model) |
 | Review a deployment | Diff control tables, check saved state IDs, apply reviewed renames, find a shortest distinguishing finite event sequence, and replay concrete payloads against both versions. [Upgrade checks](#review-changes-between-model-versions) |
 
 The [four examples](#examples) list their kernel-checked claims. The [public roadmap](ROADMAP.md) records the milestones and their Go use cases.
@@ -122,6 +123,21 @@ go test ./...
 To define another machine, copy an example's `source/`, `proof/` and `proof-contract.json`. Give the DSL namespace the Lean module name. The contract selects its `stepResult` root and pairs each theorem with a separately declared expected proposition. Pass the source file and a fresh output path to `gen`. Re-running the command at an existing output verifies byte equality. To inspect a changed machine, generate into a fresh directory before replacing the previous package.
 
 The CLI runs native extraction with required translation validation, then runs `lean-go check-proofs --require-validation ... --revalidate`. It publishes the Go package, `machine.ir.json`, `machine.validation.json`, and `proof-evidence.json` together after every check succeeds. A directory outside an existing Go module also receives a standalone `go.mod`.
+
+## Test a Go handler against the model
+
+Export fixtures on the machine author's build host, then run them in a consumer module with Go alone.
+
+```sh
+go run ./cmd/lean-go-fsm fixtures examples/order/source/Order.lean > tests/consumer/checkout/testdata/order.json
+go -C tests/consumer test -v ./checkout
+```
+
+The versioned JSON object contains `schema` (`lean-go-fsm/fixtures/v1`), `machine`, `initial`, and `cases`. Each case is an independent sequence starting at `initial`. Each step records `source`, `event`, `target`, and an ordered array of `actions` using fully qualified constructor names. Start a fresh handler for each case. For every step send the event through the application's normal input path, then compare the resulting state and the actions observed at its output boundary.
+
+The exporter builds a path from startup to each reachable state, extending it once for each handled event. Before publishing JSON, Lean's kernel checks that every step replays from its case's initial state and that every reachable pair with `enabled state event = true` occurs in a case. This includes explicitly handled silent self-loops. A machine with no reachable handlers exports an empty case list. The coverage claim applies to the finite control model. Applications with typed inputs need additional cases for their payload guards and effect arguments.
+
+The [separate Go project](tests/consumer/go.mod) runs ten exported cases through its [checkout HTTP handler](tests/consumer/checkout/handler.go) and records delivered actions. The suite checks that shipping followed by delivery emits `Confirm` before `CloseOrder`. A regression test routes `POST /pay` to cancellation and verifies that the fixture catches the wrong state and action. [Consumer tests](tests/consumer/checkout/handler_test.go)
 
 ## Review a model
 

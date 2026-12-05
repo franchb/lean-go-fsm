@@ -88,3 +88,13 @@ func TestDeclaredInitialAndExplicitHandler(t *testing.T) {
 }
 GO
 go test ./...
+
+# Give the fixture exporter an explicit no-op, an implicit default, and a
+# declared handler that no event sequence from the initial state can reach.
+sed -i 's/states \[Paid, Created/states [Unreachable, Paid, Created/; /Created on Pay/i\    Unreachable on Pay => Paid emits [Charge],' source/Order.lean
+./lean-go-fsm fixtures source/Order.lean > fixtures.json
+jq -e '
+  .initial == "Order.State.Created" and
+  ([.cases[][-1] | select(.source == "Order.State.Created" and .event == "Order.Event.Ship" and .target == .source and .actions == [])] | length == 1) and
+  all(.cases[][]; .source != "Order.State.Unreachable" and (.source != "Order.State.Created" or .event != "Order.Event.Deliver"))
+' fixtures.json >/dev/null

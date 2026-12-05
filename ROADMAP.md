@@ -165,7 +165,13 @@ A checkout worker can exit after its processor accepts a charge and before its l
 
 Release checks cover a charge retried with the same ID and amount before a refund, a failed second effect that rolls back the state and the first effect, and a parked alpha.21 upload action requeued with its original ID and token. [Checkout restart](examples/order/durable/checkout_test.go) · [Atomic rollback](examples/order/durable/rollback_test.go) · [Published-worker upgrade](tests/upgrade/outbox.sh)
 
+## 25. Test a Go handler with Lean-checked conformance fixtures
+
+An order service can route a payment to the wrong command even when its generated machine is correct. The `fixtures` command exports paths from startup. Lean checks every expected state and ordered action list, and verifies coverage of all reachable handled state/event pairs. The [checkout consumer](tests/consumer/checkout/handler_test.go) runs those paths through its own HTTP routes and catches a payment routed to cancellation. [Usage](README.md#test-a-go-handler-against-the-model) · [Plan and acceptance criteria](https://github.com/franchb/lean-go-fsm/issues/66)
+
 ## Research behind the milestones
+
+The [Go FSM feature-gap survey](docs/go-fsm-feature-gaps.md) compares the alpha.22 release with Go and cross-language projects. Each candidate includes a Go use case, a proposed Lean theorem and a consumer acceptance test.
 
 - Go callers use event availability, hierarchy, and explicit re-entry in [looplab/fsm](https://github.com/looplab/fsm) and [qmuntal/stateless](https://github.com/qmuntal/stateless).
 - [stateforward/hsm.go](https://github.com/stateforward/hsm.go) provides Go examples of history and timers. [SCXML](https://www.w3.org/TR/scxml/#history) specifies shallow history.
