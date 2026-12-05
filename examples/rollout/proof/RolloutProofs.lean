@@ -1,38 +1,54 @@
 import RolloutContract
 
 namespace RolloutProofs
-open LeanGoFsm Rollout RolloutModel RolloutContract
+open LeanGoFsm Rollout RolloutModel RolloutRegions RolloutContract
 
 theorem initial_pair : initialAgreement := rfl
 
-private theorem one_step (s : State) (e : Event) :
-    (pair (step s e).1, (step s e).2.map owner) = model.step (pair s) (route e) := by
-  cases s <;> cases e <;> rfl
+private theorem product_step (p : Pair) (e : Signal) :
+    machine.step (active p) (sample e) = (active (model.step p e).1, (model.step p e).2.map productAction) := by
+  obtain ⟨c,t⟩ := p
+  cases c <;> cases t <;> cases e with
+  | containers b | target b => cases b <;> rfl
+  | observed l r => cases l <;> cases r <;> rfl
 
 theorem specialized_run_agrees : runAgreement := by
-  intro s es
-  induction es generalizing s with
+  intro p es
+  induction es generalizing p with
   | nil => rfl
   | cons e es ih =>
-    simp only [List.map_cons, Machine.runFrom, ← one_step, List.map_append]
-    rw [← ih (step s e).1]
-    rfl
+    simp only [List.map_cons, Machine.runFrom, product_step, ih, List.map_append]
+
+private theorem recover_components (out : List Effect) :
+    (out.map productAction).filterMap component? = out.filterMap Sum.getLeft? := by
+  rw [List.filterMap_map]
+  congr 1
+  funext a
+  rcases a with ((a | a) | b) <;> first | cases a <;> rfl | cases b <;> rfl
+
+private theorem recover_crossings (out : List Effect) :
+    (out.map productAction).filterMap crossing? = out.filterMap Sum.getRight? := by
+  rw [List.filterMap_map]
+  congr 1
+  funext a
+  rcases a with ((a | a) | b) <;> first | cases a <;> rfl | cases b <;> rfl
 
 theorem base_run_agrees : baseAgreement := by
-  intro s es
-  have h := congrArg (fun (r : Pair × List Effect) => (r.1, r.2.filterMap Sum.getLeft?))
-    (specialized_run_agrees s es)
-  exact h.trans (base.onChange_runFrom_base ready (pair s) (es.map route))
+  intro p es
+  rw [specialized_run_agrees]
+  have h := base.onChange_runFrom_base ready p es
+  exact ⟨congrArg (active ∘ Prod.fst) h, (recover_components _).trans (congrArg Prod.snd h)⟩
 
 theorem readiness_changes_exact : readinessChanges := by
-  intro s es
-  have h := congrArg (fun (r : Pair × List Effect) => r.2.filterMap Sum.getRight?)
-    (specialized_run_agrees s es)
-  exact h.trans (base.onChange_runFrom_changes ready (pair s) (es.map route))
+  intro p es
+  rw [specialized_run_agrees]
+  exact (recover_crossings _).trans (base.onChange_runFrom_changes ready p es)
 
 theorem step_actions_in_order : crossingOrder := by
-  intro s e
-  cases s <;> cases e <;> rfl
+  intro p e
+  change (machine.step _ _).2 = _
+  rw [product_step]
+  simp [model, Machine.onChange, productAction]
 
 private theorem skip_unobserved (s : Condition.State) (events : List Condition.Event) :
     Condition.machine.runFrom s events = Condition.machine.runFrom s (events.filter (· != .Unobserved)) := by
@@ -43,23 +59,69 @@ private theorem skip_unobserved (s : Condition.State) (events : List Condition.E
       | exact ih _
       | exact congrArg (fun (r : Condition.State × List Condition.Action) => (r.1, .Changed :: r.2)) (ih _)
 
+private theorem containers_up (p : Pair) : inState (active p) .ContainersUp = (p.1 == .Up) := by
+  obtain ⟨c,t⟩ := p; cases c <;> cases t <;> rfl
+
+private theorem target_up (p : Pair) : inState (active p) .TargetUp = (p.2 == .Up) := by
+  obtain ⟨c,t⟩ := p; cases c <;> cases t <;> rfl
+
 theorem containers_run_independently : containerProjection := by
-  intro s es
-  have h := congrArg (fun (r : Pair × List ComponentEffect) => (r.1.1, r.2.filterMap Sum.getLeft?))
-    (base_run_agrees s es)
-  exact h.trans ((Condition.machine.syncProduct_runFrom_left Condition.machine toContainers toTarget
-    (pair s) (es.map route)).trans (skip_unobserved _ _))
+  intro p es
+  have ⟨hs, ha⟩ := base_run_agrees p es
+  have h := (Condition.machine.syncProduct_runFrom_left Condition.machine toContainers toTarget p es).trans
+    (skip_unobserved _ _)
+  dsimp only
+  rw [hs, ha, containers_up]
+  exact ⟨congrArg (fun r => r.1 == .Up) h, congrArg Prod.snd h⟩
 
 theorem target_runs_independently : targetProjection := by
-  intro s es
-  have h := congrArg (fun (r : Pair × List ComponentEffect) => (r.1.2, r.2.filterMap Sum.getRight?))
-    (base_run_agrees s es)
-  exact h.trans ((Condition.machine.syncProduct_runFrom_right Condition.machine toContainers toTarget
-    (pair s) (es.map route)).trans (skip_unobserved _ _))
+  intro p es
+  have ⟨hs, ha⟩ := base_run_agrees p es
+  have h := (Condition.machine.syncProduct_runFrom_right Condition.machine toContainers toTarget p es).trans
+    (skip_unobserved _ _)
+  dsimp only
+  rw [hs, ha, target_up]
+  exact ⟨congrArg (fun r => r.1 == .Up) h, congrArg Prod.snd h⟩
 
 theorem whole_observation_step : wholeObservation := by
-  intro s c t
-  cases s <;> cases c <;> cases t <;> decide
+  rintro ⟨c,t⟩ l r
+  cases c <;> cases t <;> cases l <;> cases r <;> rfl
 
-theorem ready_iff_both : readiness := by intro s; cases s <;> decide
+theorem ready_iff_both : readiness := by intro s; cases s <;> rfl
+
+theorem selected_exits_disjoint : disjointExits := by
+  intro order p o
+  exact Regions.selected_disjoint _ _ _
+
+theorem next_configuration_legal : legalStep := by
+  intro s e
+  generalize (step s e).1 = t
+  unfold legal
+  cases t <;> decide
+
+theorem traversal_independent : traversalAgreement := by
+  intro order perm s o
+  have same (p : Pair) : winners order p o = winners traversal p o :=
+    Regions.resolve_perm _ _ (perm.flatMap_right (offers p o))
+  cases s with
+  | none => cases o with
+    | review b => cases b <;> rfl
+    | sample e => cases e with
+      | containers b | target b => cases b <;> rfl
+      | observed l r => cases l <;> cases r <;> rfl
+  | some p =>
+    simp only [dispatch, same]
+    obtain ⟨c,t⟩ := p
+    cases c <;> cases t <;> cases o with
+    | review b => cases b <;> rfl
+    | sample e => cases e with
+      | containers b | target b => cases b <;> rfl
+      | observed l r => cases l <;> cases r <;> rfl
+
+theorem abort_suppresses_promotion : abortWins := by
+  rintro ⟨c,t⟩
+  cases c <;> cases t <;> rfl
+
+theorem review_enables_both : competingReview := ⟨rfl, rfl, rfl⟩
+
 end RolloutProofs

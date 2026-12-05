@@ -27,6 +27,27 @@ state, actions := rollout.Step(savedState, observation)
 ready := rollout.InState(state, rollout.NodeBothReady())
 ```
 
-Persist the returned state and any actions that still need delivery. The v1 state snapshot uses the same four pair-state IDs as alpha.9. The next step reads readiness directly from the restored pair. The caller identifies the pod and target, handles watch versions and relists, serializes observations, and executes the returned actions.
+Persist the returned state and any actions that still need delivery. The four monitoring configurations retain their alpha.9 v1 snapshot IDs. A rollout that has exited monitoring uses the additional `Aborted` ID. The next step reads readiness directly from the restored pair. The caller identifies the pod and target, handles watch versions and relists, serializes observations, and executes the returned actions.
 
 The Lean model uses `syncProduct` to update both conditions and samples readiness once across that step. The proof contract connects the specialized run to that model, proves both independent component runs and identifies every readiness crossing and its position after component actions. The Go consumer exercises both observation orders, partial and fully ready restores, duplicate events, revocation and recovery. [Lean model](source/Rollout.lean) · [Proof contract](proof-contract.json) · [Go consumer](../../tests/consumer/rollout_test.go)
+
+## Resolve an abort and promotion in one observation
+
+A deployment review reports a healthy target and requests promotion when that reading makes the rollout ready. A review can also carry an abort from the container safety monitor. Pass both facts to one `Step` call so both regions evaluate the same saved configuration.
+
+| Restored state | Observation | Next state | Actions in emission order |
+| --- | --- | --- | --- |
+| ContainersOnly | ReviewHealthyTarget | BothReady | TargetChanged, BecameReady, Promote |
+| ContainersOnly | ReviewHealthyTargetAndAbort | Aborted | ExitContainers, ExitTarget, ExitMonitoring, AbortRollout |
+
+```go
+var state rollout.State
+if err := json.Unmarshal(snapshot, &state); err != nil {
+    return err
+}
+next, actions := rollout.Step(state, rollout.EventReviewHealthyTargetAndAbort())
+```
+
+The abort exits both active leaves and their common `Monitoring` parent. Each local update exits only its own leaf. The declared priority is abort, target update, container update. The resolver accepts candidates in that order when their exit sets are disjoint from every earlier winner. Independent updates publish container actions first, then target actions, then the readiness crossing. A winning abort publishes both child exits in declaration order, the parent exit, and the abort command. The terminal state handles no further events.
+
+Lean checks the legal node memberships of every next state and proves that every permutation of region discovery yields the same public state and ordered actions. The original eight health observations still agree with the synchronized product for arbitrary observation sequences. The separate Go module tests promotion and abort from the same alpha.10 snapshot. Run `go -C tests/consumer test -run TestRolloutRestoredCompetingTransitions -v` from the repository root. [Resolver](../../Lean/LeanGoFsm/Regions.lean) · [Lean proofs](proof/RolloutProofs.lean) · [Go test](../../tests/consumer/rollout_test.go)

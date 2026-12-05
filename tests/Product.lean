@@ -1,4 +1,5 @@
 import LeanGoFsm.ProductTable
+import LeanGoFsm.Regions
 
 open LeanGoFsm
 
@@ -57,4 +58,14 @@ example : sync.step (.Off, .On) (.Set, .Set) =
 example : syncHandlers.enabled (.Off, .Off) (.Hold, .Hold) = false := rfl
 example : syncHandlers.enabled (.On, .Off) (.Hold, .Hold) = true := rfl
 example : syncHandlers.enabled (.Off, .On) (.Hold, .Hold) = true := rfl
+/-- The rejected parent exit cannot block a compatible transition from the other region. -/
+private inductive Move where | left | right | parent deriving DecidableEq
+
+private def exitSets : Move → List Bool
+  | .left => [false] | .right => [true] | .parent => [false, true]
+
+example : Regions.resolve exitSets [.left, .parent, .right] [.right, .parent, .left] =
+    [.left, .right] := rfl
+example : Regions.resolve exitSets [.parent, .left, .right] [.right, .parent, .left] =
+    [.parent] := rfl
 end ProductTests

@@ -38,6 +38,7 @@ roots = ["UploadContract", "UploadProofs", "LegacyUploadChart", "LegacyUpload", 
 [[lean_lib]]
 name = "Rollout"
 srcDir = "examples/rollout/source"
+roots = ["RolloutProduct", "Rollout"]
 
 [[lean_lib]]
 name = "RolloutProofs"

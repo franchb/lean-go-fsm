@@ -129,3 +129,46 @@ func TestRolloutWholeObservationAfterAlpha10Restore(t *testing.T) {
 		state = next
 	}
 }
+
+func TestRolloutRestoredCompetingTransitions(t *testing.T) {
+	saved, err := os.ReadFile("testdata/alpha10-containers-only.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name    string
+		event   rollout.Event
+		want    rollout.State
+		actions []rollout.Action
+	}{
+		{"promotion", rollout.EventReviewHealthyTarget(), rollout.StateBothReady(), []rollout.Action{
+			rollout.ActionTargetChanged(), rollout.ActionBecameReady(), rollout.ActionPromote(),
+		}},
+		{"abort wins", rollout.EventReviewHealthyTargetAndAbort(), rollout.StateAborted(), []rollout.Action{
+			rollout.ActionExitContainers(), rollout.ActionExitTarget(), rollout.ActionExitMonitoring(), rollout.ActionAbortRollout(),
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var state rollout.State
+			if err := json.Unmarshal(saved, &state); err != nil {
+				t.Fatal(err)
+			}
+			if !rollout.InState(state, rollout.NodeMonitoring()) || !rollout.InState(state, rollout.NodeContainersUp()) ||
+				!rollout.InState(state, rollout.NodeTargetDown()) || !rollout.Enabled(state, tc.event) {
+				t.Fatalf("unexpected active regions or disabled review in %v", state)
+			}
+			next, actions := rollout.Step(state, tc.event)
+			if next != tc.want || !slices.Equal(actions, tc.actions) {
+				t.Fatalf("Step(%v, %v) = %v %v, want %v %v", state, tc.event, next, actions, tc.want, tc.actions)
+			}
+			if next == rollout.StateAborted() && (!rollout.InState(next, rollout.NodeAborted()) ||
+				rollout.InState(next, rollout.NodeMonitoring()) || len(rollout.EnabledEvents(next)) != 0) {
+				t.Fatalf("aborted rollout still active or accepting events: %v", next)
+			}
+			again, actions := rollout.Step(next, rollout.EventReviewHealthyTarget())
+			if again != next || len(actions) != 0 {
+				t.Fatalf("replayed review in %v returned %v %v", next, again, actions)
+			}
+		})
+	}
+}

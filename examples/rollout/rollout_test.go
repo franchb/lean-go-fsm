@@ -8,10 +8,11 @@ import (
 )
 
 var model = oracletest.Model[rollout.State, rollout.Event, rollout.Action]{
-	States: []rollout.State{rollout.StateNeitherReady(), rollout.StateContainersOnly(), rollout.StateTargetOnly(), rollout.StateBothReady()},
+	States: []rollout.State{rollout.StateNeitherReady(), rollout.StateContainersOnly(), rollout.StateTargetOnly(), rollout.StateBothReady(), rollout.StateAborted()},
 	Events: []rollout.Event{
 		rollout.EventContainersReady(), rollout.EventContainersNotReady(), rollout.EventTargetHealthy(), rollout.EventTargetUnhealthy(),
 		rollout.EventObserveNeitherReady(), rollout.EventObserveContainersOnly(), rollout.EventObserveTargetOnly(), rollout.EventObserveBothReady(),
+		rollout.EventReviewHealthyTarget(), rollout.EventReviewHealthyTargetAndAbort(),
 	},
 	Step: rollout.Step,
 }

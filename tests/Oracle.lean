@@ -12,14 +12,20 @@ private def rows [Fintype S] [Fintype E] [Repr S] [Repr E] [Repr A]
       let (t, as) := step s e
       IO.println (String.intercalate "\t" ([reprStr s, reprStr e, reprStr t] ++ as.map reprStr))
 
-/-- Evaluate the two-component interpreter independently of the specialized table. -/
+open RolloutModel RolloutRegions in
+/-- Keep the independent product as the oracle for original observations. For reviews and
+the terminal state, evaluate the region interpreter with reversed discovery order. -/
 private def rolloutRows : IO Unit := do
-  for s in (Fintype.elems (α := RolloutModel.Pair)) do
-    for e in (Fintype.elems (α := RolloutModel.Signal)) do
-      let (t, actions) := RolloutModel.model.step s e
-      let stateID p := "Rollout.State." ++ RolloutModel.configuration p
-      let eventID := "Rollout.Event." ++ RolloutModel.signal e
-      let outputs := actions.map fun a => "Rollout.Action." ++ RolloutModel.effect a
+  for s in configs do
+    for o in (Fintype.elems (α := Observation)) do
+      let (t, actions) := match s, o with
+        | some p, .sample e =>
+          let (next, out) := model.step p e
+          (some next, out.map Sum.inl)
+        | _, _ => dispatch [.target, .containers] s o
+      let stateID p := "Rollout.State." ++ stateName p
+      let eventID := "Rollout.Event." ++ observationName o
+      let outputs := actions.map fun a => "Rollout.Action." ++ outputName a
       IO.println (String.intercalate "\t" ([stateID s, eventID, stateID t] ++ outputs))
 
 open ConnectionChart in
