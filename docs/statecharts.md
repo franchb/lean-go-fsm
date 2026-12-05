@@ -9,9 +9,20 @@ A `LeanGoFsm.Statechart` has one active leaf. The `path` of a leaf lists its anc
 - **Shallow history.** When a composite exits, save its active direct child. A history target enters that child and follows its ordinary initial descent. The first visit uses the composite's declared initial descent. History is recorded before resolving a history target on the same transition.
 - **Flattening.** `chart.flatten` builds a finite table indexed by the active leaf, all history slots, and the event. `flatten_step`, `flatten_runFrom`, and `flatten_trace` prove agreement with the interpreter, including ordered entry and exit actions. Table size grows with the number of independently remembered composites.
 
-The supported subset shares innermost-first dispatch, internal descendant transitions, and direct-child history with [SCXML](https://www.w3.org/TR/scxml/). Every event takes one step. There are no parallel regions, completion events, eventless microsteps, deferred events, or UML transition conflicts. The first history target always uses the composite's default descent. Timer delivery, storage, and execution of emitted actions belong to the Go application.
+`Statechart.step` takes at most one transition per external event. Its single-leaf hierarchy shares innermost-first dispatch, internal descendant transitions, and direct-child history with SCXML. Timer delivery, storage, and execution of emitted actions belong to the Go application. [SCXML transition semantics](https://www.w3.org/TR/scxml/#transition)
 
 The connection model declares `RestartHandshake` once on `Connected`. From `Open`, the generated Go step emits `ResetHandshake, ArmHandshakeTimer`. From `Handshaking`, it first emits `CancelHandshakeTimer`. Both paths end in `Handshaking` with the same socket. The Go test restores a JSON control snapshot while the application still owns its transport. [Connection chart](../examples/connection/source/ConnectionChart.lean) · [Go consumer](../tests/consumer/handshake_test.go)
+
+## Settle a final child and automatic transitions
+
+Use a `CompletionChart` when one Go command should run a sequence of transitions before returning. Define the underlying chart over `Trigger Event`, wrap external events in `.input`, and mark final leaves with `isFinal`. Both startup and external dispatch settle according to the same priority.
+
+1. Entering a final leaf raises one `.done` notification for its immediate parent, if it has one. Consume it once, including when that parent has no handler. A targetless handler can emit actions and consume the notification. Re-entering a final child raises a new notification.
+2. With no completion pending, select the innermost active `.always` handler. Apply each selected rule in the ordinary exit, transition, and entry order. Repeat until the chart has no pending completion or enabled automatic rule.
+
+Supply `workflow.table wellFormed rank decreasing stateName eventName actionName`. Lean checks that every internal step strictly decreases the natural-number rank of the configuration, including its history and pending notification. A pair of unconditional rules that lead back to the same internal configuration cannot satisfy this obligation. The settling theorem gives one stable result and one ordered action trace. Specialization exposes only reachable stable configurations and external events to Go. [Interpreter and proofs](../Lean/LeanGoFsm/Completion.lean) · [Cycle rejection test](../tests/consumer/verify-completion-cycle.sh)
+
+In the checkout model, `Step(state, EventPaymentVerified())` from `CheckingPayment` enters the final validation child, completes `Validating`, and follows an automatic transition to `ReadyToCharge`. Go receives the actions `RecordPayment`, `MarkValidated`, `CloseValidation`, `ApproveOrder`, and `NotifyReady` in that order. The separate Go module exercises this call after a JSON round trip. Run it with `go -C tests/consumer test -v -run TestCheckoutSettlesBeforeReturning .`. [Chart](../examples/checkout/source/CheckoutChart.lean) · [Proof contract](../examples/checkout/proof/CheckoutContract.lean) · [Go test](../tests/consumer/completion_test.go)
 
 ## Generate a Go package
 

@@ -51,7 +51,7 @@
     }
   ],
   "contract_sha256": "d5092182fcbabc47179a98883575de8019ff3f01b0333cb59738a72c6d05388e",
-  "generated_manifest_sha256": "dbf34282d9be0099a2a144d0482d5240be3424a8ee26acd58c97931a51d5597b",
+  "generated_manifest_sha256": "f2ff3ed01ebc760b5a7e52b240d4f58afca75b5f617a2592d7489ff7377b46a1",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
   "lean_version": "4.36.0",
@@ -59,7 +59,8 @@
   "project_inputs": {
     "proof/OrderContract.lean": "279c3d1d5dbcb4c4d559c2bec336251393b37039512477afeee49a6d4f7485e0",
     "proof/OrderProofs.lean": "a438bfb6f501835d349eb63b57500632480e7aba2a2b6e01cac76504bdf3ef7e",
-    "source/LeanGoFsm.lean": "541341b037863a9457095f96dcb444f3628fa3dc557ee07191e945b110223b47",
+    "source/LeanGoFsm.lean": "3c40d6167ca470cead1bb8f579b28b2215791e0929049875d87dec891a77d3f4",
+    "source/LeanGoFsm/Completion.lean": "b5153110d44acdd6e917aab0840c667c96c9bbc38ded18b861009db96e124bab",
     "source/LeanGoFsm/Core.lean": "458a6d4e73763c0e9b357a870aac44ff78152de82cccdda706a22151710fb638",
     "source/LeanGoFsm/DSL.lean": "7fd510eed9e727d53a75a0189cf051ff9a1959cf95ae8b256f926b43a4807330",
     "source/LeanGoFsm/Effects.lean": "565ef63bf17cd123614994301c044cc846ce1fb88d34009f08b299a8905a8131",
@@ -70,8 +71,8 @@
     "source/LeanGoFsm/Product.lean": "2bcdc87a00f969bfb0296d112a57b45b8a1448a11a84a751e5a0af006b29c541",
     "source/LeanGoFsm/ProductTable.lean": "4c602a3ef1865b2803331f2b76eaeaf91af49efb019dd5ac43ffc5a431ae95ba",
     "source/LeanGoFsm/Properties.lean": "c1c3ea1ff99b4215dff1e3e57d04da80ce07d01d247bfaa492d3bb4230291f00",
-    "source/LeanGoFsm/Specialize.lean": "2d82ae2725a22e03198c81a332692b5fef12448086889947a85d4ea08fe8ce72",
-    "source/LeanGoFsm/Statechart.lean": "403eb560d00c981fa43a318c1f37d7431616b6412ba6e22b4306227a5a9651f7",
+    "source/LeanGoFsm/Specialize.lean": "4ced2cf9f3b02e73ee7f7ae7b87d8f949927f930bfec7cf05f4e524b2380bebe",
+    "source/LeanGoFsm/Statechart.lean": "3f031081d1fdbf857376f81588b160a040afd2a6727af997f434b7cdee38f2e8",
     "source/Order.lean": "846346b7dd83ad2f01afeb42264daaf130309236792f61ce4b187c3350e4a003"
   },
   "roots": [

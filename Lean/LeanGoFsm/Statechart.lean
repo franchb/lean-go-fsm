@@ -115,14 +115,18 @@ private def move (c : Statechart L N E A k) (s : Config L N k) (source : N)
   let entered := (c.path leaf).drop keep
   ((leaf, memory), exited.reverse.flatMap c.exitActions ++ actions ++ entered.flatMap c.entry)
 
+/-- Apply a selected rule at its declaring source, including lifecycle and history. -/
+def applyRule (c : Statechart L N E A k) (s : Config L N k) (source : N) :
+    Transition N A → Config L N k × List A
+  | .stay actions => (s, actions)
+  | .external target actions => c.move s source target actions false
+  | .internal target actions => c.move s source (.direct target) actions true
+
 /-- Dispatch at the innermost handler, taking at most one transition. -/
-def step (c : Statechart L N E A k) (s : Config L N k) (e : E) : Config L N k × List A := Id.run do
-  let some (source, rule) := c.selectHandler s.1 e
-    | return (s, [])
-  match rule with
-  | .stay actions => return (s, actions)
-  | .external target actions => return c.move s source target actions false
-  | .internal target actions => return c.move s source (.direct target) actions true
+def step (c : Statechart L N E A k) (s : Config L N k) (e : E) : Config L N k × List A :=
+  match c.selectHandler s.1 e with
+  | none => (s, [])
+  | some (source, rule) => c.applyRule s source rule
 
 omit [DecidableEq N] in
 private theorem remember_preserves (c : Statechart L N E A k) (i : Fin k)
@@ -176,7 +180,7 @@ theorem internal_descendant (c : Statechart L N E A k) (wf : c.WellFormed)
       p.drop (above.length + 1) = tail := by rw [h, List.drop_length_add_append]; rfl
   have result : c.step s e = ((c.initialLeaf target, remember c exited s.2),
       exited.reverse.flatMap c.exitActions ++ actions ++ entered.flatMap c.entry) := by
-    simp [step, selected, move, proper, above] at suffix ⊢
+    simp [step, selected, applyRule, move, proper, above] at suffix ⊢
     simp [suffix old, suffix new]
   refine ⟨above, exited, entered, old, new, ?_, ?_, ?_⟩
   · rw [result]

@@ -1,0 +1,11 @@
+{
+  "schema": "lean-go-proof-contract/v1",
+  "source_dir": "source",
+  "proof_dir": "proof",
+  "module": "Checkout",
+  "roots": ["Checkout.stepResult", "Checkout.initialState", "Checkout.startResult", "Checkout.enabled"],
+  "claims": [
+    {"theorem": "CheckoutProofs.startup_agreement", "expected": "CheckoutContract.startup"},
+    {"theorem": "CheckoutProofs.macrostep_agreement", "expected": "CheckoutContract.macrostepAgreement"}
+  ]
+}

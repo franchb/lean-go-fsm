@@ -80,7 +80,7 @@
     }
   ],
   "contract_sha256": "db0630a05199bd573de776c10288b443da47b174cdec98d62c325209067d8d63",
-  "generated_manifest_sha256": "f23d013abe26aa7ef058264832352cc846266a8179eeb3ce8aee59a568b4c872",
+  "generated_manifest_sha256": "cd19496dc02f1761c1e7b9bb8a982c01a7b28860483dfb9be18e54e7487b7aa9",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
   "lean_version": "4.36.0",
@@ -88,7 +88,8 @@
   "project_inputs": {
     "proof/RolloutContract.lean": "f60f2f5382e085242f3cd777c1fa55c571c445e75973e8896e4fdc7d45bb0917",
     "proof/RolloutProofs.lean": "d0c738d33e7d1d804ec8a98427a124f0529d49381373d09afcf3019040a089e1",
-    "source/LeanGoFsm.lean": "541341b037863a9457095f96dcb444f3628fa3dc557ee07191e945b110223b47",
+    "source/LeanGoFsm.lean": "3c40d6167ca470cead1bb8f579b28b2215791e0929049875d87dec891a77d3f4",
+    "source/LeanGoFsm/Completion.lean": "b5153110d44acdd6e917aab0840c667c96c9bbc38ded18b861009db96e124bab",
     "source/LeanGoFsm/Core.lean": "458a6d4e73763c0e9b357a870aac44ff78152de82cccdda706a22151710fb638",
     "source/LeanGoFsm/DSL.lean": "7fd510eed9e727d53a75a0189cf051ff9a1959cf95ae8b256f926b43a4807330",
     "source/LeanGoFsm/Effects.lean": "565ef63bf17cd123614994301c044cc846ce1fb88d34009f08b299a8905a8131",
@@ -99,8 +100,8 @@
     "source/LeanGoFsm/Product.lean": "2bcdc87a00f969bfb0296d112a57b45b8a1448a11a84a751e5a0af006b29c541",
     "source/LeanGoFsm/ProductTable.lean": "4c602a3ef1865b2803331f2b76eaeaf91af49efb019dd5ac43ffc5a431ae95ba",
     "source/LeanGoFsm/Properties.lean": "c1c3ea1ff99b4215dff1e3e57d04da80ce07d01d247bfaa492d3bb4230291f00",
-    "source/LeanGoFsm/Specialize.lean": "2d82ae2725a22e03198c81a332692b5fef12448086889947a85d4ea08fe8ce72",
-    "source/LeanGoFsm/Statechart.lean": "403eb560d00c981fa43a318c1f37d7431616b6412ba6e22b4306227a5a9651f7",
+    "source/LeanGoFsm/Specialize.lean": "4ced2cf9f3b02e73ee7f7ae7b87d8f949927f930bfec7cf05f4e524b2380bebe",
+    "source/LeanGoFsm/Statechart.lean": "3f031081d1fdbf857376f81588b160a040afd2a6727af997f434b7cdee38f2e8",
     "source/Rollout.lean": "54754a75b7757eb0f9d0c7ccfe62b53499e941f0620da6c5530ef3e58ad36df0"
   },
   "roots": [
