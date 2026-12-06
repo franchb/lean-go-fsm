@@ -1,0 +1,15 @@
+{
+  "schema": "lean-go-proof-contract/v1",
+  "source_dir": "source",
+  "proof_dir": "proof",
+  "module": "Recurring",
+  "roots": ["Recurring.initialState", "Recurring.stepResult", "Recurring.stepInput"],
+  "claims": [
+    {"theorem": "RecurringProofs.entry_exit", "expected": "RecurringContract.entryExit"},
+    {"theorem": "RecurringProofs.delivery_spec", "expected": "RecurringContract.delivery"},
+    {"theorem": "RecurringProofs.cadence_preserved", "expected": "RecurringContract.cadence"},
+    {"theorem": "RecurringProofs.no_duplicate", "expected": "RecurringContract.noDuplicate"},
+    {"theorem": "RecurringProofs.exit_retires", "expected": "RecurringContract.exitRetires"},
+    {"theorem": "RecurringProofs.restore_preserves", "expected": "RecurringContract.restorePreserves"}
+  ]
+}

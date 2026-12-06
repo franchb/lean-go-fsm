@@ -1,0 +1,3014 @@
+{
+  "schema": "lean-go-native-manifest/v2",
+  "mode": "native",
+  "generator": "lean-go-nativegen/v3",
+  "generator_source_sha256": "01d95e0282ca7d3159197a708bb1b44b768e165194a61cd323ffc3de4f54a186",
+  "validator_source_sha256": "aa4abf81bef5bc7bb1fe0b283fa1bf27caf0c19b202ec55d6b34f85a56d03907",
+  "ir_sha256": "af2670f7b8818f302e908428d0bd4a83e7f65511ceb5e604566e41203ec90e12",
+  "max_depth": 10000,
+  "program": {
+    "schema": "lean-go-ir/v25",
+    "profile": "pure-module/v22",
+    "stage": "pure-mono",
+    "lean_version": "4.36.0",
+    "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+    "module": "Recurring",
+    "roots": [
+      "Recurring.initialState",
+      "Recurring.stepInput",
+      "Recurring.stepResult"
+    ],
+    "features": [
+      "division",
+      "join",
+      "uint64"
+    ],
+    "inputs": {
+      "producer/LeanGo/Module/Audit.lean": "5f4fa0a55452f23d95e39cce0a9f3754969cc5af110b2b2b1ca6cb08e4e82191",
+      "producer/LeanGo/Module/Diagnostics.lean": "f0c088bc2d62384fcaaf89c371e15d36d2cb974c37b4f87415e9529a27e689e7",
+      "producer/LeanGo/Module/Export.lean": "be5ea7b232eb8dbbf5a0a6b7acab537bec601b6d6c7fefb257bcd18f369f1809",
+      "producer/LeanGo/Module/Local.lean": "d6627c4d0914845b1b0a0d4649dddae2a26de3a227a6191102fcd3fc238a5e41",
+      "producer/LeanGo/Module/LocalObserve.lean": "e4de5b26e9771e848eb1cd511b0a8b0ba649eb8caddee38b7f66e4a1c6ff193b",
+      "producer/LeanGo/Module/LocalSource.lean": "e9b972aefa251c13302cd57841f0eb8dc0c4a70b7d8b188b46cf6e9ebd78c092",
+      "producer/LeanGo/Module/Primitives.lean": "fc57dc3e82c4a90f2f390a67655eaac8e96891779bc31d99bc3b0afd2925e018",
+      "producer/LeanGo/Module/Records.lean": "773eb71197429cbbb401a06a6cce6957a4114b2823a0e8dc99f36821df6d3f6b",
+      "producer/LeanGo/Module/Reduced.lean": "59214d12ac71738687bb2009f50fadd6189cbbffffa723c3746f349d42a2dc6a",
+      "source/LeanGoFsm.lean": "15c0ac43060321d2407b5eacb6f06086d675fac4ef8d4f321761b97efbf743fc",
+      "source/LeanGoFsm/Completion.lean": "b5153110d44acdd6e917aab0840c667c96c9bbc38ded18b861009db96e124bab",
+      "source/LeanGoFsm/Core.lean": "044f4b5ebd4a326630f66973611d71ef4a0059fe382582322148ec0325c3dfa6",
+      "source/LeanGoFsm/DSL.lean": "3746fe5d164b2d36a2a4cc16f5662d62b467b6c59eb4720e76363a91cf32dcdd",
+      "source/LeanGoFsm/Deferral.lean": "d0aa9b7eedb74696b72c109ed043d91faa97e37b4abf1f028c6d070405deb30e",
+      "source/LeanGoFsm/Effects.lean": "565ef63bf17cd123614994301c044cc846ce1fb88d34009f08b299a8905a8131",
+      "source/LeanGoFsm/Explanation.lean": "ee9c20c29ce5d39f62c78c4c9d4f7fd5e5d6c0c54fe51ee4f881e8b9895d6b6e",
+      "source/LeanGoFsm/GuardedChoice.lean": "f6411a95fc73ff1291fbe3ad1084a1237c81b21a7c2a377298cca06a75bf7d29",
+      "source/LeanGoFsm/Inputs.lean": "3f0ac5043508635832e586c0ef5c6788af5868b1ef851422ec886a2edfa4df60",
+      "source/LeanGoFsm/Mailbox.lean": "be5100b0ad6f873afbd289deee7e0b90fede84d569722a88877b65383d1688aa",
+      "source/LeanGoFsm/Migration.lean": "dc50aa7b9843141e00993d6932a87463490884ede1c3ab90da7de38a9bd00f5b",
+      "source/LeanGoFsm/OnChange.lean": "f3a857243ea6b633f08a7237843809ee6196c85b836034640b9d01b5b12b5d82",
+      "source/LeanGoFsm/ParallelCompletion.lean": "3299c2b51d7acef062fd78e9c0e2b7c29aad4c03397945a709cbcda800e4b21a",
+      "source/LeanGoFsm/Product.lean": "2bcdc87a00f969bfb0296d112a57b45b8a1448a11a84a751e5a0af006b29c541",
+      "source/LeanGoFsm/ProductTable.lean": "4c602a3ef1865b2803331f2b76eaeaf91af49efb019dd5ac43ffc5a431ae95ba",
+      "source/LeanGoFsm/Properties.lean": "c1c3ea1ff99b4215dff1e3e57d04da80ce07d01d247bfaa492d3bb4230291f00",
+      "source/LeanGoFsm/Raised.lean": "a2d7f8dfe8cebbbd6be64870b107a24a83683161d98ec40c8832581ef4a766d0",
+      "source/LeanGoFsm/Regions.lean": "1fc74afef9374dda85c71ae78f8c20463baf9032507dfe6d5ea5bc1ce43cd107",
+      "source/LeanGoFsm/Specialize.lean": "50531e2375e34ddff4dd267dfae133d5045a29f5c6e9f943454568f10d3a8894",
+      "source/LeanGoFsm/Statechart.lean": "40b7785d89628812fa4ccdec2a31cbee854a3ab990959c0a66335dde5a7434c0",
+      "source/LeanGoFsm/Subchart.lean": "dbf249672769d767174cfc031a99a2738f469e1f829582aef0c4c4c0e5ca35a6",
+      "source/Recurring.lean": "9d4e43ca41cfe3fe44337cd23e126243980f371fd953b880d820c2ee62b1051b",
+      "tool/lean-go/pipeline": "0ab58ea43c0002036916072da849b4880bc297598e8a2ce6fd23fa79e62cf335"
+    },
+    "types": [
+      {
+        "name": "Bool",
+        "constructors": [
+          {
+            "name": "Bool.false",
+            "tag": 0,
+            "fields": []
+          },
+          {
+            "name": "Bool.true",
+            "tag": 1,
+            "fields": []
+          }
+        ]
+      },
+      {
+        "name": "Recurring.Action",
+        "constructors": [
+          {
+            "name": "Recurring.Action.Tick",
+            "tag": 0,
+            "fields": []
+          },
+          {
+            "name": "Recurring.Action.Overflow",
+            "tag": 1,
+            "fields": []
+          },
+          {
+            "name": "Recurring.Action.BadPeriod",
+            "tag": 2,
+            "fields": []
+          }
+        ]
+      },
+      {
+        "name": "Recurring.Actions",
+        "constructors": [
+          {
+            "name": "Recurring.Actions.nil",
+            "tag": 0,
+            "fields": []
+          },
+          {
+            "name": "Recurring.Actions.cons",
+            "tag": 1,
+            "fields": [
+              "Recurring.Action",
+              "Recurring.Actions"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Recurring.Data",
+        "constructors": [
+          {
+            "name": "Recurring.Data.mk",
+            "tag": 0,
+            "fields": [
+              "UInt64",
+              "UInt64",
+              "UInt64"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Recurring.Event",
+        "constructors": [
+          {
+            "name": "Recurring.Event.Arm",
+            "tag": 0,
+            "fields": []
+          },
+          {
+            "name": "Recurring.Event.Cancel",
+            "tag": 1,
+            "fields": []
+          },
+          {
+            "name": "Recurring.Event.Expire",
+            "tag": 2,
+            "fields": []
+          },
+          {
+            "name": "Recurring.Event.Exhausted",
+            "tag": 3,
+            "fields": []
+          },
+          {
+            "name": "Recurring.Event.InvalidPeriod",
+            "tag": 4,
+            "fields": []
+          },
+          {
+            "name": "Recurring.Event.Ignore",
+            "tag": 5,
+            "fields": []
+          }
+        ]
+      },
+      {
+        "name": "Recurring.Input",
+        "constructors": [
+          {
+            "name": "Recurring.Input.Enter",
+            "tag": 0,
+            "fields": [
+              "UInt64",
+              "UInt64"
+            ]
+          },
+          {
+            "name": "Recurring.Input.Exit",
+            "tag": 1,
+            "fields": []
+          },
+          {
+            "name": "Recurring.Input.Deliver",
+            "tag": 2,
+            "fields": [
+              "UInt64",
+              "UInt64",
+              "UInt64"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Recurring.InputResult",
+        "constructors": [
+          {
+            "name": "Recurring.InputResult.mk",
+            "tag": 0,
+            "fields": [
+              "Recurring.State",
+              "Recurring.Data",
+              "Recurring.Actions"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Recurring.Result",
+        "constructors": [
+          {
+            "name": "Recurring.Result.mk",
+            "tag": 0,
+            "fields": [
+              "Recurring.State",
+              "Recurring.Actions"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Recurring.State",
+        "constructors": [
+          {
+            "name": "Recurring.State.Inactive",
+            "tag": 0,
+            "fields": []
+          },
+          {
+            "name": "Recurring.State.Armed",
+            "tag": 1,
+            "fields": []
+          }
+        ]
+      }
+    ],
+    "claims": [],
+    "rewrites": [],
+    "provenance": [
+      {
+        "name": "Decidable.decide",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "HAdd.hAdd",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "HMod.hMod",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "HSub.hSub",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "LE.le",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "LT.lt",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "OfNat.ofNat",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "Recurring.Data",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "Recurring.Data.activation",
+        "dependencies": [
+          "Recurring.Data"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Recurring.Data.due",
+        "dependencies": [
+          "Recurring.Data"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Recurring.Data.period",
+        "dependencies": [
+          "Recurring.Data"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Recurring.Event",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "Recurring.Event.casesOn",
+        "dependencies": [
+          "Recurring.Event",
+          "Recurring.Event.Arm",
+          "Recurring.Event.Cancel",
+          "Recurring.Event.Exhausted",
+          "Recurring.Event.Expire",
+          "Recurring.Event.Ignore",
+          "Recurring.Event.InvalidPeriod",
+          "Recurring.Event.rec"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Recurring.Input",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "Recurring.Input.casesOn",
+        "dependencies": [
+          "Recurring.Input",
+          "Recurring.Input.Deliver",
+          "Recurring.Input.Enter",
+          "Recurring.Input.Exit",
+          "Recurring.Input.rec",
+          "UInt64"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Recurring.InputResult",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "Recurring.Result",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "Recurring.Result.actions",
+        "dependencies": [
+          "Recurring.Result"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Recurring.Result.state",
+        "dependencies": [
+          "Recurring.Result"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Recurring.State",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "Recurring.State.casesOn",
+        "dependencies": [
+          "Recurring.State",
+          "Recurring.State.Armed",
+          "Recurring.State.Inactive",
+          "Recurring.State.rec"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Recurring.advance",
+        "dependencies": [
+          "Bool",
+          "Bool.true",
+          "Eq",
+          "HAdd.hAdd",
+          "Recurring.Data",
+          "Recurring.Data.activation",
+          "Recurring.Data.mk",
+          "Recurring.Data.period",
+          "Recurring.Event.Exhausted",
+          "Recurring.Event.Expire",
+          "Recurring.InputResult",
+          "Recurring.State",
+          "Recurring.fitsTick",
+          "Recurring.result",
+          "UInt64",
+          "instAddUInt64",
+          "instDecidableEqBool",
+          "instHAdd",
+          "ite"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Recurring.advanceBy",
+        "dependencies": [
+          "HMod.hMod",
+          "HSub.hSub",
+          "UInt64",
+          "instHMod",
+          "instHSub",
+          "instModUInt64",
+          "instSubUInt64"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Recurring.armed",
+        "dependencies": [
+          "Bool",
+          "Bool.false",
+          "Bool.true",
+          "Recurring.State",
+          "Recurring.armed.match_1",
+          "Unit"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Recurring.armed.match_1",
+        "dependencies": [
+          "Recurring.State",
+          "Recurring.State.Armed",
+          "Recurring.State.Inactive",
+          "Recurring.State.casesOn",
+          "Unit",
+          "Unit.unit"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Recurring.canArm",
+        "dependencies": [
+          "Bool",
+          "Bool.false",
+          "LT.lt",
+          "Recurring.Data",
+          "Recurring.Data.activation",
+          "Recurring.fitsTick",
+          "Recurring.limit",
+          "UInt64",
+          "UInt64.decLt",
+          "instLTUInt64",
+          "ite"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Recurring.deliver",
+        "dependencies": [
+          "Bool",
+          "Bool.true",
+          "Eq",
+          "Recurring.Data",
+          "Recurring.Data.due",
+          "Recurring.Data.period",
+          "Recurring.Event.Ignore",
+          "Recurring.InputResult",
+          "Recurring.State",
+          "Recurring.advance",
+          "Recurring.advanceBy",
+          "Recurring.eligible",
+          "Recurring.result",
+          "UInt64",
+          "instDecidableEqBool",
+          "ite"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Recurring.eligible",
+        "dependencies": [
+          "Bool",
+          "Bool.false",
+          "Bool.true",
+          "Eq",
+          "Recurring.Data",
+          "Recurring.State",
+          "Recurring.armed",
+          "Recurring.occurrenceDue",
+          "UInt64",
+          "instDecidableEqBool",
+          "ite"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Recurring.enter",
+        "dependencies": [
+          "Bool",
+          "Bool.true",
+          "Eq",
+          "HAdd.hAdd",
+          "OfNat.ofNat",
+          "Recurring.Data",
+          "Recurring.Data.activation",
+          "Recurring.Data.mk",
+          "Recurring.Event.Arm",
+          "Recurring.Event.Exhausted",
+          "Recurring.Event.Ignore",
+          "Recurring.Event.InvalidPeriod",
+          "Recurring.InputResult",
+          "Recurring.State",
+          "Recurring.armed",
+          "Recurring.canArm",
+          "Recurring.result",
+          "UInt64",
+          "UInt64.instOfNat",
+          "instAddUInt64",
+          "instDecidableEqBool",
+          "instDecidableEqUInt64",
+          "instHAdd",
+          "ite"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Recurring.fitsTick",
+        "dependencies": [
+          "Decidable.decide",
+          "HAdd.hAdd",
+          "LE.le",
+          "UInt64",
+          "UInt64.decLe",
+          "instAddUInt64",
+          "instHAdd",
+          "instLEUInt64"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Recurring.initialState",
+        "dependencies": [
+          "Recurring.State.Inactive"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Recurring.instReprEvent.repr.match_1",
+        "dependencies": [
+          "Recurring.Event",
+          "Recurring.Event.Arm",
+          "Recurring.Event.Cancel",
+          "Recurring.Event.Exhausted",
+          "Recurring.Event.Expire",
+          "Recurring.Event.Ignore",
+          "Recurring.Event.InvalidPeriod",
+          "Recurring.Event.casesOn",
+          "Unit",
+          "Unit.unit"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Recurring.instReprInput.repr.match_1",
+        "dependencies": [
+          "Recurring.Input",
+          "Recurring.Input.Deliver",
+          "Recurring.Input.Enter",
+          "Recurring.Input.Exit",
+          "Recurring.Input.casesOn",
+          "UInt64",
+          "Unit",
+          "Unit.unit"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Recurring.instReprState.repr.match_1",
+        "dependencies": [
+          "Recurring.State",
+          "Recurring.State.Armed",
+          "Recurring.State.Inactive",
+          "Recurring.State.casesOn",
+          "Unit",
+          "Unit.unit"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Recurring.limit",
+        "dependencies": [
+          "OfNat.ofNat",
+          "UInt64",
+          "UInt64.instOfNat"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Recurring.occurrenceDue",
+        "dependencies": [
+          "Bool",
+          "Bool.false",
+          "Decidable.decide",
+          "Eq",
+          "LE.le",
+          "LT.lt",
+          "OfNat.ofNat",
+          "Recurring.Data",
+          "Recurring.Data.activation",
+          "Recurring.Data.due",
+          "Recurring.Data.period",
+          "UInt64",
+          "UInt64.decLe",
+          "UInt64.decLt",
+          "UInt64.instOfNat",
+          "instDecidableEqUInt64",
+          "instLEUInt64",
+          "instLTUInt64",
+          "ite"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Recurring.result",
+        "dependencies": [
+          "Recurring.Data",
+          "Recurring.Event",
+          "Recurring.InputResult.mk",
+          "Recurring.Result",
+          "Recurring.Result.actions",
+          "Recurring.Result.state",
+          "Recurring.State",
+          "Recurring.stepResult"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Recurring.stepInput",
+        "dependencies": [
+          "OfNat.ofNat",
+          "Recurring.Data",
+          "Recurring.Data.activation",
+          "Recurring.Data.mk",
+          "Recurring.Event.Cancel",
+          "Recurring.Input",
+          "Recurring.InputResult",
+          "Recurring.State",
+          "Recurring.deliver",
+          "Recurring.enter",
+          "Recurring.instReprInput.repr.match_1",
+          "Recurring.result",
+          "UInt64",
+          "UInt64.instOfNat",
+          "Unit"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Recurring.stepResult",
+        "dependencies": [
+          "Recurring.Action.BadPeriod",
+          "Recurring.Action.Overflow",
+          "Recurring.Action.Tick",
+          "Recurring.Actions.cons",
+          "Recurring.Actions.nil",
+          "Recurring.Event",
+          "Recurring.Result",
+          "Recurring.Result.mk",
+          "Recurring.State",
+          "Recurring.State.Armed",
+          "Recurring.State.Inactive",
+          "Recurring.instReprEvent.repr.match_1",
+          "Recurring.instReprState.repr.match_1",
+          "Unit"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "UInt64.decLe",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "UInt64.decLt",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "UInt64.instOfNat",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "instAddUInt64",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "instDecidableEqBool",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "instDecidableEqUInt64",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "instHAdd",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "instHMod",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "instHSub",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "instLEUInt64",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "instLTUInt64",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "instModUInt64",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "instSubUInt64",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "ite",
+        "dependencies": [],
+        "rewrites": []
+      }
+    ],
+    "functions": [
+      {
+        "name": "Recurring.advance",
+        "params": [
+          {
+            "id": 1,
+            "type": "Recurring.State"
+          },
+          {
+            "id": 2,
+            "type": "Recurring.Data"
+          },
+          {
+            "id": 3,
+            "type": "UInt64"
+          },
+          {
+            "id": 4,
+            "type": "UInt64"
+          }
+        ],
+        "result": "Recurring.InputResult",
+        "body": {
+          "op": "let",
+          "bind": {
+            "id": 5,
+            "type": "Bool"
+          },
+          "value": {
+            "kind": "call",
+            "name": "Recurring.fitsTick",
+            "args": [
+              3,
+              4
+            ]
+          },
+          "next": {
+            "op": "cases",
+            "var": 5,
+            "type": "Bool",
+            "result": "Recurring.InputResult",
+            "alts": [
+              {
+                "constructor": "Bool.false",
+                "params": [],
+                "body": {
+                  "op": "let",
+                  "bind": {
+                    "id": 6,
+                    "type": "Recurring.Event"
+                  },
+                  "value": {
+                    "kind": "constructor",
+                    "name": "Recurring.Event.Exhausted",
+                    "args": []
+                  },
+                  "next": {
+                    "op": "let",
+                    "bind": {
+                      "id": 7,
+                      "type": "Recurring.InputResult"
+                    },
+                    "value": {
+                      "kind": "call",
+                      "name": "Recurring.result",
+                      "args": [
+                        1,
+                        2,
+                        6
+                      ]
+                    },
+                    "next": {
+                      "op": "return",
+                      "var": 7
+                    }
+                  }
+                }
+              },
+              {
+                "constructor": "Bool.true",
+                "params": [],
+                "body": {
+                  "op": "cases",
+                  "var": 2,
+                  "type": "Recurring.Data",
+                  "result": "Recurring.InputResult",
+                  "alts": [
+                    {
+                      "constructor": "Recurring.Data.mk",
+                      "params": [
+                        {
+                          "id": 8,
+                          "type": "UInt64"
+                        },
+                        {
+                          "id": 9,
+                          "type": "UInt64"
+                        },
+                        {
+                          "id": 10,
+                          "type": "UInt64"
+                        }
+                      ],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 11,
+                          "type": "UInt64"
+                        },
+                        "value": {
+                          "kind": "primitive",
+                          "name": "UInt64.add",
+                          "args": [
+                            3,
+                            4
+                          ]
+                        },
+                        "next": {
+                          "op": "let",
+                          "bind": {
+                            "id": 12,
+                            "type": "Recurring.Data"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "Recurring.Data.mk",
+                            "args": [
+                              8,
+                              11,
+                              10
+                            ]
+                          },
+                          "next": {
+                            "op": "let",
+                            "bind": {
+                              "id": 13,
+                              "type": "Recurring.Event"
+                            },
+                            "value": {
+                              "kind": "constructor",
+                              "name": "Recurring.Event.Expire",
+                              "args": []
+                            },
+                            "next": {
+                              "op": "let",
+                              "bind": {
+                                "id": 14,
+                                "type": "Recurring.InputResult"
+                              },
+                              "value": {
+                                "kind": "call",
+                                "name": "Recurring.result",
+                                "args": [
+                                  1,
+                                  12,
+                                  13
+                                ]
+                              },
+                              "next": {
+                                "op": "return",
+                                "var": 14
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "name": "Recurring.advanceBy",
+        "params": [
+          {
+            "id": 1,
+            "type": "UInt64"
+          },
+          {
+            "id": 2,
+            "type": "UInt64"
+          },
+          {
+            "id": 3,
+            "type": "UInt64"
+          }
+        ],
+        "result": "UInt64",
+        "body": {
+          "op": "let",
+          "bind": {
+            "id": 4,
+            "type": "UInt64"
+          },
+          "value": {
+            "kind": "primitive",
+            "name": "UInt64.sub",
+            "args": [
+              3,
+              1
+            ]
+          },
+          "next": {
+            "op": "let",
+            "bind": {
+              "id": 5,
+              "type": "UInt64"
+            },
+            "value": {
+              "kind": "primitive",
+              "name": "UInt64.mod",
+              "args": [
+                4,
+                2
+              ]
+            },
+            "next": {
+              "op": "let",
+              "bind": {
+                "id": 6,
+                "type": "UInt64"
+              },
+              "value": {
+                "kind": "primitive",
+                "name": "UInt64.sub",
+                "args": [
+                  2,
+                  5
+                ]
+              },
+              "next": {
+                "op": "return",
+                "var": 6
+              }
+            }
+          }
+        }
+      },
+      {
+        "name": "Recurring.armed",
+        "params": [
+          {
+            "id": 1,
+            "type": "Recurring.State"
+          }
+        ],
+        "result": "Bool",
+        "body": {
+          "op": "cases",
+          "var": 1,
+          "type": "Recurring.State",
+          "result": "Bool",
+          "alts": [
+            {
+              "constructor": "Recurring.State.Inactive",
+              "params": [],
+              "body": {
+                "op": "let",
+                "bind": {
+                  "id": 2,
+                  "type": "Bool"
+                },
+                "value": {
+                  "kind": "constructor",
+                  "name": "Bool.false",
+                  "args": []
+                },
+                "next": {
+                  "op": "return",
+                  "var": 2
+                }
+              }
+            },
+            {
+              "constructor": "Recurring.State.Armed",
+              "params": [],
+              "body": {
+                "op": "let",
+                "bind": {
+                  "id": 3,
+                  "type": "Bool"
+                },
+                "value": {
+                  "kind": "constructor",
+                  "name": "Bool.true",
+                  "args": []
+                },
+                "next": {
+                  "op": "return",
+                  "var": 3
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "Recurring.canArm",
+        "params": [
+          {
+            "id": 1,
+            "type": "Recurring.Data"
+          },
+          {
+            "id": 2,
+            "type": "UInt64"
+          },
+          {
+            "id": 3,
+            "type": "UInt64"
+          }
+        ],
+        "result": "Bool",
+        "body": {
+          "op": "cases",
+          "var": 1,
+          "type": "Recurring.Data",
+          "result": "Bool",
+          "alts": [
+            {
+              "constructor": "Recurring.Data.mk",
+              "params": [
+                {
+                  "id": 4,
+                  "type": "UInt64"
+                },
+                {
+                  "id": 5,
+                  "type": "UInt64"
+                },
+                {
+                  "id": 6,
+                  "type": "UInt64"
+                }
+              ],
+              "body": {
+                "op": "let",
+                "bind": {
+                  "id": 7,
+                  "type": "UInt64"
+                },
+                "value": {
+                  "kind": "uint64",
+                  "name": "18446744073709551615",
+                  "args": []
+                },
+                "next": {
+                  "op": "let",
+                  "bind": {
+                    "id": 8,
+                    "type": "Bool"
+                  },
+                  "value": {
+                    "kind": "primitive",
+                    "name": "UInt64.decLt",
+                    "args": [
+                      4,
+                      7
+                    ]
+                  },
+                  "next": {
+                    "op": "cases",
+                    "var": 8,
+                    "type": "Bool",
+                    "result": "Bool",
+                    "alts": [
+                      {
+                        "constructor": "Bool.false",
+                        "params": [],
+                        "body": {
+                          "op": "return",
+                          "var": 8
+                        }
+                      },
+                      {
+                        "constructor": "Bool.true",
+                        "params": [],
+                        "body": {
+                          "op": "let",
+                          "bind": {
+                            "id": 9,
+                            "type": "Bool"
+                          },
+                          "value": {
+                            "kind": "call",
+                            "name": "Recurring.fitsTick",
+                            "args": [
+                              2,
+                              3
+                            ]
+                          },
+                          "next": {
+                            "op": "return",
+                            "var": 9
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "Recurring.deliver",
+        "params": [
+          {
+            "id": 1,
+            "type": "Recurring.State"
+          },
+          {
+            "id": 2,
+            "type": "Recurring.Data"
+          },
+          {
+            "id": 3,
+            "type": "UInt64"
+          },
+          {
+            "id": 4,
+            "type": "UInt64"
+          },
+          {
+            "id": 5,
+            "type": "UInt64"
+          }
+        ],
+        "result": "Recurring.InputResult",
+        "body": {
+          "op": "let",
+          "bind": {
+            "id": 6,
+            "type": "Bool"
+          },
+          "value": {
+            "kind": "call",
+            "name": "Recurring.eligible",
+            "args": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          "next": {
+            "op": "cases",
+            "var": 6,
+            "type": "Bool",
+            "result": "Recurring.InputResult",
+            "alts": [
+              {
+                "constructor": "Bool.false",
+                "params": [],
+                "body": {
+                  "op": "let",
+                  "bind": {
+                    "id": 7,
+                    "type": "Recurring.Event"
+                  },
+                  "value": {
+                    "kind": "constructor",
+                    "name": "Recurring.Event.Ignore",
+                    "args": []
+                  },
+                  "next": {
+                    "op": "let",
+                    "bind": {
+                      "id": 8,
+                      "type": "Recurring.InputResult"
+                    },
+                    "value": {
+                      "kind": "call",
+                      "name": "Recurring.result",
+                      "args": [
+                        1,
+                        2,
+                        7
+                      ]
+                    },
+                    "next": {
+                      "op": "return",
+                      "var": 8
+                    }
+                  }
+                }
+              },
+              {
+                "constructor": "Bool.true",
+                "params": [],
+                "body": {
+                  "op": "cases",
+                  "var": 2,
+                  "type": "Recurring.Data",
+                  "result": "Recurring.InputResult",
+                  "alts": [
+                    {
+                      "constructor": "Recurring.Data.mk",
+                      "params": [
+                        {
+                          "id": 9,
+                          "type": "UInt64"
+                        },
+                        {
+                          "id": 10,
+                          "type": "UInt64"
+                        },
+                        {
+                          "id": 11,
+                          "type": "UInt64"
+                        }
+                      ],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 12,
+                          "type": "UInt64"
+                        },
+                        "value": {
+                          "kind": "call",
+                          "name": "Recurring.advanceBy",
+                          "args": [
+                            10,
+                            11,
+                            5
+                          ]
+                        },
+                        "next": {
+                          "op": "let",
+                          "bind": {
+                            "id": 13,
+                            "type": "Recurring.InputResult"
+                          },
+                          "value": {
+                            "kind": "call",
+                            "name": "Recurring.advance",
+                            "args": [
+                              1,
+                              2,
+                              5,
+                              12
+                            ]
+                          },
+                          "next": {
+                            "op": "return",
+                            "var": 13
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "name": "Recurring.eligible",
+        "params": [
+          {
+            "id": 1,
+            "type": "Recurring.State"
+          },
+          {
+            "id": 2,
+            "type": "Recurring.Data"
+          },
+          {
+            "id": 3,
+            "type": "UInt64"
+          },
+          {
+            "id": 4,
+            "type": "UInt64"
+          },
+          {
+            "id": 5,
+            "type": "UInt64"
+          }
+        ],
+        "result": "Bool",
+        "body": {
+          "op": "let",
+          "bind": {
+            "id": 6,
+            "type": "Bool"
+          },
+          "value": {
+            "kind": "call",
+            "name": "Recurring.armed",
+            "args": [
+              1
+            ]
+          },
+          "next": {
+            "op": "cases",
+            "var": 6,
+            "type": "Bool",
+            "result": "Bool",
+            "alts": [
+              {
+                "constructor": "Bool.false",
+                "params": [],
+                "body": {
+                  "op": "return",
+                  "var": 6
+                }
+              },
+              {
+                "constructor": "Bool.true",
+                "params": [],
+                "body": {
+                  "op": "let",
+                  "bind": {
+                    "id": 7,
+                    "type": "Bool"
+                  },
+                  "value": {
+                    "kind": "call",
+                    "name": "Recurring.occurrenceDue",
+                    "args": [
+                      2,
+                      3,
+                      4,
+                      5
+                    ]
+                  },
+                  "next": {
+                    "op": "return",
+                    "var": 7
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "name": "Recurring.enter",
+        "params": [
+          {
+            "id": 1,
+            "type": "Recurring.State"
+          },
+          {
+            "id": 2,
+            "type": "Recurring.Data"
+          },
+          {
+            "id": 3,
+            "type": "UInt64"
+          },
+          {
+            "id": 4,
+            "type": "UInt64"
+          }
+        ],
+        "result": "Recurring.InputResult",
+        "body": {
+          "op": "let",
+          "bind": {
+            "id": 5,
+            "type": "Bool"
+          },
+          "value": {
+            "kind": "call",
+            "name": "Recurring.armed",
+            "args": [
+              1
+            ]
+          },
+          "next": {
+            "op": "cases",
+            "var": 5,
+            "type": "Bool",
+            "result": "Recurring.InputResult",
+            "alts": [
+              {
+                "constructor": "Bool.false",
+                "params": [],
+                "body": {
+                  "op": "let",
+                  "bind": {
+                    "id": 6,
+                    "type": "UInt64"
+                  },
+                  "value": {
+                    "kind": "uint64",
+                    "name": "0",
+                    "args": []
+                  },
+                  "next": {
+                    "op": "let",
+                    "bind": {
+                      "id": 7,
+                      "type": "Bool"
+                    },
+                    "value": {
+                      "kind": "primitive",
+                      "name": "UInt64.decEq",
+                      "args": [
+                        4,
+                        6
+                      ]
+                    },
+                    "next": {
+                      "op": "cases",
+                      "var": 7,
+                      "type": "Bool",
+                      "result": "Recurring.InputResult",
+                      "alts": [
+                        {
+                          "constructor": "Bool.false",
+                          "params": [],
+                          "body": {
+                            "op": "let",
+                            "bind": {
+                              "id": 8,
+                              "type": "Bool"
+                            },
+                            "value": {
+                              "kind": "call",
+                              "name": "Recurring.canArm",
+                              "args": [
+                                2,
+                                3,
+                                4
+                              ]
+                            },
+                            "next": {
+                              "op": "cases",
+                              "var": 8,
+                              "type": "Bool",
+                              "result": "Recurring.InputResult",
+                              "alts": [
+                                {
+                                  "constructor": "Bool.false",
+                                  "params": [],
+                                  "body": {
+                                    "op": "let",
+                                    "bind": {
+                                      "id": 9,
+                                      "type": "Recurring.Event"
+                                    },
+                                    "value": {
+                                      "kind": "constructor",
+                                      "name": "Recurring.Event.Exhausted",
+                                      "args": []
+                                    },
+                                    "next": {
+                                      "op": "let",
+                                      "bind": {
+                                        "id": 10,
+                                        "type": "Recurring.InputResult"
+                                      },
+                                      "value": {
+                                        "kind": "call",
+                                        "name": "Recurring.result",
+                                        "args": [
+                                          1,
+                                          2,
+                                          9
+                                        ]
+                                      },
+                                      "next": {
+                                        "op": "return",
+                                        "var": 10
+                                      }
+                                    }
+                                  }
+                                },
+                                {
+                                  "constructor": "Bool.true",
+                                  "params": [],
+                                  "body": {
+                                    "op": "cases",
+                                    "var": 2,
+                                    "type": "Recurring.Data",
+                                    "result": "Recurring.InputResult",
+                                    "alts": [
+                                      {
+                                        "constructor": "Recurring.Data.mk",
+                                        "params": [
+                                          {
+                                            "id": 11,
+                                            "type": "UInt64"
+                                          },
+                                          {
+                                            "id": 12,
+                                            "type": "UInt64"
+                                          },
+                                          {
+                                            "id": 13,
+                                            "type": "UInt64"
+                                          }
+                                        ],
+                                        "body": {
+                                          "op": "let",
+                                          "bind": {
+                                            "id": 14,
+                                            "type": "UInt64"
+                                          },
+                                          "value": {
+                                            "kind": "uint64",
+                                            "name": "1",
+                                            "args": []
+                                          },
+                                          "next": {
+                                            "op": "let",
+                                            "bind": {
+                                              "id": 15,
+                                              "type": "UInt64"
+                                            },
+                                            "value": {
+                                              "kind": "primitive",
+                                              "name": "UInt64.add",
+                                              "args": [
+                                                11,
+                                                14
+                                              ]
+                                            },
+                                            "next": {
+                                              "op": "let",
+                                              "bind": {
+                                                "id": 16,
+                                                "type": "UInt64"
+                                              },
+                                              "value": {
+                                                "kind": "primitive",
+                                                "name": "UInt64.add",
+                                                "args": [
+                                                  3,
+                                                  4
+                                                ]
+                                              },
+                                              "next": {
+                                                "op": "let",
+                                                "bind": {
+                                                  "id": 17,
+                                                  "type": "Recurring.Data"
+                                                },
+                                                "value": {
+                                                  "kind": "constructor",
+                                                  "name": "Recurring.Data.mk",
+                                                  "args": [
+                                                    15,
+                                                    16,
+                                                    4
+                                                  ]
+                                                },
+                                                "next": {
+                                                  "op": "let",
+                                                  "bind": {
+                                                    "id": 18,
+                                                    "type": "Recurring.Event"
+                                                  },
+                                                  "value": {
+                                                    "kind": "constructor",
+                                                    "name": "Recurring.Event.Arm",
+                                                    "args": []
+                                                  },
+                                                  "next": {
+                                                    "op": "let",
+                                                    "bind": {
+                                                      "id": 19,
+                                                      "type": "Recurring.InputResult"
+                                                    },
+                                                    "value": {
+                                                      "kind": "call",
+                                                      "name": "Recurring.result",
+                                                      "args": [
+                                                        1,
+                                                        17,
+                                                        18
+                                                      ]
+                                                    },
+                                                    "next": {
+                                                      "op": "return",
+                                                      "var": 19
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "constructor": "Bool.true",
+                          "params": [],
+                          "body": {
+                            "op": "let",
+                            "bind": {
+                              "id": 20,
+                              "type": "Recurring.Event"
+                            },
+                            "value": {
+                              "kind": "constructor",
+                              "name": "Recurring.Event.InvalidPeriod",
+                              "args": []
+                            },
+                            "next": {
+                              "op": "let",
+                              "bind": {
+                                "id": 21,
+                                "type": "Recurring.InputResult"
+                              },
+                              "value": {
+                                "kind": "call",
+                                "name": "Recurring.result",
+                                "args": [
+                                  1,
+                                  2,
+                                  20
+                                ]
+                              },
+                              "next": {
+                                "op": "return",
+                                "var": 21
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "constructor": "Bool.true",
+                "params": [],
+                "body": {
+                  "op": "let",
+                  "bind": {
+                    "id": 22,
+                    "type": "Recurring.Event"
+                  },
+                  "value": {
+                    "kind": "constructor",
+                    "name": "Recurring.Event.Ignore",
+                    "args": []
+                  },
+                  "next": {
+                    "op": "let",
+                    "bind": {
+                      "id": 23,
+                      "type": "Recurring.InputResult"
+                    },
+                    "value": {
+                      "kind": "call",
+                      "name": "Recurring.result",
+                      "args": [
+                        1,
+                        2,
+                        22
+                      ]
+                    },
+                    "next": {
+                      "op": "return",
+                      "var": 23
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "name": "Recurring.fitsTick",
+        "params": [
+          {
+            "id": 1,
+            "type": "UInt64"
+          },
+          {
+            "id": 2,
+            "type": "UInt64"
+          }
+        ],
+        "result": "Bool",
+        "body": {
+          "op": "let",
+          "bind": {
+            "id": 3,
+            "type": "UInt64"
+          },
+          "value": {
+            "kind": "primitive",
+            "name": "UInt64.add",
+            "args": [
+              1,
+              2
+            ]
+          },
+          "next": {
+            "op": "let",
+            "bind": {
+              "id": 4,
+              "type": "Bool"
+            },
+            "value": {
+              "kind": "primitive",
+              "name": "UInt64.decLe",
+              "args": [
+                1,
+                3
+              ]
+            },
+            "next": {
+              "op": "return",
+              "var": 4
+            }
+          }
+        }
+      },
+      {
+        "name": "Recurring.initialState",
+        "params": [],
+        "result": "Recurring.State",
+        "body": {
+          "op": "let",
+          "bind": {
+            "id": 1,
+            "type": "Recurring.State"
+          },
+          "value": {
+            "kind": "constructor",
+            "name": "Recurring.State.Inactive",
+            "args": []
+          },
+          "next": {
+            "op": "return",
+            "var": 1
+          }
+        }
+      },
+      {
+        "name": "Recurring.occurrenceDue",
+        "params": [
+          {
+            "id": 1,
+            "type": "Recurring.Data"
+          },
+          {
+            "id": 2,
+            "type": "UInt64"
+          },
+          {
+            "id": 3,
+            "type": "UInt64"
+          },
+          {
+            "id": 4,
+            "type": "UInt64"
+          }
+        ],
+        "result": "Bool",
+        "body": {
+          "op": "cases",
+          "var": 1,
+          "type": "Recurring.Data",
+          "result": "Bool",
+          "alts": [
+            {
+              "constructor": "Recurring.Data.mk",
+              "params": [
+                {
+                  "id": 5,
+                  "type": "UInt64"
+                },
+                {
+                  "id": 6,
+                  "type": "UInt64"
+                },
+                {
+                  "id": 7,
+                  "type": "UInt64"
+                }
+              ],
+              "body": {
+                "op": "let",
+                "bind": {
+                  "id": 8,
+                  "type": "Bool"
+                },
+                "value": {
+                  "kind": "primitive",
+                  "name": "UInt64.decEq",
+                  "args": [
+                    2,
+                    5
+                  ]
+                },
+                "next": {
+                  "op": "cases",
+                  "var": 8,
+                  "type": "Bool",
+                  "result": "Bool",
+                  "alts": [
+                    {
+                      "constructor": "Bool.false",
+                      "params": [],
+                      "body": {
+                        "op": "return",
+                        "var": 8
+                      }
+                    },
+                    {
+                      "constructor": "Bool.true",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 9,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "primitive",
+                          "name": "UInt64.decEq",
+                          "args": [
+                            3,
+                            6
+                          ]
+                        },
+                        "next": {
+                          "op": "cases",
+                          "var": 9,
+                          "type": "Bool",
+                          "result": "Bool",
+                          "alts": [
+                            {
+                              "constructor": "Bool.false",
+                              "params": [],
+                              "body": {
+                                "op": "return",
+                                "var": 9
+                              }
+                            },
+                            {
+                              "constructor": "Bool.true",
+                              "params": [],
+                              "body": {
+                                "op": "let",
+                                "bind": {
+                                  "id": 10,
+                                  "type": "Bool"
+                                },
+                                "value": {
+                                  "kind": "primitive",
+                                  "name": "UInt64.decLe",
+                                  "args": [
+                                    6,
+                                    4
+                                  ]
+                                },
+                                "next": {
+                                  "op": "cases",
+                                  "var": 10,
+                                  "type": "Bool",
+                                  "result": "Bool",
+                                  "alts": [
+                                    {
+                                      "constructor": "Bool.false",
+                                      "params": [],
+                                      "body": {
+                                        "op": "return",
+                                        "var": 10
+                                      }
+                                    },
+                                    {
+                                      "constructor": "Bool.true",
+                                      "params": [],
+                                      "body": {
+                                        "op": "let",
+                                        "bind": {
+                                          "id": 11,
+                                          "type": "UInt64"
+                                        },
+                                        "value": {
+                                          "kind": "uint64",
+                                          "name": "0",
+                                          "args": []
+                                        },
+                                        "next": {
+                                          "op": "let",
+                                          "bind": {
+                                            "id": 12,
+                                            "type": "Bool"
+                                          },
+                                          "value": {
+                                            "kind": "primitive",
+                                            "name": "UInt64.decLt",
+                                            "args": [
+                                              11,
+                                              7
+                                            ]
+                                          },
+                                          "next": {
+                                            "op": "return",
+                                            "var": 12
+                                          }
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "Recurring.result",
+        "params": [
+          {
+            "id": 1,
+            "type": "Recurring.State"
+          },
+          {
+            "id": 2,
+            "type": "Recurring.Data"
+          },
+          {
+            "id": 3,
+            "type": "Recurring.Event"
+          }
+        ],
+        "result": "Recurring.InputResult",
+        "body": {
+          "op": "let",
+          "bind": {
+            "id": 4,
+            "type": "Recurring.Result"
+          },
+          "value": {
+            "kind": "call",
+            "name": "Recurring.stepResult",
+            "args": [
+              1,
+              3
+            ]
+          },
+          "next": {
+            "op": "cases",
+            "var": 4,
+            "type": "Recurring.Result",
+            "result": "Recurring.InputResult",
+            "alts": [
+              {
+                "constructor": "Recurring.Result.mk",
+                "params": [
+                  {
+                    "id": 5,
+                    "type": "Recurring.State"
+                  },
+                  {
+                    "id": 6,
+                    "type": "Recurring.Actions"
+                  }
+                ],
+                "body": {
+                  "op": "let",
+                  "bind": {
+                    "id": 7,
+                    "type": "Recurring.InputResult"
+                  },
+                  "value": {
+                    "kind": "constructor",
+                    "name": "Recurring.InputResult.mk",
+                    "args": [
+                      5,
+                      2,
+                      6
+                    ]
+                  },
+                  "next": {
+                    "op": "return",
+                    "var": 7
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "name": "Recurring.stepInput",
+        "params": [
+          {
+            "id": 1,
+            "type": "Recurring.State"
+          },
+          {
+            "id": 2,
+            "type": "Recurring.Data"
+          },
+          {
+            "id": 3,
+            "type": "Recurring.Input"
+          }
+        ],
+        "result": "Recurring.InputResult",
+        "body": {
+          "op": "cases",
+          "var": 3,
+          "type": "Recurring.Input",
+          "result": "Recurring.InputResult",
+          "alts": [
+            {
+              "constructor": "Recurring.Input.Enter",
+              "params": [
+                {
+                  "id": 4,
+                  "type": "UInt64"
+                },
+                {
+                  "id": 5,
+                  "type": "UInt64"
+                }
+              ],
+              "body": {
+                "op": "let",
+                "bind": {
+                  "id": 6,
+                  "type": "Recurring.InputResult"
+                },
+                "value": {
+                  "kind": "call",
+                  "name": "Recurring.enter",
+                  "args": [
+                    1,
+                    2,
+                    4,
+                    5
+                  ]
+                },
+                "next": {
+                  "op": "return",
+                  "var": 6
+                }
+              }
+            },
+            {
+              "constructor": "Recurring.Input.Exit",
+              "params": [],
+              "body": {
+                "op": "cases",
+                "var": 2,
+                "type": "Recurring.Data",
+                "result": "Recurring.InputResult",
+                "alts": [
+                  {
+                    "constructor": "Recurring.Data.mk",
+                    "params": [
+                      {
+                        "id": 7,
+                        "type": "UInt64"
+                      },
+                      {
+                        "id": 8,
+                        "type": "UInt64"
+                      },
+                      {
+                        "id": 9,
+                        "type": "UInt64"
+                      }
+                    ],
+                    "body": {
+                      "op": "let",
+                      "bind": {
+                        "id": 10,
+                        "type": "UInt64"
+                      },
+                      "value": {
+                        "kind": "uint64",
+                        "name": "0",
+                        "args": []
+                      },
+                      "next": {
+                        "op": "let",
+                        "bind": {
+                          "id": 11,
+                          "type": "Recurring.Data"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Recurring.Data.mk",
+                          "args": [
+                            7,
+                            10,
+                            10
+                          ]
+                        },
+                        "next": {
+                          "op": "let",
+                          "bind": {
+                            "id": 12,
+                            "type": "Recurring.Event"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "Recurring.Event.Cancel",
+                            "args": []
+                          },
+                          "next": {
+                            "op": "let",
+                            "bind": {
+                              "id": 13,
+                              "type": "Recurring.InputResult"
+                            },
+                            "value": {
+                              "kind": "call",
+                              "name": "Recurring.result",
+                              "args": [
+                                1,
+                                11,
+                                12
+                              ]
+                            },
+                            "next": {
+                              "op": "return",
+                              "var": 13
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "constructor": "Recurring.Input.Deliver",
+              "params": [
+                {
+                  "id": 14,
+                  "type": "UInt64"
+                },
+                {
+                  "id": 15,
+                  "type": "UInt64"
+                },
+                {
+                  "id": 16,
+                  "type": "UInt64"
+                }
+              ],
+              "body": {
+                "op": "let",
+                "bind": {
+                  "id": 17,
+                  "type": "Recurring.InputResult"
+                },
+                "value": {
+                  "kind": "call",
+                  "name": "Recurring.deliver",
+                  "args": [
+                    1,
+                    2,
+                    14,
+                    15,
+                    16
+                  ]
+                },
+                "next": {
+                  "op": "return",
+                  "var": 17
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "Recurring.stepResult",
+        "params": [
+          {
+            "id": 1,
+            "type": "Recurring.State"
+          },
+          {
+            "id": 2,
+            "type": "Recurring.Event"
+          }
+        ],
+        "result": "Recurring.Result",
+        "body": {
+          "op": "join",
+          "next": {
+            "op": "cases",
+            "var": 1,
+            "type": "Recurring.State",
+            "result": "Recurring.Result",
+            "alts": [
+              {
+                "constructor": "Recurring.State.Inactive",
+                "params": [],
+                "body": {
+                  "op": "cases",
+                  "var": 2,
+                  "type": "Recurring.Event",
+                  "result": "Recurring.Result",
+                  "alts": [
+                    {
+                      "constructor": "Recurring.Event.Arm",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 6,
+                          "type": "Recurring.State"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Recurring.State.Armed",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "let",
+                          "bind": {
+                            "id": 7,
+                            "type": "Recurring.Actions"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "Recurring.Actions.nil",
+                            "args": []
+                          },
+                          "next": {
+                            "op": "let",
+                            "bind": {
+                              "id": 8,
+                              "type": "Recurring.Result"
+                            },
+                            "value": {
+                              "kind": "constructor",
+                              "name": "Recurring.Result.mk",
+                              "args": [
+                                6,
+                                7
+                              ]
+                            },
+                            "next": {
+                              "op": "return",
+                              "var": 8
+                            }
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Recurring.Event.Cancel",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 3,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Recurring.Event.Expire",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 3,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Recurring.Event.Exhausted",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 9,
+                          "type": "Recurring.Action"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Recurring.Action.Overflow",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "let",
+                          "bind": {
+                            "id": 10,
+                            "type": "Recurring.Actions"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "Recurring.Actions.nil",
+                            "args": []
+                          },
+                          "next": {
+                            "op": "let",
+                            "bind": {
+                              "id": 11,
+                              "type": "Recurring.Actions"
+                            },
+                            "value": {
+                              "kind": "constructor",
+                              "name": "Recurring.Actions.cons",
+                              "args": [
+                                9,
+                                10
+                              ]
+                            },
+                            "next": {
+                              "op": "let",
+                              "bind": {
+                                "id": 12,
+                                "type": "Recurring.Result"
+                              },
+                              "value": {
+                                "kind": "constructor",
+                                "name": "Recurring.Result.mk",
+                                "args": [
+                                  1,
+                                  11
+                                ]
+                              },
+                              "next": {
+                                "op": "return",
+                                "var": 12
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Recurring.Event.InvalidPeriod",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 13,
+                          "type": "Recurring.Action"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Recurring.Action.BadPeriod",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "let",
+                          "bind": {
+                            "id": 14,
+                            "type": "Recurring.Actions"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "Recurring.Actions.nil",
+                            "args": []
+                          },
+                          "next": {
+                            "op": "let",
+                            "bind": {
+                              "id": 15,
+                              "type": "Recurring.Actions"
+                            },
+                            "value": {
+                              "kind": "constructor",
+                              "name": "Recurring.Actions.cons",
+                              "args": [
+                                13,
+                                14
+                              ]
+                            },
+                            "next": {
+                              "op": "let",
+                              "bind": {
+                                "id": 16,
+                                "type": "Recurring.Result"
+                              },
+                              "value": {
+                                "kind": "constructor",
+                                "name": "Recurring.Result.mk",
+                                "args": [
+                                  1,
+                                  15
+                                ]
+                              },
+                              "next": {
+                                "op": "return",
+                                "var": 16
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Recurring.Event.Ignore",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 3,
+                        "args": []
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "constructor": "Recurring.State.Armed",
+                "params": [],
+                "body": {
+                  "op": "join",
+                  "next": {
+                    "op": "cases",
+                    "var": 2,
+                    "type": "Recurring.Event",
+                    "result": "Recurring.Result",
+                    "alts": [
+                      {
+                        "constructor": "Recurring.Event.Cancel",
+                        "params": [],
+                        "body": {
+                          "op": "let",
+                          "bind": {
+                            "id": 20,
+                            "type": "Recurring.State"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "Recurring.State.Inactive",
+                            "args": []
+                          },
+                          "next": {
+                            "op": "let",
+                            "bind": {
+                              "id": 21,
+                              "type": "Recurring.Actions"
+                            },
+                            "value": {
+                              "kind": "constructor",
+                              "name": "Recurring.Actions.nil",
+                              "args": []
+                            },
+                            "next": {
+                              "op": "let",
+                              "bind": {
+                                "id": 22,
+                                "type": "Recurring.Result"
+                              },
+                              "value": {
+                                "kind": "constructor",
+                                "name": "Recurring.Result.mk",
+                                "args": [
+                                  20,
+                                  21
+                                ]
+                              },
+                              "next": {
+                                "op": "return",
+                                "var": 22
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "constructor": "Recurring.Event.Expire",
+                        "params": [],
+                        "body": {
+                          "op": "let",
+                          "bind": {
+                            "id": 23,
+                            "type": "Recurring.Action"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "Recurring.Action.Tick",
+                            "args": []
+                          },
+                          "next": {
+                            "op": "let",
+                            "bind": {
+                              "id": 24,
+                              "type": "Recurring.Actions"
+                            },
+                            "value": {
+                              "kind": "constructor",
+                              "name": "Recurring.Actions.nil",
+                              "args": []
+                            },
+                            "next": {
+                              "op": "let",
+                              "bind": {
+                                "id": 25,
+                                "type": "Recurring.Actions"
+                              },
+                              "value": {
+                                "kind": "constructor",
+                                "name": "Recurring.Actions.cons",
+                                "args": [
+                                  23,
+                                  24
+                                ]
+                              },
+                              "next": {
+                                "op": "let",
+                                "bind": {
+                                  "id": 26,
+                                  "type": "Recurring.Result"
+                                },
+                                "value": {
+                                  "kind": "constructor",
+                                  "name": "Recurring.Result.mk",
+                                  "args": [
+                                    1,
+                                    25
+                                  ]
+                                },
+                                "next": {
+                                  "op": "return",
+                                  "var": 26
+                                }
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "constructor": "Recurring.Event.Exhausted",
+                        "params": [],
+                        "body": {
+                          "op": "let",
+                          "bind": {
+                            "id": 27,
+                            "type": "Recurring.Action"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "Recurring.Action.Overflow",
+                            "args": []
+                          },
+                          "next": {
+                            "op": "let",
+                            "bind": {
+                              "id": 28,
+                              "type": "Recurring.Actions"
+                            },
+                            "value": {
+                              "kind": "constructor",
+                              "name": "Recurring.Actions.nil",
+                              "args": []
+                            },
+                            "next": {
+                              "op": "let",
+                              "bind": {
+                                "id": 29,
+                                "type": "Recurring.Actions"
+                              },
+                              "value": {
+                                "kind": "constructor",
+                                "name": "Recurring.Actions.cons",
+                                "args": [
+                                  27,
+                                  28
+                                ]
+                              },
+                              "next": {
+                                "op": "let",
+                                "bind": {
+                                  "id": 30,
+                                  "type": "Recurring.Result"
+                                },
+                                "value": {
+                                  "kind": "constructor",
+                                  "name": "Recurring.Result.mk",
+                                  "args": [
+                                    1,
+                                    29
+                                  ]
+                                },
+                                "next": {
+                                  "op": "return",
+                                  "var": 30
+                                }
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "constructor": "Recurring.Event.Arm",
+                        "params": [],
+                        "body": {
+                          "op": "jump",
+                          "target": 17,
+                          "args": []
+                        }
+                      },
+                      {
+                        "constructor": "Recurring.Event.InvalidPeriod",
+                        "params": [],
+                        "body": {
+                          "op": "jump",
+                          "target": 17,
+                          "args": []
+                        }
+                      },
+                      {
+                        "constructor": "Recurring.Event.Ignore",
+                        "params": [],
+                        "body": {
+                          "op": "jump",
+                          "target": 17,
+                          "args": []
+                        }
+                      }
+                    ]
+                  },
+                  "join": {
+                    "id": 17,
+                    "params": [],
+                    "body": {
+                      "op": "let",
+                      "bind": {
+                        "id": 18,
+                        "type": "Recurring.Actions"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "Recurring.Actions.nil",
+                        "args": []
+                      },
+                      "next": {
+                        "op": "let",
+                        "bind": {
+                          "id": 19,
+                          "type": "Recurring.Result"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Recurring.Result.mk",
+                          "args": [
+                            1,
+                            18
+                          ]
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 19
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "join": {
+            "id": 3,
+            "params": [],
+            "body": {
+              "op": "let",
+              "bind": {
+                "id": 4,
+                "type": "Recurring.Actions"
+              },
+              "value": {
+                "kind": "constructor",
+                "name": "Recurring.Actions.nil",
+                "args": []
+              },
+              "next": {
+                "op": "let",
+                "bind": {
+                  "id": 5,
+                  "type": "Recurring.Result"
+                },
+                "value": {
+                  "kind": "constructor",
+                  "name": "Recurring.Result.mk",
+                  "args": [
+                    1,
+                    4
+                  ]
+                },
+                "next": {
+                  "op": "return",
+                  "var": 5
+                }
+              }
+            }
+          }
+        }
+      }
+    ],
+    "api": {
+      "parameters": {
+        "Recurring.initialState": [],
+        "Recurring.stepInput": [
+          "s",
+          "d",
+          ""
+        ],
+        "Recurring.stepResult": [
+          "state",
+          "event"
+        ]
+      },
+      "records": {
+        "Recurring.Data": [
+          "activation",
+          "due",
+          "period"
+        ],
+        "Recurring.InputResult": [
+          "state",
+          "data",
+          "actions"
+        ],
+        "Recurring.Result": [
+          "state",
+          "actions"
+        ]
+      }
+    }
+  },
+  "generated_files": {
+    "functions.go": "0aa340760b3dc839acbc33e3ddc0170ff678ec46ebd18b303ed36dffa3ac6c6d",
+    "native.go": "4fecbf4ef2057d02e761613f0366c50361df3c14e61365f371c2202e8a02a7b7",
+    "types.go": "94c18ae5c283efbc90bbf0a9654865262a4e49291bfbd15ed1e849d14b295b22"
+  },
+  "evidence": "Tested/trusted extraction; not an end-to-end proof of Go correctness. Native mode enforces no resource budgets other than MaxDepth.",
+  "primitives": [
+    {
+      "name": "UInt64.add",
+      "params": [
+        "UInt64",
+        "UInt64"
+      ],
+      "result": "UInt64",
+      "semantics": "(a + b) modulo 2^64"
+    },
+    {
+      "name": "UInt64.decEq",
+      "params": [
+        "UInt64",
+        "UInt64"
+      ],
+      "result": "Bool",
+      "semantics": "unsigned a == b"
+    },
+    {
+      "name": "UInt64.decLe",
+      "params": [
+        "UInt64",
+        "UInt64"
+      ],
+      "result": "Bool",
+      "semantics": "unsigned a \u003c= b"
+    },
+    {
+      "name": "UInt64.decLt",
+      "params": [
+        "UInt64",
+        "UInt64"
+      ],
+      "result": "Bool",
+      "semantics": "unsigned a \u003c b"
+    },
+    {
+      "name": "UInt64.mod",
+      "params": [
+        "UInt64",
+        "UInt64"
+      ],
+      "result": "UInt64",
+      "semantics": "a modulo b, and a when b = 0"
+    },
+    {
+      "name": "UInt64.sub",
+      "params": [
+        "UInt64",
+        "UInt64"
+      ],
+      "result": "UInt64",
+      "semantics": "(a - b) modulo 2^64"
+    }
+  ],
+  "go_api": {
+    "types": {
+      "Bool": {
+        "go": "bool",
+        "kind": "bool"
+      },
+      "Recurring.Action": {
+        "go": "Action",
+        "kind": "sum",
+        "zero": "Recurring.Action.Tick",
+        "constructors": {
+          "Recurring.Action.BadPeriod": "ActionBadPeriod",
+          "Recurring.Action.Overflow": "ActionOverflow",
+          "Recurring.Action.Tick": "ActionTick"
+        },
+        "is": {
+          "Recurring.Action.BadPeriod": "IsBadPeriod",
+          "Recurring.Action.Overflow": "IsOverflow",
+          "Recurring.Action.Tick": "IsTick"
+        },
+        "string": "String"
+      },
+      "Recurring.Actions": {
+        "go": "Actions",
+        "kind": "boxed",
+        "zero": "Recurring.Actions.nil",
+        "constructors": {
+          "Recurring.Actions.cons": "ActionsCons",
+          "Recurring.Actions.nil": "ActionsNil"
+        },
+        "is": {
+          "Recurring.Actions.cons": "IsCons",
+          "Recurring.Actions.nil": "IsNil"
+        },
+        "as": {
+          "Recurring.Actions.cons": "AsCons"
+        }
+      },
+      "Recurring.Data": {
+        "go": "Data",
+        "kind": "record",
+        "zero": "Recurring.Data.mk",
+        "fields": [
+          "Activation",
+          "Due",
+          "Period"
+        ]
+      },
+      "Recurring.Event": {
+        "go": "Event",
+        "kind": "sum",
+        "zero": "Recurring.Event.Arm",
+        "constructors": {
+          "Recurring.Event.Arm": "EventArm",
+          "Recurring.Event.Cancel": "EventCancel",
+          "Recurring.Event.Exhausted": "EventExhausted",
+          "Recurring.Event.Expire": "EventExpire",
+          "Recurring.Event.Ignore": "EventIgnore",
+          "Recurring.Event.InvalidPeriod": "EventInvalidPeriod"
+        },
+        "is": {
+          "Recurring.Event.Arm": "IsArm",
+          "Recurring.Event.Cancel": "IsCancel",
+          "Recurring.Event.Exhausted": "IsExhausted",
+          "Recurring.Event.Expire": "IsExpire",
+          "Recurring.Event.Ignore": "IsIgnore",
+          "Recurring.Event.InvalidPeriod": "IsInvalidPeriod"
+        },
+        "string": "String"
+      },
+      "Recurring.Input": {
+        "go": "Input",
+        "kind": "sum",
+        "zero": "Recurring.Input.Enter",
+        "constructors": {
+          "Recurring.Input.Deliver": "InputDeliver",
+          "Recurring.Input.Enter": "InputEnter",
+          "Recurring.Input.Exit": "InputExit"
+        },
+        "is": {
+          "Recurring.Input.Deliver": "IsDeliver",
+          "Recurring.Input.Enter": "IsEnter",
+          "Recurring.Input.Exit": "IsExit"
+        },
+        "as": {
+          "Recurring.Input.Deliver": "AsDeliver",
+          "Recurring.Input.Enter": "AsEnter"
+        }
+      },
+      "Recurring.InputResult": {
+        "go": "InputResult",
+        "kind": "record",
+        "zero": "Recurring.InputResult.mk",
+        "fields": [
+          "State",
+          "Data",
+          "Actions"
+        ]
+      },
+      "Recurring.Result": {
+        "go": "Result",
+        "kind": "record",
+        "zero": "Recurring.Result.mk",
+        "fields": [
+          "State",
+          "Actions"
+        ]
+      },
+      "Recurring.State": {
+        "go": "State",
+        "kind": "sum",
+        "zero": "Recurring.State.Inactive",
+        "constructors": {
+          "Recurring.State.Armed": "StateArmed",
+          "Recurring.State.Inactive": "StateInactive"
+        },
+        "is": {
+          "Recurring.State.Armed": "IsArmed",
+          "Recurring.State.Inactive": "IsInactive"
+        },
+        "string": "String"
+      },
+      "UInt16": {
+        "go": "uint16",
+        "kind": "scalar"
+      },
+      "UInt32": {
+        "go": "uint32",
+        "kind": "scalar"
+      },
+      "UInt64": {
+        "go": "uint64",
+        "kind": "scalar"
+      },
+      "UInt8": {
+        "go": "uint8",
+        "kind": "scalar"
+      }
+    },
+    "functions": {
+      "Recurring.initialState": {
+        "go": "InitialState",
+        "params": [],
+        "error": false
+      },
+      "Recurring.stepInput": {
+        "go": "StepInput",
+        "params": [
+          "s",
+          "d",
+          "v3"
+        ],
+        "error": false
+      },
+      "Recurring.stepResult": {
+        "go": "StepResult",
+        "params": [
+          "state",
+          "event"
+        ],
+        "error": false
+      }
+    }
+  }
+}

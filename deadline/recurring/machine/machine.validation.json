@@ -1,0 +1,470 @@
+{
+ "schema": "lean-go-validation/v3",
+ "module": "Recurring",
+ "roots": [
+  "Recurring.initialState",
+  "Recurring.stepInput",
+  "Recurring.stepResult"
+ ],
+ "status": "completed",
+ "ir_file_matches": true,
+ "ir_sha256": "4829994cde64baf5ec7f9f5f906f65f1749175b4df538bb7b115cfa8116c89d2",
+ "lean_version": "4.36.0",
+ "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+ "budget": {
+  "heartbeats": 200000,
+  "timeout_ms": 120000,
+  "memory_mb": 4096,
+  "process_timeout_ms": 3600000
+ },
+ "library": {
+  "producer/LeanGo/Validate.lean": "7830c3286b8a079fed88fe503cf01415e6be8a56750b22e71d1390a4ca9fe668",
+  "producer/LeanGo/Validate/Attr.lean": "921c765cd3d6b1d545b736cd6543b57835a3781fef49f6dc8c894268c42d0ccd",
+  "producer/LeanGo/Validate/Command.lean": "0d339efde8f8a40e9929b601773a163a2fe498e968aa08cc92f7ae7103707a74",
+  "producer/LeanGo/Validate/Meta.lean": "d48de3a6582762bd0b2c3d2c32a16eff0b0a7bc5427e0c947ee4d64d2f340a14",
+  "producer/LeanGo/Validate/Meta/Axioms.lean": "790d7bc6a6098f85e8910c31f708f65a1189afa5b06a7a753c9d5784e6171320",
+  "producer/LeanGo/Validate/Meta/Derive.lean": "dbf13a8a75c3e71d3c5c5bbbb06d9687bbb766699bdc0577d6fbf5720a0f65fd",
+  "producer/LeanGo/Validate/Meta/Load.lean": "0577ddf48ec969a97c6c5f0ffdb7f87d399a0cd46921778e9f193c8215707d86",
+  "producer/LeanGo/Validate/Meta/Tactic.lean": "c748899c721685aa7d3e4a693738e4617045afae8b9fff620efe3979e46652a4",
+  "producer/LeanGo/Validate/Prim.lean": "589a0dd044cb6f05880df329d048048dcacf7b0b8b976d24e9840646baa27ee6",
+  "producer/LeanGo/Validate/Semantics.lean": "931ca0afa704842954cf28127d917a68b0eb6b5902a813354180491fe3b7ba44",
+  "producer/LeanGo/Validate/Soundness.lean": "e77e6ebfce735dd1be5f935f8071417842ed1899025cb2fad2aa9188666da8b4",
+  "producer/LeanGo/Validate/Spec.lean": "d93b152c7319d94dd21a8c131c44cb9a5c5a9b8d87bae6fdec079faf602a846d",
+  "producer/LeanGo/Validate/Syntax.lean": "c648dce4dbd711439d6a0bfb600bbba47ecfd0d96a02d6555f3e08563f5974d3",
+  "producer/LeanGo/Validate/Value.lean": "988344d71b95ffbbb301a96acaa1ae337e0f7e5f9b19747a778e5e5c44c8d0f2",
+  "tool/lean-go/validate": "b537b2e2ae6d81287054a9bd46f172d56ff667de316e01f74fec7f487c95d0e6"
+ },
+ "program": "LeanGo.Validated.prog",
+ "specification_list": "LeanGo.Validated.spec",
+ "encodings": [
+  {
+   "type": "Recurring.Action",
+   "status": "available"
+  },
+  {
+   "type": "Recurring.Actions",
+   "status": "available"
+  },
+  {
+   "type": "Recurring.Data",
+   "status": "available"
+  },
+  {
+   "type": "Recurring.Event",
+   "status": "available"
+  },
+  {
+   "type": "Recurring.Input",
+   "status": "available"
+  },
+  {
+   "type": "Recurring.State",
+   "status": "available"
+  },
+  {
+   "type": "Recurring.InputResult",
+   "status": "available"
+  },
+  {
+   "type": "Recurring.Result",
+   "status": "available"
+  }
+ ],
+ "functions": [
+  {
+   "name": "Recurring.advance",
+   "params": [
+    "Recurring.State",
+    "Recurring.Data",
+    "UInt64",
+    "UInt64"
+   ],
+   "result": "Recurring.InputResult",
+   "kind": "source",
+   "source_owner": "Recurring.advance",
+   "specification": "Recurring.advance",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_0",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec) LeanGo.Validated.prog.«Recurring.advance»)\n  Recurring.advance",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "Recurring.advanceBy",
+   "params": [
+    "UInt64",
+    "UInt64",
+    "UInt64"
+   ],
+   "result": "UInt64",
+   "kind": "source",
+   "source_owner": "Recurring.advanceBy",
+   "specification": "Recurring.advanceBy",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_1",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec)\n    LeanGo.Validated.prog.«Recurring.advanceBy»)\n  Recurring.advanceBy",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "Recurring.armed",
+   "params": [
+    "Recurring.State"
+   ],
+   "result": "Bool",
+   "kind": "source",
+   "source_owner": "Recurring.armed",
+   "specification": "Recurring.armed",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_2",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec) LeanGo.Validated.prog.«Recurring.armed»)\n  Recurring.armed",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "Recurring.canArm",
+   "params": [
+    "Recurring.Data",
+    "UInt64",
+    "UInt64"
+   ],
+   "result": "Bool",
+   "kind": "source",
+   "source_owner": "Recurring.canArm",
+   "specification": "Recurring.canArm",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_3",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec) LeanGo.Validated.prog.«Recurring.canArm»)\n  Recurring.canArm",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "Recurring.deliver",
+   "params": [
+    "Recurring.State",
+    "Recurring.Data",
+    "UInt64",
+    "UInt64",
+    "UInt64"
+   ],
+   "result": "Recurring.InputResult",
+   "kind": "source",
+   "source_owner": "Recurring.deliver",
+   "specification": "Recurring.deliver",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_4",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec) LeanGo.Validated.prog.«Recurring.deliver»)\n  Recurring.deliver",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "Recurring.eligible",
+   "params": [
+    "Recurring.State",
+    "Recurring.Data",
+    "UInt64",
+    "UInt64",
+    "UInt64"
+   ],
+   "result": "Bool",
+   "kind": "source",
+   "source_owner": "Recurring.eligible",
+   "specification": "Recurring.eligible",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_5",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec) LeanGo.Validated.prog.«Recurring.eligible»)\n  Recurring.eligible",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "Recurring.enter",
+   "params": [
+    "Recurring.State",
+    "Recurring.Data",
+    "UInt64",
+    "UInt64"
+   ],
+   "result": "Recurring.InputResult",
+   "kind": "source",
+   "source_owner": "Recurring.enter",
+   "specification": "Recurring.enter",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_6",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec) LeanGo.Validated.prog.«Recurring.enter»)\n  Recurring.enter",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "Recurring.fitsTick",
+   "params": [
+    "UInt64",
+    "UInt64"
+   ],
+   "result": "Bool",
+   "kind": "source",
+   "source_owner": "Recurring.fitsTick",
+   "specification": "Recurring.fitsTick",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_7",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec) LeanGo.Validated.prog.«Recurring.fitsTick»)\n  Recurring.fitsTick",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "Recurring.initialState",
+   "params": [],
+   "result": "Recurring.State",
+   "kind": "source",
+   "source_owner": "Recurring.initialState",
+   "specification": "Recurring.initialState",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_8",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec)\n    LeanGo.Validated.prog.«Recurring.initialState»)\n  Recurring.initialState",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "Recurring.occurrenceDue",
+   "params": [
+    "Recurring.Data",
+    "UInt64",
+    "UInt64",
+    "UInt64"
+   ],
+   "result": "Bool",
+   "kind": "source",
+   "source_owner": "Recurring.occurrenceDue",
+   "specification": "Recurring.occurrenceDue",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_9",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec)\n    LeanGo.Validated.prog.«Recurring.occurrenceDue»)\n  Recurring.occurrenceDue",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "Recurring.result",
+   "params": [
+    "Recurring.State",
+    "Recurring.Data",
+    "Recurring.Event"
+   ],
+   "result": "Recurring.InputResult",
+   "kind": "source",
+   "source_owner": "Recurring.result",
+   "specification": "Recurring.result",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_10",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec) LeanGo.Validated.prog.«Recurring.result»)\n  Recurring.result",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "Recurring.stepInput",
+   "params": [
+    "Recurring.State",
+    "Recurring.Data",
+    "Recurring.Input"
+   ],
+   "result": "Recurring.InputResult",
+   "kind": "source",
+   "source_owner": "Recurring.stepInput",
+   "specification": "Recurring.stepInput",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_11",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec)\n    LeanGo.Validated.prog.«Recurring.stepInput»)\n  Recurring.stepInput",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "Recurring.stepResult",
+   "params": [
+    "Recurring.State",
+    "Recurring.Event"
+   ],
+   "result": "Recurring.Result",
+   "kind": "source",
+   "source_owner": "Recurring.stepResult",
+   "specification": "Recurring.stepResult",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_12",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec)\n    LeanGo.Validated.prog.«Recurring.stepResult»)\n  Recurring.stepResult",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  }
+ ],
+ "programs": [
+  {
+   "root": "Recurring.initialState",
+   "closure": [
+    "Recurring.initialState"
+   ],
+   "status": "proved",
+   "prefixed_theorem": "LeanGo.Validated.prefixed_0",
+   "theorem": "LeanGo.Validated.sound_0",
+   "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"Recurring.initialState\")\n    Recurring.initialState",
+   "explicit_theorem": "LeanGo.Validated.explicit_0",
+   "explicit_statement": "∀ (n : Nat) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"Recurring.initialState\" [] = some v →\n    v = LeanGo.Validate.Encode.encode Recurring.initialState",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "witnesses": {
+    "status": "checked",
+    "fuel": 64,
+    "cases": [
+     {
+      "theorem": "LeanGo.Validated.witness_0_0",
+      "statement": "LeanGo.Validated.prog.run 64 \"Recurring.initialState\" [] = some (LeanGo.Validate.Encode.encode Recurring.initialState)",
+      "status": "checked"
+     }
+    ]
+   }
+  },
+  {
+   "root": "Recurring.stepInput",
+   "closure": [
+    "Recurring.stepInput",
+    "Recurring.enter",
+    "Recurring.armed",
+    "Recurring.canArm",
+    "Recurring.fitsTick",
+    "Recurring.result",
+    "Recurring.stepResult",
+    "Recurring.deliver",
+    "Recurring.eligible",
+    "Recurring.occurrenceDue",
+    "Recurring.advanceBy",
+    "Recurring.advance"
+   ],
+   "status": "proved",
+   "prefixed_theorem": "LeanGo.Validated.prefixed_1",
+   "theorem": "LeanGo.Validated.sound_1",
+   "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"Recurring.stepInput\")\n    Recurring.stepInput",
+   "explicit_theorem": "LeanGo.Validated.explicit_1",
+   "explicit_statement": "∀ (n : Nat) (s : Recurring.State) (d : Recurring.Data) (a : Recurring.Input) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"Recurring.stepInput\"\n        [LeanGo.Validate.Encode.encode s, LeanGo.Validate.Encode.encode d, LeanGo.Validate.Encode.encode a] =\n      some v →\n    v = LeanGo.Validate.Encode.encode (Recurring.stepInput s d a)",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "witnesses": {
+    "status": "checked",
+    "fuel": 64,
+    "cases": [
+     {
+      "theorem": "LeanGo.Validated.witness_1_0",
+      "statement": "LeanGo.Validated.prog.run 64 \"Recurring.stepInput\"\n    [LeanGo.Validate.Encode.encode Recurring.State.Inactive,\n      LeanGo.Validate.Encode.encode { activation := 1, due := 18446744073709551615, period := 11944489850714860875 },\n      LeanGo.Validate.Encode.encode (Recurring.Input.Deliver 0 1 18446744073709551615)] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (Recurring.stepInput Recurring.State.Inactive\n        { activation := 1, due := 18446744073709551615, period := 11944489850714860875 }\n        (Recurring.Input.Deliver 0 1 18446744073709551615)))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_1_1",
+      "statement": "LeanGo.Validated.prog.run 64 \"Recurring.stepInput\"\n    [LeanGo.Validate.Encode.encode Recurring.State.Armed,\n      LeanGo.Validate.Encode.encode { activation := 18446744073709551615, due := 11944489850714860875, period := 0 },\n      LeanGo.Validate.Encode.encode (Recurring.Input.Enter 1 18446744073709551615)] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (Recurring.stepInput Recurring.State.Armed\n        { activation := 18446744073709551615, due := 11944489850714860875, period := 0 }\n        (Recurring.Input.Enter 1 18446744073709551615)))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_1_2",
+      "statement": "LeanGo.Validated.prog.run 64 \"Recurring.stepInput\"\n    [LeanGo.Validate.Encode.encode Recurring.State.Inactive,\n      LeanGo.Validate.Encode.encode { activation := 11944489850714860875, due := 0, period := 1 },\n      LeanGo.Validate.Encode.encode (Recurring.Input.Enter 0 1)] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (Recurring.stepInput Recurring.State.Inactive { activation := 11944489850714860875, due := 0, period := 1 }\n        (Recurring.Input.Enter 0 1)))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_1_3",
+      "statement": "LeanGo.Validated.prog.run 64 \"Recurring.stepInput\"\n    [LeanGo.Validate.Encode.encode Recurring.State.Armed,\n      LeanGo.Validate.Encode.encode { activation := 0, due := 1, period := 18446744073709551615 },\n      LeanGo.Validate.Encode.encode Recurring.Input.Exit] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (Recurring.stepInput Recurring.State.Armed { activation := 0, due := 1, period := 18446744073709551615 }\n        Recurring.Input.Exit))",
+      "status": "checked"
+     }
+    ]
+   }
+  },
+  {
+   "root": "Recurring.stepResult",
+   "closure": [
+    "Recurring.stepResult"
+   ],
+   "status": "proved",
+   "prefixed_theorem": "LeanGo.Validated.prefixed_2",
+   "theorem": "LeanGo.Validated.sound_2",
+   "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"Recurring.stepResult\")\n    Recurring.stepResult",
+   "explicit_theorem": "LeanGo.Validated.explicit_2",
+   "explicit_statement": "∀ (n : Nat) (state : Recurring.State) (event : Recurring.Event) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"Recurring.stepResult\"\n        [LeanGo.Validate.Encode.encode state, LeanGo.Validate.Encode.encode event] =\n      some v →\n    v = LeanGo.Validate.Encode.encode (Recurring.stepResult state event)",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "witnesses": {
+    "status": "checked",
+    "fuel": 64,
+    "cases": [
+     {
+      "theorem": "LeanGo.Validated.witness_2_0",
+      "statement": "LeanGo.Validated.prog.run 64 \"Recurring.stepResult\"\n    [LeanGo.Validate.Encode.encode Recurring.State.Inactive, LeanGo.Validate.Encode.encode Recurring.Event.Cancel] =\n  some (LeanGo.Validate.Encode.encode (Recurring.stepResult Recurring.State.Inactive Recurring.Event.Cancel))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_2_1",
+      "statement": "LeanGo.Validated.prog.run 64 \"Recurring.stepResult\"\n    [LeanGo.Validate.Encode.encode Recurring.State.Armed, LeanGo.Validate.Encode.encode Recurring.Event.Expire] =\n  some (LeanGo.Validate.Encode.encode (Recurring.stepResult Recurring.State.Armed Recurring.Event.Expire))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_2_2",
+      "statement": "LeanGo.Validated.prog.run 64 \"Recurring.stepResult\"\n    [LeanGo.Validate.Encode.encode Recurring.State.Inactive, LeanGo.Validate.Encode.encode Recurring.Event.Exhausted] =\n  some (LeanGo.Validate.Encode.encode (Recurring.stepResult Recurring.State.Inactive Recurring.Event.Exhausted))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_2_3",
+      "statement": "LeanGo.Validated.prog.run 64 \"Recurring.stepResult\"\n    [LeanGo.Validate.Encode.encode Recurring.State.Armed, LeanGo.Validate.Encode.encode Recurring.Event.Arm] =\n  some (LeanGo.Validate.Encode.encode (Recurring.stepResult Recurring.State.Armed Recurring.Event.Arm))",
+      "status": "checked"
+     }
+    ]
+   }
+  }
+ ],
+ "summary": {
+  "functions": 13,
+  "proved": 13,
+  "failed": 0,
+  "not_attempted": 0,
+  "roots": 3,
+  "roots_proved": 3,
+  "roots_witnessed": 3
+ }
+}

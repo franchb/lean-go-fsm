@@ -250,6 +250,26 @@ Serialize `rule.Deliver` with chart dispatch. An accepted token returns the time
 
 Lean proves the due and ownership check, retirement after consumption across arbitrary future inputs, and preservation of the remaining time and future responses across a modeled restore. Go exercises the JSON codec and worker restart. Run `go -C tests/consumer test -count=1 -run '^TestHandshakeDeadlineAfterRestart$' .` to check delivery just before, exactly at, and after the saved deadline. [Lean contract](deadline/proof/OneShotContract.lean) · [Fake-clock restart test](tests/consumer/deadline_test.go)
 
+### Restore a recurring deadline
+
+Use a `RecurringRule` for work such as sending a heartbeat while a device is online. The period is captured on entry. A missed interval coalesces with any later missed intervals into one event.
+
+```go
+rule := deadline.RecurringRule[string, string]{
+    Arm: "start", Cancel: "stop", Period: 10, Tick: "heartbeat",
+}
+s, err := rule.Apply(deadline.NewRecurring("device/42/heartbeat"), []string{"start"}, 100)
+if err != nil { return err }
+first, _ := s.Pending() // schedule first.Due at tick 110
+// After an outage, restore s from JSON and deliver the queued occurrence.
+s, event, fired, err := rule.Deliver(s, first, 137)
+if err != nil { return err }
+if fired { handle(event) }
+next, _ := s.Pending() // next.Due is 140
+```
+
+Persist the returned snapshot and the chart's response together before scheduling the next occurrence. Deliveries identify the owner, activation and due tick. Replaying an occurrence after delivery or re-entry therefore leaves the chart unchanged. A zero period on entry fails. If an activation or the next due tick exceeds `uint64`, the rule returns `deadline.ErrExhausted`, preserves the snapshot and emits no event. The Go consumer restarts in a new process and exercises late, early, duplicate and cancelled deliveries. [Lean contract](deadline/recurring/proof/RecurringContract.lean) · [Go restart test](tests/consumer/recurring_deadline_test.go)
+
 ## Defer incoming commands during a handshake
 
 Use `deferqueue.Policy` when a service must save selected inputs until it leaves a holding state. Supply a queue capacity, a state predicate, a predicate for deferrable commands, and the service's pure step function. A connection can hold configuration changes during a handshake and still process the `Ready` signal when the queue is full. [Go policy](deferqueue/queue.go)
