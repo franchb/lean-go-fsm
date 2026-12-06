@@ -1,0 +1,14 @@
+{
+  "schema": "lean-go-proof-contract/v1",
+  "source_dir": "source",
+  "proof_dir": "proof",
+  "module": "Release",
+  "roots": ["Release.stepResult", "Release.initialState", "Release.startResult", "Release.enabled"],
+  "claims": [
+    {"theorem": "ReleaseProofs.startup_agreement", "expected": "ReleaseContract.startup"},
+    {"theorem": "ReleaseProofs.dispatch_agreement", "expected": "ReleaseContract.traceAgreement"},
+    {"theorem": "ReleaseProofs.enabled_agreement", "expected": "ReleaseContract.enabledAgreement"},
+    {"theorem": "ReleaseProofs.publish_after_both_updates", "expected": "ReleaseContract.committedJoin"},
+    {"theorem": "ReleaseProofs.publish_once", "expected": "ReleaseContract.publishCount"}
+  ]
+}

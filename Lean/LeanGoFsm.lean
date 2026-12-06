@@ -15,3 +15,4 @@ import LeanGoFsm.GuardedChoice
 import LeanGoFsm.Raised
 import LeanGoFsm.Subchart
 import LeanGoFsm.Explanation
+import LeanGoFsm.ParallelCompletion
