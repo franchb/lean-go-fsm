@@ -49,8 +49,12 @@ func StepInput(s State, d Data, input Input) (State, Data, []Action) {
 // StepEffects returns the updated session and effects with arguments captured at dispatch.
 func StepEffects(s State, d Data, input Input) (State, Data, []Effect) {
 	next, after, actions := StepInput(s, d, input)
-	return next, after, bindActions(actions, func(action Action) Effect {
-		return native.BindEffect(s.stateValue, d, input, next.stateValue, after, action)
+	return next, after, inputEffects(s, d, input, next, after, actions)
+}
+
+func inputEffects(s State, before Data, input Input, next State, after Data, actions []Action) []Effect {
+	return bindActions(actions, func(action Action) Effect {
+		return native.BindEffect(s.stateValue, before, input, next.stateValue, after, action)
 	})
 }
 

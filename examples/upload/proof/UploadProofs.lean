@@ -73,4 +73,26 @@ theorem typed_fixture_partition : fixturePartition := by
   intro s d i
   exact ⟨_, LeanGoFsm.Fintype.complete (Fixtures.classifyCase s d i), fun _ => eq_comm, Fixtures.guard_agreement s d i⟩
 
+theorem explanation_erases : explanationErases := fun _ _ _ => ⟨rfl, rfl⟩
+
+theorem exact_rejection : exactRejection := by
+  intro s d i code
+  have ignored := (ignore s).2.2
+  cases h : enabled s (eventKind i) <;> cases i <;> simp only [eventKind] at h <;>
+    cases code <;> simp [explainInput, rejectionReason, reasonApplies, enabledInput, classify, eventKind, h]
+    <;> (repeat' split) <;> simp_all [UInt64.lt_iff_toNat_lt, ← UInt64.toNat_inj] <;> first | omega | grind
+
+theorem rejection_is_quiet : rejectionIsQuiet := by
+  intro s d i rejected
+  have denied : enabledInput s d i = false := by
+    cases h : enabledInput s d i with
+    | false => rfl
+    | true => exact (rejected ((exact_rejection s d i .None).mpr h)).elim
+  have quiet (s : State) (e : Event) : enabled s e = false →
+      (stepResult s e).state = s ∧ (stepResult s e).actions.toList = [] := by
+    cases s <;> cases e <;> decide
+  obtain ⟨same, silent⟩ := quiet s (classify d i) denied
+  change enabled s (classify d i) = false at denied
+  simp [explainInput, stepInput, update, explainedEffects, denied, same, silent]
+
 end UploadProofs

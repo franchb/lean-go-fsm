@@ -16,6 +16,7 @@ type Action = native.Action
 type Input = native.Input
 type Data = native.Data
 type Effect = native.Effect
+type RejectionReason = native.RejectionReason
 type Node = native.Node
 
 func StateCancelledFresh() State            { return State{native.StateCancelledFresh()} }
@@ -29,39 +30,47 @@ func StateSendingAfterAwaitingAck() State   { return State{native.StateSendingAf
 func StateAwaitingAckAfterAwaitingAck() State {
 	return State{native.StateAwaitingAckAfterAwaitingAck()}
 }
-func StatePausedAfterAwaitingAck() State  { return State{native.StatePausedAfterAwaitingAck()} }
-func StateDoneAfterAwaitingAck() State    { return State{native.StateDoneAfterAwaitingAck()} }
-func StateAwaitingAckFresh() State        { return State{native.StateAwaitingAckFresh()} }
-func StateSendingFresh() State            { return State{native.StateSendingFresh()} }
-func EventBegin() Event                   { return native.EventBegin() }
-func EventSent() Event                    { return native.EventSent() }
-func EventAck() Event                     { return native.EventAck() }
-func EventTimeout() Event                 { return native.EventTimeout() }
-func EventPause() Event                   { return native.EventPause() }
-func EventResume() Event                  { return native.EventResume() }
-func EventCancel() Event                  { return native.EventCancel() }
-func EventIgnore() Event                  { return native.EventIgnore() }
-func ActionSendPart() Action              { return native.ActionSendPart() }
-func ActionArmTimer() Action              { return native.ActionArmTimer() }
-func ActionCancelTimer() Action           { return native.ActionCancelTimer() }
-func ActionCommit() Action                { return native.ActionCommit() }
-func ActionAbandon() Action               { return native.ActionAbandon() }
-func InputBegin(a0 uint32) Input          { return native.InputBegin(a0) }
-func InputSent(a0 uint64) Input           { return native.InputSent(a0) }
-func InputAck(a0 uint32, a1 uint64) Input { return native.InputAck(a0, a1) }
-func InputTimeout(a0 uint64) Input        { return native.InputTimeout(a0) }
-func InputPause() Input                   { return native.InputPause() }
-func InputResume(a0 uint64) Input         { return native.InputResume(a0) }
-func InputCancel() Input                  { return native.InputCancel() }
-func NodeLive() Node                      { return native.NodeLive() }
-func NodeIdle() Node                      { return native.NodeIdle() }
-func NodeTransfer() Node                  { return native.NodeTransfer() }
-func NodeSending() Node                   { return native.NodeSending() }
-func NodeAwaitingAck() Node               { return native.NodeAwaitingAck() }
-func NodePaused() Node                    { return native.NodePaused() }
-func NodeDone() Node                      { return native.NodeDone() }
-func NodeCancelled() Node                 { return native.NodeCancelled() }
-func NodePart() Node                      { return native.NodePart() }
+func StatePausedAfterAwaitingAck() State             { return State{native.StatePausedAfterAwaitingAck()} }
+func StateDoneAfterAwaitingAck() State               { return State{native.StateDoneAfterAwaitingAck()} }
+func StateAwaitingAckFresh() State                   { return State{native.StateAwaitingAckFresh()} }
+func StateSendingFresh() State                       { return State{native.StateSendingFresh()} }
+func EventBegin() Event                              { return native.EventBegin() }
+func EventSent() Event                               { return native.EventSent() }
+func EventAck() Event                                { return native.EventAck() }
+func EventTimeout() Event                            { return native.EventTimeout() }
+func EventPause() Event                              { return native.EventPause() }
+func EventResume() Event                             { return native.EventResume() }
+func EventCancel() Event                             { return native.EventCancel() }
+func EventIgnore() Event                             { return native.EventIgnore() }
+func ActionSendPart() Action                         { return native.ActionSendPart() }
+func ActionArmTimer() Action                         { return native.ActionArmTimer() }
+func ActionCancelTimer() Action                      { return native.ActionCancelTimer() }
+func ActionCommit() Action                           { return native.ActionCommit() }
+func ActionAbandon() Action                          { return native.ActionAbandon() }
+func InputBegin(a0 uint32) Input                     { return native.InputBegin(a0) }
+func InputSent(a0 uint64) Input                      { return native.InputSent(a0) }
+func InputAck(a0 uint32, a1 uint64) Input            { return native.InputAck(a0, a1) }
+func InputTimeout(a0 uint64) Input                   { return native.InputTimeout(a0) }
+func InputPause() Input                              { return native.InputPause() }
+func InputResume(a0 uint64) Input                    { return native.InputResume(a0) }
+func InputCancel() Input                             { return native.InputCancel() }
+func RejectionReasonNone() RejectionReason           { return native.RejectionReasonNone() }
+func RejectionReasonUnavailable() RejectionReason    { return native.RejectionReasonUnavailable() }
+func RejectionReasonNonfreshSent() RejectionReason   { return native.RejectionReasonNonfreshSent() }
+func RejectionReasonNonfreshResume() RejectionReason { return native.RejectionReasonNonfreshResume() }
+func RejectionReasonWrongPart() RejectionReason      { return native.RejectionReasonWrongPart() }
+func RejectionReasonStaleAck() RejectionReason       { return native.RejectionReasonStaleAck() }
+func RejectionReasonFutureAck() RejectionReason      { return native.RejectionReasonFutureAck() }
+func RejectionReasonWrongTimeout() RejectionReason   { return native.RejectionReasonWrongTimeout() }
+func NodeLive() Node                                 { return native.NodeLive() }
+func NodeIdle() Node                                 { return native.NodeIdle() }
+func NodeTransfer() Node                             { return native.NodeTransfer() }
+func NodeSending() Node                              { return native.NodeSending() }
+func NodeAwaitingAck() Node                          { return native.NodeAwaitingAck() }
+func NodePaused() Node                               { return native.NodePaused() }
+func NodeDone() Node                                 { return native.NodeDone() }
+func NodeCancelled() Node                            { return native.NodeCancelled() }
+func NodePart() Node                                 { return native.NodePart() }
 
 // InState reports whether node is on the active path, including the leaf.
 func InState(s State, node Node) bool { return native.InState(s.stateValue, node) }
@@ -80,8 +89,32 @@ func StepInput(s State, d Data, input Input) (State, Data, []Action) {
 // StepEffects returns the updated session and effects with arguments captured at dispatch.
 func StepEffects(s State, d Data, input Input) (State, Data, []Effect) {
 	next, after, actions := StepInput(s, d, input)
-	return next, after, bindActions(actions, func(action Action) Effect {
-		return native.BindEffect(s.stateValue, d, input, next.stateValue, after, action)
+	return next, after, inputEffects(s, d, input, next, after, actions)
+}
+
+// InputExplanation reports the model's decision and the full typed dispatch result.
+type InputExplanation struct {
+	Reason  RejectionReason
+	State   State
+	Data    Data
+	Effects []Effect
+}
+
+// Accepted reports whether the model returned the None rejection code.
+func (x InputExplanation) Accepted() bool { return x.Reason.IsNone() }
+
+// ExplainInput evaluates one typed command and binds its effects in emission order.
+func ExplainInput(s State, d Data, input Input) InputExplanation {
+	report := native.ExplainInput(s.stateValue, d, input)
+	r := report.Result
+	next := State{r.State}
+	return InputExplanation{Reason: report.Reason, State: next, Data: r.Data,
+		Effects: inputEffects(s, d, input, next, r.Data, actionSlice(r.Actions))}
+}
+
+func inputEffects(s State, before Data, input Input, next State, after Data, actions []Action) []Effect {
+	return bindActions(actions, func(action Action) Effect {
+		return native.BindEffect(s.stateValue, before, input, next.stateValue, after, action)
 	})
 }
 

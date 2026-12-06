@@ -17,22 +17,20 @@ def accepts : Class → Bool
   | .beginPart | .freshSent | .matchingAck | .matchingTimeout | .pause | .freshResume | .cancel => true
   | _ => false
 
-private def eventKind : Input → Event
-  | .Begin _ => .Begin | .Sent _ => .Sent | .Ack .. => .Ack | .Timeout _ => .Timeout
-  | .Pause => .Pause | .Resume _ => .Resume | .Cancel => .Cancel
-
-/-- Count a payload boundary only where the control state handles that kind of request. -/
+/-- Refine accepted commands into fixture classes. Rejected commands use the
+same reason as the generated Go API, keeping the v1 fixture names stable. -/
 def classifyCase (s : State) (d : Data) (i : Input) : Class :=
-  if !enabled s (eventKind i) then .unavailable else
-    match i with
-    | .Begin _ => .beginPart
-    | .Sent t => if d.attempt < t then .freshSent else .nonfreshSent
-    | .Ack p t => if d.part ≠ p then .wrongPart else if d.attempt = t then .matchingAck
-                  else if t < d.attempt then .staleAck else .futureAck
-    | .Timeout t => if d.attempt = t then .matchingTimeout else .wrongTimeout
-    | .Pause => .pause
-    | .Resume t => if d.attempt < t then .freshResume else .nonfreshResume
-    | .Cancel => .cancel
+  match rejectionReason s d i with
+  | .Unavailable => .unavailable
+  | .NonfreshSent => .nonfreshSent
+  | .NonfreshResume => .nonfreshResume
+  | .WrongPart => .wrongPart
+  | .StaleAck => .staleAck
+  | .FutureAck => .futureAck
+  | .WrongTimeout => .wrongTimeout
+  | .None => match i with
+    | .Begin _ => .beginPart | .Sent _ => .freshSent | .Ack .. => .matchingAck
+    | .Timeout _ => .matchingTimeout | .Pause => .pause | .Resume _ => .freshResume | .Cancel => .cancel
 
 theorem guard_agreement (s : State) (d : Data) (i : Input) :
     accepts (classifyCase s d i) = enabledInput s d i := by
@@ -40,17 +38,17 @@ theorem guard_agreement (s : State) (d : Data) (i : Input) :
   cases h : enabled s (eventKind i) <;> cases i with
   | Begin _ | Pause | Cancel =>
     simp only [eventKind] at h
-    simp [classifyCase, enabledInput, classify, eventKind, h, accepts]
+    simp [classifyCase, rejectionReason, enabledInput, classify, eventKind, h, accepts]
   | Sent t | Resume t =>
     simp only [eventKind] at h
-    by_cases newer : d.attempt < t <;> simp [classifyCase, enabledInput, classify, eventKind, h, newer, ignored, accepts]
+    by_cases newer : d.attempt < t <;> simp [classifyCase, rejectionReason, enabledInput, classify, eventKind, h, newer, ignored, accepts]
   | Timeout t =>
     simp only [eventKind] at h
-    by_cases same : d.attempt = t <;> simp [classifyCase, enabledInput, classify, eventKind, h, same, ignored, accepts]
+    by_cases same : d.attempt = t <;> simp [classifyCase, rejectionReason, enabledInput, classify, eventKind, h, same, ignored, accepts]
   | Ack p t =>
     simp only [eventKind] at h
     by_cases part : d.part = p <;> by_cases token : d.attempt = t <;> by_cases old : t < d.attempt <;>
-      simp [classifyCase, enabledInput, classify, eventKind, h, part, token, old, ignored, accepts]
+      simp [classifyCase, rejectionReason, enabledInput, classify, eventKind, h, part, token, old, ignored, accepts]
 
 def initialData : Data := ⟨0, 0⟩
 

@@ -66,21 +66,24 @@ func (r request) input() (m.Input, error) {
 
 // Handle reports whether the command was accepted and delivers its effects in order.
 func (h *Handler) Handle(body []byte) (bool, error) {
+	report, err := h.HandleExplained(body)
+	return err == nil && report.Accepted(), err
+}
+
+// HandleExplained returns the model's decision after processing one JSON command.
+func (h *Handler) HandleExplained(body []byte) (m.InputExplanation, error) {
 	var r request
 	if err := json.Unmarshal(body, &r); err != nil {
-		return false, err
+		return m.InputExplanation{}, err
 	}
 	input, err := r.input()
 	if err != nil {
-		return false, err
+		return m.InputExplanation{}, err
 	}
-	if !m.EnabledInput(h.state, h.data, input) {
-		return false, nil
-	}
-	state, data, effects := m.StepEffects(h.state, h.data, input)
-	h.state, h.data = state, data
-	for _, effect := range effects {
+	report := m.ExplainInput(h.state, h.data, input)
+	h.state, h.data = report.State, report.Data
+	for _, effect := range report.Effects {
 		h.deliver(Effect{strings.TrimPrefix(effect.Kind.String(), "Upload.Action."), Data(effect.Payload)})
 	}
-	return true, nil
+	return report, nil
 }

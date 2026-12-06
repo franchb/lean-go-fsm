@@ -136,6 +136,21 @@ Call `decision score .Ignore` inside `stepInput`. The last argument supplies a r
 
 Run `bash tests/approval/verify.sh` to reject both invalid tables, generate the repaired model, and compare its selected branch, next state and output with a separate Go handler at scores 69, 70 and 71. [Approval model](examples/approval/source/Approval.lean) · [Proof contract](examples/approval/proof/ApprovalContract.lean) · [Go comparison](tests/approval/handler_test.go)
 
+### Explain a rejected typed input
+
+Use `ExplainInput` when a Go handler needs to tell its caller why a command was rejected. For an upload awaiting acknowledgement of part 42, attempt 8, the handler can inspect a rejection directly.
+
+```go
+report := upload.ExplainInput(state, data, upload.InputAck(41, 7))
+if report.Reason == upload.RejectionReasonWrongPart() {
+    // The acknowledgement belongs to another part. No effects were emitted.
+}
+```
+
+The upload checks command availability first. For an available acknowledgement it checks the part, then the attempt. Part 42 with attempt 7 returns `StaleAck`, attempt 9 returns `FutureAck`, and attempt 8 returns `None` and emits `CancelTimer` followed by `Commit`. `report.Accepted()` agrees with `EnabledInput`. Use `report.State`, `report.Data` and `report.Effects` as the dispatch result.
+
+To opt in, select the `explainInput` and `bindEffect` roots in your proof contract. Define `explainInput state data input` to return a record with a `reason` and a `result` containing `state`, `data` and `actions`. Use a `RejectionReason` enum with a `None` constructor for acceptance and named constructors for your rejection codes. The upload contract proves each code's predicate, equality with ordinary dispatch including bound effect arguments and order, and that rejected inputs preserve state and data and emit no effects. [Upload proof contract](examples/upload/proof/UploadContract.lean) · [Go handler acceptance test](tests/consumer/uploadhandler/explain_test.go)
+
 ### Emit effects with typed arguments
 
 Define a concrete Lean `Effect` for the values your caller will execute. Select the `stepInput` and `bindEffect` roots to generate `StepEffects(state, data, input) (State, Data, []Effect)`. The binder receives the source state and data, the input, the destination state and data, and one action. It runs for each action in emission order. The upload binds `CancelTimer` to the previous attempt and `ArmTimer` to the resumed attempt. Its proof contract checks the arguments and proves that erasing them recovers the ordered action trace. [Upload model](examples/upload/source/Upload.lean) · [Consumer test](tests/consumer/effects_test.go)

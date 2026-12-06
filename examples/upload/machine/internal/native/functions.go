@@ -252,6 +252,31 @@ func EnabledInput(state State, d Data, input Input) bool {
 	return Enabled(state, classify(d, input))
 }
 
+// eventKind implements the Lean function Upload.eventKind.
+func eventKind(v1 Input) Event {
+	switch v1.tag {
+	case 0: // Upload.Input.Begin
+		return Event{}
+	case 1: // Upload.Input.Sent
+		return Event{tag: 1}
+	case 2: // Upload.Input.Ack
+		return Event{tag: 2}
+	case 3: // Upload.Input.Timeout
+		return Event{tag: 3}
+	case 4: // Upload.Input.Pause
+		return Event{tag: 4}
+	case 5: // Upload.Input.Resume
+		return Event{tag: 5}
+	default: // Upload.Input.Cancel
+		return Event{tag: 6}
+	}
+}
+
+// ExplainInput is the Lean function Upload.explainInput.
+func ExplainInput(s State, d Data, i Input) ExplainedInput {
+	return ExplainedInput{Reason: rejectionReason(s, d, i), Result: StepInput(s, d, i)}
+}
+
 // InState is the Lean function Upload.inState.
 func InState(state State, node Node) bool {
 	{
@@ -441,6 +466,51 @@ j4:
 // InitialState is the Lean function Upload.initialState.
 func InitialState() State {
 	return State{tag: 1}
+}
+
+// rejectionReason implements the Lean function Upload.rejectionReason.
+func rejectionReason(v1 State, v2 Data, v3 Input) RejectionReason {
+	if Enabled(v1, eventKind(v3)) {
+		{
+			switch v3.tag {
+			case 1: // Upload.Input.Sent
+				if v2.Attempt < v3.f1_0 {
+					return RejectionReason{}
+				}
+				return RejectionReason{tag: 2}
+			case 2: // Upload.Input.Ack
+				if v2.Part == v3.f2_0 {
+					if v2.Attempt == v3.f2_1 {
+						return RejectionReason{}
+					}
+					if v3.f2_1 < v2.Attempt {
+						return RejectionReason{tag: 5}
+					}
+					return RejectionReason{tag: 6}
+				}
+				return RejectionReason{tag: 4}
+			case 3: // Upload.Input.Timeout
+				if v2.Attempt == v3.f3_0 {
+					return RejectionReason{}
+				}
+				return RejectionReason{tag: 7}
+			case 5: // Upload.Input.Resume
+				if v2.Attempt < v3.f5_0 {
+					return RejectionReason{}
+				}
+				return RejectionReason{tag: 3}
+			case 0: // Upload.Input.Begin
+				goto j7
+			case 4: // Upload.Input.Pause
+				goto j7
+			default: // Upload.Input.Cancel
+				goto j7
+			}
+		}
+	j7:
+		return RejectionReason{}
+	}
+	return RejectionReason{tag: 1}
 }
 
 // StartResult is the Lean function Upload.startResult.

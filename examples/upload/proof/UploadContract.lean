@@ -97,4 +97,31 @@ def staleTimeoutEffects : Prop := ∀ s d t, t ≠ d.attempt →
 def fixturePartition : Prop := ∀ s d i, ∃ k ∈ (LeanGoFsm.Fintype.elems (α := Fixtures.Class)),
   (∀ c, Fixtures.classifyCase s d i = c ↔ c = k) ∧ Fixtures.accepts k = enabledInput s d i
 
+def explainedEffects (s : State) (d : Data) (i : Input) : List Effect :=
+  let r := (explainInput s d i).result
+  r.actions.toList.map (bindEffect s d i r.state r.data)
+
+def explanationErases : Prop := ∀ s d i,
+  (explainInput s d i).result = stepInput s d i ∧ explainedEffects s d i = emittedEffects s d i
+
+/-- Specify each public reason independently of the decision procedure. The
+availability and part constraints make precedence explicit for overlapping errors. -/
+def reasonApplies (s : State) (d : Data) (i : Input) : RejectionReason → Prop
+  | .None => enabledInput s d i = true
+  | .Unavailable => enabled s (eventKind i) = false
+  | reason => enabled s (eventKind i) = true ∧ match reason, i with
+    | .NonfreshSent, .Sent t | .NonfreshResume, .Resume t => t ≤ d.attempt
+    | .WrongPart, .Ack p _ => p ≠ d.part
+    | .StaleAck, .Ack p t => p = d.part ∧ t < d.attempt
+    | .FutureAck, .Ack p t => p = d.part ∧ d.attempt < t
+    | .WrongTimeout, .Timeout t => t ≠ d.attempt
+    | _, _ => False
+
+def exactRejection : Prop := ∀ s d i code,
+  (explainInput s d i).reason = code ↔ reasonApplies s d i code
+
+def rejectionIsQuiet : Prop := ∀ s d i, (explainInput s d i).reason ≠ .None →
+  let r := (explainInput s d i).result
+  r.state = s ∧ r.data = d ∧ r.actions.toList = [] ∧ explainedEffects s d i = []
+
 end UploadContract

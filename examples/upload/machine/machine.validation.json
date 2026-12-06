@@ -7,6 +7,7 @@
   "Upload.enabled",
   "Upload.enabledEvents",
   "Upload.enabledInput",
+  "Upload.explainInput",
   "Upload.inState",
   "Upload.initialState",
   "Upload.startResult",
@@ -15,7 +16,7 @@
  ],
  "status": "completed",
  "ir_file_matches": true,
- "ir_sha256": "df022fa4899ee7f24ff84116b9b7fa494a7d471c12cc9a104c69929834cdca41",
+ "ir_sha256": "738f6f64e17e4f3982c3e2b839eff63f44fce3102dce0ac4cd1a463c9f20ed6b",
  "lean_version": "4.36.0",
  "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
  "budget": {
@@ -69,7 +70,7 @@
    "status": "available"
   },
   {
-   "type": "Upload.Input",
+   "type": "Upload.RejectionReason",
    "status": "available"
   },
   {
@@ -78,6 +79,14 @@
   },
   {
    "type": "Upload.InputResult",
+   "status": "available"
+  },
+  {
+   "type": "Upload.ExplainedInput",
+   "status": "available"
+  },
+  {
+   "type": "Upload.Input",
    "status": "available"
   },
   {
@@ -230,6 +239,44 @@
    ]
   },
   {
+   "name": "Upload.eventKind",
+   "params": [
+    "Upload.Input"
+   ],
+   "result": "Upload.Event",
+   "kind": "source",
+   "source_owner": "Upload.eventKind",
+   "specification": "Upload.eventKind",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_7",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec) LeanGo.Validated.prog.«Upload.eventKind»)\n  Upload.eventKind",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "Upload.explainInput",
+   "params": [
+    "Upload.State",
+    "Upload.Data",
+    "Upload.Input"
+   ],
+   "result": "Upload.ExplainedInput",
+   "kind": "source",
+   "source_owner": "Upload.explainInput",
+   "specification": "Upload.explainInput",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_8",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec)\n    LeanGo.Validated.prog.«Upload.explainInput»)\n  Upload.explainInput",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
    "name": "Upload.inState",
    "params": [
     "Upload.State",
@@ -240,7 +287,7 @@
    "source_owner": "Upload.inState",
    "specification": "Upload.inState",
    "status": "proved",
-   "theorem": "LeanGo.Validated.obl_7",
+   "theorem": "LeanGo.Validated.obl_9",
    "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec) LeanGo.Validated.prog.«Upload.inState»)\n  Upload.inState",
    "axioms": [
     "Classical.choice",
@@ -256,8 +303,28 @@
    "source_owner": "Upload.initialState",
    "specification": "Upload.initialState",
    "status": "proved",
-   "theorem": "LeanGo.Validated.obl_8",
+   "theorem": "LeanGo.Validated.obl_10",
    "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec)\n    LeanGo.Validated.prog.«Upload.initialState»)\n  Upload.initialState",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "Upload.rejectionReason",
+   "params": [
+    "Upload.State",
+    "Upload.Data",
+    "Upload.Input"
+   ],
+   "result": "Upload.RejectionReason",
+   "kind": "source",
+   "source_owner": "Upload.rejectionReason",
+   "specification": "Upload.rejectionReason",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_11",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec)\n    LeanGo.Validated.prog.«Upload.rejectionReason»)\n  Upload.rejectionReason",
    "axioms": [
     "Classical.choice",
     "Quot.sound",
@@ -272,7 +339,7 @@
    "source_owner": "Upload.startResult",
    "specification": "Upload.startResult",
    "status": "proved",
-   "theorem": "LeanGo.Validated.obl_9",
+   "theorem": "LeanGo.Validated.obl_12",
    "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec) LeanGo.Validated.prog.«Upload.startResult»)\n  Upload.startResult",
    "axioms": [
     "Classical.choice",
@@ -292,7 +359,7 @@
    "source_owner": "Upload.stepInput",
    "specification": "Upload.stepInput",
    "status": "proved",
-   "theorem": "LeanGo.Validated.obl_10",
+   "theorem": "LeanGo.Validated.obl_13",
    "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec) LeanGo.Validated.prog.«Upload.stepInput»)\n  Upload.stepInput",
    "axioms": [
     "Classical.choice",
@@ -311,7 +378,7 @@
    "source_owner": "Upload.stepResult",
    "specification": "Upload.stepResult",
    "status": "proved",
-   "theorem": "LeanGo.Validated.obl_11",
+   "theorem": "LeanGo.Validated.obl_14",
    "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec) LeanGo.Validated.prog.«Upload.stepResult»)\n  Upload.stepResult",
    "axioms": [
     "Classical.choice",
@@ -332,7 +399,7 @@
    "source_owner": "Upload.update",
    "specification": "Upload.update",
    "status": "proved",
-   "theorem": "LeanGo.Validated.obl_12",
+   "theorem": "LeanGo.Validated.obl_15",
    "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec) LeanGo.Validated.prog.«Upload.update»)\n  Upload.update",
    "axioms": [
     "Classical.choice",
@@ -561,16 +628,23 @@
    }
   },
   {
-   "root": "Upload.inState",
+   "root": "Upload.explainInput",
    "closure": [
-    "Upload.inState"
+    "Upload.explainInput",
+    "Upload.rejectionReason",
+    "Upload.eventKind",
+    "Upload.enabled",
+    "Upload.stepInput",
+    "Upload.classify",
+    "Upload.stepResult",
+    "Upload.update"
    ],
    "status": "proved",
    "prefixed_theorem": "LeanGo.Validated.prefixed_5",
    "theorem": "LeanGo.Validated.sound_5",
-   "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"Upload.inState\") Upload.inState",
+   "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"Upload.explainInput\")\n    Upload.explainInput",
    "explicit_theorem": "LeanGo.Validated.explicit_5",
-   "explicit_statement": "∀ (n : Nat) (state : Upload.State) (node : Upload.Node) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"Upload.inState\"\n        [LeanGo.Validate.Encode.encode state, LeanGo.Validate.Encode.encode node] =\n      some v →\n    v = LeanGo.Validate.Encode.encode (Upload.inState state node)",
+   "explicit_statement": "∀ (n : Nat) (s : Upload.State) (d : Upload.Data) (i : Upload.Input) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"Upload.explainInput\"\n        [LeanGo.Validate.Encode.encode s, LeanGo.Validate.Encode.encode d, LeanGo.Validate.Encode.encode i] =\n      some v →\n    v = LeanGo.Validate.Encode.encode (Upload.explainInput s d i)",
    "axioms": [
     "Classical.choice",
     "Quot.sound",
@@ -582,21 +656,64 @@
     "cases": [
      {
       "theorem": "LeanGo.Validated.witness_5_0",
-      "statement": "LeanGo.Validated.prog.run 64 \"Upload.inState\"\n    [LeanGo.Validate.Encode.encode Upload.State.CancelledFresh, LeanGo.Validate.Encode.encode Upload.Node.Idle] =\n  some (LeanGo.Validate.Encode.encode (Upload.inState Upload.State.CancelledFresh Upload.Node.Idle))",
+      "statement": "LeanGo.Validated.prog.run 64 \"Upload.explainInput\"\n    [LeanGo.Validate.Encode.encode Upload.State.CancelledFresh,\n      LeanGo.Validate.Encode.encode { part := 1, attempt := 18446744073709551615 },\n      LeanGo.Validate.Encode.encode (Upload.Input.Ack 0 1)] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (Upload.explainInput Upload.State.CancelledFresh { part := 1, attempt := 18446744073709551615 }\n        (Upload.Input.Ack 0 1)))",
       "status": "checked"
      },
      {
       "theorem": "LeanGo.Validated.witness_5_1",
-      "statement": "LeanGo.Validated.prog.run 64 \"Upload.inState\"\n    [LeanGo.Validate.Encode.encode Upload.State.IdleFresh, LeanGo.Validate.Encode.encode Upload.Node.Transfer] =\n  some (LeanGo.Validate.Encode.encode (Upload.inState Upload.State.IdleFresh Upload.Node.Transfer))",
+      "statement": "LeanGo.Validated.prog.run 64 \"Upload.explainInput\"\n    [LeanGo.Validate.Encode.encode Upload.State.IdleFresh,\n      LeanGo.Validate.Encode.encode { part := 4294967295, attempt := 11944489850714860875 },\n      LeanGo.Validate.Encode.encode (Upload.Input.Timeout 0)] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (Upload.explainInput Upload.State.IdleFresh { part := 4294967295, attempt := 11944489850714860875 }\n        (Upload.Input.Timeout 0)))",
       "status": "checked"
      },
      {
       "theorem": "LeanGo.Validated.witness_5_2",
-      "statement": "LeanGo.Validated.prog.run 64 \"Upload.inState\"\n    [LeanGo.Validate.Encode.encode Upload.State.CancelledAfterSending,\n      LeanGo.Validate.Encode.encode Upload.Node.Sending] =\n  some (LeanGo.Validate.Encode.encode (Upload.inState Upload.State.CancelledAfterSending Upload.Node.Sending))",
+      "statement": "LeanGo.Validated.prog.run 64 \"Upload.explainInput\"\n    [LeanGo.Validate.Encode.encode Upload.State.CancelledAfterSending,\n      LeanGo.Validate.Encode.encode { part := 2781043260, attempt := 0 },\n      LeanGo.Validate.Encode.encode (Upload.Input.Begin 0)] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (Upload.explainInput Upload.State.CancelledAfterSending { part := 2781043260, attempt := 0 }\n        (Upload.Input.Begin 0)))",
       "status": "checked"
      },
      {
       "theorem": "LeanGo.Validated.witness_5_3",
+      "statement": "LeanGo.Validated.prog.run 64 \"Upload.explainInput\"\n    [LeanGo.Validate.Encode.encode Upload.State.CancelledAfterAwaitingAck,\n      LeanGo.Validate.Encode.encode { part := 0, attempt := 1 }, LeanGo.Validate.Encode.encode (Upload.Input.Sent 0)] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (Upload.explainInput Upload.State.CancelledAfterAwaitingAck { part := 0, attempt := 1 } (Upload.Input.Sent 0)))",
+      "status": "checked"
+     }
+    ]
+   }
+  },
+  {
+   "root": "Upload.inState",
+   "closure": [
+    "Upload.inState"
+   ],
+   "status": "proved",
+   "prefixed_theorem": "LeanGo.Validated.prefixed_6",
+   "theorem": "LeanGo.Validated.sound_6",
+   "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"Upload.inState\") Upload.inState",
+   "explicit_theorem": "LeanGo.Validated.explicit_6",
+   "explicit_statement": "∀ (n : Nat) (state : Upload.State) (node : Upload.Node) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"Upload.inState\"\n        [LeanGo.Validate.Encode.encode state, LeanGo.Validate.Encode.encode node] =\n      some v →\n    v = LeanGo.Validate.Encode.encode (Upload.inState state node)",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "witnesses": {
+    "status": "checked",
+    "fuel": 64,
+    "cases": [
+     {
+      "theorem": "LeanGo.Validated.witness_6_0",
+      "statement": "LeanGo.Validated.prog.run 64 \"Upload.inState\"\n    [LeanGo.Validate.Encode.encode Upload.State.CancelledFresh, LeanGo.Validate.Encode.encode Upload.Node.Idle] =\n  some (LeanGo.Validate.Encode.encode (Upload.inState Upload.State.CancelledFresh Upload.Node.Idle))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_6_1",
+      "statement": "LeanGo.Validated.prog.run 64 \"Upload.inState\"\n    [LeanGo.Validate.Encode.encode Upload.State.IdleFresh, LeanGo.Validate.Encode.encode Upload.Node.Transfer] =\n  some (LeanGo.Validate.Encode.encode (Upload.inState Upload.State.IdleFresh Upload.Node.Transfer))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_6_2",
+      "statement": "LeanGo.Validated.prog.run 64 \"Upload.inState\"\n    [LeanGo.Validate.Encode.encode Upload.State.CancelledAfterSending,\n      LeanGo.Validate.Encode.encode Upload.Node.Sending] =\n  some (LeanGo.Validate.Encode.encode (Upload.inState Upload.State.CancelledAfterSending Upload.Node.Sending))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_6_3",
       "statement": "LeanGo.Validated.prog.run 64 \"Upload.inState\"\n    [LeanGo.Validate.Encode.encode Upload.State.CancelledAfterAwaitingAck,\n      LeanGo.Validate.Encode.encode Upload.Node.Live] =\n  some (LeanGo.Validate.Encode.encode (Upload.inState Upload.State.CancelledAfterAwaitingAck Upload.Node.Live))",
       "status": "checked"
      }
@@ -609,10 +726,10 @@
     "Upload.initialState"
    ],
    "status": "proved",
-   "prefixed_theorem": "LeanGo.Validated.prefixed_6",
-   "theorem": "LeanGo.Validated.sound_6",
+   "prefixed_theorem": "LeanGo.Validated.prefixed_7",
+   "theorem": "LeanGo.Validated.sound_7",
    "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"Upload.initialState\")\n    Upload.initialState",
-   "explicit_theorem": "LeanGo.Validated.explicit_6",
+   "explicit_theorem": "LeanGo.Validated.explicit_7",
    "explicit_statement": "∀ (n : Nat) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"Upload.initialState\" [] = some v → v = LeanGo.Validate.Encode.encode Upload.initialState",
    "axioms": [
     "Classical.choice",
@@ -624,7 +741,7 @@
     "fuel": 64,
     "cases": [
      {
-      "theorem": "LeanGo.Validated.witness_6_0",
+      "theorem": "LeanGo.Validated.witness_7_0",
       "statement": "LeanGo.Validated.prog.run 64 \"Upload.initialState\" [] = some (LeanGo.Validate.Encode.encode Upload.initialState)",
       "status": "checked"
      }
@@ -637,10 +754,10 @@
     "Upload.startResult"
    ],
    "status": "proved",
-   "prefixed_theorem": "LeanGo.Validated.prefixed_7",
-   "theorem": "LeanGo.Validated.sound_7",
+   "prefixed_theorem": "LeanGo.Validated.prefixed_8",
+   "theorem": "LeanGo.Validated.sound_8",
    "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"Upload.startResult\")\n    Upload.startResult",
-   "explicit_theorem": "LeanGo.Validated.explicit_7",
+   "explicit_theorem": "LeanGo.Validated.explicit_8",
    "explicit_statement": "∀ (n : Nat) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"Upload.startResult\" [] = some v → v = LeanGo.Validate.Encode.encode Upload.startResult",
    "axioms": [
     "Classical.choice",
@@ -652,7 +769,7 @@
     "fuel": 64,
     "cases": [
      {
-      "theorem": "LeanGo.Validated.witness_7_0",
+      "theorem": "LeanGo.Validated.witness_8_0",
       "statement": "LeanGo.Validated.prog.run 64 \"Upload.startResult\" [] = some (LeanGo.Validate.Encode.encode Upload.startResult)",
       "status": "checked"
      }
@@ -669,10 +786,10 @@
     "Upload.enabled"
    ],
    "status": "proved",
-   "prefixed_theorem": "LeanGo.Validated.prefixed_8",
-   "theorem": "LeanGo.Validated.sound_8",
+   "prefixed_theorem": "LeanGo.Validated.prefixed_9",
+   "theorem": "LeanGo.Validated.sound_9",
    "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"Upload.stepInput\") Upload.stepInput",
-   "explicit_theorem": "LeanGo.Validated.explicit_8",
+   "explicit_theorem": "LeanGo.Validated.explicit_9",
    "explicit_statement": "∀ (n : Nat) (state : Upload.State) (d : Upload.Data) (input : Upload.Input) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"Upload.stepInput\"\n        [LeanGo.Validate.Encode.encode state, LeanGo.Validate.Encode.encode d, LeanGo.Validate.Encode.encode input] =\n      some v →\n    v = LeanGo.Validate.Encode.encode (Upload.stepInput state d input)",
    "axioms": [
     "Classical.choice",
@@ -684,22 +801,22 @@
     "fuel": 64,
     "cases": [
      {
-      "theorem": "LeanGo.Validated.witness_8_0",
+      "theorem": "LeanGo.Validated.witness_9_0",
       "statement": "LeanGo.Validated.prog.run 64 \"Upload.stepInput\"\n    [LeanGo.Validate.Encode.encode Upload.State.CancelledFresh,\n      LeanGo.Validate.Encode.encode { part := 1, attempt := 18446744073709551615 },\n      LeanGo.Validate.Encode.encode (Upload.Input.Ack 0 1)] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (Upload.stepInput Upload.State.CancelledFresh { part := 1, attempt := 18446744073709551615 }\n        (Upload.Input.Ack 0 1)))",
       "status": "checked"
      },
      {
-      "theorem": "LeanGo.Validated.witness_8_1",
+      "theorem": "LeanGo.Validated.witness_9_1",
       "statement": "LeanGo.Validated.prog.run 64 \"Upload.stepInput\"\n    [LeanGo.Validate.Encode.encode Upload.State.IdleFresh,\n      LeanGo.Validate.Encode.encode { part := 4294967295, attempt := 11944489850714860875 },\n      LeanGo.Validate.Encode.encode (Upload.Input.Timeout 0)] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (Upload.stepInput Upload.State.IdleFresh { part := 4294967295, attempt := 11944489850714860875 }\n        (Upload.Input.Timeout 0)))",
       "status": "checked"
      },
      {
-      "theorem": "LeanGo.Validated.witness_8_2",
+      "theorem": "LeanGo.Validated.witness_9_2",
       "statement": "LeanGo.Validated.prog.run 64 \"Upload.stepInput\"\n    [LeanGo.Validate.Encode.encode Upload.State.CancelledAfterSending,\n      LeanGo.Validate.Encode.encode { part := 2781043260, attempt := 0 },\n      LeanGo.Validate.Encode.encode (Upload.Input.Begin 0)] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (Upload.stepInput Upload.State.CancelledAfterSending { part := 2781043260, attempt := 0 } (Upload.Input.Begin 0)))",
       "status": "checked"
      },
      {
-      "theorem": "LeanGo.Validated.witness_8_3",
+      "theorem": "LeanGo.Validated.witness_9_3",
       "statement": "LeanGo.Validated.prog.run 64 \"Upload.stepInput\"\n    [LeanGo.Validate.Encode.encode Upload.State.CancelledAfterAwaitingAck,\n      LeanGo.Validate.Encode.encode { part := 0, attempt := 1 }, LeanGo.Validate.Encode.encode (Upload.Input.Sent 0)] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (Upload.stepInput Upload.State.CancelledAfterAwaitingAck { part := 0, attempt := 1 } (Upload.Input.Sent 0)))",
       "status": "checked"
      }
@@ -712,10 +829,10 @@
     "Upload.stepResult"
    ],
    "status": "proved",
-   "prefixed_theorem": "LeanGo.Validated.prefixed_9",
-   "theorem": "LeanGo.Validated.sound_9",
+   "prefixed_theorem": "LeanGo.Validated.prefixed_10",
+   "theorem": "LeanGo.Validated.sound_10",
    "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"Upload.stepResult\")\n    Upload.stepResult",
-   "explicit_theorem": "LeanGo.Validated.explicit_9",
+   "explicit_theorem": "LeanGo.Validated.explicit_10",
    "explicit_statement": "∀ (n : Nat) (state : Upload.State) (event : Upload.Event) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"Upload.stepResult\"\n        [LeanGo.Validate.Encode.encode state, LeanGo.Validate.Encode.encode event] =\n      some v →\n    v = LeanGo.Validate.Encode.encode (Upload.stepResult state event)",
    "axioms": [
     "Classical.choice",
@@ -727,22 +844,22 @@
     "fuel": 64,
     "cases": [
      {
-      "theorem": "LeanGo.Validated.witness_9_0",
+      "theorem": "LeanGo.Validated.witness_10_0",
       "statement": "LeanGo.Validated.prog.run 64 \"Upload.stepResult\"\n    [LeanGo.Validate.Encode.encode Upload.State.CancelledFresh, LeanGo.Validate.Encode.encode Upload.Event.Sent] =\n  some (LeanGo.Validate.Encode.encode (Upload.stepResult Upload.State.CancelledFresh Upload.Event.Sent))",
       "status": "checked"
      },
      {
-      "theorem": "LeanGo.Validated.witness_9_1",
+      "theorem": "LeanGo.Validated.witness_10_1",
       "statement": "LeanGo.Validated.prog.run 64 \"Upload.stepResult\"\n    [LeanGo.Validate.Encode.encode Upload.State.IdleFresh, LeanGo.Validate.Encode.encode Upload.Event.Ack] =\n  some (LeanGo.Validate.Encode.encode (Upload.stepResult Upload.State.IdleFresh Upload.Event.Ack))",
       "status": "checked"
      },
      {
-      "theorem": "LeanGo.Validated.witness_9_2",
+      "theorem": "LeanGo.Validated.witness_10_2",
       "statement": "LeanGo.Validated.prog.run 64 \"Upload.stepResult\"\n    [LeanGo.Validate.Encode.encode Upload.State.CancelledAfterSending,\n      LeanGo.Validate.Encode.encode Upload.Event.Timeout] =\n  some (LeanGo.Validate.Encode.encode (Upload.stepResult Upload.State.CancelledAfterSending Upload.Event.Timeout))",
       "status": "checked"
      },
      {
-      "theorem": "LeanGo.Validated.witness_9_3",
+      "theorem": "LeanGo.Validated.witness_10_3",
       "statement": "LeanGo.Validated.prog.run 64 \"Upload.stepResult\"\n    [LeanGo.Validate.Encode.encode Upload.State.CancelledAfterAwaitingAck,\n      LeanGo.Validate.Encode.encode Upload.Event.Begin] =\n  some (LeanGo.Validate.Encode.encode (Upload.stepResult Upload.State.CancelledAfterAwaitingAck Upload.Event.Begin))",
       "status": "checked"
      }
@@ -751,12 +868,12 @@
   }
  ],
  "summary": {
-  "functions": 13,
-  "proved": 13,
+  "functions": 16,
+  "proved": 16,
   "failed": 0,
   "not_attempted": 0,
-  "roots": 10,
-  "roots_proved": 10,
-  "roots_witnessed": 10
+  "roots": 11,
+  "roots_proved": 11,
+  "roots_witnessed": 11
  }
 }

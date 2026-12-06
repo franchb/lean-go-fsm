@@ -13,7 +13,8 @@
     "Upload.bindInitialEffect",
     "Upload.enabledInput",
     "Upload.enabledEvents",
-    "Upload.inState"
+    "Upload.inState",
+    "Upload.explainInput"
   ],
   "claims": [
     {
@@ -75,6 +76,18 @@
     {
       "theorem": "UploadMigrationProofs.future_behavior",
       "expected": "UploadMigration.futureBehavior"
+    },
+    {
+      "theorem": "UploadProofs.explanation_erases",
+      "expected": "UploadContract.explanationErases"
+    },
+    {
+      "theorem": "UploadProofs.exact_rejection",
+      "expected": "UploadContract.exactRejection"
+    },
+    {
+      "theorem": "UploadProofs.rejection_is_quiet",
+      "expected": "UploadContract.rejectionIsQuiet"
     }
   ]
 }
