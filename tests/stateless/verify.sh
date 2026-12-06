@@ -11,9 +11,19 @@ export PATH="$work:$PATH"
 go generate ./...
 go test -count=1 -v ./...
 
-if lean-go-fsm import-stateless dynamic.go DynamicLink -o dynamic-model >dynamic.log 2>&1; then
-  echo "import unexpectedly accepted PermitDynamic" >&2
-  exit 1
-fi
-grep -E 'dynamic\.go:[0-9]+:[0-9]+: DynamicLink: unsupported configuration method PermitDynamic' dynamic.log
-test ! -e dynamic-model
+# Exercise the CLI failure path, including its source location and unpublished output.
+reject() {
+  local source=$1 factory=$2 reason=$3
+  if lean-go-fsm import-stateless "$source" "$factory" -o rejected-model >rejected.log 2>&1; then
+    echo "import unexpectedly accepted $source" >&2
+    exit 1
+  fi
+  grep -E ":[0-9]+:[0-9]+: $factory: " rejected.log | grep -F "$reason"
+  test ! -e rejected-model
+}
+
+reject dynamic.go DynamicLink 'unsupported configuration method PermitDynamic'
+sed 's/InitialTransition("negotiating")/InitialTransition("hello")/' link.go > grandchild.go
+reject grandchild.go NewLink 'initial target "hello" must be an immediate child of "connected"'
+sed 's/\.InitialTransition("hello")//' link.go > incomplete.go
+reject incomplete.go NewLink 'cannot enter "connected": "negotiating" is a composite without an initial child'

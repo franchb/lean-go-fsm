@@ -14,6 +14,7 @@ import (
 )
 
 type Parent struct{ Child, Parent string }
+type InitialChild struct{ Owner, Child string }
 type Permit struct{ Source, Event, Target string }
 type Leaf struct {
 	Name string
@@ -25,6 +26,7 @@ type Hierarchy struct {
 	Nodes, Events   []string
 	Leaves          []Leaf
 	Parents         []Parent
+	InitialChildren []InitialChild
 	Permits, Rows   []Permit // local declarations and flattened rows respectively
 }
 
@@ -32,14 +34,16 @@ type key struct{ state, event string }
 
 type reader struct {
 	*gofactory.Factory
-	machine string
-	configs map[string]string
-	nodes   map[string]bool
-	events  map[string]bool
-	parent  map[string]string
-	permit  map[key]string
-	targets []label
-	model   Hierarchy
+	machine      string
+	configs      map[string]string
+	nodes        map[string]bool
+	events       map[string]bool
+	parent       map[string]string
+	permit       map[key]string
+	startup      label
+	initialChild map[string]label
+	targets      []label
+	model        Hierarchy
 }
 
 type label struct {
@@ -53,7 +57,7 @@ func Parse(filename, factory string) (Hierarchy, error) {
 		return Hierarchy{}, err
 	}
 	r := reader{Factory: f, configs: map[string]string{}, nodes: map[string]bool{}, events: map[string]bool{},
-		parent: map[string]string{}, permit: map[key]string{}}
+		parent: map[string]string{}, initialChild: map[string]label{}, permit: map[key]string{}}
 	if err := r.readFactory(); err != nil {
 		return Hierarchy{}, err
 	}
@@ -117,7 +121,7 @@ func (r *reader) readFactory() error {
 	r.model.Module = "Stateless" + f.Name.Name
 	r.model.Initial = initial.value
 	r.nodes[initial.value] = true
-	r.targets = append(r.targets, initial)
+	r.startup = initial
 	for _, stmt := range stmts[1 : len(stmts)-1] {
 		if err := r.statement(stmt); err != nil {
 			return err
@@ -189,35 +193,54 @@ func (r *reader) chain(call *ast.CallExpr) (string, error) {
 	return owner, r.method(owner, sel.Sel, call)
 }
 
+func (r *reader) singleLabel(call *ast.CallExpr, method *ast.Ident, signature string) (label, error) {
+	if len(call.Args) != 1 || call.Ellipsis.IsValid() {
+		return label{}, r.fail(method.Pos(), "expected %s", signature)
+	}
+	return r.literal(call.Args[0])
+}
+
+func (r *reader) setParent(owner, parent string, pos token.Pos) error {
+	if _, ok := r.parent[owner]; ok {
+		return r.fail(pos, "duplicate parent for %q", owner)
+	}
+	for n := parent; ; {
+		if n == owner {
+			return r.fail(pos, "cyclic parent for %q", owner)
+		}
+		next, ok := r.parent[n]
+		if !ok {
+			break
+		}
+		n = next
+	}
+	r.nodes[parent] = true
+	r.parent[owner] = parent
+	r.model.Parents = append(r.model.Parents, Parent{owner, parent})
+	return nil
+}
+
 func (r *reader) method(owner string, method *ast.Ident, call *ast.CallExpr) error {
 	switch method.Name {
 	case "SubstateOf":
-		if len(call.Args) != 1 || call.Ellipsis.IsValid() {
-			return r.fail(method.Pos(), "expected SubstateOf(parent)")
-		}
-		p, err := r.literal(call.Args[0])
+		parent, err := r.singleLabel(call, method, "SubstateOf(parent)")
 		if err != nil {
 			return err
 		}
-		if _, ok := r.parent[owner]; ok {
-			return r.fail(method.Pos(), "duplicate parent for %q", owner)
+		return r.setParent(owner, parent.value, method.Pos())
+	case "InitialTransition":
+		child, err := r.singleLabel(call, method, "InitialTransition(child)")
+		if err != nil {
+			return err
 		}
-		for n := p.value; ; {
-			if n == owner {
-				return r.fail(method.Pos(), "cyclic parent for %q", owner)
-			}
-			next, ok := r.parent[n]
-			if !ok {
-				break
-			}
-			n = next
+		if _, exists := r.initialChild[owner]; exists {
+			return r.fail(method.Pos(), "duplicate initial transition for %q", owner)
 		}
-		r.nodes[p.value] = true
-		r.parent[owner] = p.value
-		r.model.Parents = append(r.model.Parents, Parent{owner, p.value})
+		r.initialChild[owner] = child
+		r.model.InitialChildren = append(r.model.InitialChildren, InitialChild{owner, child.value})
 	case "Permit":
 		if len(call.Args) != 2 || call.Ellipsis.IsValid() {
-			return r.fail(method.Pos(), "expected guard-free Permit(trigger, leaf)")
+			return r.fail(method.Pos(), "expected guard-free Permit(trigger, destination)")
 		}
 		event, err := r.literal(call.Args[0])
 		if err != nil {
@@ -245,15 +268,60 @@ func (r *reader) method(owner string, method *ast.Ident, call *ast.CallExpr) err
 	return nil
 }
 
+// Check defaults after reading all declarations, since SubstateOf may appear later.
+// Each validated edge descends the acyclic parent tree. Cache shared suffixes
+// so multiple permits to the same composite resolve to the same leaf.
+func (r *reader) entryLeaves(composites map[string]bool) (map[string]string, error) {
+	if composites[r.startup.value] {
+		return nil, r.fail(r.startup.pos, "initial state must be a leaf: %q is a composite", r.startup.value)
+	}
+	targets := slices.Clone(r.targets)
+	for _, edge := range r.model.InitialChildren {
+		child := r.initialChild[edge.Owner]
+		if p, ok := r.parent[child.value]; !ok || p != edge.Owner {
+			return nil, r.fail(child.pos, "initial target %q must be an immediate child of %q", child.value, edge.Owner)
+		}
+		targets = append(targets, child)
+	}
+	resolved := make(map[string]string)
+	for _, target := range targets {
+		if err := r.resolveEntry(target, composites, resolved); err != nil {
+			return nil, err
+		}
+	}
+	return resolved, nil
+}
+
+func (r *reader) resolveEntry(target label, composites map[string]bool, resolved map[string]string) error {
+	n := target.value
+	var path []string
+	for composites[n] {
+		if leaf, ok := resolved[n]; ok {
+			n = leaf
+			break
+		}
+		child, ok := r.initialChild[n]
+		if !ok {
+			return r.fail(target.pos, "cannot enter %q: %q is a composite without an initial child", target.value, n)
+		}
+		path = append(path, n)
+		n = child.value
+	}
+	resolved[n] = n
+	for _, owner := range path {
+		resolved[owner] = n
+	}
+	return nil
+}
+
 func (r *reader) flatten() error {
 	composites := map[string]bool{}
 	for _, p := range r.parent {
 		composites[p] = true
 	}
-	for _, target := range r.targets {
-		if composites[target.value] {
-			return r.fail(target.pos, "initial and destination states must be leaves: %q is a composite", target.value)
-		}
+	entry, err := r.entryLeaves(composites)
+	if err != nil {
+		return err
 	}
 	if len(r.events) == 0 {
 		return r.fail(r.Decl.Pos(), "expected at least one Permit to define the event alphabet")
@@ -272,7 +340,7 @@ func (r *reader) flatten() error {
 		for _, e := range r.model.Events {
 			for _, owner := range path {
 				if dst, ok := r.permit[key{owner, e}]; ok {
-					r.model.Rows = append(r.model.Rows, Permit{n, e, dst})
+					r.model.Rows = append(r.model.Rows, Permit{n, e, entry[dst]})
 					break
 				}
 			}

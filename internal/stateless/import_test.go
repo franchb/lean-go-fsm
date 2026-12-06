@@ -27,17 +27,22 @@ func writeFactory(t *testing.T, body string) string {
 func TestLocalConfigurationKeepsOriginalLabels(t *testing.T) {
 	path := writeFactory(t, `
 	cfg := sm.Configure("start").SubstateOf("ready/着")
-	cfg.Permit("say\"hi\n", "")
-	sm.Configure("").SubstateOf("ready/着")
-	sm.Configure("ready/着").Permit("reset", "start")`)
+	cfg.Permit("say\"hi\n", "").Permit("connect", "ready/着")
+	sm.Configure("").SubstateOf("nested")
+	sm.Configure("nested").SubstateOf("ready/着").InitialTransition("")
+	sm.Configure("ready/着").InitialTransition("nested").Permit("reset", "start")`)
 	got, err := Parse(path, "NewLink")
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := []Permit{
 		{"", "reset", "start"},
+		{"start", "connect", ""},
 		{"start", "reset", "start"},
 		{"start", "say\"hi\n", ""},
+	}
+	if !reflect.DeepEqual(got.Permits, []Permit{{"start", "say\"hi\n", ""}, {"start", "connect", "ready/着"}, {"ready/着", "reset", "start"}}) {
+		t.Errorf("original permits = %#v", got.Permits)
 	}
 	if !reflect.DeepEqual(got.Rows, want) {
 		t.Fatalf("flattened permits = %#v, want %#v", got.Rows, want)
@@ -59,6 +64,19 @@ func TestRejectsUnsupportedDeclarationsAtSource(t *testing.T) {
 	sm.Configure("parent").^SubstateOf("start")`, "cyclic parent"},
 		{"composite target", `sm.Configure("start").Permit("go", ^"parent")
 	sm.Configure("end").SubstateOf("parent")`, "is a composite"},
+		{"invalid initial child", `sm.Configure("start").Permit("go", "root")
+	sm.Configure("root").InitialTransition(^"grandchild")
+	sm.Configure("middle").SubstateOf("root")
+	sm.Configure("grandchild").SubstateOf("middle")`, "must be an immediate child"},
+		{"self initial child", `sm.Configure("start").InitialTransition(^"start")`, "must be an immediate child"},
+		{"unknown child", `sm.Configure("").InitialTransition(^"missing")`, "must be an immediate child"},
+		{"duplicate default", `sm.Configure("root").InitialTransition("first").^InitialTransition("second")`, "duplicate initial transition"},
+		{"nonliteral default", `sm.Configure("root").InitialTransition(^child)`, "expected a literal UTF-8 string label"},
+		{"missing default argument", `sm.Configure("root").^InitialTransition()`, "expected InitialTransition(child)"},
+		{"incomplete nested entry", `sm.Configure("start").Permit("go", ^"root")
+	sm.Configure("root").InitialTransition("middle")
+	sm.Configure("middle").SubstateOf("root")
+	sm.Configure("leaf").SubstateOf("middle")`, `"middle" is a composite without an initial child`},
 		{"conditional configuration", `^if ok { sm.Configure("start").Permit("go", "end") }`, "expected a literal state configuration"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -75,7 +93,8 @@ func TestRejectsUnsupportedDeclarationsAtSource(t *testing.T) {
 }
 
 func TestInitialMustBeALeaf(t *testing.T) {
-	path := writeFactory(t, `sm.Configure("one").SubstateOf("start").Permit("go", "two")`)
+	path := writeFactory(t, `sm.Configure("start").InitialTransition("one")
+	sm.Configure("one").SubstateOf("start").Permit("go", "two")`)
 	_, err := Parse(path, "NewLink")
 	if err == nil || !strings.Contains(err.Error(), path+":4:28:") || !strings.Contains(err.Error(), `"start" is a composite`) {
 		t.Fatalf("expected a diagnostic at the composite initial, got %v", err)
