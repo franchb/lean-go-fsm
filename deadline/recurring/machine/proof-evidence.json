@@ -1,0 +1,107 @@
+{
+  "assurance": "Kernel-replayed source statements; extraction and Go execution remain tested and trusted.",
+  "claims": [
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "RecurringContract.cadence",
+      "name": "RecurringProofs.cadence_preserved",
+      "statement": "∀ (d : Recurring.Data) (activation : UInt64) (scheduled : UInt64) (now : UInt64) (origin : Nat) (k : Nat), Eq Nat (UInt64.toNat (Recurring.Data.due d)) (HAdd.hAdd Nat Nat Nat (instHAdd Nat instAddNat) origin (HMul.hMul Nat Nat Nat (instHMul Nat instMulNat) k (UInt64.toNat (Recurring.Data.period d)))) → let r : Prod (Prod Recurring.State Recurring.Data) (List Recurring.Action) := RecurringContract.observe Recurring.State.Armed d (Recurring.Input.Deliver activation scheduled now); Eq (List Recurring.Action) (Prod.snd (Prod Recurring.State Recurring.Data) (List Recurring.Action) r) (List.cons Recurring.Action Recurring.Action.Tick (List.nil Recurring.Action)) → let next : Nat := UInt64.toNat (Recurring.Data.due (Prod.snd Recurring.State Recurring.Data (Prod.fst (Prod Recurring.State Recurring.Data) (List Recurring.Action) r))); And (LT.lt Nat instLTNat (UInt64.toNat now) next) (And (Exists Nat (fun (j : Nat) => Eq Nat next (HAdd.hAdd Nat Nat Nat (instHAdd Nat instAddNat) origin (HMul.hMul Nat Nat Nat (instHMul Nat instMulNat) j (UInt64.toNat (Recurring.Data.period d)))))) (∀ (j : Nat), LT.lt Nat instLTNat (UInt64.toNat now) (HAdd.hAdd Nat Nat Nat (instHAdd Nat instAddNat) origin (HMul.hMul Nat Nat Nat (instHMul Nat instMulNat) j (UInt64.toNat (Recurring.Data.period d)))) → LE.le Nat instLENat next (HAdd.hAdd Nat Nat Nat (instHAdd Nat instAddNat) origin (HMul.hMul Nat Nat Nat (instHMul Nat instMulNat) j (UInt64.toNat (Recurring.Data.period d))))))"
+    },
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "RecurringContract.delivery",
+      "name": "RecurringProofs.delivery_spec",
+      "statement": "∀ (s : Recurring.State) (d : Recurring.Data) (activation : UInt64) (scheduled : UInt64) (now : UInt64), Eq (Prod (Prod Recurring.State Recurring.Data) (List Recurring.Action)) (RecurringContract.observe s d (Recurring.Input.Deliver activation scheduled now)) (ite (Prod (Prod Recurring.State Recurring.Data) (List Recurring.Action)) (And (Eq Recurring.State s Recurring.State.Armed) (And (Eq UInt64 activation (Recurring.Data.activation d)) (And (Eq UInt64 scheduled (Recurring.Data.due d)) (And (LE.le UInt64 instLEUInt64 (Recurring.Data.due d) now) (LT.lt UInt64 instLTUInt64 (OfNat.ofNat UInt64 0 (UInt64.instOfNat 0)) (Recurring.Data.period d)))))) (instDecidableAnd (Eq Recurring.State s Recurring.State.Armed) (And (Eq UInt64 activation (Recurring.Data.activation d)) (And (Eq UInt64 scheduled (Recurring.Data.due d)) (And (LE.le UInt64 instLEUInt64 (Recurring.Data.due d) now) (LT.lt UInt64 instLTUInt64 (OfNat.ofNat UInt64 0 (UInt64.instOfNat 0)) (Recurring.Data.period d))))) (Recurring.instDecidableEqState s Recurring.State.Armed) (instDecidableAnd (Eq UInt64 activation (Recurring.Data.activation d)) (And (Eq UInt64 scheduled (Recurring.Data.due d)) (And (LE.le UInt64 instLEUInt64 (Recurring.Data.due d) now) (LT.lt UInt64 instLTUInt64 (OfNat.ofNat UInt64 0 (UInt64.instOfNat 0)) (Recurring.Data.period d)))) (instDecidableEqUInt64 activation (Recurring.Data.activation d)) (instDecidableAnd (Eq UInt64 scheduled (Recurring.Data.due d)) (And (LE.le UInt64 instLEUInt64 (Recurring.Data.due d) now) (LT.lt UInt64 instLTUInt64 (OfNat.ofNat UInt64 0 (UInt64.instOfNat 0)) (Recurring.Data.period d))) (instDecidableEqUInt64 scheduled (Recurring.Data.due d)) (instDecidableAnd (LE.le UInt64 instLEUInt64 (Recurring.Data.due d) now) (LT.lt UInt64 instLTUInt64 (OfNat.ofNat UInt64 0 (UInt64.instOfNat 0)) (Recurring.Data.period d)) (UInt64.decLe (Recurring.Data.due d) now) (UInt64.decLt (OfNat.ofNat UInt64 0 (UInt64.instOfNat 0)) (Recurring.Data.period d)))))) (let next : Nat := RecurringContract.nextDue (UInt64.toNat (Recurring.Data.due d)) (UInt64.toNat (Recurring.Data.period d)) (UInt64.toNat now); ite (Prod (Prod Recurring.State Recurring.Data) (List Recurring.Action)) (LT.lt Nat instLTNat next UInt64.size) (Nat.decLt next UInt64.size) (Prod.mk (Prod Recurring.State Recurring.Data) (List Recurring.Action) (Prod.mk Recurring.State Recurring.Data Recurring.State.Armed (Recurring.Data.mk (Recurring.Data.activation d) (UInt64.ofNat next) (Recurring.Data.period d))) (List.cons Recurring.Action Recurring.Action.Tick (List.nil Recurring.Action))) (Prod.mk (Prod Recurring.State Recurring.Data) (List Recurring.Action) (Prod.mk Recurring.State Recurring.Data s d) (List.cons Recurring.Action Recurring.Action.Overflow (List.nil Recurring.Action)))) (Prod.mk (Prod Recurring.State Recurring.Data) (List Recurring.Action) (Prod.mk Recurring.State Recurring.Data s d) (List.nil Recurring.Action)))"
+    },
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "RecurringContract.entryExit",
+      "name": "RecurringProofs.entry_exit",
+      "statement": "And (∀ (s : Recurring.State) (d : Recurring.Data) (now : UInt64) (p : UInt64), Eq (Prod (Prod Recurring.State Recurring.Data) (List Recurring.Action)) (RecurringContract.observe s d (Recurring.Input.Enter now p)) (ite (Prod (Prod Recurring.State Recurring.Data) (List Recurring.Action)) (Eq Recurring.State s Recurring.State.Armed) (Recurring.instDecidableEqState s Recurring.State.Armed) (Prod.mk (Prod Recurring.State Recurring.Data) (List Recurring.Action) (Prod.mk Recurring.State Recurring.Data s d) (List.nil Recurring.Action)) (ite (Prod (Prod Recurring.State Recurring.Data) (List Recurring.Action)) (Eq UInt64 p (OfNat.ofNat UInt64 0 (UInt64.instOfNat 0))) (instDecidableEqUInt64 p (OfNat.ofNat UInt64 0 (UInt64.instOfNat 0))) (Prod.mk (Prod Recurring.State Recurring.Data) (List Recurring.Action) (Prod.mk Recurring.State Recurring.Data s d) (List.cons Recurring.Action Recurring.Action.BadPeriod (List.nil Recurring.Action))) (ite (Prod (Prod Recurring.State Recurring.Data) (List Recurring.Action)) (And (LT.lt UInt64 instLTUInt64 (Recurring.Data.activation d) Recurring.limit) (LT.lt Nat instLTNat (HAdd.hAdd Nat Nat Nat (instHAdd Nat instAddNat) (UInt64.toNat now) (UInt64.toNat p)) UInt64.size)) (instDecidableAnd (LT.lt UInt64 instLTUInt64 (Recurring.Data.activation d) Recurring.limit) (LT.lt Nat instLTNat (HAdd.hAdd Nat Nat Nat (instHAdd Nat instAddNat) (UInt64.toNat now) (UInt64.toNat p)) UInt64.size) (UInt64.decLt (Recurring.Data.activation d) Recurring.limit) (Nat.decLt (HAdd.hAdd Nat Nat Nat (instHAdd Nat instAddNat) (UInt64.toNat now) (UInt64.toNat p)) UInt64.size)) (Prod.mk (Prod Recurring.State Recurring.Data) (List Recurring.Action) (Prod.mk Recurring.State Recurring.Data Recurring.State.Armed (Recurring.Data.mk (HAdd.hAdd UInt64 UInt64 UInt64 (instHAdd UInt64 instAddUInt64) (Recurring.Data.activation d) (OfNat.ofNat UInt64 1 (UInt64.instOfNat 1))) (HAdd.hAdd UInt64 UInt64 UInt64 (instHAdd UInt64 instAddUInt64) now p) p)) (List.nil Recurring.Action)) (Prod.mk (Prod Recurring.State Recurring.Data) (List Recurring.Action) (Prod.mk Recurring.State Recurring.Data s d) (List.cons Recurring.Action Recurring.Action.Overflow (List.nil Recurring.Action))))))) (∀ (s : Recurring.State) (d : Recurring.Data), Eq (Prod (Prod Recurring.State Recurring.Data) (List Recurring.Action)) (RecurringContract.observe s d Recurring.Input.Exit) (Prod.mk (Prod Recurring.State Recurring.Data) (List Recurring.Action) (Prod.mk Recurring.State Recurring.Data Recurring.State.Inactive (Recurring.Data.mk (Recurring.Data.activation d) (OfNat.ofNat UInt64 0 (UInt64.instOfNat 0)) (OfNat.ofNat UInt64 0 (UInt64.instOfNat 0)))) (List.nil Recurring.Action)))"
+    },
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "RecurringContract.exitRetires",
+      "name": "RecurringProofs.exit_retires",
+      "statement": "∀ (s : Recurring.State) (d : Recurring.Data) (slot : UInt64) (future : List Recurring.Input) (later : UInt64), let after : Prod Recurring.State Recurring.Data := Prod.fst (Prod Recurring.State Recurring.Data) (List Recurring.Action) (RecurringContract.observe s d Recurring.Input.Exit); let last : Prod Recurring.State Recurring.Data := Prod.fst (Prod Recurring.State Recurring.Data) (List (List Recurring.Action)) (RecurringContract.run (Prod.fst Recurring.State Recurring.Data after) (Prod.snd Recurring.State Recurring.Data after) future); Eq (Prod (Prod Recurring.State Recurring.Data) (List Recurring.Action)) (RecurringContract.observe (Prod.fst Recurring.State Recurring.Data last) (Prod.snd Recurring.State Recurring.Data last) (Recurring.Input.Deliver (Recurring.Data.activation d) slot later)) (Prod.mk (Prod Recurring.State Recurring.Data) (List Recurring.Action) last (List.nil Recurring.Action))"
+    },
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "RecurringContract.noDuplicate",
+      "name": "RecurringProofs.no_duplicate",
+      "statement": "∀ (s : Recurring.State) (d : Recurring.Data) (activation : UInt64) (scheduled : UInt64) (now : UInt64), Eq (List Recurring.Action) (Prod.snd (Prod Recurring.State Recurring.Data) (List Recurring.Action) (RecurringContract.observe s d (Recurring.Input.Deliver activation scheduled now))) (List.cons Recurring.Action Recurring.Action.Tick (List.nil Recurring.Action)) → ∀ (future : List Recurring.Input) (later : UInt64), let after : Prod Recurring.State Recurring.Data := Prod.fst (Prod Recurring.State Recurring.Data) (List Recurring.Action) (RecurringContract.observe s d (Recurring.Input.Deliver activation scheduled now)); let last : Prod Recurring.State Recurring.Data := Prod.fst (Prod Recurring.State Recurring.Data) (List (List Recurring.Action)) (RecurringContract.run (Prod.fst Recurring.State Recurring.Data after) (Prod.snd Recurring.State Recurring.Data after) future); Eq (Prod (Prod Recurring.State Recurring.Data) (List Recurring.Action)) (RecurringContract.observe (Prod.fst Recurring.State Recurring.Data last) (Prod.snd Recurring.State Recurring.Data last) (Recurring.Input.Deliver activation scheduled later)) (Prod.mk (Prod Recurring.State Recurring.Data) (List Recurring.Action) last (List.nil Recurring.Action))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "RecurringContract.restorePreserves",
+      "name": "RecurringProofs.restore_preserves",
+      "statement": "∀ (s : Recurring.State) (d : Recurring.Data) (future : List Recurring.Input), RecurringContract.restorePreserves.match_1 (fun (x : Prod Recurring.State Recurring.Data) => Prop) (RecurringContract.restore (RecurringContract.save s d)) (fun (phase : Recurring.State) => fun (data : Recurring.Data) => Eq (Prod (Prod Recurring.State Recurring.Data) (List (List Recurring.Action))) (RecurringContract.run phase data future) (RecurringContract.run s d future))"
+    }
+  ],
+  "contract_sha256": "2c4dbd5e4d28e5042139d0a5388466c6678d4ca629af79e108d86b6c9591e010",
+  "generated_manifest_sha256": "c8efa8ad79d1f53d117bc487e1539f63b8dcbc27f5acee564486c7e319096a8b",
+  "generated_mode": "native",
+  "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+  "lean_version": "4.36.0",
+  "module": "Recurring",
+  "project_inputs": {
+    "proof/RecurringContract.lean": "307c964b8b744c3f3c4abc6b5b453a10bbf553bc0d3f2f310406c1101da79de1",
+    "proof/RecurringProofs.lean": "fd4471e423023a9721bb0bc1c8c6da329c175c878b4b9589196aafe017c0cbc0",
+    "source/LeanGoFsm.lean": "15c0ac43060321d2407b5eacb6f06086d675fac4ef8d4f321761b97efbf743fc",
+    "source/LeanGoFsm/Completion.lean": "b5153110d44acdd6e917aab0840c667c96c9bbc38ded18b861009db96e124bab",
+    "source/LeanGoFsm/Core.lean": "044f4b5ebd4a326630f66973611d71ef4a0059fe382582322148ec0325c3dfa6",
+    "source/LeanGoFsm/DSL.lean": "3746fe5d164b2d36a2a4cc16f5662d62b467b6c59eb4720e76363a91cf32dcdd",
+    "source/LeanGoFsm/Deferral.lean": "d0aa9b7eedb74696b72c109ed043d91faa97e37b4abf1f028c6d070405deb30e",
+    "source/LeanGoFsm/Effects.lean": "565ef63bf17cd123614994301c044cc846ce1fb88d34009f08b299a8905a8131",
+    "source/LeanGoFsm/Explanation.lean": "ee9c20c29ce5d39f62c78c4c9d4f7fd5e5d6c0c54fe51ee4f881e8b9895d6b6e",
+    "source/LeanGoFsm/GuardedChoice.lean": "f6411a95fc73ff1291fbe3ad1084a1237c81b21a7c2a377298cca06a75bf7d29",
+    "source/LeanGoFsm/Inputs.lean": "3f0ac5043508635832e586c0ef5c6788af5868b1ef851422ec886a2edfa4df60",
+    "source/LeanGoFsm/Mailbox.lean": "be5100b0ad6f873afbd289deee7e0b90fede84d569722a88877b65383d1688aa",
+    "source/LeanGoFsm/Migration.lean": "dc50aa7b9843141e00993d6932a87463490884ede1c3ab90da7de38a9bd00f5b",
+    "source/LeanGoFsm/OnChange.lean": "f3a857243ea6b633f08a7237843809ee6196c85b836034640b9d01b5b12b5d82",
+    "source/LeanGoFsm/ParallelCompletion.lean": "3299c2b51d7acef062fd78e9c0e2b7c29aad4c03397945a709cbcda800e4b21a",
+    "source/LeanGoFsm/Product.lean": "2bcdc87a00f969bfb0296d112a57b45b8a1448a11a84a751e5a0af006b29c541",
+    "source/LeanGoFsm/ProductTable.lean": "4c602a3ef1865b2803331f2b76eaeaf91af49efb019dd5ac43ffc5a431ae95ba",
+    "source/LeanGoFsm/Properties.lean": "c1c3ea1ff99b4215dff1e3e57d04da80ce07d01d247bfaa492d3bb4230291f00",
+    "source/LeanGoFsm/Raised.lean": "a2d7f8dfe8cebbbd6be64870b107a24a83683161d98ec40c8832581ef4a766d0",
+    "source/LeanGoFsm/Regions.lean": "1fc74afef9374dda85c71ae78f8c20463baf9032507dfe6d5ea5bc1ce43cd107",
+    "source/LeanGoFsm/Specialize.lean": "50531e2375e34ddff4dd267dfae133d5045a29f5c6e9f943454568f10d3a8894",
+    "source/LeanGoFsm/Statechart.lean": "40b7785d89628812fa4ccdec2a31cbee854a3ab990959c0a66335dde5a7434c0",
+    "source/LeanGoFsm/Subchart.lean": "dbf249672769d767174cfc031a99a2738f469e1f829582aef0c4c4c0e5ca35a6",
+    "source/Recurring.lean": "9d4e43ca41cfe3fe44337cd23e126243980f371fd953b880d820c2ee62b1051b"
+  },
+  "roots": [
+    "Recurring.initialState",
+    "Recurring.stepInput",
+    "Recurring.stepResult"
+  ],
+  "schema": "lean-go-proof-evidence/v3",
+  "tool_inputs": {
+    "producer/LeanGo/Proofs/Check.lean": "18424adfd8114a2d3ded2f064a4be53199d3c3f2b06b2da3ab73d9394c3b3fbd",
+    "producer/lean-toolchain": "582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a",
+    "tool/lean-go/pipeline": "0ab58ea43c0002036916072da849b4880bc297598e8a2ce6fd23fa79e62cf335",
+    "tool/lean-go/proofcheck": "1028c76cec315fee431dec9519cfdca41e8cc8898ca2b1ccd4e7db57efed1ad7"
+  }
+}

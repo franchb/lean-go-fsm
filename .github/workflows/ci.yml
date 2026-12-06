@@ -70,6 +70,7 @@ jobs:
       - name: Extract and replay the child lifecycle and example proof contracts
         run: |
           go run ./cmd/lean-go-fsm gen deadline/source/OneShot.lean -o deadline/machine
+          go run ./cmd/lean-go-fsm gen deadline/recurring/source/Recurring.lean -o deadline/recurring/machine
           go run ./cmd/lean-go-fsm gen childwork/source/ChildWork.lean -o childwork/machine
           go run ./cmd/lean-go-fsm gen examples/order/source/Order.lean -o examples/order/machine
           go run ./cmd/lean-go-fsm gen examples/checkout/source/Checkout.lean -o examples/checkout/machine

@@ -1,4 +1,4 @@
-// Package deadline binds a one-shot timeout to a state's entry and exit actions.
+// Package deadline binds one-shot and recurring deadlines to a state's entry and exit actions.
 // Use the same persistent logical clock for entry and delivery, including after restart.
 package deadline
 
@@ -9,6 +9,11 @@ import (
 
 	model "github.com/franchb/lean-go-fsm/deadline/machine"
 )
+
+// ErrExhausted reports that the next activation or scheduled tick cannot fit in uint64.
+var ErrExhausted = errors.New("deadline: activation or due tick exhausted")
+
+var errConflictingActions = errors.New("deadline: arm and cancel actions must differ")
 
 // Token identifies an activation of one deadline in one workflow instance.
 type Token struct {
@@ -52,7 +57,7 @@ type Rule[A comparable, E any] struct {
 // same step retire the old token before issuing the new one. Failure preserves the snapshot.
 func (r Rule[A, E]) Apply(s Snapshot, actions []A, now uint64) (Snapshot, error) {
 	if r.Arm == r.Cancel {
-		return s, errors.New("deadline: arm and cancel actions must differ")
+		return s, errConflictingActions
 	}
 	next := s
 	for _, action := range actions {
@@ -64,7 +69,7 @@ func (r Rule[A, E]) Apply(s Snapshot, actions []A, now uint64) (Snapshot, error)
 				continue
 			}
 			if next.data.Activation == math.MaxUint64 || r.Delay > math.MaxUint64-now {
-				return s, errors.New("deadline: activation or due tick exhausted")
+				return s, ErrExhausted
 			}
 			next.phase, next.data, _ = model.StepInput(next.phase, next.data, model.InputEnter(now+r.Delay))
 		}
@@ -86,23 +91,27 @@ func (r Rule[A, E]) Deliver(s Snapshot, token Token, now uint64) (Snapshot, E, b
 	return s, zero, false
 }
 
-type saved struct {
-	Owner      *string      `json:"owner"`
-	Phase      *model.State `json:"phase"`
-	Activation *uint64      `json:"activation"`
-	Due        *uint64      `json:"due"`
+type saved[P any] struct {
+	Owner      *string `json:"owner"`
+	Phase      *P      `json:"phase"`
+	Activation *uint64 `json:"activation"`
+	Due        *uint64 `json:"due"`
+}
+
+func (v saved[P]) complete() bool {
+	return v.Owner != nil && v.Phase != nil && v.Activation != nil && v.Due != nil
 }
 
 func (s Snapshot) MarshalJSON() ([]byte, error) {
-	return json.Marshal(saved{&s.owner, &s.phase, &s.data.Activation, &s.data.Due})
+	return json.Marshal(saved[model.State]{&s.owner, &s.phase, &s.data.Activation, &s.data.Due})
 }
 
 func (s *Snapshot) UnmarshalJSON(b []byte) error {
-	var v saved
+	var v saved[model.State]
 	if err := json.Unmarshal(b, &v); err != nil {
 		return err
 	}
-	if v.Owner == nil || v.Phase == nil || v.Activation == nil || v.Due == nil {
+	if !v.complete() {
 		return errors.New("deadline: incomplete snapshot")
 	}
 	if (*v.Phase != model.StateInactive() && *v.Activation == 0) || (*v.Phase != model.StateArmed() && *v.Due != 0) {
