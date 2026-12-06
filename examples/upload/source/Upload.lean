@@ -71,4 +71,33 @@ def bindEffect (_ : State) (before : Data) (_input : Input) (_ : State) (after :
   | .Commit => ⟨.Commit, after⟩
   | .Abandon => ⟨.Abandon, after⟩
 
+inductive RejectionReason where
+  | None | Unavailable | NonfreshSent | NonfreshResume | WrongPart | StaleAck | FutureAck | WrongTimeout
+  deriving DecidableEq, Repr
+
+def eventKind : Input → Event
+  | .Begin _ => .Begin | .Sent _ => .Sent | .Ack .. => .Ack | .Timeout _ => .Timeout
+  | .Pause => .Pause | .Resume _ => .Resume | .Cancel => .Cancel
+
+/-- Check availability before inspecting payloads. An acknowledgement for the
+wrong part belongs to another transfer, regardless of its attempt number. -/
+def rejectionReason (s : State) (d : Data) (i : Input) : RejectionReason :=
+  if !enabled s (eventKind i) then .Unavailable else
+    match i with
+    | .Sent t => if d.attempt < t then .None else .NonfreshSent
+    | .Resume t => if d.attempt < t then .None else .NonfreshResume
+    | .Ack p t =>
+        if d.part = p then
+          if d.attempt = t then .None else if t < d.attempt then .StaleAck else .FutureAck
+        else .WrongPart
+    | .Timeout t => if d.attempt = t then .None else .WrongTimeout
+    | .Begin _ | .Pause | .Cancel => .None
+
+structure ExplainedInput where
+  reason : RejectionReason
+  result : InputResult
+
+def explainInput (s : State) (d : Data) (i : Input) : ExplainedInput :=
+  ⟨rejectionReason s d i, stepInput s d i⟩
+
 end Upload

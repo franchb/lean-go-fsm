@@ -87,6 +87,9 @@ func stageProject(machine, work string) (contract, error) {
 			if machine != expected || !slices.Contains(c.Roots, c.Module+".stepResult") {
 				return c, fmt.Errorf("contract must select the given machine module and include its stepResult root")
 			}
+			if slices.Contains(c.Roots, c.Module+".explainInput") && !slices.Contains(c.Roots, c.Module+".bindEffect") {
+				return c, fmt.Errorf("explainInput requires the bindEffect root to report ordered effects")
+			}
 			for _, sub := range []string{c.Source, c.Proof} {
 				if err := copyLean(filepath.Join(dir, sub), filepath.Join(work, sub)); err != nil {
 					return c, err

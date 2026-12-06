@@ -37,6 +37,22 @@
     },
     {
       "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "UploadContract.exactRejection",
+      "name": "UploadProofs.exact_rejection",
+      "statement": "∀ (s : Upload.State) (d : Upload.Data) (i : Upload.Input) (code : Upload.RejectionReason), Iff (Eq Upload.RejectionReason (Upload.ExplainedInput.reason (Upload.explainInput s d i)) code) (UploadContract.reasonApplies s d i code)"
+    },
+    {
+      "axioms": [],
+      "expected": "UploadContract.explanationErases",
+      "name": "UploadProofs.explanation_erases",
+      "statement": "∀ (s : Upload.State) (d : Upload.Data) (i : Upload.Input), And (Eq Upload.InputResult (Upload.ExplainedInput.result (Upload.explainInput s d i)) (Upload.stepInput s d i)) (Eq (List Upload.Effect) (UploadContract.explainedEffects s d i) (UploadContract.emittedEffects s d i))"
+    },
+    {
+      "axioms": [
         "propext"
       ],
       "expected": "UploadContract.traceAgreement",
@@ -58,6 +74,16 @@
       "expected": "UploadContract.pauseResumeTimers",
       "name": "UploadProofs.pause_resume_timer_arguments",
       "statement": "∀ (s : Upload.State) (d : Upload.Data) (t : UInt64), Eq UploadChart.Leaf (Prod.fst UploadChart.Leaf (LeanGoFsm.History UploadChart.Node (OfNat.ofNat Nat 1 (instOfNatNat 1))) (UploadContract.config s)) UploadChart.Leaf.AwaitingAck → LT.lt UInt64 instLTUInt64 (Upload.Data.attempt d) t → let paused : Upload.InputResult := Upload.stepInput s d Upload.Input.Pause; And (Eq (List Upload.Effect) (UploadContract.emittedEffects s d Upload.Input.Pause) (List.cons Upload.Effect (Upload.Effect.mk Upload.Action.CancelTimer d) (List.nil Upload.Effect))) (Eq (List Upload.Effect) (UploadContract.emittedEffects (Upload.InputResult.state paused) (Upload.InputResult.data paused) (Upload.Input.Resume t)) (List.cons Upload.Effect (Upload.Effect.mk Upload.Action.ArmTimer (Upload.Data.mk (Upload.Data.part d) t)) (List.nil Upload.Effect)))"
+    },
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "UploadContract.rejectionIsQuiet",
+      "name": "UploadProofs.rejection_is_quiet",
+      "statement": "∀ (s : Upload.State) (d : Upload.Data) (i : Upload.Input), Ne Upload.RejectionReason (Upload.ExplainedInput.reason (Upload.explainInput s d i)) Upload.RejectionReason.None → let r : Upload.InputResult := Upload.ExplainedInput.result (Upload.explainInput s d i); And (Eq Upload.State (Upload.InputResult.state r) s) (And (Eq Upload.Data (Upload.InputResult.data r) d) (And (Eq (List Upload.Action) (Upload.Actions.toList (Upload.InputResult.actions r)) (List.nil Upload.Action)) (Eq (List Upload.Effect) (UploadContract.explainedEffects s d i) (List.nil Upload.Effect))))"
     },
     {
       "axioms": [
@@ -124,8 +150,8 @@
       "statement": "∀ (s : Upload.State) (d : Upload.Data) (p : UInt32) (t : UInt64), Or (Ne UInt32 p (Upload.Data.part d)) (Ne UInt64 t (Upload.Data.attempt d)) → UploadContract.unchanged s d (Upload.Input.Ack p t)"
     }
   ],
-  "contract_sha256": "26983cba0dfffda0c36ea205e292d08050a7b641150ce45680a85b820349f707",
-  "generated_manifest_sha256": "4767ea4d8678f7f7edfc9b6fe8d0e237b98d635a136b61b4a330f333842951b9",
+  "contract_sha256": "7f8f6259a53e792c33d338986181c305c79f866fcff23d9d5ece34d3530d09d6",
+  "generated_manifest_sha256": "be0967575d6c7002fc2e0b13c8a52524abccd4157a93fd315b4f760c3825a676",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
   "lean_version": "4.36.0",
@@ -133,10 +159,10 @@
   "project_inputs": {
     "proof/LegacyUpload.lean": "3e12a207b0f785846c1a8b4165ec468e8bf3051920134e9b923ad03f2ecdbbf1",
     "proof/LegacyUploadChart.lean": "08aac3c57a80219ce1b3879c7cb7313969241bc53fdc986c55ff83c2abb9f8b4",
-    "proof/UploadContract.lean": "2005b076e9f7969ffb572c3c8db994a3d6cf921688da0c7bcbb2cb8926fd8f4a",
+    "proof/UploadContract.lean": "3594e476e1a634370caa4336cae0b9ca96fe72ac5f389b6a79220aee722e3e63",
     "proof/UploadMigration.lean": "e9b16d3f536b9e6fb3200749beabf287829b47d9d0366ca661c49ed89ed643a4",
     "proof/UploadMigrationProofs.lean": "f06a420686d5bfff4ab6220b57c75e88c6096c5bd6aeea17db2673e9fd8ae4c9",
-    "proof/UploadProofs.lean": "6082894dc0519eaf318aa6f12105cbac78b5e72a2186bfc0d9a29404880ffaa2",
+    "proof/UploadProofs.lean": "d613a70fa351ab6c2a905c045f4c5acbcfaa84afa67b2ae2201102391ce1758e",
     "source/LeanGoFsm.lean": "a588d0ccbd764b88d5d3f242b8cce4d81418df2245be5a5d93b1ac2a28eeb1a7",
     "source/LeanGoFsm/Completion.lean": "b5153110d44acdd6e917aab0840c667c96c9bbc38ded18b861009db96e124bab",
     "source/LeanGoFsm/Core.lean": "044f4b5ebd4a326630f66973611d71ef4a0059fe382582322148ec0325c3dfa6",
@@ -157,8 +183,8 @@
     "source/LeanGoFsm/Specialize.lean": "50531e2375e34ddff4dd267dfae133d5045a29f5c6e9f943454568f10d3a8894",
     "source/LeanGoFsm/Statechart.lean": "40b7785d89628812fa4ccdec2a31cbee854a3ab990959c0a66335dde5a7434c0",
     "source/LeanGoFsm/Subchart.lean": "620cadf996f762541841e3cd26d431ec52931534132a6b89592a01d938662759",
-    "source/Upload.lean": "1bae6efd31e2849387710fffbaf6fa693871387fb4c429b5e9a61b39d99aceb5",
-    "source/Upload/Fixtures.lean": "a2d99cf6befd92b9cd4df1b15bf9e133d8ce391d0f9c1ebc536f82883e0ae77f",
+    "source/Upload.lean": "17feeed6b40e8ad822556091207a7b680ca6d8c6be7ada5feaf643fcdef1885e",
+    "source/Upload/Fixtures.lean": "892afd5dbd9f8412b58e50a6a7b3c9c72e051f054462efa46ec53a6d54206d10",
     "source/UploadChart.lean": "94d6dab44bce9c956f8ee4194d5d4805cb508e8737097297dbfed04b335ac51b"
   },
   "roots": [
@@ -167,6 +193,7 @@
     "Upload.enabled",
     "Upload.enabledEvents",
     "Upload.enabledInput",
+    "Upload.explainInput",
     "Upload.inState",
     "Upload.initialState",
     "Upload.startResult",

@@ -20,8 +20,34 @@ func StepInput(s State, d Data, input Input) (State, Data, []Action) {
 // StepEffects returns the updated session and effects with arguments captured at dispatch.
 func StepEffects(s State, d Data, input Input) (State, Data, []Effect) {
 	next, after, actions := StepInput(s, d, input)
-	return next, after, bindActions(actions, func(action Action) Effect {
-		return native.BindEffect(s.stateValue, d, input, next.stateValue, after, action)
+	return next, after, inputEffects(s, d, input, next, after, actions)
+}
+{{end}}
+{{if .explainInput}}
+// InputExplanation reports the model's decision and the full typed dispatch result.
+type InputExplanation struct {
+	Reason RejectionReason
+	State State
+	Data Data
+	Effects []Effect
+}
+
+// Accepted reports whether the model returned the None rejection code.
+func (x InputExplanation) Accepted() bool { return x.Reason.IsNone() }
+
+// ExplainInput evaluates one typed command and binds its effects in emission order.
+func ExplainInput(s State, d Data, input Input) InputExplanation {
+	report := native.ExplainInput(s.stateValue, d, input)
+	r := report.Result
+	next := State{r.State}
+	return InputExplanation{Reason: report.Reason, State: next, Data: r.Data,
+		Effects: inputEffects(s, d, input, next, r.Data, actionSlice(r.Actions))}
+}
+{{end}}
+{{if or .StepEffects .explainInput}}
+func inputEffects(s State, before Data, input Input, next State, after Data, actions []Action) []Effect {
+	return bindActions(actions, func(action Action) Effect {
+		return native.BindEffect(s.stateValue, before, input, next.stateValue, after, action)
 	})
 }
 {{end}}
@@ -34,7 +60,7 @@ func StartEffects(d Data) (State, []Effect) {
 	})
 }
 {{end}}
-{{if or .StepEffects .StartEffects}}
+{{if or .StepEffects .StartEffects .explainInput}}
 func bindActions(actions []Action, bind func(Action) Effect) []Effect {
 	var effects []Effect
 	for _, action := range actions {

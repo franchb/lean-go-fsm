@@ -298,6 +298,13 @@ func (v Events) AsCons() (Event, Events, bool) {
 	return n.f1_0, n.f1_1, true
 }
 
+// ExplainedInput is the Lean structure Upload.ExplainedInput, built by Upload.ExplainedInput.mk.
+// Every value, including the zero value, is a valid Lean value.
+type ExplainedInput struct {
+	Reason RejectionReason
+	Result InputResult
+}
+
 // Input is the Lean inductive type Upload.Input. Its fields are unexported, so every value
 // is a valid constructor application. The zero value is Upload.Input.Begin (zero UInt32).
 type Input struct {
@@ -545,6 +552,114 @@ func (v Node) String() string {
 		return "Upload.Node.Cancelled"
 	default:
 		return "Upload.Node.Part"
+	}
+}
+
+// RejectionReason is the Lean enumeration Upload.RejectionReason. Its fields are unexported, so every value
+// is a valid constructor application. The zero value is Upload.RejectionReason.None.
+type RejectionReason struct {
+	tag uint8
+}
+
+// RejectionReasonNone returns the Lean value Upload.RejectionReason.None.
+func RejectionReasonNone() RejectionReason {
+	return RejectionReason{}
+}
+
+// IsNone reports whether v was built by Upload.RejectionReason.None.
+func (v RejectionReason) IsNone() bool {
+	return v.tag == 0
+}
+
+// RejectionReasonUnavailable returns the Lean value Upload.RejectionReason.Unavailable.
+func RejectionReasonUnavailable() RejectionReason {
+	return RejectionReason{tag: 1}
+}
+
+// IsUnavailable reports whether v was built by Upload.RejectionReason.Unavailable.
+func (v RejectionReason) IsUnavailable() bool {
+	return v.tag == 1
+}
+
+// RejectionReasonNonfreshSent returns the Lean value Upload.RejectionReason.NonfreshSent.
+func RejectionReasonNonfreshSent() RejectionReason {
+	return RejectionReason{tag: 2}
+}
+
+// IsNonfreshSent reports whether v was built by Upload.RejectionReason.NonfreshSent.
+func (v RejectionReason) IsNonfreshSent() bool {
+	return v.tag == 2
+}
+
+// RejectionReasonNonfreshResume returns the Lean value Upload.RejectionReason.NonfreshResume.
+func RejectionReasonNonfreshResume() RejectionReason {
+	return RejectionReason{tag: 3}
+}
+
+// IsNonfreshResume reports whether v was built by Upload.RejectionReason.NonfreshResume.
+func (v RejectionReason) IsNonfreshResume() bool {
+	return v.tag == 3
+}
+
+// RejectionReasonWrongPart returns the Lean value Upload.RejectionReason.WrongPart.
+func RejectionReasonWrongPart() RejectionReason {
+	return RejectionReason{tag: 4}
+}
+
+// IsWrongPart reports whether v was built by Upload.RejectionReason.WrongPart.
+func (v RejectionReason) IsWrongPart() bool {
+	return v.tag == 4
+}
+
+// RejectionReasonStaleAck returns the Lean value Upload.RejectionReason.StaleAck.
+func RejectionReasonStaleAck() RejectionReason {
+	return RejectionReason{tag: 5}
+}
+
+// IsStaleAck reports whether v was built by Upload.RejectionReason.StaleAck.
+func (v RejectionReason) IsStaleAck() bool {
+	return v.tag == 5
+}
+
+// RejectionReasonFutureAck returns the Lean value Upload.RejectionReason.FutureAck.
+func RejectionReasonFutureAck() RejectionReason {
+	return RejectionReason{tag: 6}
+}
+
+// IsFutureAck reports whether v was built by Upload.RejectionReason.FutureAck.
+func (v RejectionReason) IsFutureAck() bool {
+	return v.tag == 6
+}
+
+// RejectionReasonWrongTimeout returns the Lean value Upload.RejectionReason.WrongTimeout.
+func RejectionReasonWrongTimeout() RejectionReason {
+	return RejectionReason{tag: 7}
+}
+
+// IsWrongTimeout reports whether v was built by Upload.RejectionReason.WrongTimeout.
+func (v RejectionReason) IsWrongTimeout() bool {
+	return v.tag == 7
+}
+
+// String returns the full Lean constructor name.
+func (v RejectionReason) String() string {
+	switch v.tag {
+	case 0:
+		return "Upload.RejectionReason.None"
+	case 1:
+		return "Upload.RejectionReason.Unavailable"
+	case 2:
+		return "Upload.RejectionReason.NonfreshSent"
+	case 3:
+		return "Upload.RejectionReason.NonfreshResume"
+	case 4:
+		return "Upload.RejectionReason.WrongPart"
+	case 5:
+		return "Upload.RejectionReason.StaleAck"
+	case 6:
+		return "Upload.RejectionReason.FutureAck"
+	default:
+		return "Upload.RejectionReason.WrongTimeout"
 	}
 }
 
