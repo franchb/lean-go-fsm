@@ -1,7 +1,7 @@
 import {{.Module}}Contract
 
 namespace {{.Module}}Proofs
-open {{.Module}}Contract
+open {{.Module}} {{.Module}}Contract
 
 theorem acyclic_parents : acyclic := by
   let depth := fun s => (ancestors s).length
@@ -12,11 +12,64 @@ theorem active_membership : membershipAgreement := by
   intro s n
   cases s <;> cases n <;> decide +kernel
 
+private theorem resolve_sound {fuel s leaf} (h : resolve fuel s = some leaf) : Enters s leaf := by
+  induction fuel generalizing s with
+  | zero => simp [resolve] at h
+  | succ fuel ih =>
+    cases edge : initialChildren.lookup s with
+    | some child => exact .child edge (ih (by simpa [resolve, edge] using h))
+    | none =>
+      cases composite : parents.any (·.2 == s) <;> simp [resolve, edge, composite] at h
+      subst leaf
+      exact .leaf edge composite
+
+private theorem unique_entry {s leaf} (h : Enters s leaf) : ∀ other, Enters s other → other = leaf := by
+  induction h with
+  | leaf stop _ =>
+    intro other path
+    cases path with
+    | leaf => rfl
+    | child next _ => simp [stop] at next
+  | child edge _ ih =>
+    intro other path
+    cases path with
+    | leaf stop _ => simp [stop] at edge
+    | child next tail =>
+      simp [edge] at next
+      subst_vars
+      exact ih _ tail
+
+theorem enters_unique_leaf : entryAgreement := by
+  have complete : ∀ target ∈ entryTargets, (entry target).isSome = true := by decide +kernel
+  refine ⟨by decide +kernel, by decide +kernel, ?_, ?_⟩
+  · intro target ht
+    obtain ⟨leaf, found⟩ := Option.isSome_iff_exists.mp (complete target ht)
+    have path := resolve_sound found
+    exact ⟨leaf, found, path, unique_entry path⟩
+  · intro s; cases s <;> decide +kernel
+
 theorem agrees_with_permits : lookupAgreement := by
   refine ⟨?_, ?_, ?_⟩
   · decide +kernel
   · decide +kernel
   · intro s e
     cases s <;> cases e <;> decide +kernel
+
+theorem agrees_on_traces : traceAgreement := by
+  intro s es
+  have run : ∀ (start : State) (events : List Event),
+      stateName (machine.runFrom start events).1 = referenceRun (stateName start) events ∧
+      (machine.runFrom start events).2 = [] := by
+    intro start events
+    induction events generalizing start with
+    | nil => exact ⟨rfl, rfl⟩
+    | cons e rest ih =>
+      obtain ⟨_, dest, silent⟩ := agrees_with_permits.2.2 start e
+      simpa [LeanGoFsm.Machine.runFrom, machine, step, referenceRun, silent, ← dest] using
+        ih (stepResult start e).state
+  obtain ⟨same, quiet⟩ := run s es
+  refine ⟨same, quiet, ?_, ?_⟩
+  · intro n; rw [← same]; exact active_membership _ n
+  · intro e; rw [← same]; exact (agrees_with_permits.2.2 _ e).1
 
 end {{.Module}}Proofs

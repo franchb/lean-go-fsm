@@ -8,6 +8,10 @@ def parents : List (String × String) := [
 {{- range $i, $p := .Parents}}{{if $i}},{{end}}
   ({{quote $p.Child}}, {{quote $p.Parent}}){{end}}]
 
+def initialChildren : List (String × String) := [
+{{- range $i, $d := .InitialChildren}}{{if $i}},{{end}}
+  ({{quote $d.Owner}}, {{quote $d.Child}}){{end}}]
+
 def permits : List ((String × String) × String) := [
 {{- range $i, $r := .Permits}}{{if $i}},{{end}}
   (({{quote $r.Source}}, {{quote $r.Event}}), {{quote $r.Target}}){{end}}]
@@ -35,13 +39,50 @@ def acyclic : Prop := WellFounded (fun p c : String => (c, p) ∈ parents)
 def membershipAgreement : Prop := ∀ (s : State) (n : Node),
   inState s n = (ancestors (stateName s)).contains (nodeName n)
 
+/-- Enter only through the named destination and its own declared defaults. -/
+inductive Enters : String → String → Prop
+  | leaf {s} : initialChildren.lookup s = none → parents.any (·.2 == s) = false → Enters s s
+  | child {s c l} : initialChildren.lookup s = some c → Enters c l → Enters s l
+
+def resolve : Nat → String → Option String
+  | 0, _ => none
+  | fuel + 1, s =>
+    match initialChildren.lookup s with
+    | some c => resolve fuel c
+    | none => if parents.any (·.2 == s) then none else some s
+
+def entry := resolve (initialChildren.length + 1)
+def entryTargets := permits.map Prod.snd ++ initialChildren.map Prod.fst
+
+def entryAgreement : Prop :=
+  (initialChildren.map Prod.fst).Nodup ∧
+  (∀ edge ∈ initialChildren, parents.lookup edge.2 = some edge.1) ∧
+  (∀ target ∈ entryTargets, ∃ leaf, entry target = some leaf ∧ Enters target leaf ∧
+    ∀ other, Enters target other → other = leaf) ∧
+  ∀ s : State, entry (stateName s) = some (stateName s)
+
+def permitTarget (s e : String) :=
+  (ancestors s).findSome? (fun owner => permits.lookup (owner, e))
+
+def referenceStep (s e : String) := ((permitTarget s e).bind entry).getD s
+
 def lookupAgreement : Prop :=
   stateName initialState = {{quote .Initial}} ∧
   (∀ row ∈ permits, row.1.2 ∈ (LeanGoFsm.Fintype.elems (α := Event)).map eventName) ∧
   ∀ (s : State) (e : Event),
-    let target := (ancestors (stateName s)).findSome? (fun owner => permits.lookup (owner, eventName e))
-    enabled s e = target.isSome ∧
-      stateName (stepResult s e).state = target.getD (stateName s) ∧
+    enabled s e = (permitTarget (stateName s) (eventName e)).isSome ∧
+      stateName (stepResult s e).state = referenceStep (stateName s) (eventName e) ∧
       (stepResult s e).actions.toList = []
+
+def referenceRun (s : String) : List Event → String
+  | [] => s
+  | e :: es => referenceRun (referenceStep s (eventName e)) es
+
+def traceAgreement : Prop := ∀ (s : State) (es : List Event),
+  let actual := machine.runFrom s es
+  let wanted := referenceRun (stateName s) es
+  stateName actual.1 = wanted ∧ actual.2 = [] ∧
+    (∀ n : Node, inState actual.1 n = (ancestors wanted).contains (nodeName n)) ∧
+    (∀ e : Event, enabled actual.1 e = (permitTarget wanted (eventName e)).isSome)
 
 end {{.Module}}Contract

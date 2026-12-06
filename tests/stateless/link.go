@@ -7,12 +7,13 @@ import fsm "github.com/qmuntal/stateless"
 //go:generate lean-go-fsm gen model/source/StatelessNewLink.lean -o machine
 func NewLink() *fsm.StateMachine {
 	sm := fsm.NewStateMachine("offline")
-	sm.Configure("offline").Permit("connect", "handshake")
+	sm.Configure("offline").Permit("connect", "connected").Permit("recover", "open")
 	sm.Configure("session").Permit("disconnect", "offline")
-	sm.Configure("connected").SubstateOf("session").Permit("reset", "handshake")
-	sm.Configure("handshake").SubstateOf("connected").Permit("ready", "open")
+	sm.Configure("connected").SubstateOf("session").InitialTransition("negotiating").Permit("reset", "negotiating")
+	sm.Configure("negotiating").SubstateOf("connected").InitialTransition("hello")
+	sm.Configure("hello").SubstateOf("negotiating").Permit("ready", "open")
 	sm.Configure("open").SubstateOf("connected").
-		Permit("retry", "handshake").
+		Permit("retry", "negotiating").
 		Permit("reset", "offline")
 	return sm
 }

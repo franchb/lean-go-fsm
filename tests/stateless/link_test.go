@@ -9,15 +9,15 @@ import (
 )
 
 var states = map[string]model.State{
-	"offline": model.StateOffline(), "handshake": model.StateHandshake(), "open": model.StateOpen(),
+	"offline": model.StateOffline(), "hello": model.StateHello(), "open": model.StateOpen(),
 }
 var nodes = map[string]model.Node{
-	"offline": model.NodeOffline(), "handshake": model.NodeHandshake(), "open": model.NodeOpen(),
-	"session": model.NodeSession(), "connected": model.NodeConnected(),
+	"offline": model.NodeOffline(), "hello": model.NodeHello(), "open": model.NodeOpen(),
+	"session": model.NodeSession(), "negotiating": model.NodeNegotiating(), "connected": model.NodeConnected(),
 }
 var events = map[string]model.Event{
 	"connect": model.EventConnect(), "disconnect": model.EventDisconnect(), "reset": model.EventReset(),
-	"ready": model.EventReady(), "retry": model.EventRetry(),
+	"ready": model.EventReady(), "retry": model.EventRetry(), "recover": model.EventRecover(),
 }
 
 func compareState(t *testing.T, sm *stateless.StateMachine, got model.State) {
@@ -40,7 +40,7 @@ func compareState(t *testing.T, sm *stateless.StateMachine, got model.State) {
 
 // Enter each leaf through the real factory, then compare every trigger with upstream.
 func TestImportedHierarchy(t *testing.T) {
-	for leaf, prefix := range map[string][]string{"offline": {}, "handshake": {"connect"}, "open": {"connect", "ready"}} {
+	for leaf, prefix := range map[string][]string{"offline": {}, "hello": {"connect"}, "open": {"connect", "ready"}} {
 		for name, event := range events {
 			t.Run(leaf+"/"+name, func(t *testing.T) {
 				sm, state := link.NewLink(), model.Initial()
@@ -69,5 +69,24 @@ func TestImportedHierarchy(t *testing.T) {
 				compareState(t, sm, next)
 			})
 		}
+	}
+}
+
+func TestCompositeEntryAndExplicitRecovery(t *testing.T) {
+	sm, state := link.NewLink(), model.Initial()
+	for _, step := range []struct{ event, leaf string }{
+		{"connect", "hello"}, // connected → negotiating → hello
+		{"disconnect", "offline"},
+		{"recover", "open"}, // bypass connected's initial child
+		{"retry", "hello"},  // enter negotiating directly
+	} {
+		if err := sm.Fire(step.event); err != nil {
+			t.Fatal(err)
+		}
+		state, _ = model.Step(state, events[step.event])
+		if state != states[step.leaf] {
+			t.Fatalf("%s reached %v, want %s", step.event, state, step.leaf)
+		}
+		compareState(t, sm, state)
 	}
 }
