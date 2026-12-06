@@ -184,6 +184,21 @@ The [rollout example](examples/rollout/README.md) uses one product snapshot to t
 
 Use `left.syncProduct right toLeft toRight` when one input supplies an event to each machine. Both projections read the same input. The returned pair contains both results, and the action list contains the left actions in order followed by the right actions in order. Applying `onChange` to this machine evaluates a predicate across the complete step. The two `syncProduct_runFrom` projection theorems cover every starting pair and input stream. For extraction, pass `syncProductHandlers` to `toFlatTable`. An observation is enabled when either component has an explicit handler. [Lean product API](Lean/LeanGoFsm/Product.lean)
 
+### Complete a parallel parent
+
+Use `ParallelCompletion` when several regions must finish before a parent can emit its completion action. Supply a region machine and an `allFinal` predicate over its committed state. For a synchronous product, each observation first updates both regions and emits their actions in declaration order. The parent then tests the full pair. The generated state holds either the active pair or the completed parent. Restoring a completed activation preserves its terminal state. Call `Start` for a new activation.
+
+For the release example, the Go handler sees the following results in one `release.Step(state, event)` call.
+
+| Starting state | Observation | Next state | Ordered actions |
+| --- | --- | --- | --- |
+| Waiting | Approve both | Published | BuildApproved → SecurityApproved → Publish |
+| SecurityOnly | Approve build and reopen security | BuildOnly | BuildApproved → SecurityReopened |
+| BuildOnly | Approve security | Published | SecurityApproved → Publish |
+| Published | Approve both again | Published | None |
+
+Lean proves that every prefix with an unfinished region emits only region actions, that the first all-final observation appends one completion, and that later observations emit nothing for that activation. The Go test restores the public JSON state between observations. [Parallel completion proofs](Lean/LeanGoFsm/ParallelCompletion.lean) · [Release model](examples/release/source/ReleaseModel.lean) · [Go acceptance test](tests/consumer/release_test.go)
+
 ## Emit actions on predicate changes
 
 Use `m.onChange p` when a caller needs to act on a Boolean condition entering or leaving the true state. Each step emits the original actions in order, then `PredicateChange.becameTrue` or `PredicateChange.becameFalse` if the condition changed. The state already contains everything needed to compute the next crossing after restore.

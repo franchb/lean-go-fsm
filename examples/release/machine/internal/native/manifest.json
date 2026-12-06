@@ -1,0 +1,1799 @@
+{
+  "schema": "lean-go-native-manifest/v2",
+  "mode": "native",
+  "generator": "lean-go-nativegen/v3",
+  "generator_source_sha256": "01d95e0282ca7d3159197a708bb1b44b768e165194a61cd323ffc3de4f54a186",
+  "validator_source_sha256": "aa4abf81bef5bc7bb1fe0b283fa1bf27caf0c19b202ec55d6b34f85a56d03907",
+  "ir_sha256": "2376327d1abb5b0caf4200bfd1e22df66d9c3c69d1cdd5de3064a31c0bf14d09",
+  "max_depth": 10000,
+  "program": {
+    "schema": "lean-go-ir/v25",
+    "profile": "pure-module/v22",
+    "stage": "pure-mono",
+    "lean_version": "4.36.0",
+    "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+    "module": "Release",
+    "roots": [
+      "Release.enabled",
+      "Release.initialState",
+      "Release.startResult",
+      "Release.stepResult"
+    ],
+    "features": [
+      "join"
+    ],
+    "inputs": {
+      "producer/LeanGo/Module/Audit.lean": "5f4fa0a55452f23d95e39cce0a9f3754969cc5af110b2b2b1ca6cb08e4e82191",
+      "producer/LeanGo/Module/Diagnostics.lean": "f0c088bc2d62384fcaaf89c371e15d36d2cb974c37b4f87415e9529a27e689e7",
+      "producer/LeanGo/Module/Export.lean": "be5ea7b232eb8dbbf5a0a6b7acab537bec601b6d6c7fefb257bcd18f369f1809",
+      "producer/LeanGo/Module/Local.lean": "d6627c4d0914845b1b0a0d4649dddae2a26de3a227a6191102fcd3fc238a5e41",
+      "producer/LeanGo/Module/LocalObserve.lean": "e4de5b26e9771e848eb1cd511b0a8b0ba649eb8caddee38b7f66e4a1c6ff193b",
+      "producer/LeanGo/Module/LocalSource.lean": "e9b972aefa251c13302cd57841f0eb8dc0c4a70b7d8b188b46cf6e9ebd78c092",
+      "producer/LeanGo/Module/Primitives.lean": "fc57dc3e82c4a90f2f390a67655eaac8e96891779bc31d99bc3b0afd2925e018",
+      "producer/LeanGo/Module/Records.lean": "773eb71197429cbbb401a06a6cce6957a4114b2823a0e8dc99f36821df6d3f6b",
+      "producer/LeanGo/Module/Reduced.lean": "59214d12ac71738687bb2009f50fadd6189cbbffffa723c3746f349d42a2dc6a",
+      "source/LeanGoFsm.lean": "15c0ac43060321d2407b5eacb6f06086d675fac4ef8d4f321761b97efbf743fc",
+      "source/LeanGoFsm/Completion.lean": "b5153110d44acdd6e917aab0840c667c96c9bbc38ded18b861009db96e124bab",
+      "source/LeanGoFsm/Core.lean": "044f4b5ebd4a326630f66973611d71ef4a0059fe382582322148ec0325c3dfa6",
+      "source/LeanGoFsm/DSL.lean": "3746fe5d164b2d36a2a4cc16f5662d62b467b6c59eb4720e76363a91cf32dcdd",
+      "source/LeanGoFsm/Deferral.lean": "d0aa9b7eedb74696b72c109ed043d91faa97e37b4abf1f028c6d070405deb30e",
+      "source/LeanGoFsm/Effects.lean": "565ef63bf17cd123614994301c044cc846ce1fb88d34009f08b299a8905a8131",
+      "source/LeanGoFsm/Explanation.lean": "ee9c20c29ce5d39f62c78c4c9d4f7fd5e5d6c0c54fe51ee4f881e8b9895d6b6e",
+      "source/LeanGoFsm/GuardedChoice.lean": "f6411a95fc73ff1291fbe3ad1084a1237c81b21a7c2a377298cca06a75bf7d29",
+      "source/LeanGoFsm/Inputs.lean": "3f0ac5043508635832e586c0ef5c6788af5868b1ef851422ec886a2edfa4df60",
+      "source/LeanGoFsm/Mailbox.lean": "be5100b0ad6f873afbd289deee7e0b90fede84d569722a88877b65383d1688aa",
+      "source/LeanGoFsm/Migration.lean": "dc50aa7b9843141e00993d6932a87463490884ede1c3ab90da7de38a9bd00f5b",
+      "source/LeanGoFsm/OnChange.lean": "f3a857243ea6b633f08a7237843809ee6196c85b836034640b9d01b5b12b5d82",
+      "source/LeanGoFsm/ParallelCompletion.lean": "3299c2b51d7acef062fd78e9c0e2b7c29aad4c03397945a709cbcda800e4b21a",
+      "source/LeanGoFsm/Product.lean": "2bcdc87a00f969bfb0296d112a57b45b8a1448a11a84a751e5a0af006b29c541",
+      "source/LeanGoFsm/ProductTable.lean": "4c602a3ef1865b2803331f2b76eaeaf91af49efb019dd5ac43ffc5a431ae95ba",
+      "source/LeanGoFsm/Properties.lean": "c1c3ea1ff99b4215dff1e3e57d04da80ce07d01d247bfaa492d3bb4230291f00",
+      "source/LeanGoFsm/Raised.lean": "a2d7f8dfe8cebbbd6be64870b107a24a83683161d98ec40c8832581ef4a766d0",
+      "source/LeanGoFsm/Regions.lean": "1fc74afef9374dda85c71ae78f8c20463baf9032507dfe6d5ea5bc1ce43cd107",
+      "source/LeanGoFsm/Specialize.lean": "50531e2375e34ddff4dd267dfae133d5045a29f5c6e9f943454568f10d3a8894",
+      "source/LeanGoFsm/Statechart.lean": "40b7785d89628812fa4ccdec2a31cbee854a3ab990959c0a66335dde5a7434c0",
+      "source/LeanGoFsm/Subchart.lean": "dbf249672769d767174cfc031a99a2738f469e1f829582aef0c4c4c0e5ca35a6",
+      "source/Release.lean": "f9858678596b0f1bfb701caed388dcb91e149053c9031cb1b33b48876dae178b",
+      "source/ReleaseModel.lean": "c8736260e28ac95e71303e65da7855217ba3866aa517d940f87c83ff2164626f",
+      "tool/lean-go/pipeline": "0ab58ea43c0002036916072da849b4880bc297598e8a2ce6fd23fa79e62cf335"
+    },
+    "types": [
+      {
+        "name": "Bool",
+        "constructors": [
+          {
+            "name": "Bool.false",
+            "tag": 0,
+            "fields": []
+          },
+          {
+            "name": "Bool.true",
+            "tag": 1,
+            "fields": []
+          }
+        ]
+      },
+      {
+        "name": "Release.Action",
+        "constructors": [
+          {
+            "name": "Release.Action.BuildApproved",
+            "tag": 0,
+            "fields": []
+          },
+          {
+            "name": "Release.Action.BuildReopened",
+            "tag": 1,
+            "fields": []
+          },
+          {
+            "name": "Release.Action.SecurityApproved",
+            "tag": 2,
+            "fields": []
+          },
+          {
+            "name": "Release.Action.SecurityReopened",
+            "tag": 3,
+            "fields": []
+          },
+          {
+            "name": "Release.Action.Publish",
+            "tag": 4,
+            "fields": []
+          }
+        ]
+      },
+      {
+        "name": "Release.Actions",
+        "constructors": [
+          {
+            "name": "Release.Actions.nil",
+            "tag": 0,
+            "fields": []
+          },
+          {
+            "name": "Release.Actions.cons",
+            "tag": 1,
+            "fields": [
+              "Release.Action",
+              "Release.Actions"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Release.Event",
+        "constructors": [
+          {
+            "name": "Release.Event.ApproveBuild",
+            "tag": 0,
+            "fields": []
+          },
+          {
+            "name": "Release.Event.ApproveSecurity",
+            "tag": 1,
+            "fields": []
+          },
+          {
+            "name": "Release.Event.ApproveBoth",
+            "tag": 2,
+            "fields": []
+          },
+          {
+            "name": "Release.Event.ApproveBuildReopenSecurity",
+            "tag": 3,
+            "fields": []
+          },
+          {
+            "name": "Release.Event.ReopenBuildApproveSecurity",
+            "tag": 4,
+            "fields": []
+          }
+        ]
+      },
+      {
+        "name": "Release.Result",
+        "constructors": [
+          {
+            "name": "Release.Result.mk",
+            "tag": 0,
+            "fields": [
+              "Release.State",
+              "Release.Actions"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Release.State",
+        "constructors": [
+          {
+            "name": "Release.State.SecurityOnly",
+            "tag": 0,
+            "fields": []
+          },
+          {
+            "name": "Release.State.Published",
+            "tag": 1,
+            "fields": []
+          },
+          {
+            "name": "Release.State.BuildOnly",
+            "tag": 2,
+            "fields": []
+          },
+          {
+            "name": "Release.State.Waiting",
+            "tag": 3,
+            "fields": []
+          }
+        ]
+      }
+    ],
+    "claims": [],
+    "rewrites": [],
+    "provenance": [
+      {
+        "name": "Release.Event",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "Release.Event.casesOn",
+        "dependencies": [
+          "Release.Event",
+          "Release.Event.ApproveBoth",
+          "Release.Event.ApproveBuild",
+          "Release.Event.ApproveBuildReopenSecurity",
+          "Release.Event.ApproveSecurity",
+          "Release.Event.ReopenBuildApproveSecurity",
+          "Release.Event.rec"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Release.Result",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "Release.State",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "Release.State.casesOn",
+        "dependencies": [
+          "Release.State",
+          "Release.State.BuildOnly",
+          "Release.State.Published",
+          "Release.State.SecurityOnly",
+          "Release.State.Waiting",
+          "Release.State.rec"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Release.enabled",
+        "dependencies": [
+          "Bool",
+          "Bool.false",
+          "Bool.true",
+          "Release.Event",
+          "Release.State",
+          "Release.instReprEvent.repr.match_1",
+          "Release.instReprState.repr.match_1",
+          "Unit"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Release.initialState",
+        "dependencies": [
+          "Release.State.Waiting"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Release.instReprEvent.repr.match_1",
+        "dependencies": [
+          "Release.Event",
+          "Release.Event.ApproveBoth",
+          "Release.Event.ApproveBuild",
+          "Release.Event.ApproveBuildReopenSecurity",
+          "Release.Event.ApproveSecurity",
+          "Release.Event.ReopenBuildApproveSecurity",
+          "Release.Event.casesOn",
+          "Unit",
+          "Unit.unit"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Release.instReprState.repr.match_1",
+        "dependencies": [
+          "Release.State",
+          "Release.State.BuildOnly",
+          "Release.State.Published",
+          "Release.State.SecurityOnly",
+          "Release.State.Waiting",
+          "Release.State.casesOn",
+          "Unit",
+          "Unit.unit"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Release.startResult",
+        "dependencies": [
+          "Release.Actions.nil",
+          "Release.Result.mk",
+          "Release.initialState"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "Release.stepResult",
+        "dependencies": [
+          "Release.Action.BuildApproved",
+          "Release.Action.BuildReopened",
+          "Release.Action.Publish",
+          "Release.Action.SecurityApproved",
+          "Release.Action.SecurityReopened",
+          "Release.Actions.cons",
+          "Release.Actions.nil",
+          "Release.Event",
+          "Release.Result",
+          "Release.Result.mk",
+          "Release.State",
+          "Release.State.BuildOnly",
+          "Release.State.Published",
+          "Release.State.SecurityOnly",
+          "Release.instReprEvent.repr.match_1",
+          "Release.instReprState.repr.match_1",
+          "Unit"
+        ],
+        "rewrites": []
+      }
+    ],
+    "functions": [
+      {
+        "name": "Release.enabled",
+        "params": [
+          {
+            "id": 1,
+            "type": "Release.State"
+          },
+          {
+            "id": 2,
+            "type": "Release.Event"
+          }
+        ],
+        "result": "Bool",
+        "body": {
+          "op": "cases",
+          "var": 1,
+          "type": "Release.State",
+          "result": "Bool",
+          "alts": [
+            {
+              "constructor": "Release.State.SecurityOnly",
+              "params": [],
+              "body": {
+                "op": "join",
+                "next": {
+                  "op": "cases",
+                  "var": 2,
+                  "type": "Release.Event",
+                  "result": "Bool",
+                  "alts": [
+                    {
+                      "constructor": "Release.Event.ApproveSecurity",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 5,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.false",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 5
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Release.Event.ReopenBuildApproveSecurity",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 6,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.false",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 6
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Release.Event.ApproveBuild",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 3,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Release.Event.ApproveBoth",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 3,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Release.Event.ApproveBuildReopenSecurity",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 3,
+                        "args": []
+                      }
+                    }
+                  ]
+                },
+                "join": {
+                  "id": 3,
+                  "params": [],
+                  "body": {
+                    "op": "let",
+                    "bind": {
+                      "id": 4,
+                      "type": "Bool"
+                    },
+                    "value": {
+                      "kind": "constructor",
+                      "name": "Bool.true",
+                      "args": []
+                    },
+                    "next": {
+                      "op": "return",
+                      "var": 4
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "constructor": "Release.State.Published",
+              "params": [],
+              "body": {
+                "op": "let",
+                "bind": {
+                  "id": 7,
+                  "type": "Bool"
+                },
+                "value": {
+                  "kind": "constructor",
+                  "name": "Bool.false",
+                  "args": []
+                },
+                "next": {
+                  "op": "return",
+                  "var": 7
+                }
+              }
+            },
+            {
+              "constructor": "Release.State.BuildOnly",
+              "params": [],
+              "body": {
+                "op": "join",
+                "next": {
+                  "op": "cases",
+                  "var": 2,
+                  "type": "Release.Event",
+                  "result": "Bool",
+                  "alts": [
+                    {
+                      "constructor": "Release.Event.ApproveSecurity",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 10,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.true",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 10
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Release.Event.ApproveBoth",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 11,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.true",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 11
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Release.Event.ReopenBuildApproveSecurity",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 12,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Bool.true",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 12
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Release.Event.ApproveBuild",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 8,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "Release.Event.ApproveBuildReopenSecurity",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 8,
+                        "args": []
+                      }
+                    }
+                  ]
+                },
+                "join": {
+                  "id": 8,
+                  "params": [],
+                  "body": {
+                    "op": "let",
+                    "bind": {
+                      "id": 9,
+                      "type": "Bool"
+                    },
+                    "value": {
+                      "kind": "constructor",
+                      "name": "Bool.false",
+                      "args": []
+                    },
+                    "next": {
+                      "op": "return",
+                      "var": 9
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "constructor": "Release.State.Waiting",
+              "params": [],
+              "body": {
+                "op": "let",
+                "bind": {
+                  "id": 13,
+                  "type": "Bool"
+                },
+                "value": {
+                  "kind": "constructor",
+                  "name": "Bool.true",
+                  "args": []
+                },
+                "next": {
+                  "op": "return",
+                  "var": 13
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "Release.initialState",
+        "params": [],
+        "result": "Release.State",
+        "body": {
+          "op": "let",
+          "bind": {
+            "id": 1,
+            "type": "Release.State"
+          },
+          "value": {
+            "kind": "constructor",
+            "name": "Release.State.Waiting",
+            "args": []
+          },
+          "next": {
+            "op": "return",
+            "var": 1
+          }
+        }
+      },
+      {
+        "name": "Release.startResult",
+        "params": [],
+        "result": "Release.Result",
+        "body": {
+          "op": "let",
+          "bind": {
+            "id": 1,
+            "type": "Release.State"
+          },
+          "value": {
+            "kind": "constructor",
+            "name": "Release.State.Waiting",
+            "args": []
+          },
+          "next": {
+            "op": "let",
+            "bind": {
+              "id": 2,
+              "type": "Release.Actions"
+            },
+            "value": {
+              "kind": "constructor",
+              "name": "Release.Actions.nil",
+              "args": []
+            },
+            "next": {
+              "op": "let",
+              "bind": {
+                "id": 3,
+                "type": "Release.Result"
+              },
+              "value": {
+                "kind": "constructor",
+                "name": "Release.Result.mk",
+                "args": [
+                  1,
+                  2
+                ]
+              },
+              "next": {
+                "op": "return",
+                "var": 3
+              }
+            }
+          }
+        }
+      },
+      {
+        "name": "Release.stepResult",
+        "params": [
+          {
+            "id": 1,
+            "type": "Release.State"
+          },
+          {
+            "id": 2,
+            "type": "Release.Event"
+          }
+        ],
+        "result": "Release.Result",
+        "body": {
+          "op": "join",
+          "next": {
+            "op": "join",
+            "next": {
+              "op": "join",
+              "next": {
+                "op": "cases",
+                "var": 1,
+                "type": "Release.State",
+                "result": "Release.Result",
+                "alts": [
+                  {
+                    "constructor": "Release.State.SecurityOnly",
+                    "params": [],
+                    "body": {
+                      "op": "join",
+                      "next": {
+                        "op": "cases",
+                        "var": 2,
+                        "type": "Release.Event",
+                        "result": "Release.Result",
+                        "alts": [
+                          {
+                            "constructor": "Release.Event.ApproveSecurity",
+                            "params": [],
+                            "body": {
+                              "op": "jump",
+                              "target": 3,
+                              "args": []
+                            }
+                          },
+                          {
+                            "constructor": "Release.Event.ApproveBuildReopenSecurity",
+                            "params": [],
+                            "body": {
+                              "op": "let",
+                              "bind": {
+                                "id": 28,
+                                "type": "Release.State"
+                              },
+                              "value": {
+                                "kind": "constructor",
+                                "name": "Release.State.BuildOnly",
+                                "args": []
+                              },
+                              "next": {
+                                "op": "let",
+                                "bind": {
+                                  "id": 29,
+                                  "type": "Release.Action"
+                                },
+                                "value": {
+                                  "kind": "constructor",
+                                  "name": "Release.Action.BuildApproved",
+                                  "args": []
+                                },
+                                "next": {
+                                  "op": "let",
+                                  "bind": {
+                                    "id": 30,
+                                    "type": "Release.Action"
+                                  },
+                                  "value": {
+                                    "kind": "constructor",
+                                    "name": "Release.Action.SecurityReopened",
+                                    "args": []
+                                  },
+                                  "next": {
+                                    "op": "let",
+                                    "bind": {
+                                      "id": 31,
+                                      "type": "Release.Actions"
+                                    },
+                                    "value": {
+                                      "kind": "constructor",
+                                      "name": "Release.Actions.nil",
+                                      "args": []
+                                    },
+                                    "next": {
+                                      "op": "let",
+                                      "bind": {
+                                        "id": 32,
+                                        "type": "Release.Actions"
+                                      },
+                                      "value": {
+                                        "kind": "constructor",
+                                        "name": "Release.Actions.cons",
+                                        "args": [
+                                          30,
+                                          31
+                                        ]
+                                      },
+                                      "next": {
+                                        "op": "let",
+                                        "bind": {
+                                          "id": 33,
+                                          "type": "Release.Actions"
+                                        },
+                                        "value": {
+                                          "kind": "constructor",
+                                          "name": "Release.Actions.cons",
+                                          "args": [
+                                            29,
+                                            32
+                                          ]
+                                        },
+                                        "next": {
+                                          "op": "let",
+                                          "bind": {
+                                            "id": 34,
+                                            "type": "Release.Result"
+                                          },
+                                          "value": {
+                                            "kind": "constructor",
+                                            "name": "Release.Result.mk",
+                                            "args": [
+                                              28,
+                                              33
+                                            ]
+                                          },
+                                          "next": {
+                                            "op": "return",
+                                            "var": 34
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "constructor": "Release.Event.ReopenBuildApproveSecurity",
+                            "params": [],
+                            "body": {
+                              "op": "jump",
+                              "target": 3,
+                              "args": []
+                            }
+                          },
+                          {
+                            "constructor": "Release.Event.ApproveBuild",
+                            "params": [],
+                            "body": {
+                              "op": "jump",
+                              "target": 20,
+                              "args": []
+                            }
+                          },
+                          {
+                            "constructor": "Release.Event.ApproveBoth",
+                            "params": [],
+                            "body": {
+                              "op": "jump",
+                              "target": 20,
+                              "args": []
+                            }
+                          }
+                        ]
+                      },
+                      "join": {
+                        "id": 20,
+                        "params": [],
+                        "body": {
+                          "op": "let",
+                          "bind": {
+                            "id": 21,
+                            "type": "Release.State"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "Release.State.Published",
+                            "args": []
+                          },
+                          "next": {
+                            "op": "let",
+                            "bind": {
+                              "id": 22,
+                              "type": "Release.Action"
+                            },
+                            "value": {
+                              "kind": "constructor",
+                              "name": "Release.Action.BuildApproved",
+                              "args": []
+                            },
+                            "next": {
+                              "op": "let",
+                              "bind": {
+                                "id": 23,
+                                "type": "Release.Action"
+                              },
+                              "value": {
+                                "kind": "constructor",
+                                "name": "Release.Action.Publish",
+                                "args": []
+                              },
+                              "next": {
+                                "op": "let",
+                                "bind": {
+                                  "id": 24,
+                                  "type": "Release.Actions"
+                                },
+                                "value": {
+                                  "kind": "constructor",
+                                  "name": "Release.Actions.nil",
+                                  "args": []
+                                },
+                                "next": {
+                                  "op": "let",
+                                  "bind": {
+                                    "id": 25,
+                                    "type": "Release.Actions"
+                                  },
+                                  "value": {
+                                    "kind": "constructor",
+                                    "name": "Release.Actions.cons",
+                                    "args": [
+                                      23,
+                                      24
+                                    ]
+                                  },
+                                  "next": {
+                                    "op": "let",
+                                    "bind": {
+                                      "id": 26,
+                                      "type": "Release.Actions"
+                                    },
+                                    "value": {
+                                      "kind": "constructor",
+                                      "name": "Release.Actions.cons",
+                                      "args": [
+                                        22,
+                                        25
+                                      ]
+                                    },
+                                    "next": {
+                                      "op": "let",
+                                      "bind": {
+                                        "id": 27,
+                                        "type": "Release.Result"
+                                      },
+                                      "value": {
+                                        "kind": "constructor",
+                                        "name": "Release.Result.mk",
+                                        "args": [
+                                          21,
+                                          26
+                                        ]
+                                      },
+                                      "next": {
+                                        "op": "return",
+                                        "var": 27
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "constructor": "Release.State.Published",
+                    "params": [],
+                    "body": {
+                      "op": "let",
+                      "bind": {
+                        "id": 35,
+                        "type": "Release.Actions"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "Release.Actions.nil",
+                        "args": []
+                      },
+                      "next": {
+                        "op": "let",
+                        "bind": {
+                          "id": 36,
+                          "type": "Release.Result"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Release.Result.mk",
+                          "args": [
+                            1,
+                            35
+                          ]
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 36
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "constructor": "Release.State.BuildOnly",
+                    "params": [],
+                    "body": {
+                      "op": "join",
+                      "next": {
+                        "op": "cases",
+                        "var": 2,
+                        "type": "Release.Event",
+                        "result": "Release.Result",
+                        "alts": [
+                          {
+                            "constructor": "Release.Event.ApproveSecurity",
+                            "params": [],
+                            "body": {
+                              "op": "jump",
+                              "target": 6,
+                              "args": []
+                            }
+                          },
+                          {
+                            "constructor": "Release.Event.ApproveBoth",
+                            "params": [],
+                            "body": {
+                              "op": "jump",
+                              "target": 6,
+                              "args": []
+                            }
+                          },
+                          {
+                            "constructor": "Release.Event.ReopenBuildApproveSecurity",
+                            "params": [],
+                            "body": {
+                              "op": "let",
+                              "bind": {
+                                "id": 40,
+                                "type": "Release.State"
+                              },
+                              "value": {
+                                "kind": "constructor",
+                                "name": "Release.State.SecurityOnly",
+                                "args": []
+                              },
+                              "next": {
+                                "op": "let",
+                                "bind": {
+                                  "id": 41,
+                                  "type": "Release.Action"
+                                },
+                                "value": {
+                                  "kind": "constructor",
+                                  "name": "Release.Action.BuildReopened",
+                                  "args": []
+                                },
+                                "next": {
+                                  "op": "let",
+                                  "bind": {
+                                    "id": 42,
+                                    "type": "Release.Action"
+                                  },
+                                  "value": {
+                                    "kind": "constructor",
+                                    "name": "Release.Action.SecurityApproved",
+                                    "args": []
+                                  },
+                                  "next": {
+                                    "op": "let",
+                                    "bind": {
+                                      "id": 43,
+                                      "type": "Release.Actions"
+                                    },
+                                    "value": {
+                                      "kind": "constructor",
+                                      "name": "Release.Actions.nil",
+                                      "args": []
+                                    },
+                                    "next": {
+                                      "op": "let",
+                                      "bind": {
+                                        "id": 44,
+                                        "type": "Release.Actions"
+                                      },
+                                      "value": {
+                                        "kind": "constructor",
+                                        "name": "Release.Actions.cons",
+                                        "args": [
+                                          42,
+                                          43
+                                        ]
+                                      },
+                                      "next": {
+                                        "op": "let",
+                                        "bind": {
+                                          "id": 45,
+                                          "type": "Release.Actions"
+                                        },
+                                        "value": {
+                                          "kind": "constructor",
+                                          "name": "Release.Actions.cons",
+                                          "args": [
+                                            41,
+                                            44
+                                          ]
+                                        },
+                                        "next": {
+                                          "op": "let",
+                                          "bind": {
+                                            "id": 46,
+                                            "type": "Release.Result"
+                                          },
+                                          "value": {
+                                            "kind": "constructor",
+                                            "name": "Release.Result.mk",
+                                            "args": [
+                                              40,
+                                              45
+                                            ]
+                                          },
+                                          "next": {
+                                            "op": "return",
+                                            "var": 46
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "constructor": "Release.Event.ApproveBuild",
+                            "params": [],
+                            "body": {
+                              "op": "jump",
+                              "target": 37,
+                              "args": []
+                            }
+                          },
+                          {
+                            "constructor": "Release.Event.ApproveBuildReopenSecurity",
+                            "params": [],
+                            "body": {
+                              "op": "jump",
+                              "target": 37,
+                              "args": []
+                            }
+                          }
+                        ]
+                      },
+                      "join": {
+                        "id": 37,
+                        "params": [],
+                        "body": {
+                          "op": "let",
+                          "bind": {
+                            "id": 38,
+                            "type": "Release.Actions"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "Release.Actions.nil",
+                            "args": []
+                          },
+                          "next": {
+                            "op": "let",
+                            "bind": {
+                              "id": 39,
+                              "type": "Release.Result"
+                            },
+                            "value": {
+                              "kind": "constructor",
+                              "name": "Release.Result.mk",
+                              "args": [
+                                1,
+                                38
+                              ]
+                            },
+                            "next": {
+                              "op": "return",
+                              "var": 39
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "constructor": "Release.State.Waiting",
+                    "params": [],
+                    "body": {
+                      "op": "join",
+                      "next": {
+                        "op": "cases",
+                        "var": 2,
+                        "type": "Release.Event",
+                        "result": "Release.Result",
+                        "alts": [
+                          {
+                            "constructor": "Release.Event.ApproveSecurity",
+                            "params": [],
+                            "body": {
+                              "op": "jump",
+                              "target": 14,
+                              "args": []
+                            }
+                          },
+                          {
+                            "constructor": "Release.Event.ApproveBoth",
+                            "params": [],
+                            "body": {
+                              "op": "let",
+                              "bind": {
+                                "id": 53,
+                                "type": "Release.State"
+                              },
+                              "value": {
+                                "kind": "constructor",
+                                "name": "Release.State.Published",
+                                "args": []
+                              },
+                              "next": {
+                                "op": "let",
+                                "bind": {
+                                  "id": 54,
+                                  "type": "Release.Action"
+                                },
+                                "value": {
+                                  "kind": "constructor",
+                                  "name": "Release.Action.BuildApproved",
+                                  "args": []
+                                },
+                                "next": {
+                                  "op": "let",
+                                  "bind": {
+                                    "id": 55,
+                                    "type": "Release.Action"
+                                  },
+                                  "value": {
+                                    "kind": "constructor",
+                                    "name": "Release.Action.SecurityApproved",
+                                    "args": []
+                                  },
+                                  "next": {
+                                    "op": "let",
+                                    "bind": {
+                                      "id": 56,
+                                      "type": "Release.Action"
+                                    },
+                                    "value": {
+                                      "kind": "constructor",
+                                      "name": "Release.Action.Publish",
+                                      "args": []
+                                    },
+                                    "next": {
+                                      "op": "let",
+                                      "bind": {
+                                        "id": 57,
+                                        "type": "Release.Actions"
+                                      },
+                                      "value": {
+                                        "kind": "constructor",
+                                        "name": "Release.Actions.nil",
+                                        "args": []
+                                      },
+                                      "next": {
+                                        "op": "let",
+                                        "bind": {
+                                          "id": 58,
+                                          "type": "Release.Actions"
+                                        },
+                                        "value": {
+                                          "kind": "constructor",
+                                          "name": "Release.Actions.cons",
+                                          "args": [
+                                            56,
+                                            57
+                                          ]
+                                        },
+                                        "next": {
+                                          "op": "let",
+                                          "bind": {
+                                            "id": 59,
+                                            "type": "Release.Actions"
+                                          },
+                                          "value": {
+                                            "kind": "constructor",
+                                            "name": "Release.Actions.cons",
+                                            "args": [
+                                              55,
+                                              58
+                                            ]
+                                          },
+                                          "next": {
+                                            "op": "let",
+                                            "bind": {
+                                              "id": 60,
+                                              "type": "Release.Actions"
+                                            },
+                                            "value": {
+                                              "kind": "constructor",
+                                              "name": "Release.Actions.cons",
+                                              "args": [
+                                                54,
+                                                59
+                                              ]
+                                            },
+                                            "next": {
+                                              "op": "let",
+                                              "bind": {
+                                                "id": 61,
+                                                "type": "Release.Result"
+                                              },
+                                              "value": {
+                                                "kind": "constructor",
+                                                "name": "Release.Result.mk",
+                                                "args": [
+                                                  53,
+                                                  60
+                                                ]
+                                              },
+                                              "next": {
+                                                "op": "return",
+                                                "var": 61
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "constructor": "Release.Event.ReopenBuildApproveSecurity",
+                            "params": [],
+                            "body": {
+                              "op": "jump",
+                              "target": 14,
+                              "args": []
+                            }
+                          },
+                          {
+                            "constructor": "Release.Event.ApproveBuild",
+                            "params": [],
+                            "body": {
+                              "op": "jump",
+                              "target": 47,
+                              "args": []
+                            }
+                          },
+                          {
+                            "constructor": "Release.Event.ApproveBuildReopenSecurity",
+                            "params": [],
+                            "body": {
+                              "op": "jump",
+                              "target": 47,
+                              "args": []
+                            }
+                          }
+                        ]
+                      },
+                      "join": {
+                        "id": 47,
+                        "params": [],
+                        "body": {
+                          "op": "let",
+                          "bind": {
+                            "id": 48,
+                            "type": "Release.State"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "Release.State.BuildOnly",
+                            "args": []
+                          },
+                          "next": {
+                            "op": "let",
+                            "bind": {
+                              "id": 49,
+                              "type": "Release.Action"
+                            },
+                            "value": {
+                              "kind": "constructor",
+                              "name": "Release.Action.BuildApproved",
+                              "args": []
+                            },
+                            "next": {
+                              "op": "let",
+                              "bind": {
+                                "id": 50,
+                                "type": "Release.Actions"
+                              },
+                              "value": {
+                                "kind": "constructor",
+                                "name": "Release.Actions.nil",
+                                "args": []
+                              },
+                              "next": {
+                                "op": "let",
+                                "bind": {
+                                  "id": 51,
+                                  "type": "Release.Actions"
+                                },
+                                "value": {
+                                  "kind": "constructor",
+                                  "name": "Release.Actions.cons",
+                                  "args": [
+                                    49,
+                                    50
+                                  ]
+                                },
+                                "next": {
+                                  "op": "let",
+                                  "bind": {
+                                    "id": 52,
+                                    "type": "Release.Result"
+                                  },
+                                  "value": {
+                                    "kind": "constructor",
+                                    "name": "Release.Result.mk",
+                                    "args": [
+                                      48,
+                                      51
+                                    ]
+                                  },
+                                  "next": {
+                                    "op": "return",
+                                    "var": 52
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              "join": {
+                "id": 14,
+                "params": [],
+                "body": {
+                  "op": "let",
+                  "bind": {
+                    "id": 15,
+                    "type": "Release.State"
+                  },
+                  "value": {
+                    "kind": "constructor",
+                    "name": "Release.State.SecurityOnly",
+                    "args": []
+                  },
+                  "next": {
+                    "op": "let",
+                    "bind": {
+                      "id": 16,
+                      "type": "Release.Action"
+                    },
+                    "value": {
+                      "kind": "constructor",
+                      "name": "Release.Action.SecurityApproved",
+                      "args": []
+                    },
+                    "next": {
+                      "op": "let",
+                      "bind": {
+                        "id": 17,
+                        "type": "Release.Actions"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "Release.Actions.nil",
+                        "args": []
+                      },
+                      "next": {
+                        "op": "let",
+                        "bind": {
+                          "id": 18,
+                          "type": "Release.Actions"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Release.Actions.cons",
+                          "args": [
+                            16,
+                            17
+                          ]
+                        },
+                        "next": {
+                          "op": "let",
+                          "bind": {
+                            "id": 19,
+                            "type": "Release.Result"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "Release.Result.mk",
+                            "args": [
+                              15,
+                              18
+                            ]
+                          },
+                          "next": {
+                            "op": "return",
+                            "var": 19
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "join": {
+              "id": 6,
+              "params": [],
+              "body": {
+                "op": "let",
+                "bind": {
+                  "id": 7,
+                  "type": "Release.State"
+                },
+                "value": {
+                  "kind": "constructor",
+                  "name": "Release.State.Published",
+                  "args": []
+                },
+                "next": {
+                  "op": "let",
+                  "bind": {
+                    "id": 8,
+                    "type": "Release.Action"
+                  },
+                  "value": {
+                    "kind": "constructor",
+                    "name": "Release.Action.SecurityApproved",
+                    "args": []
+                  },
+                  "next": {
+                    "op": "let",
+                    "bind": {
+                      "id": 9,
+                      "type": "Release.Action"
+                    },
+                    "value": {
+                      "kind": "constructor",
+                      "name": "Release.Action.Publish",
+                      "args": []
+                    },
+                    "next": {
+                      "op": "let",
+                      "bind": {
+                        "id": 10,
+                        "type": "Release.Actions"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "Release.Actions.nil",
+                        "args": []
+                      },
+                      "next": {
+                        "op": "let",
+                        "bind": {
+                          "id": 11,
+                          "type": "Release.Actions"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "Release.Actions.cons",
+                          "args": [
+                            9,
+                            10
+                          ]
+                        },
+                        "next": {
+                          "op": "let",
+                          "bind": {
+                            "id": 12,
+                            "type": "Release.Actions"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "Release.Actions.cons",
+                            "args": [
+                              8,
+                              11
+                            ]
+                          },
+                          "next": {
+                            "op": "let",
+                            "bind": {
+                              "id": 13,
+                              "type": "Release.Result"
+                            },
+                            "value": {
+                              "kind": "constructor",
+                              "name": "Release.Result.mk",
+                              "args": [
+                                7,
+                                12
+                              ]
+                            },
+                            "next": {
+                              "op": "return",
+                              "var": 13
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "join": {
+            "id": 3,
+            "params": [],
+            "body": {
+              "op": "let",
+              "bind": {
+                "id": 4,
+                "type": "Release.Actions"
+              },
+              "value": {
+                "kind": "constructor",
+                "name": "Release.Actions.nil",
+                "args": []
+              },
+              "next": {
+                "op": "let",
+                "bind": {
+                  "id": 5,
+                  "type": "Release.Result"
+                },
+                "value": {
+                  "kind": "constructor",
+                  "name": "Release.Result.mk",
+                  "args": [
+                    1,
+                    4
+                  ]
+                },
+                "next": {
+                  "op": "return",
+                  "var": 5
+                }
+              }
+            }
+          }
+        }
+      }
+    ],
+    "api": {
+      "parameters": {
+        "Release.enabled": [
+          "state",
+          "event"
+        ],
+        "Release.initialState": [],
+        "Release.startResult": [],
+        "Release.stepResult": [
+          "state",
+          "event"
+        ]
+      },
+      "records": {
+        "Release.Result": [
+          "state",
+          "actions"
+        ]
+      }
+    }
+  },
+  "generated_files": {
+    "functions.go": "347e38f9a0902de047afb62baf5f2caf371f7c9703ed9cbd2650bd5f6c536a40",
+    "native.go": "04e7018fe7b73bee95840c162549cf52bd4c036b30636f05b3cce55b7686a5de",
+    "types.go": "1c6ed26e6e8eed8a622516dc8dd41ca12b2d28d1928560fb6ec90258dc0cb9e1"
+  },
+  "evidence": "Tested/trusted extraction; not an end-to-end proof of Go correctness. Native mode enforces no resource budgets other than MaxDepth.",
+  "primitives": [],
+  "go_api": {
+    "types": {
+      "Bool": {
+        "go": "bool",
+        "kind": "bool"
+      },
+      "Release.Action": {
+        "go": "Action",
+        "kind": "sum",
+        "zero": "Release.Action.BuildApproved",
+        "constructors": {
+          "Release.Action.BuildApproved": "ActionBuildApproved",
+          "Release.Action.BuildReopened": "ActionBuildReopened",
+          "Release.Action.Publish": "ActionPublish",
+          "Release.Action.SecurityApproved": "ActionSecurityApproved",
+          "Release.Action.SecurityReopened": "ActionSecurityReopened"
+        },
+        "is": {
+          "Release.Action.BuildApproved": "IsBuildApproved",
+          "Release.Action.BuildReopened": "IsBuildReopened",
+          "Release.Action.Publish": "IsPublish",
+          "Release.Action.SecurityApproved": "IsSecurityApproved",
+          "Release.Action.SecurityReopened": "IsSecurityReopened"
+        },
+        "string": "String"
+      },
+      "Release.Actions": {
+        "go": "Actions",
+        "kind": "boxed",
+        "zero": "Release.Actions.nil",
+        "constructors": {
+          "Release.Actions.cons": "ActionsCons",
+          "Release.Actions.nil": "ActionsNil"
+        },
+        "is": {
+          "Release.Actions.cons": "IsCons",
+          "Release.Actions.nil": "IsNil"
+        },
+        "as": {
+          "Release.Actions.cons": "AsCons"
+        }
+      },
+      "Release.Event": {
+        "go": "Event",
+        "kind": "sum",
+        "zero": "Release.Event.ApproveBuild",
+        "constructors": {
+          "Release.Event.ApproveBoth": "EventApproveBoth",
+          "Release.Event.ApproveBuild": "EventApproveBuild",
+          "Release.Event.ApproveBuildReopenSecurity": "EventApproveBuildReopenSecurity",
+          "Release.Event.ApproveSecurity": "EventApproveSecurity",
+          "Release.Event.ReopenBuildApproveSecurity": "EventReopenBuildApproveSecurity"
+        },
+        "is": {
+          "Release.Event.ApproveBoth": "IsApproveBoth",
+          "Release.Event.ApproveBuild": "IsApproveBuild",
+          "Release.Event.ApproveBuildReopenSecurity": "IsApproveBuildReopenSecurity",
+          "Release.Event.ApproveSecurity": "IsApproveSecurity",
+          "Release.Event.ReopenBuildApproveSecurity": "IsReopenBuildApproveSecurity"
+        },
+        "string": "String"
+      },
+      "Release.Result": {
+        "go": "Result",
+        "kind": "record",
+        "zero": "Release.Result.mk",
+        "fields": [
+          "State",
+          "Actions"
+        ]
+      },
+      "Release.State": {
+        "go": "State",
+        "kind": "sum",
+        "zero": "Release.State.SecurityOnly",
+        "constructors": {
+          "Release.State.BuildOnly": "StateBuildOnly",
+          "Release.State.Published": "StatePublished",
+          "Release.State.SecurityOnly": "StateSecurityOnly",
+          "Release.State.Waiting": "StateWaiting"
+        },
+        "is": {
+          "Release.State.BuildOnly": "IsBuildOnly",
+          "Release.State.Published": "IsPublished",
+          "Release.State.SecurityOnly": "IsSecurityOnly",
+          "Release.State.Waiting": "IsWaiting"
+        },
+        "string": "String"
+      },
+      "UInt16": {
+        "go": "uint16",
+        "kind": "scalar"
+      },
+      "UInt32": {
+        "go": "uint32",
+        "kind": "scalar"
+      },
+      "UInt64": {
+        "go": "uint64",
+        "kind": "scalar"
+      },
+      "UInt8": {
+        "go": "uint8",
+        "kind": "scalar"
+      }
+    },
+    "functions": {
+      "Release.enabled": {
+        "go": "Enabled",
+        "params": [
+          "state",
+          "event"
+        ],
+        "error": false
+      },
+      "Release.initialState": {
+        "go": "InitialState",
+        "params": [],
+        "error": false
+      },
+      "Release.startResult": {
+        "go": "StartResult",
+        "params": [],
+        "error": false
+      },
+      "Release.stepResult": {
+        "go": "StepResult",
+        "params": [
+          "state",
+          "event"
+        ],
+        "error": false
+      }
+    }
+  }
+}

@@ -1,0 +1,89 @@
+{
+  "assurance": "Kernel-replayed source statements; extraction and Go execution remain tested and trusted.",
+  "claims": [
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "ReleaseContract.traceAgreement",
+      "name": "ReleaseProofs.dispatch_agreement",
+      "statement": "∀ (s : Release.State) (es : List Release.Event), Eq (Prod (Option ReleaseModel.Pair) (List (Sum ReleaseModel.RegionAction Unit))) (Prod.mk (Option ReleaseModel.Pair) (List (Sum ReleaseModel.RegionAction Unit)) (ReleaseContract.configuration (Prod.fst Release.State (List Release.Action) (LeanGoFsm.Machine.runFrom Release.State Release.Event Release.Action Release.instDecidableEqState Release.instFintypeState Release.instFintypeEvent Release.machine s es))) (List.map Release.Action (Sum ReleaseModel.RegionAction Unit) ReleaseContract.effect (Prod.snd Release.State (List Release.Action) (LeanGoFsm.Machine.runFrom Release.State Release.Event Release.Action Release.instDecidableEqState Release.instFintypeState Release.instFintypeEvent Release.machine s es)))) (LeanGoFsm.Machine.runFrom (Option ReleaseModel.Pair) ReleaseModel.Observation (Sum ReleaseModel.RegionAction Unit) (fun (a : Option ReleaseModel.Pair) => fun (b : Option ReleaseModel.Pair) => Option.instDecidableEq ReleaseModel.Pair (fun (a_1 : ReleaseModel.Pair) => fun (b_1 : ReleaseModel.Pair) => instDecidableEqProd ReleaseModel.Gate.State ReleaseModel.Gate.State ReleaseModel.Gate.instDecidableEqState ReleaseModel.Gate.instDecidableEqState a_1 b_1) a b) (LeanGoFsm.instFintypeOption ReleaseModel.Pair (LeanGoFsm.instFintypeProd ReleaseModel.Gate.State ReleaseModel.Gate.State ReleaseModel.Gate.instFintypeState ReleaseModel.Gate.instFintypeState)) ReleaseModel.instFintypeObservation (LeanGoFsm.ParallelCompletion.machine ReleaseModel.Pair ReleaseModel.Observation ReleaseModel.RegionAction (fun (a : ReleaseModel.Pair) => fun (b : ReleaseModel.Pair) => instDecidableEqProd ReleaseModel.Gate.State ReleaseModel.Gate.State ReleaseModel.Gate.instDecidableEqState ReleaseModel.Gate.instDecidableEqState a b) (LeanGoFsm.instFintypeProd ReleaseModel.Gate.State ReleaseModel.Gate.State ReleaseModel.Gate.instFintypeState ReleaseModel.Gate.instFintypeState) ReleaseModel.instFintypeObservation ReleaseModel.release) (ReleaseContract.configuration s) (List.map Release.Event ReleaseModel.Observation ReleaseContract.observation es))"
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "ReleaseContract.enabledAgreement",
+      "name": "ReleaseProofs.enabled_agreement",
+      "statement": "∀ (s : Release.State) (e : Release.Event), Eq Bool (Release.enabled s e) (Option.elim ReleaseModel.Pair Bool (ReleaseContract.configuration s) Bool.false (fun (pair : ReleaseModel.Pair) => LeanGoFsm.Machine.Handlers.enabled (Prod ReleaseModel.Gate.State ReleaseModel.Gate.State) ReleaseModel.Observation (Sum ReleaseModel.Gate.Action ReleaseModel.Gate.Action) (fun (a : Prod ReleaseModel.Gate.State ReleaseModel.Gate.State) => fun (b : Prod ReleaseModel.Gate.State ReleaseModel.Gate.State) => instDecidableEqProd ReleaseModel.Gate.State ReleaseModel.Gate.State ReleaseModel.Gate.instDecidableEqState ReleaseModel.Gate.instDecidableEqState a b) (LeanGoFsm.instFintypeProd ReleaseModel.Gate.State ReleaseModel.Gate.State ReleaseModel.Gate.instFintypeState ReleaseModel.Gate.instFintypeState) ReleaseModel.instFintypeObservation (LeanGoFsm.Machine.syncProduct ReleaseModel.Gate.State ReleaseModel.Gate.Event ReleaseModel.Gate.State ReleaseModel.Gate.Event ReleaseModel.Gate.Action ReleaseModel.Gate.Action ReleaseModel.Observation ReleaseModel.Gate.instDecidableEqState ReleaseModel.Gate.instFintypeState ReleaseModel.Gate.instFintypeEvent ReleaseModel.Gate.instDecidableEqState ReleaseModel.Gate.instFintypeState ReleaseModel.Gate.instFintypeEvent ReleaseModel.Gate.machine ReleaseModel.Gate.machine ReleaseModel.instFintypeObservation ReleaseModel.buildInput ReleaseModel.securityInput) ReleaseModel.handlers pair (ReleaseContract.observation e)))"
+    },
+    {
+      "axioms": [],
+      "expected": "ReleaseContract.committedJoin",
+      "name": "ReleaseProofs.publish_after_both_updates",
+      "statement": "∀ (s : Release.State) (e : Release.Event), ReleaseContract.committedJoin.match_1 (fun (x : Option ReleaseModel.Pair) => Prop) (ReleaseContract.configuration s) (fun (x : Unit) => Eq (Prod Release.State (List Release.Action)) (Release.step s e) (Prod.mk Release.State (List Release.Action) s (List.nil Release.Action))) (fun (b : ReleaseModel.Gate.State) => fun (g : ReleaseModel.Gate.State) => Eq Bool (List.contains Release.Action (instBEqOfDecidableEq Release.Action Release.instDecidableEqAction) (Prod.snd Release.State (List Release.Action) (Release.step s e)) Release.Action.Publish) (Bool.and (BEq.beq ReleaseModel.Gate.State (instBEqOfDecidableEq ReleaseModel.Gate.State ReleaseModel.Gate.instDecidableEqState) (Prod.fst ReleaseModel.Gate.State (List ReleaseModel.Gate.Action) (ReleaseModel.Gate.step b (ReleaseModel.buildInput (ReleaseContract.observation e)))) ReleaseModel.Gate.State.Approved) (BEq.beq ReleaseModel.Gate.State (instBEqOfDecidableEq ReleaseModel.Gate.State ReleaseModel.Gate.instDecidableEqState) (Prod.fst ReleaseModel.Gate.State (List ReleaseModel.Gate.Action) (ReleaseModel.Gate.step g (ReleaseModel.securityInput (ReleaseContract.observation e)))) ReleaseModel.Gate.State.Approved)))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "ReleaseContract.publishCount",
+      "name": "ReleaseProofs.publish_once",
+      "statement": "∀ (s : Release.State) (es : List Release.Event), Eq Nat (List.count Release.Action (instBEqOfDecidableEq Release.Action Release.instDecidableEqAction) Release.Action.Publish (Prod.snd Release.State (List Release.Action) (LeanGoFsm.Machine.runFrom Release.State Release.Event Release.Action Release.instDecidableEqState Release.instFintypeState Release.instFintypeEvent Release.machine s es))) (ite Nat (Eq Release.State s Release.State.Published) (Release.instDecidableEqState s Release.State.Published) (OfNat.ofNat Nat 0 (instOfNatNat 0)) (ite Nat (Eq Release.State (Prod.fst Release.State (List Release.Action) (LeanGoFsm.Machine.runFrom Release.State Release.Event Release.Action Release.instDecidableEqState Release.instFintypeState Release.instFintypeEvent Release.machine s es)) Release.State.Published) (Release.instDecidableEqState (Prod.fst Release.State (List Release.Action) (LeanGoFsm.Machine.runFrom Release.State Release.Event Release.Action Release.instDecidableEqState Release.instFintypeState Release.instFintypeEvent Release.machine s es)) Release.State.Published) (OfNat.ofNat Nat 1 (instOfNatNat 1)) (OfNat.ofNat Nat 0 (instOfNatNat 0))))"
+    },
+    {
+      "axioms": [],
+      "expected": "ReleaseContract.startup",
+      "name": "ReleaseProofs.startup_agreement",
+      "statement": "And (Eq Release.State Release.initialState Release.State.Waiting) (And (Eq Release.State (Release.Result.state Release.startResult) Release.initialState) (Eq (List Release.Action) (Release.Actions.toList (Release.Result.actions Release.startResult)) (List.nil Release.Action)))"
+    }
+  ],
+  "contract_sha256": "c8159e1f1acec12c3c942945e10f1bdcfc19785cd827aa198957b1a191bb925f",
+  "generated_manifest_sha256": "388547db3c719542e72975aba0df42cc165e70b8fde8f72c8d42bc1257928046",
+  "generated_mode": "native",
+  "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+  "lean_version": "4.36.0",
+  "module": "Release",
+  "project_inputs": {
+    "proof/ReleaseContract.lean": "2be0619ed3a131533a5f4f8bf54d809acac2434b76a4a64f67521e691b1b2461",
+    "proof/ReleaseProofs.lean": "e105fdbf41a5ea2321460542cdb37e16ca7829fe2a2930b5b9953fd0002d628d",
+    "source/LeanGoFsm.lean": "15c0ac43060321d2407b5eacb6f06086d675fac4ef8d4f321761b97efbf743fc",
+    "source/LeanGoFsm/Completion.lean": "b5153110d44acdd6e917aab0840c667c96c9bbc38ded18b861009db96e124bab",
+    "source/LeanGoFsm/Core.lean": "044f4b5ebd4a326630f66973611d71ef4a0059fe382582322148ec0325c3dfa6",
+    "source/LeanGoFsm/DSL.lean": "3746fe5d164b2d36a2a4cc16f5662d62b467b6c59eb4720e76363a91cf32dcdd",
+    "source/LeanGoFsm/Deferral.lean": "d0aa9b7eedb74696b72c109ed043d91faa97e37b4abf1f028c6d070405deb30e",
+    "source/LeanGoFsm/Effects.lean": "565ef63bf17cd123614994301c044cc846ce1fb88d34009f08b299a8905a8131",
+    "source/LeanGoFsm/Explanation.lean": "ee9c20c29ce5d39f62c78c4c9d4f7fd5e5d6c0c54fe51ee4f881e8b9895d6b6e",
+    "source/LeanGoFsm/GuardedChoice.lean": "f6411a95fc73ff1291fbe3ad1084a1237c81b21a7c2a377298cca06a75bf7d29",
+    "source/LeanGoFsm/Inputs.lean": "3f0ac5043508635832e586c0ef5c6788af5868b1ef851422ec886a2edfa4df60",
+    "source/LeanGoFsm/Mailbox.lean": "be5100b0ad6f873afbd289deee7e0b90fede84d569722a88877b65383d1688aa",
+    "source/LeanGoFsm/Migration.lean": "dc50aa7b9843141e00993d6932a87463490884ede1c3ab90da7de38a9bd00f5b",
+    "source/LeanGoFsm/OnChange.lean": "f3a857243ea6b633f08a7237843809ee6196c85b836034640b9d01b5b12b5d82",
+    "source/LeanGoFsm/ParallelCompletion.lean": "3299c2b51d7acef062fd78e9c0e2b7c29aad4c03397945a709cbcda800e4b21a",
+    "source/LeanGoFsm/Product.lean": "2bcdc87a00f969bfb0296d112a57b45b8a1448a11a84a751e5a0af006b29c541",
+    "source/LeanGoFsm/ProductTable.lean": "4c602a3ef1865b2803331f2b76eaeaf91af49efb019dd5ac43ffc5a431ae95ba",
+    "source/LeanGoFsm/Properties.lean": "c1c3ea1ff99b4215dff1e3e57d04da80ce07d01d247bfaa492d3bb4230291f00",
+    "source/LeanGoFsm/Raised.lean": "a2d7f8dfe8cebbbd6be64870b107a24a83683161d98ec40c8832581ef4a766d0",
+    "source/LeanGoFsm/Regions.lean": "1fc74afef9374dda85c71ae78f8c20463baf9032507dfe6d5ea5bc1ce43cd107",
+    "source/LeanGoFsm/Specialize.lean": "50531e2375e34ddff4dd267dfae133d5045a29f5c6e9f943454568f10d3a8894",
+    "source/LeanGoFsm/Statechart.lean": "40b7785d89628812fa4ccdec2a31cbee854a3ab990959c0a66335dde5a7434c0",
+    "source/LeanGoFsm/Subchart.lean": "dbf249672769d767174cfc031a99a2738f469e1f829582aef0c4c4c0e5ca35a6",
+    "source/Release.lean": "f9858678596b0f1bfb701caed388dcb91e149053c9031cb1b33b48876dae178b",
+    "source/ReleaseModel.lean": "c8736260e28ac95e71303e65da7855217ba3866aa517d940f87c83ff2164626f"
+  },
+  "roots": [
+    "Release.enabled",
+    "Release.initialState",
+    "Release.startResult",
+    "Release.stepResult"
+  ],
+  "schema": "lean-go-proof-evidence/v3",
+  "tool_inputs": {
+    "producer/LeanGo/Proofs/Check.lean": "18424adfd8114a2d3ded2f064a4be53199d3c3f2b06b2da3ab73d9394c3b3fbd",
+    "producer/lean-toolchain": "582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a",
+    "tool/lean-go/pipeline": "0ab58ea43c0002036916072da849b4880bc297598e8a2ce6fd23fa79e62cf335",
+    "tool/lean-go/proofcheck": "1028c76cec315fee431dec9519cfdca41e8cc8898ca2b1ccd4e7db57efed1ad7"
+  }
+}
