@@ -11,9 +11,11 @@ private theorem one_step (s : State) (e : Event) :
   rw [Subchart.inlined_step]
   cases s <;> cases e <;> rfl
 
+theorem inlining_agreement : inliningAgreement := Subchart.inlined_runFrom child workflows
+
 theorem port_trace_agreement : traceAgreement := by
   intro s es
-  rw [← Subchart.inlined_runFrom]
+  rw [← inlining_agreement]
   induction es generalizing s with
   | nil => rfl
   | cons e es ih =>
@@ -22,5 +24,9 @@ theorem port_trace_agreement : traceAgreement := by
     rfl
 
 theorem enabled_agreement : enabledAgreement := by intro s e; cases s <;> cases e <;> rfl
+
+theorem proof_phase_cancellation : cancelProofPhase := ⟨rfl, rfl⟩
+
+theorem hello_consumes_cancel : helloConsumesCancel := by intro site; cases site <;> exact ⟨rfl, rfl⟩
 
 end DeviceProofs

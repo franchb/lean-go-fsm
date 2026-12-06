@@ -6,7 +6,10 @@
   "roots": ["Device.stepResult", "Device.initialState", "Device.startResult", "Device.enabled"],
   "claims": [
     {"theorem": "DeviceProofs.startup_agreement", "expected": "DeviceContract.startup"},
+    {"theorem": "DeviceProofs.inlining_agreement", "expected": "DeviceContract.inliningAgreement"},
     {"theorem": "DeviceProofs.port_trace_agreement", "expected": "DeviceContract.traceAgreement"},
-    {"theorem": "DeviceProofs.enabled_agreement", "expected": "DeviceContract.enabledAgreement"}
+    {"theorem": "DeviceProofs.enabled_agreement", "expected": "DeviceContract.enabledAgreement"},
+    {"theorem": "DeviceProofs.proof_phase_cancellation", "expected": "DeviceContract.cancelProofPhase"},
+    {"theorem": "DeviceProofs.hello_consumes_cancel", "expected": "DeviceContract.helloConsumesCancel"}
   ]
 }
