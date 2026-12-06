@@ -152,6 +152,8 @@ Select the `inState` root for `InState(state, node)`. A flat machine has a node 
 
 Select the `enabledEvents` root to generate `EnabledEvents(state) []Event`. It lists each explicitly handled event kind once, in model declaration order, including inherited handlers. An empty list means the state handles no events. A particular payload can still fail its guard.
 
+Select the `explainResult` root on a chart with a specialized explanation table to generate `Explain(state, event)`. In rollout, an operator can see that abort suppressed the target update because both handlers would exit `TargetDown`. The report preserves the ordinary state and ordered actions and records each action's origin. [Explain a rollout review](examples/rollout/README.md#explain-a-rollout-review)
+
 For a typed model, define `enabledInput state data input := enabled state (classify data input)` and select the `enabledInput` root. Go callers can then use `EnabledInput(state, data, input)` before dispatch. The upload model proves this query agrees with the innermost handler selected for every state, payload and data value.
 
 ## Independent machines

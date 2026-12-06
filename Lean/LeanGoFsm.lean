@@ -14,3 +14,4 @@ import LeanGoFsm.Regions
 import LeanGoFsm.GuardedChoice
 import LeanGoFsm.Raised
 import LeanGoFsm.Subchart
+import LeanGoFsm.Explanation

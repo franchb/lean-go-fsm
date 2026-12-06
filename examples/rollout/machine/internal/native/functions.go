@@ -134,6 +134,165 @@ func EnabledEvents(v1 State) Events {
 	}
 }
 
+// ExplainResult is the Lean function Rollout.explainResult.
+func ExplainResult(state State, event Event) Explained {
+	{
+		{
+			{
+				{
+					{
+						{
+							{
+								{
+									switch state.tag {
+									case 0: // Rollout.State.NeitherReady
+										{
+											switch event.tag {
+											case 1: // Rollout.Event.ContainersNotReady
+												goto j3
+											case 2: // Rollout.Event.TargetHealthy
+												goto j7
+											case 3: // Rollout.Event.TargetUnhealthy
+												goto j3
+											case 4: // Rollout.Event.ObserveNeitherReady
+												goto j3
+											case 6: // Rollout.Event.ObserveTargetOnly
+												goto j7
+											case 7: // Rollout.Event.ObserveBothReady
+												v97 := Phase{tag: 1}
+												return Explained{State: State{tag: 3}, Decisions: Decisions{p: &decisionsNode{tag: 1, f1_0: Handler{tag: 1}, f1_1: Decisions{p: &decisionsNode{tag: 1, f1_0: Handler{tag: 2}, f1_1: Decisions{}}}}}, Emissions: Emissions{p: &emissionsNode{tag: 1, f1_0: Action{}, f1_1: v97, f1_2: Emissions{p: &emissionsNode{tag: 1, f1_0: Action{tag: 1}, f1_1: v97, f1_2: Emissions{p: &emissionsNode{tag: 1, f1_0: Action{tag: 2}, f1_1: Phase{tag: 3}, f1_2: Emissions{}}}}}}}}
+											case 8: // Rollout.Event.ReviewHealthyTarget
+												goto j7
+											case 9: // Rollout.Event.ReviewHealthyTargetAndAbort
+												v107 := Handler{}
+												v114 := Phase{}
+												return Explained{State: State{tag: 4}, Decisions: Decisions{p: &decisionsNode{tag: 1, f1_0: v107, f1_1: Decisions{p: &decisionsNode{tag: 2, f2_0: Handler{tag: 1}, f2_1: v107, f2_2: Node{tag: 9}, f2_3: Decisions{}}}}}, Emissions: Emissions{p: &emissionsNode{tag: 1, f1_0: Action{tag: 4}, f1_1: v114, f1_2: Emissions{p: &emissionsNode{tag: 1, f1_0: Action{tag: 5}, f1_1: v114, f1_2: Emissions{p: &emissionsNode{tag: 1, f1_0: Action{tag: 6}, f1_1: v114, f1_2: Emissions{p: &emissionsNode{tag: 1, f1_0: Action{tag: 7}, f1_1: Phase{tag: 1}, f1_2: Emissions{}}}}}}}}}}
+											case 0: // Rollout.Event.ContainersReady
+												goto j80
+											default: // Rollout.Event.ObserveContainersOnly
+												goto j80
+											}
+										}
+									j80:
+										return Explained{State: State{tag: 2}, Decisions: Decisions{p: &decisionsNode{tag: 1, f1_0: Handler{tag: 2}, f1_1: Decisions{}}}, Emissions: Emissions{p: &emissionsNode{tag: 1, f1_0: Action{}, f1_1: Phase{tag: 1}, f1_2: Emissions{}}}}
+									case 1: // Rollout.State.TargetOnly
+										{
+											switch event.tag {
+											case 1: // Rollout.Event.ContainersNotReady
+												goto j17
+											case 2: // Rollout.Event.TargetHealthy
+												goto j17
+											case 3: // Rollout.Event.TargetUnhealthy
+												goto j21
+											case 4: // Rollout.Event.ObserveNeitherReady
+												goto j21
+											case 5: // Rollout.Event.ObserveContainersOnly
+												v145 := Phase{tag: 1}
+												return Explained{State: State{tag: 2}, Decisions: Decisions{p: &decisionsNode{tag: 1, f1_0: Handler{tag: 1}, f1_1: Decisions{p: &decisionsNode{tag: 1, f1_0: Handler{tag: 2}, f1_1: Decisions{}}}}}, Emissions: Emissions{p: &emissionsNode{tag: 1, f1_0: Action{}, f1_1: v145, f1_2: Emissions{p: &emissionsNode{tag: 1, f1_0: Action{tag: 1}, f1_1: v145, f1_2: Emissions{}}}}}}
+											case 6: // Rollout.Event.ObserveTargetOnly
+												goto j17
+											case 8: // Rollout.Event.ReviewHealthyTarget
+												goto j17
+											case 9: // Rollout.Event.ReviewHealthyTargetAndAbort
+												v156 := Phase{}
+												return Explained{State: State{tag: 4}, Decisions: Decisions{p: &decisionsNode{tag: 1, f1_0: Handler{}, f1_1: Decisions{}}}, Emissions: Emissions{p: &emissionsNode{tag: 1, f1_0: Action{tag: 4}, f1_1: v156, f1_2: Emissions{p: &emissionsNode{tag: 1, f1_0: Action{tag: 5}, f1_1: v156, f1_2: Emissions{p: &emissionsNode{tag: 1, f1_0: Action{tag: 6}, f1_1: v156, f1_2: Emissions{p: &emissionsNode{tag: 1, f1_0: Action{tag: 7}, f1_1: Phase{tag: 1}, f1_2: Emissions{}}}}}}}}}}
+											case 0: // Rollout.Event.ContainersReady
+												goto j125
+											default: // Rollout.Event.ObserveBothReady
+												goto j125
+											}
+										}
+									j125:
+										return Explained{State: State{tag: 3}, Decisions: Decisions{p: &decisionsNode{tag: 1, f1_0: Handler{tag: 2}, f1_1: Decisions{}}}, Emissions: Emissions{p: &emissionsNode{tag: 1, f1_0: Action{}, f1_1: Phase{tag: 1}, f1_2: Emissions{p: &emissionsNode{tag: 1, f1_0: Action{tag: 2}, f1_1: Phase{tag: 3}, f1_2: Emissions{}}}}}}
+									case 2: // Rollout.State.ContainersOnly
+										{
+											switch event.tag {
+											case 1: // Rollout.Event.ContainersNotReady
+												goto j31
+											case 2: // Rollout.Event.TargetHealthy
+												goto j41
+											case 4: // Rollout.Event.ObserveNeitherReady
+												goto j31
+											case 6: // Rollout.Event.ObserveTargetOnly
+												v178 := Phase{tag: 1}
+												return Explained{State: State{tag: 1}, Decisions: Decisions{p: &decisionsNode{tag: 1, f1_0: Handler{tag: 1}, f1_1: Decisions{p: &decisionsNode{tag: 1, f1_0: Handler{tag: 2}, f1_1: Decisions{}}}}}, Emissions: Emissions{p: &emissionsNode{tag: 1, f1_0: Action{}, f1_1: v178, f1_2: Emissions{p: &emissionsNode{tag: 1, f1_0: Action{tag: 1}, f1_1: v178, f1_2: Emissions{}}}}}}
+											case 7: // Rollout.Event.ObserveBothReady
+												goto j41
+											case 8: // Rollout.Event.ReviewHealthyTarget
+												v189 := Phase{tag: 1}
+												return Explained{State: State{tag: 3}, Decisions: Decisions{p: &decisionsNode{tag: 1, f1_0: Handler{tag: 1}, f1_1: Decisions{}}}, Emissions: Emissions{p: &emissionsNode{tag: 1, f1_0: Action{tag: 1}, f1_1: v189, f1_2: Emissions{p: &emissionsNode{tag: 1, f1_0: Action{tag: 2}, f1_1: Phase{tag: 3}, f1_2: Emissions{p: &emissionsNode{tag: 1, f1_0: Action{tag: 8}, f1_1: v189, f1_2: Emissions{}}}}}}}}
+											case 9: // Rollout.Event.ReviewHealthyTargetAndAbort
+												v199 := Handler{}
+												v206 := Phase{}
+												return Explained{State: State{tag: 4}, Decisions: Decisions{p: &decisionsNode{tag: 1, f1_0: v199, f1_1: Decisions{p: &decisionsNode{tag: 2, f2_0: Handler{tag: 1}, f2_1: v199, f2_2: Node{tag: 9}, f2_3: Decisions{}}}}}, Emissions: Emissions{p: &emissionsNode{tag: 1, f1_0: Action{tag: 4}, f1_1: v206, f1_2: Emissions{p: &emissionsNode{tag: 1, f1_0: Action{tag: 5}, f1_1: v206, f1_2: Emissions{p: &emissionsNode{tag: 1, f1_0: Action{tag: 6}, f1_1: v206, f1_2: Emissions{p: &emissionsNode{tag: 1, f1_0: Action{tag: 7}, f1_1: Phase{tag: 1}, f1_2: Emissions{}}}}}}}}}}
+											case 0: // Rollout.Event.ContainersReady
+												goto j167
+											case 3: // Rollout.Event.TargetUnhealthy
+												goto j167
+											default: // Rollout.Event.ObserveContainersOnly
+												goto j167
+											}
+										}
+									j167:
+										return Explained{State: state, Decisions: Decisions{}, Emissions: Emissions{}}
+									case 3: // Rollout.State.BothReady
+										{
+											switch event.tag {
+											case 1: // Rollout.Event.ContainersNotReady
+												goto j54
+											case 3: // Rollout.Event.TargetUnhealthy
+												goto j67
+											case 4: // Rollout.Event.ObserveNeitherReady
+												v228 := Phase{tag: 1}
+												return Explained{State: State{}, Decisions: Decisions{p: &decisionsNode{tag: 1, f1_0: Handler{tag: 1}, f1_1: Decisions{p: &decisionsNode{tag: 1, f1_0: Handler{tag: 2}, f1_1: Decisions{}}}}}, Emissions: Emissions{p: &emissionsNode{tag: 1, f1_0: Action{}, f1_1: v228, f1_2: Emissions{p: &emissionsNode{tag: 1, f1_0: Action{tag: 1}, f1_1: v228, f1_2: Emissions{p: &emissionsNode{tag: 1, f1_0: Action{tag: 3}, f1_1: Phase{tag: 3}, f1_2: Emissions{}}}}}}}}
+											case 5: // Rollout.Event.ObserveContainersOnly
+												goto j67
+											case 6: // Rollout.Event.ObserveTargetOnly
+												goto j54
+											case 9: // Rollout.Event.ReviewHealthyTargetAndAbort
+												v242 := Phase{}
+												return Explained{State: State{tag: 4}, Decisions: Decisions{p: &decisionsNode{tag: 1, f1_0: Handler{}, f1_1: Decisions{}}}, Emissions: Emissions{p: &emissionsNode{tag: 1, f1_0: Action{tag: 4}, f1_1: v242, f1_2: Emissions{p: &emissionsNode{tag: 1, f1_0: Action{tag: 5}, f1_1: v242, f1_2: Emissions{p: &emissionsNode{tag: 1, f1_0: Action{tag: 6}, f1_1: v242, f1_2: Emissions{p: &emissionsNode{tag: 1, f1_0: Action{tag: 7}, f1_1: Phase{tag: 1}, f1_2: Emissions{}}}}}}}}}}
+											case 0: // Rollout.Event.ContainersReady
+												goto j217
+											case 2: // Rollout.Event.TargetHealthy
+												goto j217
+											case 7: // Rollout.Event.ObserveBothReady
+												goto j217
+											default: // Rollout.Event.ReviewHealthyTarget
+												goto j217
+											}
+										}
+									j217:
+										return Explained{State: state, Decisions: Decisions{}, Emissions: Emissions{}}
+									default: // Rollout.State.Aborted
+										return Explained{State: state, Decisions: Decisions{}, Emissions: Emissions{}}
+									}
+								}
+							j67:
+								return Explained{State: State{tag: 2}, Decisions: Decisions{p: &decisionsNode{tag: 1, f1_0: Handler{tag: 1}, f1_1: Decisions{}}}, Emissions: Emissions{p: &emissionsNode{tag: 1, f1_0: Action{tag: 1}, f1_1: Phase{tag: 1}, f1_2: Emissions{p: &emissionsNode{tag: 1, f1_0: Action{tag: 3}, f1_1: Phase{tag: 3}, f1_2: Emissions{}}}}}}
+							}
+						j54:
+							return Explained{State: State{tag: 1}, Decisions: Decisions{p: &decisionsNode{tag: 1, f1_0: Handler{tag: 2}, f1_1: Decisions{}}}, Emissions: Emissions{p: &emissionsNode{tag: 1, f1_0: Action{}, f1_1: Phase{tag: 1}, f1_2: Emissions{p: &emissionsNode{tag: 1, f1_0: Action{tag: 3}, f1_1: Phase{tag: 3}, f1_2: Emissions{}}}}}}
+						}
+					j41:
+						return Explained{State: State{tag: 3}, Decisions: Decisions{p: &decisionsNode{tag: 1, f1_0: Handler{tag: 1}, f1_1: Decisions{}}}, Emissions: Emissions{p: &emissionsNode{tag: 1, f1_0: Action{tag: 1}, f1_1: Phase{tag: 1}, f1_2: Emissions{p: &emissionsNode{tag: 1, f1_0: Action{tag: 2}, f1_1: Phase{tag: 3}, f1_2: Emissions{}}}}}}
+					}
+				j31:
+					return Explained{State: State{}, Decisions: Decisions{p: &decisionsNode{tag: 1, f1_0: Handler{tag: 2}, f1_1: Decisions{}}}, Emissions: Emissions{p: &emissionsNode{tag: 1, f1_0: Action{}, f1_1: Phase{tag: 1}, f1_2: Emissions{}}}}
+				}
+			j21:
+				return Explained{State: State{}, Decisions: Decisions{p: &decisionsNode{tag: 1, f1_0: Handler{tag: 1}, f1_1: Decisions{}}}, Emissions: Emissions{p: &emissionsNode{tag: 1, f1_0: Action{tag: 1}, f1_1: Phase{tag: 1}, f1_2: Emissions{}}}}
+			}
+		j17:
+			return Explained{State: state, Decisions: Decisions{}, Emissions: Emissions{}}
+		}
+	j7:
+		return Explained{State: State{tag: 1}, Decisions: Decisions{p: &decisionsNode{tag: 1, f1_0: Handler{tag: 1}, f1_1: Decisions{}}}, Emissions: Emissions{p: &emissionsNode{tag: 1, f1_0: Action{tag: 1}, f1_1: Phase{tag: 1}, f1_2: Emissions{}}}}
+	}
+j3:
+	return Explained{State: state, Decisions: Decisions{}, Emissions: Emissions{}}
+}
+
 // InState is the Lean function Rollout.inState.
 func InState(state State, node Node) bool {
 	switch state.tag {

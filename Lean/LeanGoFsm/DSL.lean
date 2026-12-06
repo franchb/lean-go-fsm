@@ -15,7 +15,7 @@ syntax (name := fsmDecl) "fsm " ident " where"
   &"transitions" "{" fsmRow,* "}" (" default " &"stay")? : command
 
 /-- Restrict names to bare identifiers before embedding them in generated declarations. -/
-private def bare (id : TSyntax `ident) : CommandElabM String := do
+def bare (id : TSyntax `ident) : CommandElabM String := do
   let .str .anonymous name := id.getId | throwErrorAt id "expected a single identifier"
   unless name.toList.all (fun c => c.isAlphanum || c == '_') do
     throwErrorAt id "expected an alphanumeric identifier"
@@ -26,12 +26,12 @@ private def names (ids : Array (TSyntax `ident)) : CommandElabM (List String) :=
   unless result.Nodup do throwError "duplicate FSM constructor"
   return result
 
-private def emit (source : String) : CommandElabM Unit := do
+def emit (source : String) : CommandElabM Unit := do
   match Parser.runParserCategory (← getEnv) `command source with
   | .ok stx => elabCommand stx
   | .error e => throwError "invalid generated FSM declaration: {e}"
 
-private def enumDecl (kind : String) (values : List String) : CommandElabM Unit := do
+def enumDecl (kind : String) (values : List String) : CommandElabM Unit := do
   emit s!"inductive {kind} where\n  | {String.intercalate "\n  | " values}\n  deriving DecidableEq, Repr"
   let all := String.intercalate ", " (values.map ("." ++ ·))
   emit s!"instance : LeanGoFsm.Fintype {kind} where\n  elems := [{all}]\n  complete := by intro x; cases x <;> decide"

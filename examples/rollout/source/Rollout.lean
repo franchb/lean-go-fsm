@@ -1,5 +1,5 @@
 import RolloutProduct
-import LeanGoFsm.Regions
+import LeanGoFsm.Explanation
 
 namespace RolloutRegions
 open LeanGoFsm RolloutModel
@@ -71,19 +71,25 @@ def exitAction : Site → Command
 
 /-- Both regions run from the same pre-step pair. Commit in declaration order, then
 publish the readiness crossing and any promotion it enables. -/
-def commit (p : Pair) (o : Observation) (selected : List Transition) : Option Pair × List Output := Id.run do
+def commitWithOrigins (p : Pair) (o : Observation) (selected : List Transition) :
+    Option Pair × List (Output × Explanation.Phase) := Id.run do
   if selected.contains .abort then
-    return (none, ((exits p .abort).map (fun n => .inr (exitAction n))) ++ [.inr .abortRollout])
+    return (none, ((exits p .abort).map (fun n => (.inr (exitAction n), .Exit))) ++ [(.inr .abortRollout, .Transition)])
   let s := readings o
   let (c, cs) := if selected.contains .updateContainers then Condition.step p.1 (toContainers s) else (p.1, [])
   let (t, ts) := if selected.contains .updateTarget then Condition.step p.2 (toTarget s) else (p.2, [])
   let next := (c, t)
   let changes := PredicateChange.between (ready p) (ready next)
   let promotion := match o with
-    | .review _ => if changes.contains .becameTrue then [.inr .promote] else []
+    | .review _ => if changes.contains .becameTrue then [(.inr .promote, .Transition)] else []
     | .sample _ => []
-  return (some next, cs.map (fun a => .inl (.inl (.inl a))) ++ ts.map (fun a => .inl (.inl (.inr a))) ++
-    changes.map (fun a => .inl (.inr a)) ++ promotion)
+  return (some next, cs.map (fun a => (.inl (.inl (.inl a)), .Transition)) ++
+    ts.map (fun a => (.inl (.inl (.inr a)), .Transition)) ++
+    changes.map (fun a => (.inl (.inr a), .Predicate)) ++ promotion)
+
+def commit (p : Pair) (o : Observation) (selected : List Transition) : Option Pair × List Output :=
+  let (next, emissions) := commitWithOrigins p o selected
+  (next, emissions.map Prod.fst)
 
 def dispatch (order : List Region) : Option Pair → Observation → Option Pair × List Output
   | none, _ => (none, [])
@@ -99,14 +105,37 @@ def table := FlatTable.ofSteps configs (some model.init, [])
   (fun s o => s.any fun p => !(winners traversal p o).isEmpty)
   (dispatch traversal) stateName observationName outputName
 
-def containerLeaf (p : Pair) := if p.1 == .Up then "ContainersUp" else "ContainersDown"
-def targetLeaf (p : Pair) := if p.2 == .Up then "TargetUp" else "TargetDown"
+def siteName : Site → String
+  | .monitoring => "Monitoring"
+  | .containers .Up => "ContainersUp" | .containers .Down => "ContainersDown"
+  | .target .Up => "TargetUp" | .target .Down => "TargetDown"
+
+def containerLeaf (p : Pair) := siteName (.containers p.1)
+def targetLeaf (p : Pair) := siteName (.target p.2)
 
 def nodes : DSL.NodePaths :=
   ⟨configs.map stateName ++ ["Monitoring", "ContainersUp", "ContainersDown", "TargetUp", "TargetDown"],
    configs.map fun s => (stateName s, match s with
      | none => ["Aborted"]
      | some p => [configuration p, "Monitoring", containerLeaf p, targetLeaf p])⟩
+
+def handlerName : Transition → String
+  | .abort => "Abort" | .updateContainers => "UpdateContainers" | .updateTarget => "UpdateTarget"
+
+def decisions (p : Pair) (o : Observation) :=
+  Regions.explain (exits p) priority (traversal.flatMap (offers p o))
+
+def explanationRows : List Explanation.Row := configs.flatMap fun state =>
+  (Fintype.elems (α := Observation)).map fun o =>
+    match state with
+    | none => ⟨"Aborted", observationName o, "Aborted", [], []⟩
+    | some p =>
+      let ds := decisions p o
+      let (next, emissions) := commitWithOrigins p o (ds.filterMap Regions.Decision.winner?)
+      ⟨stateName state, observationName o, stateName next, ds.map (Regions.Decision.map handlerName siteName),
+        emissions.map fun (a, ph) => (outputName a, ph)⟩
 end RolloutRegions
 
 specialize_fsm Rollout from RolloutRegions.table with_nodes RolloutRegions.nodes
+
+specialize_explanations Rollout handlers [Abort, UpdateTarget, UpdateContainers] from RolloutRegions.explanationRows

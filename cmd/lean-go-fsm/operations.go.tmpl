@@ -70,3 +70,59 @@ func EnabledEvents(s State) []Event {
 // Start returns a fresh configuration and its ordered entry actions.
 func Start() (State, []Action) { return unpack(native.StartResult()) }
 {{end}}
+{{if .explainResult}}
+// ExitConflict identifies the earlier winner and a node both handlers would exit.
+type ExitConflict struct {
+	Winner Handler
+	SharedExit Node
+}
+
+// Candidate is an enabled handler in priority order. A nil conflict denotes a winner.
+type Candidate struct {
+	Handler Handler
+	Conflict *ExitConflict
+}
+
+// Emission records where an action originated, in execution order.
+type Emission struct {
+	Action Action
+	Phase Phase
+}
+
+type Explanation struct {
+	State State
+	Candidates []Candidate
+	Emissions []Emission
+}
+
+// Result erases diagnostic fields and returns the same value as Step.
+func (x Explanation) Result() (State, []Action) {
+	var actions []Action
+	for _, emission := range x.Emissions {
+		actions = append(actions, emission.Action)
+	}
+	return x.State, actions
+}
+
+// Explain evaluates the extracted diagnostic dispatch on the supplied state and event.
+func Explain(state State, event Event) Explanation {
+	r := native.ExplainResult(state.stateValue, event)
+	x := Explanation{State: State{r.State}}
+	for ds := r.Decisions; !ds.IsNil(); {
+		if handler, tail, ok := ds.AsSelected(); ok {
+			x.Candidates = append(x.Candidates, Candidate{Handler: handler})
+			ds = tail
+		} else {
+			handler, winner, shared, tail, _ := ds.AsConflict()
+			x.Candidates = append(x.Candidates, Candidate{handler, &ExitConflict{winner, shared}})
+			ds = tail
+		}
+	}
+	for es := r.Emissions; !es.IsNil(); {
+		action, phase, tail, _ := es.AsCons()
+		x.Emissions = append(x.Emissions, Emission{action, phase})
+		es = tail
+	}
+	return x
+}
+{{end}}

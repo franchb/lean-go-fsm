@@ -51,3 +51,24 @@ next, actions := rollout.Step(state, rollout.EventReviewHealthyTargetAndAbort())
 The abort exits both active leaves and their common `Monitoring` parent. Each local update exits only its own leaf. The declared priority is abort, target update, container update. The resolver accepts candidates in that order when their exit sets are disjoint from every earlier winner. Independent updates publish container actions first, then target actions, then the readiness crossing. A winning abort publishes both child exits in declaration order, the parent exit, and the abort command. The terminal state handles no further events.
 
 Lean checks the legal node memberships of every next state and proves that every permutation of region discovery yields the same public state and ordered actions. The original eight health observations still agree with the synchronized product for arbitrary observation sequences. The separate Go module tests promotion and abort from the same alpha.10 snapshot. Run `go -C tests/consumer test -run TestRolloutRestoredCompetingTransitions -v` from the repository root. [Resolver](../../Lean/LeanGoFsm/Regions.lean) · [Lean proofs](proof/RolloutProofs.lean) · [Go test](../../tests/consumer/rollout_test.go)
+
+## Explain a rollout review
+
+Call `Explain` with the restored state and the review event. Its candidates are the enabled handlers in priority order. A candidate with a conflict identifies the earlier winner and the shared exit. Emissions follow execution order, which can differ from handler priority.
+
+```go
+report := rollout.Explain(state, rollout.EventReviewHealthyTargetAndAbort())
+for _, candidate := range report.Candidates {
+    if conflict := candidate.Conflict; conflict != nil {
+        fmt.Printf("%s lost to %s at %s\n", candidate.Handler, conflict.Winner, conflict.SharedExit)
+    }
+}
+next, actions := report.Result()
+```
+
+| Review from `ContainersOnly` | Candidates in priority order | Action origins in execution order |
+| --- | --- | --- |
+| Healthy target and abort | `Abort` wins. `UpdateTarget` also wants to exit `TargetDown` and loses. | Exit → `ExitContainers`, `ExitTarget`, `ExitMonitoring`. Transition → `AbortRollout`. |
+| Healthy target | `UpdateTarget` wins. | Transition → `TargetChanged`. Predicate crossing → `BecameReady`. Transition → `Promote`. |
+
+To generate this operation for another finite chart, import `LeanGoFsm.Explanation` and supply one `Explanation.Row` per state and event. Tag each emission at its source with `Exit`, `Transition`, `Entry`, or `Predicate`. After `specialize_fsm`, declare `specialize_explanations MyChart handlers [HandlerA, HandlerB] from rows` and select `MyChart.explainResult` in the proof contract. Lean rejects rows whose final state or ordered actions differ from `step`. Use `Regions.explain` with the declared priority and exit sets to obtain conflict witnesses. Rollout's contract also checks that the public handler IDs, shared nodes and action origins match the regional model. [Rollout source](source/Rollout.lean) · [Proof contract](proof/RolloutContract.lean)

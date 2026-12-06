@@ -173,6 +173,132 @@ func (v Actions) AsCons() (Action, Actions, bool) {
 	return n.f1_0, n.f1_1, true
 }
 
+// Decisions is the recursive Lean type Rollout.Decisions. It is an immutable handle to a
+// shared node; values cannot form cycles. The zero value is Rollout.Decisions.nil.
+type Decisions struct {
+	p *decisionsNode
+}
+
+type decisionsNode struct {
+	tag  uint8
+	f1_0 Handler
+	f1_1 Decisions
+	f2_0 Handler
+	f2_1 Handler
+	f2_2 Node
+	f2_3 Decisions
+}
+
+// decisionsZero is the node a zero Decisions denotes. It is never modified.
+var decisionsZero decisionsNode
+
+func (v Decisions) node() *decisionsNode {
+	if v.p == nil {
+		return &decisionsZero
+	}
+	return v.p
+}
+
+// DecisionsNil returns the Lean value Rollout.Decisions.nil.
+func DecisionsNil() Decisions {
+	return Decisions{}
+}
+
+// IsNil reports whether v was built by Rollout.Decisions.nil.
+func (v Decisions) IsNil() bool {
+	return v.node().tag == 0
+}
+
+// DecisionsSelected returns the Lean value Rollout.Decisions.selected a0 a1.
+func DecisionsSelected(a0 Handler, a1 Decisions) Decisions {
+	return Decisions{p: &decisionsNode{tag: 1, f1_0: a0, f1_1: a1}}
+}
+
+// IsSelected reports whether v was built by Rollout.Decisions.selected.
+func (v Decisions) IsSelected() bool {
+	return v.node().tag == 1
+}
+
+// AsSelected returns the fields of a Rollout.Decisions.selected value and true, or zero values and false.
+func (v Decisions) AsSelected() (Handler, Decisions, bool) {
+	n := v.node()
+	if n.tag != 1 {
+		return Handler{}, Decisions{}, false
+	}
+	return n.f1_0, n.f1_1, true
+}
+
+// DecisionsConflict returns the Lean value Rollout.Decisions.conflict a0 a1 a2 a3.
+func DecisionsConflict(a0 Handler, a1 Handler, a2 Node, a3 Decisions) Decisions {
+	return Decisions{p: &decisionsNode{tag: 2, f2_0: a0, f2_1: a1, f2_2: a2, f2_3: a3}}
+}
+
+// IsConflict reports whether v was built by Rollout.Decisions.conflict.
+func (v Decisions) IsConflict() bool {
+	return v.node().tag == 2
+}
+
+// AsConflict returns the fields of a Rollout.Decisions.conflict value and true, or zero values and false.
+func (v Decisions) AsConflict() (Handler, Handler, Node, Decisions, bool) {
+	n := v.node()
+	if n.tag != 2 {
+		return Handler{}, Handler{}, Node{}, Decisions{}, false
+	}
+	return n.f2_0, n.f2_1, n.f2_2, n.f2_3, true
+}
+
+// Emissions is the recursive Lean type Rollout.Emissions. It is an immutable handle to a
+// shared node; values cannot form cycles. The zero value is Rollout.Emissions.nil.
+type Emissions struct {
+	p *emissionsNode
+}
+
+type emissionsNode struct {
+	tag  uint8
+	f1_0 Action
+	f1_1 Phase
+	f1_2 Emissions
+}
+
+// emissionsZero is the node a zero Emissions denotes. It is never modified.
+var emissionsZero emissionsNode
+
+func (v Emissions) node() *emissionsNode {
+	if v.p == nil {
+		return &emissionsZero
+	}
+	return v.p
+}
+
+// EmissionsNil returns the Lean value Rollout.Emissions.nil.
+func EmissionsNil() Emissions {
+	return Emissions{}
+}
+
+// IsNil reports whether v was built by Rollout.Emissions.nil.
+func (v Emissions) IsNil() bool {
+	return v.node().tag == 0
+}
+
+// EmissionsCons returns the Lean value Rollout.Emissions.cons a0 a1 a2.
+func EmissionsCons(a0 Action, a1 Phase, a2 Emissions) Emissions {
+	return Emissions{p: &emissionsNode{tag: 1, f1_0: a0, f1_1: a1, f1_2: a2}}
+}
+
+// IsCons reports whether v was built by Rollout.Emissions.cons.
+func (v Emissions) IsCons() bool {
+	return v.node().tag == 1
+}
+
+// AsCons returns the fields of a Rollout.Emissions.cons value and true, or zero values and false.
+func (v Emissions) AsCons() (Action, Phase, Emissions, bool) {
+	n := v.node()
+	if n.tag != 1 {
+		return Action{}, Phase{}, Emissions{}, false
+	}
+	return n.f1_0, n.f1_1, n.f1_2, true
+}
+
 // Event is the Lean enumeration Rollout.Event. Its fields are unexported, so every value
 // is a valid constructor application. The zero value is Rollout.Event.ContainersReady.
 type Event struct {
@@ -356,6 +482,62 @@ func (v Events) AsCons() (Event, Events, bool) {
 	return n.f1_0, n.f1_1, true
 }
 
+// Explained is the Lean structure Rollout.Explained, built by Rollout.Explained.mk.
+// Every value, including the zero value, is a valid Lean value.
+type Explained struct {
+	State     State
+	Decisions Decisions
+	Emissions Emissions
+}
+
+// Handler is the Lean enumeration Rollout.Handler. Its fields are unexported, so every value
+// is a valid constructor application. The zero value is Rollout.Handler.Abort.
+type Handler struct {
+	tag uint8
+}
+
+// HandlerAbort returns the Lean value Rollout.Handler.Abort.
+func HandlerAbort() Handler {
+	return Handler{}
+}
+
+// IsAbort reports whether v was built by Rollout.Handler.Abort.
+func (v Handler) IsAbort() bool {
+	return v.tag == 0
+}
+
+// HandlerUpdateTarget returns the Lean value Rollout.Handler.UpdateTarget.
+func HandlerUpdateTarget() Handler {
+	return Handler{tag: 1}
+}
+
+// IsUpdateTarget reports whether v was built by Rollout.Handler.UpdateTarget.
+func (v Handler) IsUpdateTarget() bool {
+	return v.tag == 1
+}
+
+// HandlerUpdateContainers returns the Lean value Rollout.Handler.UpdateContainers.
+func HandlerUpdateContainers() Handler {
+	return Handler{tag: 2}
+}
+
+// IsUpdateContainers reports whether v was built by Rollout.Handler.UpdateContainers.
+func (v Handler) IsUpdateContainers() bool {
+	return v.tag == 2
+}
+
+// String returns the full Lean constructor name.
+func (v Handler) String() string {
+	switch v.tag {
+	case 0:
+		return "Rollout.Handler.Abort"
+	case 1:
+		return "Rollout.Handler.UpdateTarget"
+	default:
+		return "Rollout.Handler.UpdateContainers"
+	}
+}
+
 // Node is the Lean enumeration Rollout.Node. Its fields are unexported, so every value
 // is a valid constructor application. The zero value is Rollout.Node.NeitherReady.
 type Node struct {
@@ -485,6 +667,66 @@ func (v Node) String() string {
 		return "Rollout.Node.TargetUp"
 	default:
 		return "Rollout.Node.TargetDown"
+	}
+}
+
+// Phase is the Lean enumeration Rollout.Phase. Its fields are unexported, so every value
+// is a valid constructor application. The zero value is Rollout.Phase.Exit.
+type Phase struct {
+	tag uint8
+}
+
+// PhaseExit returns the Lean value Rollout.Phase.Exit.
+func PhaseExit() Phase {
+	return Phase{}
+}
+
+// IsExit reports whether v was built by Rollout.Phase.Exit.
+func (v Phase) IsExit() bool {
+	return v.tag == 0
+}
+
+// PhaseTransition returns the Lean value Rollout.Phase.Transition.
+func PhaseTransition() Phase {
+	return Phase{tag: 1}
+}
+
+// IsTransition reports whether v was built by Rollout.Phase.Transition.
+func (v Phase) IsTransition() bool {
+	return v.tag == 1
+}
+
+// PhaseEntry returns the Lean value Rollout.Phase.Entry.
+func PhaseEntry() Phase {
+	return Phase{tag: 2}
+}
+
+// IsEntry reports whether v was built by Rollout.Phase.Entry.
+func (v Phase) IsEntry() bool {
+	return v.tag == 2
+}
+
+// PhasePredicate returns the Lean value Rollout.Phase.Predicate.
+func PhasePredicate() Phase {
+	return Phase{tag: 3}
+}
+
+// IsPredicate reports whether v was built by Rollout.Phase.Predicate.
+func (v Phase) IsPredicate() bool {
+	return v.tag == 3
+}
+
+// String returns the full Lean constructor name.
+func (v Phase) String() string {
+	switch v.tag {
+	case 0:
+		return "Rollout.Phase.Exit"
+	case 1:
+		return "Rollout.Phase.Transition"
+	case 2:
+		return "Rollout.Phase.Entry"
+	default:
+		return "Rollout.Phase.Predicate"
 	}
 }
 
