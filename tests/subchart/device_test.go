@@ -67,26 +67,34 @@ func checkSocket(t *testing.T, original, peer net.Conn) {
 	go func() { _, _ = original.Write([]byte{'H'}) }()
 	var b [1]byte
 	if _, err := io.ReadFull(peer, b[:]); err != nil || b[0] != 'H' {
-		t.Fatalf("socket after retry: byte %q, error %v", b, err)
+		t.Fatalf("original socket: byte %q, error %v", b, err)
 	}
 }
 
 type caller struct {
-	name                                    string
-	begin                                   device.Event
-	waiting, hello, proof, success, failure device.State
-	onSuccess, onFailure                    device.Action
+	name                                               string
+	begin                                              device.Event
+	waiting, hello, proof, success, failure, cancelled device.State
+	onSuccess, onFailure, onCancel                     device.Action
+}
+
+var callers = []caller{
+	{
+		name: "provision", begin: device.EventProvision(), waiting: device.StateProvisioning(),
+		hello: device.StateProvisionHello(), proof: device.StateProvisionProof(),
+		success: device.StateProvisioned(), failure: device.StateDenied(), cancelled: device.StateProvisionCancelled(),
+		onSuccess: device.ActionRegisterDevice(), onFailure: device.ActionQuarantine(), onCancel: device.ActionDiscardEnrollment(),
+	},
+	{
+		name: "reconnect", begin: device.EventReconnect(), waiting: device.StateReconnecting(),
+		hello: device.StateReconnectHello(), proof: device.StateReconnectProof(),
+		success: device.StateOnline(), failure: device.StateBackoff(), cancelled: device.StateOffline(),
+		onSuccess: device.ActionRestoreTraffic(), onFailure: device.ActionScheduleRetry(), onCancel: device.ActionStopReconnect(),
+	},
 }
 
 func TestHandshake(t *testing.T) {
-	for _, caller := range []caller{
-		{"provision", device.EventProvision(), device.StateProvisioning(), device.StateProvisionHello(),
-			device.StateProvisionProof(), device.StateProvisioned(), device.StateDenied(),
-			device.ActionRegisterDevice(), device.ActionQuarantine()},
-		{"reconnect", device.EventReconnect(), device.StateReconnecting(), device.StateReconnectHello(),
-			device.StateReconnectProof(), device.StateOnline(), device.StateBackoff(),
-			device.ActionRestoreTraffic(), device.ActionScheduleRetry()},
-	} {
+	for _, caller := range callers {
 		for _, port := range []device.Event{device.EventFresh(), device.EventResume()} {
 			for _, outcome := range []device.Event{device.EventAccept(), device.EventReject()} {
 				t.Run(caller.name+"/"+port.String()+"/"+outcome.String(), func(t *testing.T) {
@@ -97,7 +105,7 @@ func TestHandshake(t *testing.T) {
 	}
 }
 
-func (caller caller) run(t *testing.T, port, outcome device.Event) {
+func (caller caller) enter(t *testing.T, port device.Event) (workflow, device.Action) {
 	t.Helper()
 	initial, actions := device.Start()
 	if initial != device.StateReady() || !slices.Equal(actions, []device.Action{device.ActionAwaitRequest()}) {
@@ -110,9 +118,16 @@ func (caller caller) run(t *testing.T, port, outcome device.Event) {
 		leaf, entry, cancel = caller.proof, device.ActionCheckProof(), device.ActionCancelProof()
 	}
 	w.step(t, port, leaf, device.ActionBeginCall(), device.ActionOpenSocket(), device.ActionBeginHandshake(), entry)
+	return w, cancel
+}
+
+func (caller caller) run(t *testing.T, port, outcome device.Event) {
+	t.Helper()
+	w, cancel := caller.enter(t, port)
+	before := w.state
 	w = w.restore(t)
-	if w.state != leaf || device.Enabled(w.state, device.EventAccept()) != (leaf == caller.proof) {
-		t.Fatalf("restored %v, want %v with its accept capability", w.state, leaf)
+	if w.state != before || device.Enabled(w.state, device.EventAccept()) != (before == caller.proof) {
+		t.Fatalf("restored %v, want %v with its accept capability", w.state, before)
 	}
 	if outcome == device.EventReject() {
 		w.step(t, outcome, caller.failure, cancel, device.ActionRecordFailure(), device.ActionEndHandshake(),
@@ -126,7 +141,41 @@ func (caller caller) run(t *testing.T, port, outcome device.Event) {
 		w.step(t, outcome, caller.success, device.ActionCancelProof(), device.ActionRecordSuccess(),
 			device.ActionEndHandshake(), device.ActionCloseSocket(), caller.onSuccess, device.ActionNotifyCaller())
 	}
-	if _, err := w.peer.Read(make([]byte, 1)); !errors.Is(err, io.EOF) {
+	checkClosed(t, w.peer)
+}
+
+func checkClosed(t *testing.T, peer net.Conn) {
+	t.Helper()
+	if _, err := peer.Read(make([]byte, 1)); !errors.Is(err, io.EOF) {
 		t.Fatalf("peer after return: %v", err)
+	}
+}
+
+func TestOwnerCancelsRestoredProof(t *testing.T) {
+	for _, caller := range callers {
+		t.Run(caller.name, func(t *testing.T) {
+			w, _ := caller.enter(t, device.EventResume())
+			w = w.restore(t)
+			w.step(t, device.EventCancel(), caller.cancelled,
+				device.ActionCancelProof(), device.ActionEndHandshake(), device.ActionCloseSocket(),
+				caller.onCancel, device.ActionNotifyCaller())
+			checkClosed(t, w.peer)
+			next, actions := device.Step(w.state, device.EventCancel())
+			if device.Enabled(w.state, device.EventCancel()) || next != w.state || len(actions) != 0 {
+				t.Fatalf("repeat cancel from %v returned %v, %v", w.state, next, actions)
+			}
+		})
+	}
+}
+
+func TestChildConsumesCancelOnOriginalSocket(t *testing.T) {
+	for _, caller := range callers {
+		t.Run(caller.name, func(t *testing.T) {
+			w, _ := caller.enter(t, device.EventFresh())
+			original := w.socket
+			w = w.restore(t)
+			w.step(t, device.EventCancel(), caller.hello)
+			checkSocket(t, original, w.peer)
+		})
 	}
 }

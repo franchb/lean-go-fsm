@@ -23,6 +23,8 @@ structure Caller (P Site E A Entry Exit : Type) where
   ownerExit : Site → List A
   handle : P → E → Option ((P ⊕ (Site × Entry)) × List A)
   continuation : Site → Exit → P × List A
+  /-- An ancestor handler considered only when the active child has no rule. -/
+  ownerFallback : Site → E → Option (P × List A) := fun _ _ => none
 
 abbrev Location (P Site L N : Type) (k : Nat) := P ⊕ (Site × Statechart.Config L N k)
 
@@ -32,9 +34,9 @@ private def call (site : Site) (p : Entry) : Location P Site L N k × List A :=
   let leaf := child.entryLeaf p
   (.inr (site, leaf, History.empty k), parent.ownerEntry site ++ (child.chart.path leaf).flatMap child.chart.entry)
 
-private def returnTo (site : Site) (x : Exit) : Location P Site L N k × List A :=
-  let (p, actions) := parent.continuation site x
-  (.inl p, parent.ownerExit site ++ actions ++ parent.enter p)
+private def leaveChild (site : Site) (leaf : L) (route : P × List A) : Location P Site L N k × List A :=
+  (.inl route.1, (child.chart.path leaf).reverse.flatMap child.chart.exitActions ++
+    (parent.ownerExit site ++ route.2 ++ parent.enter route.1))
 
 variable [DecidableEq N]
 
@@ -49,14 +51,14 @@ def dispatch : Location P Site L N k → E → Location P Site L N k × List A
       (s, parent.leave p ++ a ++ enter)
   | .inr (site, s), e =>
     match child.chart.selectHandler s.1 e with
-    | none => (.inr (site, s), [])
+    | none => ((parent.ownerFallback site e).map (child.leaveChild parent site s.1)).getD (.inr (site, s), [])
     | some _ =>
       let (t, a) := child.chart.step s e
       match child.exitPort t.1 with
       | none => (.inr (site, t), a)
       | some x =>
-        let (q, leave) := returnTo (L := L) (N := N) (k := k) parent site x
-        (q, a ++ (child.chart.path t.1).reverse.flatMap child.chart.exitActions ++ leave)
+        let (q, leave) := child.leaveChild parent site t.1 (parent.continuation site x)
+        (q, a ++ leave)
 
 /-- A handled step landing on a named exit immediately returns to this site's
 unique continuation. All remaining child exits precede release of the owner. -/
@@ -71,7 +73,30 @@ theorem dispatch_exit (site : Site) (s : Statechart.Config L N k) (e : E)
       ∀ other, parent.continuation site x = other → other = route := by
   refine ⟨_, rfl, ?_, fun _ h => h.symm⟩
   obtain ⟨rule, selected⟩ := Option.isSome_iff_exists.mp handled
-  simp [dispatch, selected, outcome, returnTo]
+  simp [dispatch, selected, outcome, leaveChild, List.append_assoc]
+
+/-- Once any child rule is selected, changing the owner's fallback cannot change dispatch. -/
+theorem child_precedence (site : Site) (s : Statechart.Config L N k) (e : E)
+    (handled : (child.chart.selectHandler s.1 e).isSome) (fallback : Site → E → Option (P × List A)) :
+    child.dispatch {parent with ownerFallback := fallback} (.inr (site, s)) e =
+      child.dispatch parent (.inr (site, s)) e := by
+  obtain ⟨rule, selected⟩ := Option.isSome_iff_exists.mp handled
+  simp [dispatch, selected, leaveChild]
+
+/-- A silent stay in a live child consumes the event and retains its history and owner. -/
+theorem dispatch_silent_stay (site : Site) (s : Statechart.Config L N k) (e : E)
+    (selected : child.chart.selectHandler s.1 e = some (src, .stay [])) (live : child.exitPort s.1 = none) :
+    child.dispatch parent (.inr (site, s)) e = (.inr (site, s), []) := by
+  simp [dispatch, Statechart.step, selected, Statechart.applyRule, live]
+
+/-- An owner transition unwinds the current child path, exits this owner once,
+runs this site's route actions, and enters the parent destination. -/
+theorem dispatch_owner_fallback (site : Site) (s : Statechart.Config L N k) (e : E)
+    (miss : child.chart.selectHandler s.1 e = none) (route : parent.ownerFallback site e = some (p, a)) :
+    child.dispatch parent (.inr (site, s)) e = (.inl p,
+      (child.chart.path s.1).reverse.flatMap child.chart.exitActions ++
+        (parent.ownerExit site ++ a ++ parent.enter p)) := by
+  simp [dispatch, miss, route, leaveChild]
 
 /-- Inline a call site by substituting concrete states and lifecycle actions into
 its handled edges. The resulting rows carry no entry ports, exit ports or calls. -/
@@ -81,13 +106,16 @@ def inlineEdge : Location P Site L N k → E → Option (Location P Site L N k �
       | .inl q => (.inl q, parent.enter q)
       | .inr (site, port) => child.call parent site port
     (q, parent.leave p ++ a ++ enter)
-  | .inr (site, s), e => (child.chart.selectHandler s.1 e).map fun (src, rule) =>
-    let (t, a) := child.chart.applyRule s src rule
-    match child.exitPort t.1 with
-    | none => (.inr (site, t), a)
-    | some x =>
-      let (q, leave) := returnTo (L := L) (N := N) (k := k) parent site x
-      (q, a ++ (child.chart.path t.1).reverse.flatMap child.chart.exitActions ++ leave)
+  | .inr (site, s), e =>
+    match child.chart.selectHandler s.1 e with
+    | none => (parent.ownerFallback site e).map (child.leaveChild parent site s.1)
+    | some (src, rule) =>
+      let (t, a) := child.chart.applyRule s src rule
+      some <| match child.exitPort t.1 with
+        | none => (.inr (site, t), a)
+        | some x =>
+          let (q, leave) := child.leaveChild parent site t.1 (parent.continuation site x)
+          (q, a ++ leave)
 
 theorem inlineEdge_dispatch (s : Location P Site L N k) (e : E) :
     (child.inlineEdge parent s e).getD (s, []) = child.dispatch parent s e := by

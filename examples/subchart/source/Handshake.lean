@@ -8,26 +8,26 @@ inductive Node where | Session | Hello | Proof | Passed | Failed deriving Decida
 inductive Port where | fresh | resume
 inductive Outcome where | success | failure
 inductive Site where | Provision | Reconnect deriving DecidableEq, Repr
-inductive Phase where | Ready | Provisioning | Reconnecting | Provisioned | Denied | Online | Backoff
+inductive Phase where | Ready | Provisioning | Reconnecting | Provisioned | Denied | Online | Backoff | ProvisionCancelled | Offline
   deriving DecidableEq, Repr
-inductive Signal where | Provision | Reconnect | Fresh | Resume | Advance | Retry | Accept | Reject
+inductive Signal where | Provision | Reconnect | Fresh | Resume | Advance | Retry | Accept | Reject | Cancel
   deriving DecidableEq, Repr
 inductive Effect where
   | AwaitRequest | BeginCall | OpenSocket | CloseSocket | BeginHandshake | EndHandshake
   | SendHello | CancelHello | CheckProof | CancelProof | ResetHandshake | RecordSuccess | RecordFailure
-  | RegisterDevice | Quarantine | RestoreTraffic | ScheduleRetry | NotifyCaller
+  | RegisterDevice | Quarantine | RestoreTraffic | ScheduleRetry | DiscardEnrollment | StopReconnect | NotifyCaller
   deriving DecidableEq, Repr
 
 instance : Fintype Leaf := ⟨[.Hello, .Proof, .Passed, .Failed], by intro l; cases l <;> decide⟩
 instance : Fintype Node := ⟨[.Session, .Hello, .Proof, .Passed, .Failed], by intro n; cases n <;> decide⟩
 instance : Fintype Site := ⟨[.Provision, .Reconnect], by intro s; cases s <;> decide⟩
-instance : Fintype Phase := ⟨[.Ready, .Provisioning, .Reconnecting, .Provisioned, .Denied, .Online, .Backoff],
+instance : Fintype Phase := ⟨[.Ready, .Provisioning, .Reconnecting, .Provisioned, .Denied, .Online, .Backoff, .ProvisionCancelled, .Offline],
   by intro p; cases p <;> decide⟩
-instance : Fintype Signal := ⟨[.Provision, .Reconnect, .Fresh, .Resume, .Advance, .Retry, .Accept, .Reject],
+instance : Fintype Signal := ⟨[.Provision, .Reconnect, .Fresh, .Resume, .Advance, .Retry, .Accept, .Reject, .Cancel],
   by intro e; cases e <;> decide⟩
 instance : Fintype Effect := ⟨[.AwaitRequest, .BeginCall, .OpenSocket, .CloseSocket, .BeginHandshake,
   .EndHandshake, .SendHello, .CancelHello, .CheckProof, .CancelProof, .ResetHandshake, .RecordSuccess,
-  .RecordFailure, .RegisterDevice, .Quarantine, .RestoreTraffic, .ScheduleRetry, .NotifyCaller],
+  .RecordFailure, .RegisterDevice, .Quarantine, .RestoreTraffic, .ScheduleRetry, .DiscardEnrollment, .StopReconnect, .NotifyCaller],
   by intro a; cases a <;> decide⟩
 
 def child : Subchart Leaf Node Signal Effect Port Outcome 0 where
@@ -42,6 +42,7 @@ def child : Subchart Leaf Node Signal Effect Port Outcome 0 where
     handle := fun
       | .Session, .Retry => some (.internal .Hello [.ResetHandshake])
       | .Session, .Reject => some (.internal .Failed [.RecordFailure])
+      | .Hello, .Cancel => some (.stay [])
       | .Hello, .Advance => some (.external (.direct .Proof) [])
       | .Proof, .Accept => some (.external (.direct .Passed) [.RecordSuccess])
       | _, _ => none }
@@ -77,6 +78,11 @@ def workflows : Subchart.Caller Phase Site Signal Effect Port Outcome where
     | .Provision, .failure => (.Denied, [.Quarantine])
     | .Reconnect, .success => (.Online, [.RestoreTraffic])
     | .Reconnect, .failure => (.Backoff, [.ScheduleRetry])
+
+  ownerFallback
+    | .Provision, .Cancel => some (.ProvisionCancelled, [.DiscardEnrollment])
+    | .Reconnect, .Cancel => some (.Offline, [.StopReconnect])
+    | _, _ => none
 
 abbrev Location := Subchart.Location Phase Site Leaf Node 0
 

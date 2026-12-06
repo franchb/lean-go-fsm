@@ -51,7 +51,7 @@
     }
   ],
   "contract_sha256": "d5092182fcbabc47179a98883575de8019ff3f01b0333cb59738a72c6d05388e",
-  "generated_manifest_sha256": "f53837d6be25fa2d608d919224e8f462f14994cef0ac099b67c16b6c35ce77d3",
+  "generated_manifest_sha256": "478f2986fb9891d2bf26d16b8f0d85a909e422cc569643cd3e7c3e7b73037cfd",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
   "lean_version": "4.36.0",
@@ -78,7 +78,7 @@
     "source/LeanGoFsm/Regions.lean": "1fc74afef9374dda85c71ae78f8c20463baf9032507dfe6d5ea5bc1ce43cd107",
     "source/LeanGoFsm/Specialize.lean": "50531e2375e34ddff4dd267dfae133d5045a29f5c6e9f943454568f10d3a8894",
     "source/LeanGoFsm/Statechart.lean": "40b7785d89628812fa4ccdec2a31cbee854a3ab990959c0a66335dde5a7434c0",
-    "source/LeanGoFsm/Subchart.lean": "620cadf996f762541841e3cd26d431ec52931534132a6b89592a01d938662759",
+    "source/LeanGoFsm/Subchart.lean": "dbf249672769d767174cfc031a99a2738f469e1f829582aef0c4c4c0e5ca35a6",
     "source/Order.lean": "846346b7dd83ad2f01afeb42264daaf130309236792f61ce4b187c3350e4a003"
   },
   "roots": [

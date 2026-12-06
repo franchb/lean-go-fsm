@@ -43,7 +43,7 @@
     }
   ],
   "contract_sha256": "9cd9427bdcf6143c1e9ba2daf9051b4d451b5f955bcb19dbc0dc3b82a7cc59cf",
-  "generated_manifest_sha256": "10f2fd7d77e96aebb120eeb034ba7e2c7b6a45de2198c4f931b874d8980d9016",
+  "generated_manifest_sha256": "4846d2fc6df2ec0e23b68dfadd9a1295c1dcb34617ed7e19b0aab6a0c78e4aa9",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
   "lean_version": "4.36.0",
@@ -71,7 +71,7 @@
     "source/LeanGoFsm/Regions.lean": "1fc74afef9374dda85c71ae78f8c20463baf9032507dfe6d5ea5bc1ce43cd107",
     "source/LeanGoFsm/Specialize.lean": "50531e2375e34ddff4dd267dfae133d5045a29f5c6e9f943454568f10d3a8894",
     "source/LeanGoFsm/Statechart.lean": "40b7785d89628812fa4ccdec2a31cbee854a3ab990959c0a66335dde5a7434c0",
-    "source/LeanGoFsm/Subchart.lean": "620cadf996f762541841e3cd26d431ec52931534132a6b89592a01d938662759"
+    "source/LeanGoFsm/Subchart.lean": "dbf249672769d767174cfc031a99a2738f469e1f829582aef0c4c4c0e5ca35a6"
   },
   "roots": [
     "ChildWork.bindEffect",
