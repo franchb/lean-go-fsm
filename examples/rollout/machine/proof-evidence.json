@@ -21,9 +21,32 @@
         "Quot.sound",
         "propext"
       ],
+      "expected": "RolloutContract.conflictWitnesses",
+      "name": "RolloutProofs.conflicts_have_witnesses",
+      "statement": "∀ (p : RolloutModel.Pair) (o : RolloutRegions.Observation), LeanGoFsm.Regions.Witnessed Rollout.Node Rollout.Handler (RolloutContract.publicExits p) (List.nil Rollout.Handler) (Rollout.Decisions.toList (Rollout.Explained.decisions (Rollout.explainResult (RolloutContract.active p) (RolloutContract.publicEvent o))))"
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
       "expected": "RolloutContract.containerProjection",
       "name": "RolloutProofs.containers_run_independently",
       "statement": "RolloutContract.projection RolloutRegions.Region.containers"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "RolloutContract.explanationAgreement",
+      "name": "RolloutProofs.explanation_agreement",
+      "statement": "And (∀ (p : RolloutModel.Pair) (o : RolloutRegions.Observation), let r : Rollout.Explained := Rollout.explainResult (RolloutContract.active p) (RolloutContract.publicEvent o); And (Eq (List (LeanGoFsm.Regions.Decision Rollout.Handler Rollout.Node)) (Rollout.Decisions.toList (Rollout.Explained.decisions r)) (List.map (LeanGoFsm.Regions.Decision RolloutRegions.Transition RolloutRegions.Site) (LeanGoFsm.Regions.Decision Rollout.Handler Rollout.Node) (LeanGoFsm.Regions.Decision.map RolloutRegions.Transition Rollout.Handler RolloutRegions.Site Rollout.Node RolloutContract.publicHandler RolloutContract.publicNode) (RolloutRegions.decisions p o))) (Eq (List (Prod Rollout.Action Rollout.Phase)) (Rollout.Emissions.toList (Rollout.Explained.emissions r)) (List.map (Prod RolloutRegions.Output LeanGoFsm.Explanation.Phase) (Prod Rollout.Action Rollout.Phase) (fun (x : Prod RolloutRegions.Output LeanGoFsm.Explanation.Phase) => RolloutContract.explanationAgreement.match_1 (fun (x_1 : Prod RolloutRegions.Output LeanGoFsm.Explanation.Phase) => Prod Rollout.Action Rollout.Phase) x (fun (a : RolloutRegions.Output) => fun (ph : LeanGoFsm.Explanation.Phase) => Prod.mk Rollout.Action Rollout.Phase (RolloutContract.publicAction a) (RolloutContract.publicPhase ph))) (Prod.snd (Option RolloutModel.Pair) (List (Prod RolloutRegions.Output LeanGoFsm.Explanation.Phase)) (RolloutRegions.commitWithOrigins p o (RolloutRegions.winners RolloutRegions.traversal p o)))))) (∀ (e : Rollout.Event), And (Eq (List (LeanGoFsm.Regions.Decision Rollout.Handler Rollout.Node)) (Rollout.Decisions.toList (Rollout.Explained.decisions (Rollout.explainResult Rollout.State.Aborted e))) (List.nil (LeanGoFsm.Regions.Decision Rollout.Handler Rollout.Node))) (Eq (List (Prod Rollout.Action Rollout.Phase)) (Rollout.Emissions.toList (Rollout.Explained.emissions (Rollout.explainResult Rollout.State.Aborted e))) (List.nil (Prod Rollout.Action Rollout.Phase))))"
+    },
+    {
+      "axioms": [],
+      "expected": "RolloutContract.explanationErases",
+      "name": "RolloutProofs.explanation_erases",
+      "statement": "∀ (s : Rollout.State) (e : Rollout.Event), let r : Rollout.Explained := Rollout.explainResult s e; Eq (Prod Rollout.State (List Rollout.Action)) (Prod.mk Rollout.State (List Rollout.Action) (Rollout.Explained.state r) (List.map (Prod Rollout.Action Rollout.Phase) Rollout.Action (Prod.fst Rollout.Action Rollout.Phase) (Rollout.Emissions.toList (Rollout.Explained.emissions r)))) (Rollout.step s e)"
     },
     {
       "axioms": [
@@ -115,21 +138,22 @@
       "statement": "∀ (p : RolloutModel.Pair) (c : Bool) (t : Bool), Eq (Prod Rollout.State (List Rollout.Action)) (Rollout.step (RolloutContract.active p) (RolloutContract.sample (RolloutModel.Signal.observed c t))) (Prod.mk Rollout.State (List Rollout.Action) (RolloutContract.active (Prod.mk RolloutModel.Condition.State RolloutModel.Condition.State (ite RolloutModel.Condition.State (Eq Bool c Bool.true) (instDecidableEqBool c Bool.true) RolloutModel.Condition.State.Up RolloutModel.Condition.State.Down) (ite RolloutModel.Condition.State (Eq Bool t Bool.true) (instDecidableEqBool t Bool.true) RolloutModel.Condition.State.Up RolloutModel.Condition.State.Down))) (HAppend.hAppend (List Rollout.Action) (List Rollout.Action) (List Rollout.Action) (instHAppendOfAppend (List Rollout.Action) (List.instAppend Rollout.Action)) (HAppend.hAppend (List Rollout.Action) (List Rollout.Action) (List Rollout.Action) (instHAppendOfAppend (List Rollout.Action) (List.instAppend Rollout.Action)) (ite (List Rollout.Action) (Eq Bool (BEq.beq Bool (instBEqOfDecidableEq Bool instDecidableEqBool) (BEq.beq RolloutModel.Condition.State (instBEqOfDecidableEq RolloutModel.Condition.State RolloutModel.Condition.instDecidableEqState) (Prod.fst RolloutModel.Condition.State RolloutModel.Condition.State p) RolloutModel.Condition.State.Up) c) Bool.true) (instDecidableEqBool (BEq.beq Bool (instBEqOfDecidableEq Bool instDecidableEqBool) (BEq.beq RolloutModel.Condition.State (instBEqOfDecidableEq RolloutModel.Condition.State RolloutModel.Condition.instDecidableEqState) (Prod.fst RolloutModel.Condition.State RolloutModel.Condition.State p) RolloutModel.Condition.State.Up) c) Bool.true) (List.nil Rollout.Action) (List.cons Rollout.Action Rollout.Action.ContainersChanged (List.nil Rollout.Action))) (ite (List Rollout.Action) (Eq Bool (BEq.beq Bool (instBEqOfDecidableEq Bool instDecidableEqBool) (BEq.beq RolloutModel.Condition.State (instBEqOfDecidableEq RolloutModel.Condition.State RolloutModel.Condition.instDecidableEqState) (Prod.snd RolloutModel.Condition.State RolloutModel.Condition.State p) RolloutModel.Condition.State.Up) t) Bool.true) (instDecidableEqBool (BEq.beq Bool (instBEqOfDecidableEq Bool instDecidableEqBool) (BEq.beq RolloutModel.Condition.State (instBEqOfDecidableEq RolloutModel.Condition.State RolloutModel.Condition.instDecidableEqState) (Prod.snd RolloutModel.Condition.State RolloutModel.Condition.State p) RolloutModel.Condition.State.Up) t) Bool.true) (List.nil Rollout.Action) (List.cons Rollout.Action Rollout.Action.TargetChanged (List.nil Rollout.Action)))) (List.map LeanGoFsm.PredicateChange Rollout.Action RolloutContract.readinessAction (LeanGoFsm.PredicateChange.between (RolloutModel.ready p) (Bool.and c t)))))"
     }
   ],
-  "contract_sha256": "9c0208908aba7bac9896d3414f13a948ff5904a867f574c0ae2294b2f0b3e06f",
-  "generated_manifest_sha256": "6caf24f0a3bf89e55ea73069c531d047a0a1428bf2e5993414ca3038bb3e837a",
+  "contract_sha256": "f0eac6c21729874304369298f0f7babb9d9aa21371c176cb258efe8834bb9b89",
+  "generated_manifest_sha256": "a8a4367202da4cabe2c3c3e7d1dfa9b434a1ed92a527d31d96007ab80d216843",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
   "lean_version": "4.36.0",
   "module": "Rollout",
   "project_inputs": {
-    "proof/RolloutContract.lean": "ee173a2614a97dd3dbdd9e4bac6d1420ca3ad354c19363da98bcd8e5c581974e",
-    "proof/RolloutProofs.lean": "d2809efabe5746c7fa0ed302d5765b3ee80d21307cd2eeec171bd620f0a8ca33",
-    "source/LeanGoFsm.lean": "b56061557c3559b3e21fa0a9dfe04a0ebdf5344006d92e18fbdbfeee60cffdca",
+    "proof/RolloutContract.lean": "70ff635ddcb977c679e535e59512ce528c7685391afc6baa67e16511651da9f0",
+    "proof/RolloutProofs.lean": "bc0aee8a34581cc2a71fa04d81d3bc77fee7e619b5b0f8c3855ce84457566a29",
+    "source/LeanGoFsm.lean": "a588d0ccbd764b88d5d3f242b8cce4d81418df2245be5a5d93b1ac2a28eeb1a7",
     "source/LeanGoFsm/Completion.lean": "b5153110d44acdd6e917aab0840c667c96c9bbc38ded18b861009db96e124bab",
     "source/LeanGoFsm/Core.lean": "044f4b5ebd4a326630f66973611d71ef4a0059fe382582322148ec0325c3dfa6",
-    "source/LeanGoFsm/DSL.lean": "7fd510eed9e727d53a75a0189cf051ff9a1959cf95ae8b256f926b43a4807330",
+    "source/LeanGoFsm/DSL.lean": "3746fe5d164b2d36a2a4cc16f5662d62b467b6c59eb4720e76363a91cf32dcdd",
     "source/LeanGoFsm/Deferral.lean": "d0aa9b7eedb74696b72c109ed043d91faa97e37b4abf1f028c6d070405deb30e",
     "source/LeanGoFsm/Effects.lean": "565ef63bf17cd123614994301c044cc846ce1fb88d34009f08b299a8905a8131",
+    "source/LeanGoFsm/Explanation.lean": "ee9c20c29ce5d39f62c78c4c9d4f7fd5e5d6c0c54fe51ee4f881e8b9895d6b6e",
     "source/LeanGoFsm/GuardedChoice.lean": "f6411a95fc73ff1291fbe3ad1084a1237c81b21a7c2a377298cca06a75bf7d29",
     "source/LeanGoFsm/Inputs.lean": "3f0ac5043508635832e586c0ef5c6788af5868b1ef851422ec886a2edfa4df60",
     "source/LeanGoFsm/Mailbox.lean": "be5100b0ad6f873afbd289deee7e0b90fede84d569722a88877b65383d1688aa",
@@ -143,12 +167,13 @@
     "source/LeanGoFsm/Specialize.lean": "50531e2375e34ddff4dd267dfae133d5045a29f5c6e9f943454568f10d3a8894",
     "source/LeanGoFsm/Statechart.lean": "40b7785d89628812fa4ccdec2a31cbee854a3ab990959c0a66335dde5a7434c0",
     "source/LeanGoFsm/Subchart.lean": "620cadf996f762541841e3cd26d431ec52931534132a6b89592a01d938662759",
-    "source/Rollout.lean": "f97f4b5c4e5b3b68be99e6c895391517187a21f129c082d89072d4a0e03b8bd6",
+    "source/Rollout.lean": "98de8c34eb42d1b990f42d0496b72a15d8959204e822966c6041441fb61271dc",
     "source/RolloutProduct.lean": "82d7ff0ce2a6e971300eecd51a04bf4cc6d835ca4ec5761a837dab2449f51100"
   },
   "roots": [
     "Rollout.enabled",
     "Rollout.enabledEvents",
+    "Rollout.explainResult",
     "Rollout.inState",
     "Rollout.initialState",
     "Rollout.stepResult"

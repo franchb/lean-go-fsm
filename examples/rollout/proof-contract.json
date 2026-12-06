@@ -8,7 +8,8 @@
     "Rollout.initialState",
     "Rollout.enabled",
     "Rollout.enabledEvents",
-    "Rollout.inState"
+    "Rollout.inState",
+    "Rollout.explainResult"
   ],
   "claims": [
     {
@@ -66,6 +67,18 @@
     {
       "theorem": "RolloutProofs.review_enables_both",
       "expected": "RolloutContract.competingReview"
+    },
+    {
+      "theorem": "RolloutProofs.explanation_erases",
+      "expected": "RolloutContract.explanationErases"
+    },
+    {
+      "theorem": "RolloutProofs.explanation_agreement",
+      "expected": "RolloutContract.explanationAgreement"
+    },
+    {
+      "theorem": "RolloutProofs.conflicts_have_witnesses",
+      "expected": "RolloutContract.conflictWitnesses"
     }
   ]
 }

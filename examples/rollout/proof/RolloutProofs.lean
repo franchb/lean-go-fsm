@@ -124,4 +124,23 @@ theorem abort_suppresses_promotion : abortWins := by
 
 theorem review_enables_both : competingReview := ⟨rfl, rfl, rfl⟩
 
+theorem explanation_erases : explanationErases := explainResult_erases
+
+theorem explanation_agreement : explanationAgreement := by
+  constructor
+  · rintro ⟨c,t⟩ o
+    cases c <;> cases t <;> cases o with
+    | review b => cases b <;> exact ⟨rfl, rfl⟩
+    | sample s => cases s with
+      | containers b | target b => cases b <;> exact ⟨rfl, rfl⟩
+      | observed l r => cases l <;> cases r <;> exact ⟨rfl, rfl⟩
+  · intro e; cases e <;> exact ⟨rfl, rfl⟩
+
+theorem conflicts_have_witnesses : conflictWitnesses := by
+  intro p o
+  rw [(explanation_agreement.1 p o).1]
+  have witnessed := Regions.explain_witnessed (exits p) priority (traversal.flatMap (offers p o))
+  exact Regions.Witnessed.map (exits := exits p) (reported := publicExits p) publicHandler publicNode
+    (by intro t n hn; cases t <;> exact List.mem_map_of_mem hn) _ _ witnessed
+
 end RolloutProofs

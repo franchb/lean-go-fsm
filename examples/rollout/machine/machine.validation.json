@@ -4,13 +4,14 @@
  "roots": [
   "Rollout.enabled",
   "Rollout.enabledEvents",
+  "Rollout.explainResult",
   "Rollout.inState",
   "Rollout.initialState",
   "Rollout.stepResult"
  ],
  "status": "completed",
  "ir_file_matches": true,
- "ir_sha256": "7023a30fd8a163b474eb3d869048dabe298602d8a57ee3390e48af48310e7bdb",
+ "ir_sha256": "9c8ba2fddc7fd73ada28ae8faebe1a4b5f58700978a1dfcd7919db5e9f37b96c",
  "lean_version": "4.36.0",
  "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
  "budget": {
@@ -48,6 +49,26 @@
    "status": "available"
   },
   {
+   "type": "Rollout.Handler",
+   "status": "available"
+  },
+  {
+   "type": "Rollout.Node",
+   "status": "available"
+  },
+  {
+   "type": "Rollout.Decisions",
+   "status": "available"
+  },
+  {
+   "type": "Rollout.Phase",
+   "status": "available"
+  },
+  {
+   "type": "Rollout.Emissions",
+   "status": "available"
+  },
+  {
    "type": "Rollout.Event",
    "status": "available"
   },
@@ -56,11 +77,11 @@
    "status": "available"
   },
   {
-   "type": "Rollout.Node",
+   "type": "Rollout.State",
    "status": "available"
   },
   {
-   "type": "Rollout.State",
+   "type": "Rollout.Explained",
    "status": "available"
   },
   {
@@ -107,6 +128,25 @@
    ]
   },
   {
+   "name": "Rollout.explainResult",
+   "params": [
+    "Rollout.State",
+    "Rollout.Event"
+   ],
+   "result": "Rollout.Explained",
+   "kind": "source",
+   "source_owner": "Rollout.explainResult",
+   "specification": "Rollout.explainResult",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_2",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec)\n    LeanGo.Validated.prog.«Rollout.explainResult»)\n  Rollout.explainResult",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
    "name": "Rollout.inState",
    "params": [
     "Rollout.State",
@@ -117,7 +157,7 @@
    "source_owner": "Rollout.inState",
    "specification": "Rollout.inState",
    "status": "proved",
-   "theorem": "LeanGo.Validated.obl_2",
+   "theorem": "LeanGo.Validated.obl_3",
    "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec) LeanGo.Validated.prog.«Rollout.inState»)\n  Rollout.inState",
    "axioms": [
     "Classical.choice",
@@ -133,7 +173,7 @@
    "source_owner": "Rollout.initialState",
    "specification": "Rollout.initialState",
    "status": "proved",
-   "theorem": "LeanGo.Validated.obl_3",
+   "theorem": "LeanGo.Validated.obl_4",
    "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec)\n    LeanGo.Validated.prog.«Rollout.initialState»)\n  Rollout.initialState",
    "axioms": [
     "Classical.choice",
@@ -152,7 +192,7 @@
    "source_owner": "Rollout.stepResult",
    "specification": "Rollout.stepResult",
    "status": "proved",
-   "theorem": "LeanGo.Validated.obl_4",
+   "theorem": "LeanGo.Validated.obl_5",
    "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec) LeanGo.Validated.prog.«Rollout.stepResult»)\n  Rollout.stepResult",
    "axioms": [
     "Classical.choice",
@@ -249,16 +289,16 @@
    }
   },
   {
-   "root": "Rollout.inState",
+   "root": "Rollout.explainResult",
    "closure": [
-    "Rollout.inState"
+    "Rollout.explainResult"
    ],
    "status": "proved",
    "prefixed_theorem": "LeanGo.Validated.prefixed_2",
    "theorem": "LeanGo.Validated.sound_2",
-   "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"Rollout.inState\") Rollout.inState",
+   "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"Rollout.explainResult\")\n    Rollout.explainResult",
    "explicit_theorem": "LeanGo.Validated.explicit_2",
-   "explicit_statement": "∀ (n : Nat) (state : Rollout.State) (node : Rollout.Node) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"Rollout.inState\"\n        [LeanGo.Validate.Encode.encode state, LeanGo.Validate.Encode.encode node] =\n      some v →\n    v = LeanGo.Validate.Encode.encode (Rollout.inState state node)",
+   "explicit_statement": "∀ (n : Nat) (state : Rollout.State) (event : Rollout.Event) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"Rollout.explainResult\"\n        [LeanGo.Validate.Encode.encode state, LeanGo.Validate.Encode.encode event] =\n      some v →\n    v = LeanGo.Validate.Encode.encode (Rollout.explainResult state event)",
    "axioms": [
     "Classical.choice",
     "Quot.sound",
@@ -270,21 +310,64 @@
     "cases": [
      {
       "theorem": "LeanGo.Validated.witness_2_0",
-      "statement": "LeanGo.Validated.prog.run 64 \"Rollout.inState\"\n    [LeanGo.Validate.Encode.encode Rollout.State.NeitherReady, LeanGo.Validate.Encode.encode Rollout.Node.TargetOnly] =\n  some (LeanGo.Validate.Encode.encode (Rollout.inState Rollout.State.NeitherReady Rollout.Node.TargetOnly))",
+      "statement": "LeanGo.Validated.prog.run 64 \"Rollout.explainResult\"\n    [LeanGo.Validate.Encode.encode Rollout.State.NeitherReady,\n      LeanGo.Validate.Encode.encode Rollout.Event.ContainersNotReady] =\n  some\n    (LeanGo.Validate.Encode.encode (Rollout.explainResult Rollout.State.NeitherReady Rollout.Event.ContainersNotReady))",
       "status": "checked"
      },
      {
       "theorem": "LeanGo.Validated.witness_2_1",
-      "statement": "LeanGo.Validated.prog.run 64 \"Rollout.inState\"\n    [LeanGo.Validate.Encode.encode Rollout.State.TargetOnly,\n      LeanGo.Validate.Encode.encode Rollout.Node.ContainersOnly] =\n  some (LeanGo.Validate.Encode.encode (Rollout.inState Rollout.State.TargetOnly Rollout.Node.ContainersOnly))",
+      "statement": "LeanGo.Validated.prog.run 64 \"Rollout.explainResult\"\n    [LeanGo.Validate.Encode.encode Rollout.State.TargetOnly,\n      LeanGo.Validate.Encode.encode Rollout.Event.TargetHealthy] =\n  some (LeanGo.Validate.Encode.encode (Rollout.explainResult Rollout.State.TargetOnly Rollout.Event.TargetHealthy))",
       "status": "checked"
      },
      {
       "theorem": "LeanGo.Validated.witness_2_2",
-      "statement": "LeanGo.Validated.prog.run 64 \"Rollout.inState\"\n    [LeanGo.Validate.Encode.encode Rollout.State.ContainersOnly, LeanGo.Validate.Encode.encode Rollout.Node.BothReady] =\n  some (LeanGo.Validate.Encode.encode (Rollout.inState Rollout.State.ContainersOnly Rollout.Node.BothReady))",
+      "statement": "LeanGo.Validated.prog.run 64 \"Rollout.explainResult\"\n    [LeanGo.Validate.Encode.encode Rollout.State.ContainersOnly,\n      LeanGo.Validate.Encode.encode Rollout.Event.TargetUnhealthy] =\n  some\n    (LeanGo.Validate.Encode.encode (Rollout.explainResult Rollout.State.ContainersOnly Rollout.Event.TargetUnhealthy))",
       "status": "checked"
      },
      {
       "theorem": "LeanGo.Validated.witness_2_3",
+      "statement": "LeanGo.Validated.prog.run 64 \"Rollout.explainResult\"\n    [LeanGo.Validate.Encode.encode Rollout.State.BothReady,\n      LeanGo.Validate.Encode.encode Rollout.Event.ContainersReady] =\n  some (LeanGo.Validate.Encode.encode (Rollout.explainResult Rollout.State.BothReady Rollout.Event.ContainersReady))",
+      "status": "checked"
+     }
+    ]
+   }
+  },
+  {
+   "root": "Rollout.inState",
+   "closure": [
+    "Rollout.inState"
+   ],
+   "status": "proved",
+   "prefixed_theorem": "LeanGo.Validated.prefixed_3",
+   "theorem": "LeanGo.Validated.sound_3",
+   "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"Rollout.inState\") Rollout.inState",
+   "explicit_theorem": "LeanGo.Validated.explicit_3",
+   "explicit_statement": "∀ (n : Nat) (state : Rollout.State) (node : Rollout.Node) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"Rollout.inState\"\n        [LeanGo.Validate.Encode.encode state, LeanGo.Validate.Encode.encode node] =\n      some v →\n    v = LeanGo.Validate.Encode.encode (Rollout.inState state node)",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "witnesses": {
+    "status": "checked",
+    "fuel": 64,
+    "cases": [
+     {
+      "theorem": "LeanGo.Validated.witness_3_0",
+      "statement": "LeanGo.Validated.prog.run 64 \"Rollout.inState\"\n    [LeanGo.Validate.Encode.encode Rollout.State.NeitherReady, LeanGo.Validate.Encode.encode Rollout.Node.TargetOnly] =\n  some (LeanGo.Validate.Encode.encode (Rollout.inState Rollout.State.NeitherReady Rollout.Node.TargetOnly))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_3_1",
+      "statement": "LeanGo.Validated.prog.run 64 \"Rollout.inState\"\n    [LeanGo.Validate.Encode.encode Rollout.State.TargetOnly,\n      LeanGo.Validate.Encode.encode Rollout.Node.ContainersOnly] =\n  some (LeanGo.Validate.Encode.encode (Rollout.inState Rollout.State.TargetOnly Rollout.Node.ContainersOnly))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_3_2",
+      "statement": "LeanGo.Validated.prog.run 64 \"Rollout.inState\"\n    [LeanGo.Validate.Encode.encode Rollout.State.ContainersOnly, LeanGo.Validate.Encode.encode Rollout.Node.BothReady] =\n  some (LeanGo.Validate.Encode.encode (Rollout.inState Rollout.State.ContainersOnly Rollout.Node.BothReady))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_3_3",
       "statement": "LeanGo.Validated.prog.run 64 \"Rollout.inState\"\n    [LeanGo.Validate.Encode.encode Rollout.State.BothReady, LeanGo.Validate.Encode.encode Rollout.Node.NeitherReady] =\n  some (LeanGo.Validate.Encode.encode (Rollout.inState Rollout.State.BothReady Rollout.Node.NeitherReady))",
       "status": "checked"
      }
@@ -297,10 +380,10 @@
     "Rollout.initialState"
    ],
    "status": "proved",
-   "prefixed_theorem": "LeanGo.Validated.prefixed_3",
-   "theorem": "LeanGo.Validated.sound_3",
+   "prefixed_theorem": "LeanGo.Validated.prefixed_4",
+   "theorem": "LeanGo.Validated.sound_4",
    "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"Rollout.initialState\")\n    Rollout.initialState",
-   "explicit_theorem": "LeanGo.Validated.explicit_3",
+   "explicit_theorem": "LeanGo.Validated.explicit_4",
    "explicit_statement": "∀ (n : Nat) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"Rollout.initialState\" [] = some v →\n    v = LeanGo.Validate.Encode.encode Rollout.initialState",
    "axioms": [
     "Classical.choice",
@@ -312,7 +395,7 @@
     "fuel": 64,
     "cases": [
      {
-      "theorem": "LeanGo.Validated.witness_3_0",
+      "theorem": "LeanGo.Validated.witness_4_0",
       "statement": "LeanGo.Validated.prog.run 64 \"Rollout.initialState\" [] = some (LeanGo.Validate.Encode.encode Rollout.initialState)",
       "status": "checked"
      }
@@ -325,10 +408,10 @@
     "Rollout.stepResult"
    ],
    "status": "proved",
-   "prefixed_theorem": "LeanGo.Validated.prefixed_4",
-   "theorem": "LeanGo.Validated.sound_4",
+   "prefixed_theorem": "LeanGo.Validated.prefixed_5",
+   "theorem": "LeanGo.Validated.sound_5",
    "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"Rollout.stepResult\")\n    Rollout.stepResult",
-   "explicit_theorem": "LeanGo.Validated.explicit_4",
+   "explicit_theorem": "LeanGo.Validated.explicit_5",
    "explicit_statement": "∀ (n : Nat) (state : Rollout.State) (event : Rollout.Event) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"Rollout.stepResult\"\n        [LeanGo.Validate.Encode.encode state, LeanGo.Validate.Encode.encode event] =\n      some v →\n    v = LeanGo.Validate.Encode.encode (Rollout.stepResult state event)",
    "axioms": [
     "Classical.choice",
@@ -340,22 +423,22 @@
     "fuel": 64,
     "cases": [
      {
-      "theorem": "LeanGo.Validated.witness_4_0",
+      "theorem": "LeanGo.Validated.witness_5_0",
       "statement": "LeanGo.Validated.prog.run 64 \"Rollout.stepResult\"\n    [LeanGo.Validate.Encode.encode Rollout.State.NeitherReady,\n      LeanGo.Validate.Encode.encode Rollout.Event.ContainersNotReady] =\n  some (LeanGo.Validate.Encode.encode (Rollout.stepResult Rollout.State.NeitherReady Rollout.Event.ContainersNotReady))",
       "status": "checked"
      },
      {
-      "theorem": "LeanGo.Validated.witness_4_1",
+      "theorem": "LeanGo.Validated.witness_5_1",
       "statement": "LeanGo.Validated.prog.run 64 \"Rollout.stepResult\"\n    [LeanGo.Validate.Encode.encode Rollout.State.TargetOnly,\n      LeanGo.Validate.Encode.encode Rollout.Event.TargetHealthy] =\n  some (LeanGo.Validate.Encode.encode (Rollout.stepResult Rollout.State.TargetOnly Rollout.Event.TargetHealthy))",
       "status": "checked"
      },
      {
-      "theorem": "LeanGo.Validated.witness_4_2",
+      "theorem": "LeanGo.Validated.witness_5_2",
       "statement": "LeanGo.Validated.prog.run 64 \"Rollout.stepResult\"\n    [LeanGo.Validate.Encode.encode Rollout.State.ContainersOnly,\n      LeanGo.Validate.Encode.encode Rollout.Event.TargetUnhealthy] =\n  some (LeanGo.Validate.Encode.encode (Rollout.stepResult Rollout.State.ContainersOnly Rollout.Event.TargetUnhealthy))",
       "status": "checked"
      },
      {
-      "theorem": "LeanGo.Validated.witness_4_3",
+      "theorem": "LeanGo.Validated.witness_5_3",
       "statement": "LeanGo.Validated.prog.run 64 \"Rollout.stepResult\"\n    [LeanGo.Validate.Encode.encode Rollout.State.BothReady,\n      LeanGo.Validate.Encode.encode Rollout.Event.ContainersReady] =\n  some (LeanGo.Validate.Encode.encode (Rollout.stepResult Rollout.State.BothReady Rollout.Event.ContainersReady))",
       "status": "checked"
      }
@@ -364,12 +447,12 @@
   }
  ],
  "summary": {
-  "functions": 5,
-  "proved": 5,
+  "functions": 6,
+  "proved": 6,
   "failed": 0,
   "not_attempted": 0,
-  "roots": 5,
-  "roots_proved": 5,
-  "roots_witnessed": 5
+  "roots": 6,
+  "roots_proved": 6,
+  "roots_witnessed": 6
  }
 }

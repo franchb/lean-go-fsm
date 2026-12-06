@@ -111,4 +111,36 @@ def competingReview : Prop :=
   winners traversal p (.review true) = [.abort] ∧
   step (active p) .ReviewHealthyTarget = (.BothReady, [.TargetChanged, .BecameReady, .Promote])
 
+def publicHandler : Transition → Handler
+  | .abort => .Abort | .updateTarget => .UpdateTarget | .updateContainers => .UpdateContainers
+
+def publicNode : Site → Node
+  | .monitoring => .Monitoring
+  | .containers .Up => .ContainersUp | .containers .Down => .ContainersDown
+  | .target .Up => .TargetUp | .target .Down => .TargetDown
+
+def publicPhase : Explanation.Phase → Phase
+  | .Exit => .Exit | .Entry => .Entry | .Transition => .Transition | .Predicate => .Predicate
+
+/-- Erase provenance from the extracted diagnostic root, including unhandled events. -/
+def explanationErases : Prop := ∀ s e,
+  let r := explainResult s e
+  (r.state, r.emissions.toList.map Prod.fst) = step s e
+
+/-- Compare the reported handlers and emission origins with priority resolution and
+commit on the active regions. The terminal rollout has no candidates or effects. -/
+def explanationAgreement : Prop := (∀ p o,
+  let r := explainResult (active p) (publicEvent o)
+  r.decisions.toList = (decisions p o).map (Regions.Decision.map publicHandler publicNode) ∧
+  r.emissions.toList = (commitWithOrigins p o (winners traversal p o)).2.map
+    (fun (a, ph) => (publicAction a, publicPhase ph))) ∧
+  ∀ e, (explainResult .Aborted e).decisions.toList = [] ∧ (explainResult .Aborted e).emissions.toList = []
+
+def publicExits (p : Pair) (handler : Handler) : List Node :=
+  (exits p (match handler with
+    | .Abort => .abort | .UpdateTarget => .updateTarget | .UpdateContainers => .updateContainers)).map publicNode
+
+def conflictWitnesses : Prop := ∀ p o, Regions.Witnessed (publicExits p) []
+  (explainResult (active p) (publicEvent o)).decisions.toList
+
 end RolloutContract

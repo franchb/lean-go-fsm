@@ -13,6 +13,8 @@ type stateValue = native.State
 type State struct{ stateValue }
 type Event = native.Event
 type Action = native.Action
+type Handler = native.Handler
+type Phase = native.Phase
 type Node = native.Node
 
 func StateNeitherReady() State                { return State{native.StateNeitherReady()} }
@@ -39,6 +41,13 @@ func ActionExitTarget() Action                { return native.ActionExitTarget()
 func ActionExitMonitoring() Action            { return native.ActionExitMonitoring() }
 func ActionAbortRollout() Action              { return native.ActionAbortRollout() }
 func ActionPromote() Action                   { return native.ActionPromote() }
+func HandlerAbort() Handler                   { return native.HandlerAbort() }
+func HandlerUpdateTarget() Handler            { return native.HandlerUpdateTarget() }
+func HandlerUpdateContainers() Handler        { return native.HandlerUpdateContainers() }
+func PhaseExit() Phase                        { return native.PhaseExit() }
+func PhaseTransition() Phase                  { return native.PhaseTransition() }
+func PhaseEntry() Phase                       { return native.PhaseEntry() }
+func PhasePredicate() Phase                   { return native.PhasePredicate() }
 func NodeNeitherReady() Node                  { return native.NodeNeitherReady() }
 func NodeTargetOnly() Node                    { return native.NodeTargetOnly() }
 func NodeContainersOnly() Node                { return native.NodeContainersOnly() }
@@ -68,6 +77,61 @@ func EnabledEvents(s State) []Event {
 		rest = tail
 	}
 	return events
+}
+
+// ExitConflict identifies the earlier winner and a node both handlers would exit.
+type ExitConflict struct {
+	Winner     Handler
+	SharedExit Node
+}
+
+// Candidate is an enabled handler in priority order. A nil conflict denotes a winner.
+type Candidate struct {
+	Handler  Handler
+	Conflict *ExitConflict
+}
+
+// Emission records where an action originated, in execution order.
+type Emission struct {
+	Action Action
+	Phase  Phase
+}
+
+type Explanation struct {
+	State      State
+	Candidates []Candidate
+	Emissions  []Emission
+}
+
+// Result erases diagnostic fields and returns the same value as Step.
+func (x Explanation) Result() (State, []Action) {
+	var actions []Action
+	for _, emission := range x.Emissions {
+		actions = append(actions, emission.Action)
+	}
+	return x.State, actions
+}
+
+// Explain evaluates the extracted diagnostic dispatch on the supplied state and event.
+func Explain(state State, event Event) Explanation {
+	r := native.ExplainResult(state.stateValue, event)
+	x := Explanation{State: State{r.State}}
+	for ds := r.Decisions; !ds.IsNil(); {
+		if handler, tail, ok := ds.AsSelected(); ok {
+			x.Candidates = append(x.Candidates, Candidate{Handler: handler})
+			ds = tail
+		} else {
+			handler, winner, shared, tail, _ := ds.AsConflict()
+			x.Candidates = append(x.Candidates, Candidate{handler, &ExitConflict{winner, shared}})
+			ds = tail
+		}
+	}
+	for es := r.Emissions; !es.IsNil(); {
+		action, phase, tail, _ := es.AsCons()
+		x.Emissions = append(x.Emissions, Emission{action, phase})
+		es = tail
+	}
+	return x
 }
 
 type stateSnapshot struct {

@@ -72,7 +72,10 @@ func (c contract) operations() (map[string]bool, []string) {
 	if roots["StepEffects"] || roots["StartEffects"] {
 		extraTypes = append(extraTypes, "Effect")
 	}
-	if roots["inState"] {
+	if roots["explainResult"] {
+		extraTypes = append(extraTypes, "Handler", "Phase")
+	}
+	if roots["inState"] || roots["explainResult"] {
 		extraTypes = append(extraTypes, "Node")
 	}
 	return roots, extraTypes
