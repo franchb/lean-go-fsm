@@ -1,0 +1,122 @@
+# Changelog
+
+All releases so far are alpha prereleases. Dates are the UTC dates of the
+tagged commits. Each entry gives the opening sentence of the GitHub release
+notes and links to them. Generated packages, IR, validation reports and proof
+evidence are tied to the version that produced them; pair the CLI and examples
+from the same tag or commit.
+
+## Unreleased
+
+Merged to `main` after `v0.1.0-alpha.22`, not yet released:
+
+- feat(fixtures): export Lean-checked conformance cases for Go handlers ([#67](https://github.com/franchb/lean-go-fsm/pull/67))
+- feat(statechart): retain the connected parent during handshake retries ([#68](https://github.com/franchb/lean-go-fsm/pull/68))
+- Prove typed upload snapshot migrations preserve future behavior ([#69](https://github.com/franchb/lean-go-fsm/pull/69))
+- Import literal looplab Go tables with a Lean lookup proof ([#70](https://github.com/franchb/lean-go-fsm/pull/70))
+- Serialize concurrent FSM commands with per-caller receipts ([#71](https://github.com/franchb/lean-go-fsm/pull/71))
+- Settle final-child completion and automatic transitions before returning to Go ([#72](https://github.com/franchb/lean-go-fsm/pull/72))
+- Defer incoming Go commands with verified bounded FIFO replay ([#73](https://github.com/franchb/lean-go-fsm/pull/73))
+- Bind asynchronous child work to a state and a fresh attempt ([#74](https://github.com/franchb/lean-go-fsm/pull/74))
+- Restore nested statechart leaves from deep history ([#75](https://github.com/franchb/lean-go-fsm/pull/75))
+- Resolve competing transitions across rollout regions ([#76](https://github.com/franchb/lean-go-fsm/pull/76))
+- Export Lean-checked typed conformance fixtures for Go handlers ([#78](https://github.com/franchb/lean-go-fsm/pull/78))
+- Import and verify qmuntal/stateless hierarchies from Go ([#79](https://github.com/franchb/lean-go-fsm/pull/79))
+- Prove and extract state-owned one-shot deadlines for Go workflows ([#80](https://github.com/franchb/lean-go-fsm/pull/80))
+- Check finite guarded choices and prove branch selection for Go ([#81](https://github.com/franchb/lean-go-fsm/pull/81))
+- Settle raised internal events in FIFO order within one Go dispatch ([#82](https://github.com/franchb/lean-go-fsm/pull/82))
+- Compose reusable hierarchical subcharts through named ports ([#83](https://github.com/franchb/lean-go-fsm/pull/83))
+- Explain rollout dispatch with checked exit conflicts and action origins ([#84](https://github.com/franchb/lean-go-fsm/pull/84))
+- Explain typed upload rejections with checked reason codes ([#86](https://github.com/franchb/lean-go-fsm/pull/86))
+- Import Stateless composite destinations through nested initial children ([#87](https://github.com/franchb/lean-go-fsm/pull/87))
+- Let caller cancellation unwind an unhandled child chart ([#88](https://github.com/franchb/lean-go-fsm/pull/88))
+- Complete a parallel parent after all regions finish ([#89](https://github.com/franchb/lean-go-fsm/pull/89))
+- Restore recurring state-owned deadlines on their original cadence ([#90](https://github.com/franchb/lean-go-fsm/pull/90))
+
+## v0.1.0-alpha.22 (2026-12-04)
+
+Upload and order now use the same [SQLite outbox](https://github.com/franchb/lean-go-fsm/tree/v0.1.0-alpha.22/sqliteoutbox). [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.22)
+
+## v0.1.0-alpha.21 (2026-12-04)
+
+A handler can call `durable.Renew(ctx)` to extend its current delivery lease during long-running work. [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.21)
+
+## v0.1.0-alpha.20 (2026-12-04)
+
+A handler can now return `durable.Park(reason)` to hold a failed effect until an operator repairs its destination. [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.20)
+
+## v0.1.0-alpha.19 (2026-12-04)
+
+A Go delivery handler can now return `durable.RetryAfter(delay)` from either `DeliverNext` or `DeliverAny`. [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.19)
+
+## v0.1.0-alpha.18 (2026-12-04)
+
+A restarted Go worker can call `Store.DeliverAny(ctx, handle)` to find and lease a pending effect using only the SQLite database. [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.18)
+
+## v0.1.0-alpha.17 (2026-12-04)
+
+Durable upload workers can now deliver effects for independent uploads concurrently. [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.17)
+
+## v0.1.0-alpha.16 (2026-12-04)
+
+A Go worker can now retry an incoming command after losing its response. [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.16)
+
+## v0.1.0-alpha.15 (2026-12-04)
+
+Go workers can now drain effects queued by an earlier release after the arguments change shape. [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.15)
+
+## v0.1.0-alpha.14 (2026-12-04)
+
+Go workers can consume typed effects whose arguments are captured by the Lean model. [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.14)
+
+## v0.1.0-alpha.13 (2026-12-04)
+
+Go applications can replay the same concrete inputs through two machine versions from a saved snapshot. [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.13)
+
+## v0.1.0-alpha.12 (2026-12-04)
+
+Use `lean-go-fsm diff --witness old.json new.json` to find a shortest shared event sequence that changes the state, ordered actions or handler availability. [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.12)
+
+## v0.1.0-alpha.11 (2026-12-04)
+
+A controller can now give the rollout machine a single Pod observation that updates both container readiness and target health. [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.11)
+
+## v0.1.0-alpha.10 (2026-12-04)
+
+A rollout controller can now react when its last readiness condition becomes true or its first condition goes false. [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.10)
+
+## v0.1.0-alpha.9 (2026-12-03)
+
+Compose two independently driven finite machines in Lean and extract one ordinary Go package with one Step and one v1 control snapshot. [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.9)
+
+## v0.1.0-alpha.8 (2026-12-03)
+
+Migrate v1 control snapshots after a reviewed, one-way state rename. [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.8)
+
+## v0.1.0-alpha.7 (2026-12-03)
+
+Review a model upgrade before deploying it to services with saved workflows. [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.7)
+
+## v0.1.0-alpha.6 (2026-12-03)
+
+Review a workflow or protocol before deploying it. [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.6)
+
+## v0.1.0-alpha.5 (2026-12-03)
+
+The SQLite upload example now saves the absolute acknowledgement deadline and attempt ID in the same transaction as the upload snapshot. [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.5)
+
+## v0.1.0-alpha.4 (2026-12-03)
+
+A runnable SQLite example demonstrates how to recover the verified upload's pending actions after a process crash. [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.4)
+
+## v0.1.0-alpha.3 (2026-12-02)
+
+Go services can now inspect a machine before dispatch or immediately after restoring a snapshot. [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.3)
+
+## v0.1.0-alpha.2 (2026-12-02)
+
+This release adds verified hierarchical state machines and typed inputs to lean-go-fsm. [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.2)
+
+## v0.1.0-alpha.1 (2026-12-02)
+
+First tagged release of lean-go-fsm. [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.1)
