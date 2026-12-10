@@ -1,0 +1,117 @@
+{
+  "assurance": "Kernel-replayed source statements; extraction and Go execution remain tested and trusted.",
+  "claims": [
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "DeployContract.cancelKeepsSource",
+      "name": "DeployProofs.cancel_keeps_source",
+      "statement": "∀ (a : UInt64), And (Eq (Prod DeployContract.Session (List Deploy.Effect)) (DeployContract.observe Deploy.State.Staged (Deploy.Data.mk a Bool.true) (Deploy.Input.Cancel a)) (Prod.mk (Prod Deploy.State Deploy.Data) (List Deploy.Effect) (Prod.mk Deploy.State Deploy.Data Deploy.State.Staged (Deploy.Data.mk a Bool.false)) (List.cons Deploy.Effect (Deploy.Effect.mk Deploy.Action.Withdraw a) (List.nil Deploy.Effect)))) (And (Eq (Prod DeployContract.Session (List Deploy.Effect)) (DeployContract.observe Deploy.State.Staged (Deploy.Data.mk a Bool.false) (Deploy.Input.Approve a)) (Prod.mk (Prod Deploy.State Deploy.Data) (List Deploy.Effect) (Prod.mk Deploy.State Deploy.Data Deploy.State.Staged (Deploy.Data.mk a Bool.false)) (List.nil Deploy.Effect))) (Eq Deploy.RejectionReason (Deploy.ExplainedInput.reason (Deploy.explainInput Deploy.State.Staged (Deploy.Data.mk a Bool.false) (Deploy.Input.Approve a))) Deploy.RejectionReason.NotHeld))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "DeployContract.commitOnce",
+      "name": "DeployProofs.commit_once",
+      "statement": "∀ (a : UInt64), And (Eq (Prod DeployContract.Session (List Deploy.Effect)) (DeployContract.observe Deploy.State.Staged (Deploy.Data.mk a Bool.true) (Deploy.Input.Approve a)) (Prod.mk (Prod Deploy.State Deploy.Data) (List Deploy.Effect) (Prod.mk Deploy.State Deploy.Data Deploy.State.Live (Deploy.Data.mk a Bool.false)) (List.cons Deploy.Effect (Deploy.Effect.mk Deploy.Action.Release a) (List.nil Deploy.Effect)))) (And (Eq (Prod DeployContract.Session (List Deploy.Effect)) (DeployContract.observe Deploy.State.Live (Deploy.Data.mk a Bool.false) (Deploy.Input.Approve a)) (Prod.mk (Prod Deploy.State Deploy.Data) (List Deploy.Effect) (Prod.mk Deploy.State Deploy.Data Deploy.State.Live (Deploy.Data.mk a Bool.false)) (List.nil Deploy.Effect))) (Eq Deploy.RejectionReason (Deploy.ExplainedInput.reason (Deploy.explainInput Deploy.State.Live (Deploy.Data.mk a Bool.false) (Deploy.Input.Approve a))) Deploy.RejectionReason.Unavailable))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "DeployContract.decidedTokenRetired",
+      "name": "DeployProofs.decided_token_retired",
+      "statement": "∀ (a : UInt64) (i : Deploy.Input), Or (Eq Deploy.Input i (Deploy.Input.Approve a)) (Eq Deploy.Input i (Deploy.Input.Cancel a)) → DeployContract.Retired a (Prod.snd Deploy.State Deploy.Data (Prod.fst DeployContract.Session (List Deploy.Effect) (DeployContract.observe Deploy.State.Staged (Deploy.Data.mk a Bool.true) i)))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "DeployContract.explanationErases",
+      "name": "DeployProofs.explanation_erases",
+      "statement": "∀ (s : Deploy.State) (d : Deploy.Data) (i : Deploy.Input), And (Eq Deploy.InputResult (Deploy.ExplainedInput.result (Deploy.explainInput s d i)) (Deploy.stepInput s d i)) (Iff (Eq Deploy.RejectionReason (Deploy.ExplainedInput.reason (Deploy.explainInput s d i)) Deploy.RejectionReason.None) (Eq Bool (Deploy.enabledInput s d i) Bool.true))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "DeployContract.heldUntilDecision",
+      "name": "DeployProofs.held_until_decision",
+      "statement": "∀ (a : UInt64) (i : Deploy.Input), Ne Deploy.Input i (Deploy.Input.Approve a) → Ne Deploy.Input i (Deploy.Input.Cancel a) → And (Eq (Prod DeployContract.Session (List Deploy.Effect)) (DeployContract.observe Deploy.State.Staged (Deploy.Data.mk a Bool.true) i) (Prod.mk (Prod Deploy.State Deploy.Data) (List Deploy.Effect) (Prod.mk Deploy.State Deploy.Data Deploy.State.Staged (Deploy.Data.mk a Bool.true)) (List.nil Deploy.Effect))) (Or (Eq Deploy.Input i Deploy.Input.Promote) (Eq Deploy.Input i Deploy.Input.Retire) → Eq Deploy.RejectionReason (Deploy.ExplainedInput.reason (Deploy.explainInput Deploy.State.Staged (Deploy.Data.mk a Bool.true) i)) Deploy.RejectionReason.Busy)"
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "DeployContract.prepare",
+      "name": "DeployProofs.prepare_holds_source",
+      "statement": "∀ (s : Deploy.State) (d : Deploy.Data), ite Prop (And (Eq Deploy.State s Deploy.State.Staged) (And (Eq Bool (Deploy.Data.pending d) Bool.false) (LT.lt UInt64 instLTUInt64 (Deploy.Data.attempt d) (OfNat.ofNat UInt64 18446744073709551615 (UInt64.instOfNat 18446744073709551615))))) (instDecidableAnd (Eq Deploy.State s Deploy.State.Staged) (And (Eq Bool (Deploy.Data.pending d) Bool.false) (LT.lt UInt64 instLTUInt64 (Deploy.Data.attempt d) (OfNat.ofNat UInt64 18446744073709551615 (UInt64.instOfNat 18446744073709551615)))) (Deploy.instDecidableEqState s Deploy.State.Staged) (instDecidableAnd (Eq Bool (Deploy.Data.pending d) Bool.false) (LT.lt UInt64 instLTUInt64 (Deploy.Data.attempt d) (OfNat.ofNat UInt64 18446744073709551615 (UInt64.instOfNat 18446744073709551615))) (instDecidableEqBool (Deploy.Data.pending d) Bool.false) (UInt64.decLt (Deploy.Data.attempt d) (OfNat.ofNat UInt64 18446744073709551615 (UInt64.instOfNat 18446744073709551615))))) (And (LT.lt UInt64 instLTUInt64 (Deploy.Data.attempt d) (HAdd.hAdd UInt64 UInt64 UInt64 (instHAdd UInt64 instAddUInt64) (Deploy.Data.attempt d) (OfNat.ofNat UInt64 1 (UInt64.instOfNat 1)))) (Eq (Prod DeployContract.Session (List Deploy.Effect)) (DeployContract.observe s d Deploy.Input.Promote) (Prod.mk (Prod Deploy.State Deploy.Data) (List Deploy.Effect) (Prod.mk Deploy.State Deploy.Data Deploy.State.Staged (Deploy.Data.mk (HAdd.hAdd UInt64 UInt64 UInt64 (instHAdd UInt64 instAddUInt64) (Deploy.Data.attempt d) (OfNat.ofNat UInt64 1 (UInt64.instOfNat 1))) Bool.true)) (List.cons Deploy.Effect (Deploy.Effect.mk Deploy.Action.RequestApproval (HAdd.hAdd UInt64 UInt64 UInt64 (instHAdd UInt64 instAddUInt64) (Deploy.Data.attempt d) (OfNat.ofNat UInt64 1 (UInt64.instOfNat 1)))) (List.nil Deploy.Effect))))) (Eq (Prod DeployContract.Session (List Deploy.Effect)) (DeployContract.observe s d Deploy.Input.Promote) (Prod.mk (Prod Deploy.State Deploy.Data) (List Deploy.Effect) (Prod.mk Deploy.State Deploy.Data s d) (List.nil Deploy.Effect)))"
+    },
+    {
+      "axioms": [],
+      "expected": "DeployContract.restorePreserves",
+      "name": "DeployProofs.restore_preserves",
+      "statement": "∀ (s : Deploy.State) (d : Deploy.Data) (inputs : List Deploy.Input), DeployContract.restorePreserves.match_1 (fun (x : DeployContract.Session) => Prop) (DeployContract.restore (DeployContract.save s d)) (fun (phase : Deploy.State) => fun (data : Deploy.Data) => Eq (Prod DeployContract.Session (List (List Deploy.Effect))) (DeployContract.runFrom phase data inputs) (DeployContract.runFrom s d inputs))"
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "DeployContract.staleTokenSilent",
+      "name": "DeployProofs.stale_token_silent",
+      "statement": "∀ (t : UInt64) (s : Deploy.State) (d : Deploy.Data), DeployContract.Retired t d → ∀ (inputs : List Deploy.Input), let last : DeployContract.Session := Prod.fst DeployContract.Session (List (List Deploy.Effect)) (DeployContract.runFrom s d inputs); And (Eq (Prod DeployContract.Session (List Deploy.Effect)) (DeployContract.observe (Prod.fst Deploy.State Deploy.Data last) (Prod.snd Deploy.State Deploy.Data last) (Deploy.Input.Approve t)) (Prod.mk DeployContract.Session (List Deploy.Effect) last (List.nil Deploy.Effect))) (And (Eq (Prod DeployContract.Session (List Deploy.Effect)) (DeployContract.observe (Prod.fst Deploy.State Deploy.Data last) (Prod.snd Deploy.State Deploy.Data last) (Deploy.Input.Cancel t)) (Prod.mk DeployContract.Session (List Deploy.Effect) last (List.nil Deploy.Effect))) (And (Eq Bool (Deploy.enabledInput (Prod.fst Deploy.State Deploy.Data last) (Prod.snd Deploy.State Deploy.Data last) (Deploy.Input.Approve t)) Bool.false) (Eq Bool (Deploy.enabledInput (Prod.fst Deploy.State Deploy.Data last) (Prod.snd Deploy.State Deploy.Data last) (Deploy.Input.Cancel t)) Bool.false)))"
+    }
+  ],
+  "contract_sha256": "b1b231222122c08ede8a162888a1e9892cf84e08f7a9b574840ff74257eca2be",
+  "generated_manifest_sha256": "1c978419f2fff757655fcea370e43a1bd713753391de1cacc53c9572ad7a498f",
+  "generated_mode": "native",
+  "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+  "lean_version": "4.36.0",
+  "module": "Deploy",
+  "project_inputs": {
+    "proof/DeployContract.lean": "ff9e60befecc740b85c4406a0f3c6529ca26681f7b7b113f5e0caa03c4b8c360",
+    "proof/DeployProofs.lean": "f83603f5c99e719ec17fee915dece982079bff406528451f4acd724093478d33",
+    "source/Deploy.lean": "1da7254972a310222b6d905639314fe3a08ffafbcbc00795b66f077890d37a41",
+    "source/LeanGoFsm.lean": "15c0ac43060321d2407b5eacb6f06086d675fac4ef8d4f321761b97efbf743fc",
+    "source/LeanGoFsm/Completion.lean": "b5153110d44acdd6e917aab0840c667c96c9bbc38ded18b861009db96e124bab",
+    "source/LeanGoFsm/Core.lean": "044f4b5ebd4a326630f66973611d71ef4a0059fe382582322148ec0325c3dfa6",
+    "source/LeanGoFsm/DSL.lean": "3746fe5d164b2d36a2a4cc16f5662d62b467b6c59eb4720e76363a91cf32dcdd",
+    "source/LeanGoFsm/Deferral.lean": "d0aa9b7eedb74696b72c109ed043d91faa97e37b4abf1f028c6d070405deb30e",
+    "source/LeanGoFsm/Effects.lean": "565ef63bf17cd123614994301c044cc846ce1fb88d34009f08b299a8905a8131",
+    "source/LeanGoFsm/Explanation.lean": "ee9c20c29ce5d39f62c78c4c9d4f7fd5e5d6c0c54fe51ee4f881e8b9895d6b6e",
+    "source/LeanGoFsm/GuardedChoice.lean": "f6411a95fc73ff1291fbe3ad1084a1237c81b21a7c2a377298cca06a75bf7d29",
+    "source/LeanGoFsm/Inputs.lean": "3f0ac5043508635832e586c0ef5c6788af5868b1ef851422ec886a2edfa4df60",
+    "source/LeanGoFsm/Mailbox.lean": "be5100b0ad6f873afbd289deee7e0b90fede84d569722a88877b65383d1688aa",
+    "source/LeanGoFsm/Migration.lean": "dc50aa7b9843141e00993d6932a87463490884ede1c3ab90da7de38a9bd00f5b",
+    "source/LeanGoFsm/OnChange.lean": "f3a857243ea6b633f08a7237843809ee6196c85b836034640b9d01b5b12b5d82",
+    "source/LeanGoFsm/ParallelCompletion.lean": "3299c2b51d7acef062fd78e9c0e2b7c29aad4c03397945a709cbcda800e4b21a",
+    "source/LeanGoFsm/Product.lean": "2bcdc87a00f969bfb0296d112a57b45b8a1448a11a84a751e5a0af006b29c541",
+    "source/LeanGoFsm/ProductTable.lean": "4c602a3ef1865b2803331f2b76eaeaf91af49efb019dd5ac43ffc5a431ae95ba",
+    "source/LeanGoFsm/Properties.lean": "c1c3ea1ff99b4215dff1e3e57d04da80ce07d01d247bfaa492d3bb4230291f00",
+    "source/LeanGoFsm/Raised.lean": "a2d7f8dfe8cebbbd6be64870b107a24a83683161d98ec40c8832581ef4a766d0",
+    "source/LeanGoFsm/Regions.lean": "1fc74afef9374dda85c71ae78f8c20463baf9032507dfe6d5ea5bc1ce43cd107",
+    "source/LeanGoFsm/Specialize.lean": "50531e2375e34ddff4dd267dfae133d5045a29f5c6e9f943454568f10d3a8894",
+    "source/LeanGoFsm/Statechart.lean": "40b7785d89628812fa4ccdec2a31cbee854a3ab990959c0a66335dde5a7434c0",
+    "source/LeanGoFsm/Subchart.lean": "dbf249672769d767174cfc031a99a2738f469e1f829582aef0c4c4c0e5ca35a6"
+  },
+  "roots": [
+    "Deploy.bindEffect",
+    "Deploy.enabled",
+    "Deploy.enabledInput",
+    "Deploy.explainInput",
+    "Deploy.initialState",
+    "Deploy.stepInput",
+    "Deploy.stepResult"
+  ],
+  "schema": "lean-go-proof-evidence/v3",
+  "tool_inputs": {
+    "producer/LeanGo/Proofs/Check.lean": "18424adfd8114a2d3ded2f064a4be53199d3c3f2b06b2da3ab73d9394c3b3fbd",
+    "producer/lean-toolchain": "582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a",
+    "tool/lean-go/pipeline": "0ab58ea43c0002036916072da849b4880bc297598e8a2ce6fd23fa79e62cf335",
+    "tool/lean-go/proofcheck": "1028c76cec315fee431dec9519cfdca41e8cc8898ca2b1ccd4e7db57efed1ad7"
+  }
+}

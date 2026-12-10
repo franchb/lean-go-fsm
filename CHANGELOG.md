@@ -32,6 +32,7 @@ Merged to `main` after `v0.1.0-alpha.22`, not yet released:
 - Let caller cancellation unwind an unhandled child chart ([#88](https://github.com/franchb/lean-go-fsm/pull/88))
 - Complete a parallel parent after all regions finish ([#89](https://github.com/franchb/lean-go-fsm/pull/89))
 - Restore recurring state-owned deadlines on their original cadence ([#90](https://github.com/franchb/lean-go-fsm/pull/90))
+- feat(deploy): hold a transition until an external approval commits it ([#92](https://github.com/franchb/lean-go-fsm/pull/92))
 
 ## v0.1.0-alpha.22 (2026-12-04)
 
