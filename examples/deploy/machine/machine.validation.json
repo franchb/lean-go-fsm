@@ -1,0 +1,661 @@
+{
+ "schema": "lean-go-validation/v3",
+ "module": "Deploy",
+ "roots": [
+  "Deploy.bindEffect",
+  "Deploy.enabled",
+  "Deploy.enabledInput",
+  "Deploy.explainInput",
+  "Deploy.initialState",
+  "Deploy.stepInput",
+  "Deploy.stepResult"
+ ],
+ "status": "completed",
+ "ir_file_matches": true,
+ "ir_sha256": "134acfc41213ad6bd2ce974bee860ad10986c65ebdba23edd56c0370e7c0d1b5",
+ "lean_version": "4.36.0",
+ "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+ "budget": {
+  "heartbeats": 200000,
+  "timeout_ms": 120000,
+  "memory_mb": 4096,
+  "process_timeout_ms": 3600000
+ },
+ "library": {
+  "producer/LeanGo/Validate.lean": "7830c3286b8a079fed88fe503cf01415e6be8a56750b22e71d1390a4ca9fe668",
+  "producer/LeanGo/Validate/Attr.lean": "921c765cd3d6b1d545b736cd6543b57835a3781fef49f6dc8c894268c42d0ccd",
+  "producer/LeanGo/Validate/Command.lean": "0d339efde8f8a40e9929b601773a163a2fe498e968aa08cc92f7ae7103707a74",
+  "producer/LeanGo/Validate/Meta.lean": "d48de3a6582762bd0b2c3d2c32a16eff0b0a7bc5427e0c947ee4d64d2f340a14",
+  "producer/LeanGo/Validate/Meta/Axioms.lean": "790d7bc6a6098f85e8910c31f708f65a1189afa5b06a7a753c9d5784e6171320",
+  "producer/LeanGo/Validate/Meta/Derive.lean": "dbf13a8a75c3e71d3c5c5bbbb06d9687bbb766699bdc0577d6fbf5720a0f65fd",
+  "producer/LeanGo/Validate/Meta/Load.lean": "0577ddf48ec969a97c6c5f0ffdb7f87d399a0cd46921778e9f193c8215707d86",
+  "producer/LeanGo/Validate/Meta/Tactic.lean": "c748899c721685aa7d3e4a693738e4617045afae8b9fff620efe3979e46652a4",
+  "producer/LeanGo/Validate/Prim.lean": "589a0dd044cb6f05880df329d048048dcacf7b0b8b976d24e9840646baa27ee6",
+  "producer/LeanGo/Validate/Semantics.lean": "931ca0afa704842954cf28127d917a68b0eb6b5902a813354180491fe3b7ba44",
+  "producer/LeanGo/Validate/Soundness.lean": "e77e6ebfce735dd1be5f935f8071417842ed1899025cb2fad2aa9188666da8b4",
+  "producer/LeanGo/Validate/Spec.lean": "d93b152c7319d94dd21a8c131c44cb9a5c5a9b8d87bae6fdec079faf602a846d",
+  "producer/LeanGo/Validate/Syntax.lean": "c648dce4dbd711439d6a0bfb600bbba47ecfd0d96a02d6555f3e08563f5974d3",
+  "producer/LeanGo/Validate/Value.lean": "988344d71b95ffbbb301a96acaa1ae337e0f7e5f9b19747a778e5e5c44c8d0f2",
+  "tool/lean-go/validate": "b537b2e2ae6d81287054a9bd46f172d56ff667de316e01f74fec7f487c95d0e6"
+ },
+ "program": "LeanGo.Validated.prog",
+ "specification_list": "LeanGo.Validated.spec",
+ "encodings": [
+  {
+   "type": "Deploy.Action",
+   "status": "available"
+  },
+  {
+   "type": "Deploy.Actions",
+   "status": "available"
+  },
+  {
+   "type": "Deploy.Data",
+   "status": "available"
+  },
+  {
+   "type": "Deploy.Effect",
+   "status": "available"
+  },
+  {
+   "type": "Deploy.Event",
+   "status": "available"
+  },
+  {
+   "type": "Deploy.RejectionReason",
+   "status": "available"
+  },
+  {
+   "type": "Deploy.State",
+   "status": "available"
+  },
+  {
+   "type": "Deploy.InputResult",
+   "status": "available"
+  },
+  {
+   "type": "Deploy.ExplainedInput",
+   "status": "available"
+  },
+  {
+   "type": "Deploy.Input",
+   "status": "available"
+  },
+  {
+   "type": "Deploy.Result",
+   "status": "available"
+  }
+ ],
+ "functions": [
+  {
+   "name": "Deploy.bindEffect",
+   "params": [
+    "Deploy.State",
+    "Deploy.Data",
+    "Deploy.Input",
+    "Deploy.State",
+    "Deploy.Data",
+    "Deploy.Action"
+   ],
+   "result": "Deploy.Effect",
+   "kind": "source",
+   "source_owner": "Deploy.bindEffect",
+   "specification": "Deploy.bindEffect",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_0",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec) LeanGo.Validated.prog.«Deploy.bindEffect»)\n  Deploy.bindEffect",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "Deploy.bindEffect._redArg",
+   "params": [
+    "Deploy.Data",
+    "Deploy.Action"
+   ],
+   "result": "Deploy.Effect",
+   "kind": "reduced_helper",
+   "source_owner": "Deploy.bindEffect",
+   "specification": "LeanGo.Validated.spec_1: Deploy.bindEffect with retained parameters #[4, 5]",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_1",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec)\n    LeanGo.Validated.prog.«Deploy.bindEffect._redArg»)\n  LeanGo.Validated.spec_1",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "Deploy.classify",
+   "params": [
+    "Deploy.State",
+    "Deploy.Data",
+    "Deploy.Input"
+   ],
+   "result": "Deploy.Event",
+   "kind": "source",
+   "source_owner": "Deploy.classify",
+   "specification": "Deploy.classify",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_2",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec) LeanGo.Validated.prog.«Deploy.classify»)\n  Deploy.classify",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "Deploy.decision",
+   "params": [
+    "Deploy.Data",
+    "UInt64"
+   ],
+   "result": "Deploy.RejectionReason",
+   "kind": "source",
+   "source_owner": "Deploy.decision",
+   "specification": "Deploy.decision",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_3",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec) LeanGo.Validated.prog.«Deploy.decision»)\n  Deploy.decision",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "Deploy.enabled",
+   "params": [
+    "Deploy.State",
+    "Deploy.Event"
+   ],
+   "result": "Bool",
+   "kind": "source",
+   "source_owner": "Deploy.enabled",
+   "specification": "Deploy.enabled",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_4",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec) LeanGo.Validated.prog.«Deploy.enabled»)\n  Deploy.enabled",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "Deploy.enabledInput",
+   "params": [
+    "Deploy.State",
+    "Deploy.Data",
+    "Deploy.Input"
+   ],
+   "result": "Bool",
+   "kind": "source",
+   "source_owner": "Deploy.enabledInput",
+   "specification": "Deploy.enabledInput",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_5",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec)\n    LeanGo.Validated.prog.«Deploy.enabledInput»)\n  Deploy.enabledInput",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "Deploy.eventKind",
+   "params": [
+    "Deploy.Input"
+   ],
+   "result": "Deploy.Event",
+   "kind": "source",
+   "source_owner": "Deploy.eventKind",
+   "specification": "Deploy.eventKind",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_6",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec) LeanGo.Validated.prog.«Deploy.eventKind»)\n  Deploy.eventKind",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "Deploy.explainInput",
+   "params": [
+    "Deploy.State",
+    "Deploy.Data",
+    "Deploy.Input"
+   ],
+   "result": "Deploy.ExplainedInput",
+   "kind": "source",
+   "source_owner": "Deploy.explainInput",
+   "specification": "Deploy.explainInput",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_7",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec)\n    LeanGo.Validated.prog.«Deploy.explainInput»)\n  Deploy.explainInput",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "Deploy.initialState",
+   "params": [],
+   "result": "Deploy.State",
+   "kind": "source",
+   "source_owner": "Deploy.initialState",
+   "specification": "Deploy.initialState",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_8",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec)\n    LeanGo.Validated.prog.«Deploy.initialState»)\n  Deploy.initialState",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "Deploy.rejectionReason",
+   "params": [
+    "Deploy.State",
+    "Deploy.Data",
+    "Deploy.Input"
+   ],
+   "result": "Deploy.RejectionReason",
+   "kind": "source",
+   "source_owner": "Deploy.rejectionReason",
+   "specification": "Deploy.rejectionReason",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_9",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec)\n    LeanGo.Validated.prog.«Deploy.rejectionReason»)\n  Deploy.rejectionReason",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "Deploy.stepInput",
+   "params": [
+    "Deploy.State",
+    "Deploy.Data",
+    "Deploy.Input"
+   ],
+   "result": "Deploy.InputResult",
+   "kind": "source",
+   "source_owner": "Deploy.stepInput",
+   "specification": "Deploy.stepInput",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_10",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec) LeanGo.Validated.prog.«Deploy.stepInput»)\n  Deploy.stepInput",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "Deploy.stepResult",
+   "params": [
+    "Deploy.State",
+    "Deploy.Event"
+   ],
+   "result": "Deploy.Result",
+   "kind": "source",
+   "source_owner": "Deploy.stepResult",
+   "specification": "Deploy.stepResult",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_11",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec) LeanGo.Validated.prog.«Deploy.stepResult»)\n  Deploy.stepResult",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "Deploy.update",
+   "params": [
+    "Deploy.Data",
+    "Deploy.Event"
+   ],
+   "result": "Deploy.Data",
+   "kind": "source",
+   "source_owner": "Deploy.update",
+   "specification": "Deploy.update",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_12",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec) LeanGo.Validated.prog.«Deploy.update»)\n  Deploy.update",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  }
+ ],
+ "programs": [
+  {
+   "root": "Deploy.bindEffect",
+   "closure": [
+    "Deploy.bindEffect",
+    "Deploy.bindEffect._redArg"
+   ],
+   "status": "proved",
+   "prefixed_theorem": "LeanGo.Validated.prefixed_0",
+   "theorem": "LeanGo.Validated.sound_0",
+   "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"Deploy.bindEffect\")\n    Deploy.bindEffect",
+   "explicit_theorem": "LeanGo.Validated.explicit_0",
+   "explicit_statement": "∀ (n : Nat) (x : Deploy.State) (_before : Deploy.Data) (x_1 : Deploy.Input) (x_2 : Deploy.State) (after : Deploy.Data)\n  (a : Deploy.Action) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"Deploy.bindEffect\"\n        [LeanGo.Validate.Encode.encode x, LeanGo.Validate.Encode.encode _before, LeanGo.Validate.Encode.encode x_1,\n          LeanGo.Validate.Encode.encode x_2, LeanGo.Validate.Encode.encode after, LeanGo.Validate.Encode.encode a] =\n      some v →\n    v = LeanGo.Validate.Encode.encode (Deploy.bindEffect x _before x_1 x_2 after a)",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "witnesses": {
+    "status": "checked",
+    "fuel": 64,
+    "cases": [
+     {
+      "theorem": "LeanGo.Validated.witness_0_0",
+      "statement": "LeanGo.Validated.prog.run 64 \"Deploy.bindEffect\"\n    [LeanGo.Validate.Encode.encode Deploy.State.Staged,\n      LeanGo.Validate.Encode.encode { attempt := 1, pending := false },\n      LeanGo.Validate.Encode.encode (Deploy.Input.Cancel 0), LeanGo.Validate.Encode.encode Deploy.State.Staged,\n      LeanGo.Validate.Encode.encode { attempt := 0, pending := true },\n      LeanGo.Validate.Encode.encode Deploy.Action.Release] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (Deploy.bindEffect Deploy.State.Staged { attempt := 1, pending := false } (Deploy.Input.Cancel 0)\n        Deploy.State.Staged { attempt := 0, pending := true } Deploy.Action.Release))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_0_1",
+      "statement": "LeanGo.Validated.prog.run 64 \"Deploy.bindEffect\"\n    [LeanGo.Validate.Encode.encode Deploy.State.Live,\n      LeanGo.Validate.Encode.encode { attempt := 18446744073709551615, pending := true },\n      LeanGo.Validate.Encode.encode Deploy.Input.Retire, LeanGo.Validate.Encode.encode Deploy.State.Live,\n      LeanGo.Validate.Encode.encode { attempt := 1, pending := false },\n      LeanGo.Validate.Encode.encode Deploy.Action.Withdraw] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (Deploy.bindEffect Deploy.State.Live { attempt := 18446744073709551615, pending := true } Deploy.Input.Retire\n        Deploy.State.Live { attempt := 1, pending := false } Deploy.Action.Withdraw))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_0_2",
+      "statement": "LeanGo.Validated.prog.run 64 \"Deploy.bindEffect\"\n    [LeanGo.Validate.Encode.encode Deploy.State.Retired,\n      LeanGo.Validate.Encode.encode { attempt := 11944489850714860875, pending := false },\n      LeanGo.Validate.Encode.encode Deploy.Input.Promote, LeanGo.Validate.Encode.encode Deploy.State.Retired,\n      LeanGo.Validate.Encode.encode { attempt := 18446744073709551615, pending := true },\n      LeanGo.Validate.Encode.encode Deploy.Action.Archive] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (Deploy.bindEffect Deploy.State.Retired { attempt := 11944489850714860875, pending := false } Deploy.Input.Promote\n        Deploy.State.Retired { attempt := 18446744073709551615, pending := true } Deploy.Action.Archive))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_0_3",
+      "statement": "LeanGo.Validated.prog.run 64 \"Deploy.bindEffect\"\n    [LeanGo.Validate.Encode.encode Deploy.State.Staged, LeanGo.Validate.Encode.encode { attempt := 0, pending := true },\n      LeanGo.Validate.Encode.encode (Deploy.Input.Approve 0), LeanGo.Validate.Encode.encode Deploy.State.Staged,\n      LeanGo.Validate.Encode.encode { attempt := 11944489850714860875, pending := false },\n      LeanGo.Validate.Encode.encode Deploy.Action.RequestApproval] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (Deploy.bindEffect Deploy.State.Staged { attempt := 0, pending := true } (Deploy.Input.Approve 0)\n        Deploy.State.Staged { attempt := 11944489850714860875, pending := false } Deploy.Action.RequestApproval))",
+      "status": "checked"
+     }
+    ]
+   }
+  },
+  {
+   "root": "Deploy.enabled",
+   "closure": [
+    "Deploy.enabled"
+   ],
+   "status": "proved",
+   "prefixed_theorem": "LeanGo.Validated.prefixed_1",
+   "theorem": "LeanGo.Validated.sound_1",
+   "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"Deploy.enabled\") Deploy.enabled",
+   "explicit_theorem": "LeanGo.Validated.explicit_1",
+   "explicit_statement": "∀ (n : Nat) (state : Deploy.State) (event : Deploy.Event) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"Deploy.enabled\"\n        [LeanGo.Validate.Encode.encode state, LeanGo.Validate.Encode.encode event] =\n      some v →\n    v = LeanGo.Validate.Encode.encode (Deploy.enabled state event)",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "witnesses": {
+    "status": "checked",
+    "fuel": 64,
+    "cases": [
+     {
+      "theorem": "LeanGo.Validated.witness_1_0",
+      "statement": "LeanGo.Validated.prog.run 64 \"Deploy.enabled\"\n    [LeanGo.Validate.Encode.encode Deploy.State.Staged, LeanGo.Validate.Encode.encode Deploy.Event.Commit] =\n  some (LeanGo.Validate.Encode.encode (Deploy.enabled Deploy.State.Staged Deploy.Event.Commit))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_1_1",
+      "statement": "LeanGo.Validated.prog.run 64 \"Deploy.enabled\"\n    [LeanGo.Validate.Encode.encode Deploy.State.Live, LeanGo.Validate.Encode.encode Deploy.Event.Cancel] =\n  some (LeanGo.Validate.Encode.encode (Deploy.enabled Deploy.State.Live Deploy.Event.Cancel))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_1_2",
+      "statement": "LeanGo.Validated.prog.run 64 \"Deploy.enabled\"\n    [LeanGo.Validate.Encode.encode Deploy.State.Retired, LeanGo.Validate.Encode.encode Deploy.Event.Retire] =\n  some (LeanGo.Validate.Encode.encode (Deploy.enabled Deploy.State.Retired Deploy.Event.Retire))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_1_3",
+      "statement": "LeanGo.Validated.prog.run 64 \"Deploy.enabled\"\n    [LeanGo.Validate.Encode.encode Deploy.State.Staged, LeanGo.Validate.Encode.encode Deploy.Event.Hold] =\n  some (LeanGo.Validate.Encode.encode (Deploy.enabled Deploy.State.Staged Deploy.Event.Hold))",
+      "status": "checked"
+     }
+    ]
+   }
+  },
+  {
+   "root": "Deploy.enabledInput",
+   "closure": [
+    "Deploy.enabledInput",
+    "Deploy.classify",
+    "Deploy.rejectionReason",
+    "Deploy.eventKind",
+    "Deploy.enabled",
+    "Deploy.decision"
+   ],
+   "status": "proved",
+   "prefixed_theorem": "LeanGo.Validated.prefixed_2",
+   "theorem": "LeanGo.Validated.sound_2",
+   "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"Deploy.enabledInput\")\n    Deploy.enabledInput",
+   "explicit_theorem": "LeanGo.Validated.explicit_2",
+   "explicit_statement": "∀ (n : Nat) (s : Deploy.State) (d : Deploy.Data) (i : Deploy.Input) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"Deploy.enabledInput\"\n        [LeanGo.Validate.Encode.encode s, LeanGo.Validate.Encode.encode d, LeanGo.Validate.Encode.encode i] =\n      some v →\n    v = LeanGo.Validate.Encode.encode (Deploy.enabledInput s d i)",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "witnesses": {
+    "status": "checked",
+    "fuel": 64,
+    "cases": [
+     {
+      "theorem": "LeanGo.Validated.witness_2_0",
+      "statement": "LeanGo.Validated.prog.run 64 \"Deploy.enabledInput\"\n    [LeanGo.Validate.Encode.encode Deploy.State.Staged,\n      LeanGo.Validate.Encode.encode { attempt := 1, pending := false },\n      LeanGo.Validate.Encode.encode (Deploy.Input.Cancel 0)] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (Deploy.enabledInput Deploy.State.Staged { attempt := 1, pending := false } (Deploy.Input.Cancel 0)))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_2_1",
+      "statement": "LeanGo.Validated.prog.run 64 \"Deploy.enabledInput\"\n    [LeanGo.Validate.Encode.encode Deploy.State.Live,\n      LeanGo.Validate.Encode.encode { attempt := 18446744073709551615, pending := true },\n      LeanGo.Validate.Encode.encode Deploy.Input.Retire] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (Deploy.enabledInput Deploy.State.Live { attempt := 18446744073709551615, pending := true } Deploy.Input.Retire))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_2_2",
+      "statement": "LeanGo.Validated.prog.run 64 \"Deploy.enabledInput\"\n    [LeanGo.Validate.Encode.encode Deploy.State.Retired,\n      LeanGo.Validate.Encode.encode { attempt := 11944489850714860875, pending := false },\n      LeanGo.Validate.Encode.encode Deploy.Input.Promote] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (Deploy.enabledInput Deploy.State.Retired { attempt := 11944489850714860875, pending := false }\n        Deploy.Input.Promote))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_2_3",
+      "statement": "LeanGo.Validated.prog.run 64 \"Deploy.enabledInput\"\n    [LeanGo.Validate.Encode.encode Deploy.State.Staged, LeanGo.Validate.Encode.encode { attempt := 0, pending := true },\n      LeanGo.Validate.Encode.encode (Deploy.Input.Approve 0)] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (Deploy.enabledInput Deploy.State.Staged { attempt := 0, pending := true } (Deploy.Input.Approve 0)))",
+      "status": "checked"
+     }
+    ]
+   }
+  },
+  {
+   "root": "Deploy.explainInput",
+   "closure": [
+    "Deploy.explainInput",
+    "Deploy.rejectionReason",
+    "Deploy.eventKind",
+    "Deploy.enabled",
+    "Deploy.decision",
+    "Deploy.stepInput",
+    "Deploy.classify",
+    "Deploy.stepResult",
+    "Deploy.update"
+   ],
+   "status": "proved",
+   "prefixed_theorem": "LeanGo.Validated.prefixed_3",
+   "theorem": "LeanGo.Validated.sound_3",
+   "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"Deploy.explainInput\")\n    Deploy.explainInput",
+   "explicit_theorem": "LeanGo.Validated.explicit_3",
+   "explicit_statement": "∀ (n : Nat) (s : Deploy.State) (d : Deploy.Data) (i : Deploy.Input) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"Deploy.explainInput\"\n        [LeanGo.Validate.Encode.encode s, LeanGo.Validate.Encode.encode d, LeanGo.Validate.Encode.encode i] =\n      some v →\n    v = LeanGo.Validate.Encode.encode (Deploy.explainInput s d i)",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "witnesses": {
+    "status": "checked",
+    "fuel": 64,
+    "cases": [
+     {
+      "theorem": "LeanGo.Validated.witness_3_0",
+      "statement": "LeanGo.Validated.prog.run 64 \"Deploy.explainInput\"\n    [LeanGo.Validate.Encode.encode Deploy.State.Staged,\n      LeanGo.Validate.Encode.encode { attempt := 1, pending := false },\n      LeanGo.Validate.Encode.encode (Deploy.Input.Cancel 0)] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (Deploy.explainInput Deploy.State.Staged { attempt := 1, pending := false } (Deploy.Input.Cancel 0)))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_3_1",
+      "statement": "LeanGo.Validated.prog.run 64 \"Deploy.explainInput\"\n    [LeanGo.Validate.Encode.encode Deploy.State.Live,\n      LeanGo.Validate.Encode.encode { attempt := 18446744073709551615, pending := true },\n      LeanGo.Validate.Encode.encode Deploy.Input.Retire] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (Deploy.explainInput Deploy.State.Live { attempt := 18446744073709551615, pending := true } Deploy.Input.Retire))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_3_2",
+      "statement": "LeanGo.Validated.prog.run 64 \"Deploy.explainInput\"\n    [LeanGo.Validate.Encode.encode Deploy.State.Retired,\n      LeanGo.Validate.Encode.encode { attempt := 11944489850714860875, pending := false },\n      LeanGo.Validate.Encode.encode Deploy.Input.Promote] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (Deploy.explainInput Deploy.State.Retired { attempt := 11944489850714860875, pending := false }\n        Deploy.Input.Promote))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_3_3",
+      "statement": "LeanGo.Validated.prog.run 64 \"Deploy.explainInput\"\n    [LeanGo.Validate.Encode.encode Deploy.State.Staged, LeanGo.Validate.Encode.encode { attempt := 0, pending := true },\n      LeanGo.Validate.Encode.encode (Deploy.Input.Approve 0)] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (Deploy.explainInput Deploy.State.Staged { attempt := 0, pending := true } (Deploy.Input.Approve 0)))",
+      "status": "checked"
+     }
+    ]
+   }
+  },
+  {
+   "root": "Deploy.initialState",
+   "closure": [
+    "Deploy.initialState"
+   ],
+   "status": "proved",
+   "prefixed_theorem": "LeanGo.Validated.prefixed_4",
+   "theorem": "LeanGo.Validated.sound_4",
+   "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"Deploy.initialState\")\n    Deploy.initialState",
+   "explicit_theorem": "LeanGo.Validated.explicit_4",
+   "explicit_statement": "∀ (n : Nat) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"Deploy.initialState\" [] = some v → v = LeanGo.Validate.Encode.encode Deploy.initialState",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "witnesses": {
+    "status": "checked",
+    "fuel": 64,
+    "cases": [
+     {
+      "theorem": "LeanGo.Validated.witness_4_0",
+      "statement": "LeanGo.Validated.prog.run 64 \"Deploy.initialState\" [] = some (LeanGo.Validate.Encode.encode Deploy.initialState)",
+      "status": "checked"
+     }
+    ]
+   }
+  },
+  {
+   "root": "Deploy.stepInput",
+   "closure": [
+    "Deploy.stepInput",
+    "Deploy.classify",
+    "Deploy.rejectionReason",
+    "Deploy.eventKind",
+    "Deploy.enabled",
+    "Deploy.decision",
+    "Deploy.stepResult",
+    "Deploy.update"
+   ],
+   "status": "proved",
+   "prefixed_theorem": "LeanGo.Validated.prefixed_5",
+   "theorem": "LeanGo.Validated.sound_5",
+   "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"Deploy.stepInput\") Deploy.stepInput",
+   "explicit_theorem": "LeanGo.Validated.explicit_5",
+   "explicit_statement": "∀ (n : Nat) (s : Deploy.State) (d : Deploy.Data) (i : Deploy.Input) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"Deploy.stepInput\"\n        [LeanGo.Validate.Encode.encode s, LeanGo.Validate.Encode.encode d, LeanGo.Validate.Encode.encode i] =\n      some v →\n    v = LeanGo.Validate.Encode.encode (Deploy.stepInput s d i)",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "witnesses": {
+    "status": "checked",
+    "fuel": 64,
+    "cases": [
+     {
+      "theorem": "LeanGo.Validated.witness_5_0",
+      "statement": "LeanGo.Validated.prog.run 64 \"Deploy.stepInput\"\n    [LeanGo.Validate.Encode.encode Deploy.State.Staged,\n      LeanGo.Validate.Encode.encode { attempt := 1, pending := false },\n      LeanGo.Validate.Encode.encode (Deploy.Input.Cancel 0)] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (Deploy.stepInput Deploy.State.Staged { attempt := 1, pending := false } (Deploy.Input.Cancel 0)))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_5_1",
+      "statement": "LeanGo.Validated.prog.run 64 \"Deploy.stepInput\"\n    [LeanGo.Validate.Encode.encode Deploy.State.Live,\n      LeanGo.Validate.Encode.encode { attempt := 18446744073709551615, pending := true },\n      LeanGo.Validate.Encode.encode Deploy.Input.Retire] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (Deploy.stepInput Deploy.State.Live { attempt := 18446744073709551615, pending := true } Deploy.Input.Retire))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_5_2",
+      "statement": "LeanGo.Validated.prog.run 64 \"Deploy.stepInput\"\n    [LeanGo.Validate.Encode.encode Deploy.State.Retired,\n      LeanGo.Validate.Encode.encode { attempt := 11944489850714860875, pending := false },\n      LeanGo.Validate.Encode.encode Deploy.Input.Promote] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (Deploy.stepInput Deploy.State.Retired { attempt := 11944489850714860875, pending := false }\n        Deploy.Input.Promote))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_5_3",
+      "statement": "LeanGo.Validated.prog.run 64 \"Deploy.stepInput\"\n    [LeanGo.Validate.Encode.encode Deploy.State.Staged, LeanGo.Validate.Encode.encode { attempt := 0, pending := true },\n      LeanGo.Validate.Encode.encode (Deploy.Input.Approve 0)] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (Deploy.stepInput Deploy.State.Staged { attempt := 0, pending := true } (Deploy.Input.Approve 0)))",
+      "status": "checked"
+     }
+    ]
+   }
+  },
+  {
+   "root": "Deploy.stepResult",
+   "closure": [
+    "Deploy.stepResult"
+   ],
+   "status": "proved",
+   "prefixed_theorem": "LeanGo.Validated.prefixed_6",
+   "theorem": "LeanGo.Validated.sound_6",
+   "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"Deploy.stepResult\")\n    Deploy.stepResult",
+   "explicit_theorem": "LeanGo.Validated.explicit_6",
+   "explicit_statement": "∀ (n : Nat) (state : Deploy.State) (event : Deploy.Event) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"Deploy.stepResult\"\n        [LeanGo.Validate.Encode.encode state, LeanGo.Validate.Encode.encode event] =\n      some v →\n    v = LeanGo.Validate.Encode.encode (Deploy.stepResult state event)",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "witnesses": {
+    "status": "checked",
+    "fuel": 64,
+    "cases": [
+     {
+      "theorem": "LeanGo.Validated.witness_6_0",
+      "statement": "LeanGo.Validated.prog.run 64 \"Deploy.stepResult\"\n    [LeanGo.Validate.Encode.encode Deploy.State.Staged, LeanGo.Validate.Encode.encode Deploy.Event.Commit] =\n  some (LeanGo.Validate.Encode.encode (Deploy.stepResult Deploy.State.Staged Deploy.Event.Commit))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_6_1",
+      "statement": "LeanGo.Validated.prog.run 64 \"Deploy.stepResult\"\n    [LeanGo.Validate.Encode.encode Deploy.State.Live, LeanGo.Validate.Encode.encode Deploy.Event.Cancel] =\n  some (LeanGo.Validate.Encode.encode (Deploy.stepResult Deploy.State.Live Deploy.Event.Cancel))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_6_2",
+      "statement": "LeanGo.Validated.prog.run 64 \"Deploy.stepResult\"\n    [LeanGo.Validate.Encode.encode Deploy.State.Retired, LeanGo.Validate.Encode.encode Deploy.Event.Retire] =\n  some (LeanGo.Validate.Encode.encode (Deploy.stepResult Deploy.State.Retired Deploy.Event.Retire))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_6_3",
+      "statement": "LeanGo.Validated.prog.run 64 \"Deploy.stepResult\"\n    [LeanGo.Validate.Encode.encode Deploy.State.Staged, LeanGo.Validate.Encode.encode Deploy.Event.Hold] =\n  some (LeanGo.Validate.Encode.encode (Deploy.stepResult Deploy.State.Staged Deploy.Event.Hold))",
+      "status": "checked"
+     }
+    ]
+   }
+  }
+ ],
+ "summary": {
+  "functions": 13,
+  "proved": 13,
+  "failed": 0,
+  "not_attempted": 0,
+  "roots": 7,
+  "roots_proved": 7,
+  "roots_witnessed": 7
+ }
+}

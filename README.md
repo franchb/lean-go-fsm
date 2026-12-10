@@ -18,6 +18,7 @@ A Go service that imports a generated machine needs only Go and the standard lib
 | Define legal transitions and prove workflow rules | A total transition-table DSL with coverage checks, inductive reachability, ordered traces, and decision procedures for safety, precedence, and bounded reachability. [Flat machines](#declare-a-flat-machine) |
 | Share behavior across related states | Single-active-leaf statecharts with inherited handlers, ordered exit and entry actions, explicit re-entry, internal transitions to descendants, and shallow or deep history per composite. Lean proves flattening preserves the trace. [Hierarchical machines](#hierarchical-machines) |
 | Accept commands carrying real data | Typed input constructors, data-dependent guards and updates, and generated `StepInput` and `StepEffects` functions. The upload uses attempt IDs to ignore stale acknowledgements and timers. [Typed inputs](#typed-inputs-and-guards) |
+| Wait for an external decision | Hold a transition in its source state with a persistable token, defer the destination effects until a matching approval commits it, and reject competing commands and stale decisions. [Held transitions](#hold-a-transition-until-an-external-decision) |
 | Inspect which commands apply | `Enabled` checks a finite event, `EnabledEvents` lists handled kinds, `EnabledInput` checks a particular payload, and `InState` tests leaf or ancestor membership. [Go inspection API](#inspect-a-machine-from-go) |
 | Combine independent observations | Route an event to one component or update both from one observation. Derive ordered actions when a predicate changes, such as a rollout gaining or losing readiness. [Composition](#independent-machines) · [Predicate changes](#emit-actions-on-predicate-changes) |
 | Resolve competing region transitions | Give a parent exit priority over a local update. A single rollout review can abort monitoring and suppress promotion. [Rollout conflict example](examples/rollout/README.md#resolve-an-abort-and-promotion-in-one-observation) |
@@ -302,6 +303,24 @@ On a worker callback, pass its original key to `saved.Report(childwork.Result{Ke
 
 Restore the latest committed session before handling callbacks. An active session resumes with its existing attempt. Every new start increases the counter, and a start at the maximum `uint64` is disabled. Lean proves that only the owned attempt can succeed or fail, that exiting retires it and emits its cancellation, and that its later reports stay silent across any future input sequence. The Go consumer cancels scan 7, restores scan 8 in a fresh process, and receives one parent completion after the worker reports success for 7, 8, and 8. Run `go -C tests/consumer test -count=1 -run TestScanIgnoresRetiredResultsAfterRestart .`. [Lean proof contract](childwork/proof/ChildWorkContract.lean) · [Go restart test](tests/consumer/childwork_test.go)
 
+## Hold a transition until an external decision
+
+Use the deploy pattern when a transition must wait for an approval while the workflow stays in its source state. Promoting a staged release issues a fresh hold token and emits only `RequestApproval`. The release stays in `Staged` with the hold recorded in its data. `Release` belongs to the destination and is emitted only when an approval carrying that token commits the transition. [Deploy model](examples/deploy/source/Deploy.lean) · [Go session](examples/deploy/session.go)
+
+```go
+r := runner.New(restored, deploy.Step, save) // restored is a deploy.Session read from JSON
+effects, err := r.Dispatch(model.InputPromote())
+// effects is [RequestApproval 1]. r.State().Held() returns 1, true.
+x := r.State().Explain(model.InputRetire())
+// x.Reason is Busy: competing commands are rejected while the hold is pending.
+effects, err = r.Dispatch(model.InputApprove(1))
+// The release is Live and effects is [Release 1].
+```
+
+Persist the session with the returned effects in the save hook. `deploy.Session` encodes the state snapshot, the last issued token and the pending flag. Restoring rejects a pending hold outside `Staged` or one without an issued token. `InputCancel(token)` keeps the source state, releases the hold and emits `Withdraw`. `ExplainInput` distinguishes a busy competing command, a decision with no pending hold, a stale token, an unavailable command and an exhausted token counter.
+
+Lean proves that prepare keeps the source and emits only the approval request. While a hold is pending, every input other than a decision carrying its token leaves the session unchanged and emits nothing. A matching commit emits `Release` once, and approving again is rejected. Cancellation keeps the source. Committing or cancelling retires the token, so a later decision carrying it is rejected silently after any future input sequence. Restoring a saved session preserves every future result. The Go consumer holds a release, restarts in a fresh process while approval is pending, and rejects a competing retirement and promotion. It then commits once, or cancels and rejects the late approval, and inspects the persisted effects after a second restart. Another test compares the hold-and-complete sequence with looplab's `Async` leave callback and `Transition` call. Run `go -C tests/consumer test -count=1 -run 'Deployment|Looplab' .`. [Lean contract](examples/deploy/proof/DeployContract.lean) · [Go acceptance test](tests/consumer/deploy_test.go)
+
 ## Generate and verify
 
 Install the CLI with `go install github.com/franchb/lean-go-fsm/cmd/lean-go-fsm@v0.1.0-alpha.22`. Generation requires Go 1.27.4 and Lean/Lake 4.36.0. The Go module pins the extractor to release `v0.1.0-alpha.20`. The generated packages use only Go and the standard library.
@@ -475,6 +494,7 @@ The upload example splits a 64-bit attempt ID into two JSON-safe 32-bit words. I
 | [Connection](examples/connection/proof/ConnectionProofs.lean) | `no_double_open`, `close_always_reachable`, `close_in_two`, `flat_trace_agreement`, `restart_keeps_socket`, `deferred_ids_accounted`, `deferred_replay_fifo`, `handshake_releases_in_order` |
 | [Checkout validation](examples/checkout/proof/CheckoutProofs.lean) | `startup_agreement`, `macrostep_agreement`, `audit_before_cancel` |
 | [State-owned child work](childwork/proof/ChildWorkProofs.lean) | `fresh_entry`, `owned_report`, `cancel_exit`, `exit_retires`, `retired_reports_silent` |
+| [Held deployment](examples/deploy/proof/DeployProofs.lean) | `prepare_holds_source`, `held_until_decision`, `commit_once`, `cancel_keeps_source`, `decided_token_retired`, `stale_token_silent`, `explanation_erases`, `restore_preserves` |
 
 The order proof requires a visit to Paid before reaching Shipped. In the connection model the Open action occurs at most once over the entire trace. A handshake retry from either connected leaf resets the handshake and arms its timer while retaining the socket. Two Cancel events from any reachable order state suffice to reach Delivered or Cancelled. Two Close events from any reachable connection state suffice to reach Closed. These event-specific claims are stronger than the existential bounded-reach checks.
 
