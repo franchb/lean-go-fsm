@@ -118,3 +118,47 @@ func TestMailboxKeepsReceiptAfterNextDispatch(t *testing.T) {
 		t.Fatalf("first receipt = %d %v %v", state, actions, err)
 	}
 }
+
+func TestTerminalMailboxClosesAfterCommittedFinalState(t *testing.T) {
+	final := func(s int) bool { return s >= 10 }
+	saves := 0
+	box := runner.NewTerminalMailbox(0, func(s, event int) (int, []int) { return s + event, []int{event} },
+		func(_, _, _ int, _ []int) error {
+			saves++
+			if saves == 1 {
+				return errors.New("offline")
+			}
+			return nil
+		}, final)
+	failed, opened, finished := box.Submit(10), box.Submit(4), box.Submit(6)
+	if _, _, err := failed.Wait(); err == nil || failed.Terminal() {
+		t.Fatal("a failed save into a final state closed the mailbox")
+	}
+	if s, as, err := opened.Wait(); s != 4 || !slices.Equal(as, []int{4}) || err != nil || opened.Terminal() {
+		t.Fatalf("command after failed save = %d %v %v", s, as, err)
+	}
+	if s, as, err := finished.Wait(); s != 10 || !slices.Equal(as, []int{6}) || err != nil || !finished.Terminal() || !box.Closed() {
+		t.Fatalf("final commit = %d %v %v", s, as, err)
+	}
+	late := box.Submit(1)
+	if s, as, err := late.Wait(); s != 10 || len(as) != 0 || !errors.Is(err, runner.ErrClosed) || !late.Terminal() || late.Sequence() != 4 {
+		t.Fatalf("late command = %d %v %v", s, as, err)
+	}
+	if saves != 3 {
+		t.Fatalf("got %d saves, want 3", saves)
+	}
+}
+
+func TestTerminalMailboxRestoredInFinalStateStartsClosed(t *testing.T) {
+	box := runner.NewTerminalMailbox(12, func(int, int) (int, []int) {
+		t.Fatal("closed mailbox dispatched a command")
+		return 0, nil
+	}, nil, func(s int) bool { return s >= 10 })
+	r := box.Submit(1)
+	if s, _, err := r.Wait(); s != 12 || !errors.Is(err, runner.ErrClosed) || !r.Terminal() || !box.Closed() {
+		t.Fatalf("restored final mailbox = %d %v", s, err)
+	}
+	if plain := runner.NewMailbox(12, func(s, e int) (int, []int) { return s + e, nil }, nil).Submit(1); plain.Terminal() {
+		t.Fatal("NewMailbox reported a terminal receipt")
+	}
+}

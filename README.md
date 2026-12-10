@@ -233,6 +233,23 @@ state, actions, err := receipt.Wait()
 
 Lean proves that after every modeled execution prefix, processed events followed by pending events equal the admission sequence. The published state and actions in receipt order equal a serial run of the successfully saved commands. Go synchronization and the order in which callers execute external effects are outside the proof. The Go race test blocks a save, admits two competing callers, and checks their individual results against the generated order machine. [Lean mailbox model](Lean/LeanGoFsm/Mailbox.lean) · [Go acceptance test](runner/mailbox_test.go)
 
+### Close a mailbox on a final state
+
+Use `runner.NewTerminalMailbox` when a workflow has final states after which further commands are meaningless. Pass the same arguments as `NewMailbox` plus a predicate over the committed state. Once a command's save succeeds and its next state is final, the mailbox closes. That command's receipt reports `Terminal() == true` with its own actions. Every command admitted later receives the final state, no actions and `runner.ErrClosed`, and its receipt is terminal too. Neither step nor save runs for it. A failed save leaves the mailbox open, so the next command runs from the previous state. A mailbox restored in a final state starts closed. `Closed()` reports the current status.
+
+```go
+final := func(s order.State) bool { return s == order.StateDelivered() || s == order.StateCancelled() }
+orders := runner.NewTerminalMailbox(restoredState, order.Step, save, final)
+
+receipt := orders.Submit(order.EventCancel())
+state, actions, err := receipt.Wait()
+if receipt.Terminal() {
+    // Stop routing commands to this order.
+}
+```
+
+Lean proves that the receipts of a finite admitted sequence split at the first successfully saved command that reaches a final state. Earlier receipts are open. The committing receipt carries its own actions and the terminal flag. Each later receipt keeps the final state and has no actions. A failed save leaves the mailbox open, and a mailbox restored in a final state closes every command. The order contract instantiates these results with Delivered and Cancelled as final states. The Go consumer blocks the Cancel save, queues Pay, Ship and Cancel behind it, and checks receipt order, a single `CloseOrder` and terminal results. A fresh process then restores the saved state and gets terminal results without calling step or save. With a failed Cancel save, the queued Pay and Ship still run and Deliver later closes the mailbox. Run `go -C tests/consumer test -race -count=1 -run '^TestOrderMailbox' .`. [Lean mailbox model](Lean/LeanGoFsm/Mailbox.lean) · [Order contract](examples/order/proof/OrderContract.lean) · [Go acceptance test](tests/consumer/terminal_mailbox_test.go)
+
 ## Declare a state-owned deadline
 
 A connection gives each handshake ten seconds to complete. Its chart emits the arm action on entry and the cancel action on exit. Restarting a handshake emits cancel followed by arm, so an already queued delivery carries the old activation. Declare the rule with the chart's generated Go constructors.
@@ -469,7 +486,7 @@ The upload example splits a 64-bit attempt ID into two JSON-safe 32-bit words. I
 
 | Example | Kernel-checked claims |
 | --- | --- |
-| [Order](examples/order/proof/OrderProofs.lean) | `no_shipped_without_paid`, `refund_only_after_charge`, `cancel_terminal_in_two`, `bounded_terminal`, `step_total`, `mailbox_is_serial` |
+| [Order](examples/order/proof/OrderProofs.lean) | `no_shipped_without_paid`, `refund_only_after_charge`, `cancel_terminal_in_two`, `bounded_terminal`, `step_total`, `mailbox_is_serial`, `mailbox_closes_on_terminal`, `cancel_closes_mailbox`, `failed_cancel_stays_open` |
 | [Resumable upload](examples/upload/README.md) | `flat_trace_agreement`, `startup_agreement`, `stale_timeout_ignored`, `wrong_ack_ignored`, `resume_rearms_pending_part`, `typed_step_refines_policy`, `enabled_input_iff_handler_selected`, `in_state_iff_active_path`, `cancel_from_every_live_phase`, `effect_trace_erases_to_actions`, `pause_resume_timer_arguments`, `stale_timeout_emits_no_effects`, `resume_saved_grandchild`, `typed_fixture_partition` |
 | [Rollout readiness](examples/rollout/proof/RolloutProofs.lean) | `initial_pair`, `specialized_run_agrees`, `containers_run_independently`, `target_runs_independently`, `ready_iff_both`, `base_run_agrees`, `readiness_changes_exact`, `step_actions_in_order`, `whole_observation_step`, `selected_exits_disjoint`, `next_configuration_legal`, `traversal_independent`, `abort_suppresses_promotion`, `review_enables_both` |
 | [Connection](examples/connection/proof/ConnectionProofs.lean) | `no_double_open`, `close_always_reachable`, `close_in_two`, `flat_trace_agreement`, `restart_keeps_socket`, `deferred_ids_accounted`, `deferred_replay_fifo`, `handshake_releases_in_order` |
