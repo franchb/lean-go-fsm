@@ -1,6 +1,6 @@
 name = "lean-go-fsm"
 version = "0.1.0"
-defaultTargets = ["LeanGoFsm", "OrderProofs", "CheckoutProofs", "ChildWorkProofs", "OneShotProofs", "RecurringProofs", "ApprovalProofs", "ConnectionProofs", "UploadProofs", "RolloutProofs", "DeviceProofs", "ReleaseProofs", "uploadOracle"]
+defaultTargets = ["LeanGoFsm", "OrderProofs", "CheckoutProofs", "ChildWorkProofs", "OneShotProofs", "RecurringProofs", "ApprovalProofs", "ConnectionProofs", "UploadProofs", "RolloutProofs", "DeviceProofs", "ReleaseProofs", "DeployProofs", "uploadOracle"]
 
 [[lean_lib]]
 name = "LeanGoFsm"
@@ -115,3 +115,12 @@ srcDir = "deadline/recurring/source"
 name = "RecurringProofs"
 srcDir = "deadline/recurring/proof"
 roots = ["RecurringContract", "RecurringProofs"]
+
+[[lean_lib]]
+name = "Deploy"
+srcDir = "examples/deploy/source"
+
+[[lean_lib]]
+name = "DeployProofs"
+srcDir = "examples/deploy/proof"
+roots = ["DeployContract", "DeployProofs"]
