@@ -308,6 +308,11 @@ Restore the latest committed session before handling callbacks. An active sessio
 Use the deploy pattern when a transition must wait for an approval while the workflow stays in its source state. Promoting a staged release issues a fresh hold token and emits only `RequestApproval`. The release stays in `Staged` with the hold recorded in its data. `Release` belongs to the destination and is emitted only when an approval carrying that token commits the transition. [Deploy model](examples/deploy/source/Deploy.lean) · [Go session](examples/deploy/session.go)
 
 ```go
+import (
+    "github.com/franchb/lean-go-fsm/examples/deploy"
+    model "github.com/franchb/lean-go-fsm/examples/deploy/machine"
+)
+
 r := runner.New(restored, deploy.Step, save) // restored is a deploy.Session read from JSON
 effects, err := r.Dispatch(model.InputPromote())
 // effects is [RequestApproval 1]. r.State().Held() returns 1, true.
