@@ -76,7 +76,7 @@
     }
   ],
   "contract_sha256": "5c424dd97068e08e8f1709e805f5ee0b460ae502931d2a80fe24c66fd794fc48",
-  "generated_manifest_sha256": "5e0f466a2b5bc2c0061e0033abe5549f9d3b43a596e5a06379219cc541a19342",
+  "generated_manifest_sha256": "dc30e8eb8d145d38b41c23106502bdd1b4e4601165e443fb82f49010ec4c44b7",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
   "lean_version": "4.36.0",
@@ -95,7 +95,7 @@
     "source/LeanGoFsm/Explanation.lean": "ee9c20c29ce5d39f62c78c4c9d4f7fd5e5d6c0c54fe51ee4f881e8b9895d6b6e",
     "source/LeanGoFsm/GuardedChoice.lean": "f6411a95fc73ff1291fbe3ad1084a1237c81b21a7c2a377298cca06a75bf7d29",
     "source/LeanGoFsm/Inputs.lean": "3f0ac5043508635832e586c0ef5c6788af5868b1ef851422ec886a2edfa4df60",
-    "source/LeanGoFsm/Mailbox.lean": "be5100b0ad6f873afbd289deee7e0b90fede84d569722a88877b65383d1688aa",
+    "source/LeanGoFsm/Mailbox.lean": "6c397dc3f1203de06bea22d624b8888560a29f8168f5385a7c1d39c0c58467a9",
     "source/LeanGoFsm/Migration.lean": "dc50aa7b9843141e00993d6932a87463490884ede1c3ab90da7de38a9bd00f5b",
     "source/LeanGoFsm/OnChange.lean": "f3a857243ea6b633f08a7237843809ee6196c85b836034640b9d01b5b12b5d82",
     "source/LeanGoFsm/ParallelCompletion.lean": "3299c2b51d7acef062fd78e9c0e2b7c29aad4c03397945a709cbcda800e4b21a",

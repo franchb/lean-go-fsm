@@ -33,6 +33,7 @@ Merged to `main` after `v0.1.0-alpha.22`, not yet released:
 - Complete a parallel parent after all regions finish ([#89](https://github.com/franchb/lean-go-fsm/pull/89))
 - Restore recurring state-owned deadlines on their original cadence ([#90](https://github.com/franchb/lean-go-fsm/pull/90))
 - feat(deploy): hold a transition until an external approval commits it ([#92](https://github.com/franchb/lean-go-fsm/pull/92))
+- feat(runner): close a mailbox after a committed terminal state ([#93](https://github.com/franchb/lean-go-fsm/pull/93))
 
 ## v0.1.0-alpha.22 (2026-12-04)
 

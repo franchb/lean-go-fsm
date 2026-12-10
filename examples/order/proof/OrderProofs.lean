@@ -25,4 +25,16 @@ theorem step_total : total := fun s e => ⟨_, _, (Prod.eta (step s e)).symm⟩
 
 theorem mailbox_is_serial : mailboxPrefix := fun h => LeanGoFsm.Mailbox.serial_prefix machine h
 
+theorem mailbox_closes_on_terminal : mailboxCloses := fun s pre e post h closes =>
+  LeanGoFsm.Mailbox.first_terminal_partition step terminal s pre e post h closes
+
+theorem cancel_closes_mailbox : cancelClosesMailbox := by
+  refine ⟨fun post => ?_, fun s cmds final => ?_⟩
+  · exact (LeanGoFsm.Mailbox.first_terminal_partition step terminal .Created [] .Cancel post
+      trivial (by decide)).trans rfl
+  · rw [final]; exact LeanGoFsm.Mailbox.closed_drain step terminal s cmds
+
+theorem failed_cancel_stays_open : failedCancelStaysOpen := by
+  intro post; rfl
+
 end OrderProofs

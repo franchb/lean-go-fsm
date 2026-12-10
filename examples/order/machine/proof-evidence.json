@@ -14,9 +14,31 @@
       "axioms": [
         "propext"
       ],
+      "expected": "OrderContract.cancelClosesMailbox",
+      "name": "OrderProofs.cancel_closes_mailbox",
+      "statement": "And (∀ (post : List (Prod Order.Event Bool)), Eq (List (LeanGoFsm.Mailbox.Receipt Order.State Order.Action)) (LeanGoFsm.Mailbox.drain Order.State Order.Event Order.Action Order.step OrderContract.terminal Bool.false Order.State.Created (List.cons (Prod Order.Event Bool) (Prod.mk Order.Event Bool Order.Event.Cancel Bool.true) post)) (List.cons (LeanGoFsm.Mailbox.Receipt Order.State Order.Action) (LeanGoFsm.Mailbox.Receipt.mk Order.State Order.Action LeanGoFsm.Mailbox.Outcome.committed Order.State.Cancelled (List.cons Order.Action Order.Action.CloseOrder (List.nil Order.Action)) Bool.true) (List.map (Prod Order.Event Bool) (LeanGoFsm.Mailbox.Receipt Order.State Order.Action) (fun (x : Prod Order.Event Bool) => LeanGoFsm.Mailbox.Receipt.mk Order.State Order.Action LeanGoFsm.Mailbox.Outcome.closed Order.State.Cancelled (List.nil Order.Action) Bool.true) post))) (∀ (s : Order.State) (cmds : List (Prod Order.Event Bool)), Eq Bool (OrderContract.terminal s) Bool.true → Eq (List (LeanGoFsm.Mailbox.Receipt Order.State Order.Action)) (LeanGoFsm.Mailbox.drain Order.State Order.Event Order.Action Order.step OrderContract.terminal (OrderContract.terminal s) s cmds) (List.map (Prod Order.Event Bool) (LeanGoFsm.Mailbox.Receipt Order.State Order.Action) (fun (x : Prod Order.Event Bool) => LeanGoFsm.Mailbox.Receipt.mk Order.State Order.Action LeanGoFsm.Mailbox.Outcome.closed s (List.nil Order.Action) Bool.true) cmds))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
       "expected": "OrderContract.cancelTerminates",
       "name": "OrderProofs.cancel_terminal_in_two",
       "statement": "∀ (s : Order.State), LeanGoFsm.Machine.Reachable Order.State Order.Event Order.Action Order.instDecidableEqState Order.instFintypeState Order.instFintypeEvent Order.machine s → Eq Bool (OrderContract.terminal (Prod.fst Order.State (List Order.Action) (LeanGoFsm.Machine.runFrom Order.State Order.Event Order.Action Order.instDecidableEqState Order.instFintypeState Order.instFintypeEvent Order.machine s (List.cons Order.Event Order.Event.Cancel (List.cons Order.Event Order.Event.Cancel (List.nil Order.Event)))))) Bool.true"
+    },
+    {
+      "axioms": [],
+      "expected": "OrderContract.failedCancelStaysOpen",
+      "name": "OrderProofs.failed_cancel_stays_open",
+      "statement": "∀ (post : List (Prod Order.Event Bool)), Eq (List (LeanGoFsm.Mailbox.Receipt Order.State Order.Action)) (LeanGoFsm.Mailbox.drain Order.State Order.Event Order.Action Order.step OrderContract.terminal Bool.false Order.State.Created (List.cons (Prod Order.Event Bool) (Prod.mk Order.Event Bool Order.Event.Cancel Bool.false) (List.cons (Prod Order.Event Bool) (Prod.mk Order.Event Bool Order.Event.Pay Bool.true) post))) (List.cons (LeanGoFsm.Mailbox.Receipt Order.State Order.Action) (LeanGoFsm.Mailbox.Receipt.mk Order.State Order.Action LeanGoFsm.Mailbox.Outcome.failed Order.State.Created (List.nil Order.Action) Bool.false) (List.cons (LeanGoFsm.Mailbox.Receipt Order.State Order.Action) (LeanGoFsm.Mailbox.Receipt.mk Order.State Order.Action LeanGoFsm.Mailbox.Outcome.committed Order.State.Paid (List.cons Order.Action Order.Action.Charge (List.nil Order.Action)) Bool.false) (LeanGoFsm.Mailbox.drain Order.State Order.Event Order.Action Order.step OrderContract.terminal Bool.false Order.State.Paid post)))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "OrderContract.mailboxCloses",
+      "name": "OrderProofs.mailbox_closes_on_terminal",
+      "statement": "∀ (s : Order.State) (pre : List (Prod Order.Event Bool)) (e : Order.Event) (post : List (Prod Order.Event Bool)), LeanGoFsm.Mailbox.OpenThrough Order.State Order.Event Order.Action Order.step OrderContract.terminal s pre → Eq Bool (OrderContract.terminal (Prod.fst Order.State (List Order.Action) (Order.step (LeanGoFsm.Mailbox.openState Order.State Order.Event Order.Action Order.step s pre) e))) Bool.true → Eq (List (LeanGoFsm.Mailbox.Receipt Order.State Order.Action)) (LeanGoFsm.Mailbox.drain Order.State Order.Event Order.Action Order.step OrderContract.terminal Bool.false s (HAppend.hAppend (List (Prod Order.Event Bool)) (List (Prod Order.Event Bool)) (List (Prod Order.Event Bool)) (instHAppendOfAppend (List (Prod Order.Event Bool)) (List.instAppend (Prod Order.Event Bool))) pre (List.cons (Prod Order.Event Bool) (Prod.mk Order.Event Bool e Bool.true) post))) (HAppend.hAppend (List (LeanGoFsm.Mailbox.Receipt Order.State Order.Action)) (List (LeanGoFsm.Mailbox.Receipt Order.State Order.Action)) (List (LeanGoFsm.Mailbox.Receipt Order.State Order.Action)) (instHAppendOfAppend (List (LeanGoFsm.Mailbox.Receipt Order.State Order.Action)) (List.instAppend (LeanGoFsm.Mailbox.Receipt Order.State Order.Action))) (LeanGoFsm.Mailbox.drain Order.State Order.Event Order.Action Order.step OrderContract.terminal Bool.false s pre) (List.cons (LeanGoFsm.Mailbox.Receipt Order.State Order.Action) (LeanGoFsm.Mailbox.Receipt.mk Order.State Order.Action LeanGoFsm.Mailbox.Outcome.committed (Prod.fst Order.State (List Order.Action) (Order.step (LeanGoFsm.Mailbox.openState Order.State Order.Event Order.Action Order.step s pre) e)) (Prod.snd Order.State (List Order.Action) (Order.step (LeanGoFsm.Mailbox.openState Order.State Order.Event Order.Action Order.step s pre) e)) Bool.true) (List.map (Prod Order.Event Bool) (LeanGoFsm.Mailbox.Receipt Order.State Order.Action) (fun (x : Prod Order.Event Bool) => LeanGoFsm.Mailbox.Receipt.mk Order.State Order.Action LeanGoFsm.Mailbox.Outcome.closed (Prod.fst Order.State (List Order.Action) (Order.step (LeanGoFsm.Mailbox.openState Order.State Order.Event Order.Action Order.step s pre) e)) (List.nil Order.Action) Bool.true) post)))"
     },
     {
       "axioms": [
@@ -50,15 +72,15 @@
       "statement": "∀ (s : Order.State) (e : Order.Event), Exists Order.State (fun (t : Order.State) => Exists (List Order.Action) (fun (as : List Order.Action) => Eq (Prod Order.State (List Order.Action)) (Order.step s e) (Prod.mk Order.State (List Order.Action) t as)))"
     }
   ],
-  "contract_sha256": "d5092182fcbabc47179a98883575de8019ff3f01b0333cb59738a72c6d05388e",
-  "generated_manifest_sha256": "0b0fa72bb6cac9a9bf3d08924f8de4003eaa4f0a308bdfed01881a37c3f721f7",
+  "contract_sha256": "062ce7092c592c832437206132016d1b7a8eae2a0ff83b0678b5cd471521cc76",
+  "generated_manifest_sha256": "3021e5a1bdaec28294828329cd3228bc89a4019a84dac3725f254a39f8851ebf",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
   "lean_version": "4.36.0",
   "module": "Order",
   "project_inputs": {
-    "proof/OrderContract.lean": "279c3d1d5dbcb4c4d559c2bec336251393b37039512477afeee49a6d4f7485e0",
-    "proof/OrderProofs.lean": "a438bfb6f501835d349eb63b57500632480e7aba2a2b6e01cac76504bdf3ef7e",
+    "proof/OrderContract.lean": "88f6d235596a498fba7da4642bcf4bdc5b6c7448e99dc21ed3bea07089d0d166",
+    "proof/OrderProofs.lean": "11961cfbf2e479b166f2cdf66e345fd484e6426ed2453b1c56a5501e6a56a96c",
     "source/LeanGoFsm.lean": "15c0ac43060321d2407b5eacb6f06086d675fac4ef8d4f321761b97efbf743fc",
     "source/LeanGoFsm/Completion.lean": "b5153110d44acdd6e917aab0840c667c96c9bbc38ded18b861009db96e124bab",
     "source/LeanGoFsm/Core.lean": "044f4b5ebd4a326630f66973611d71ef4a0059fe382582322148ec0325c3dfa6",
@@ -68,7 +90,7 @@
     "source/LeanGoFsm/Explanation.lean": "ee9c20c29ce5d39f62c78c4c9d4f7fd5e5d6c0c54fe51ee4f881e8b9895d6b6e",
     "source/LeanGoFsm/GuardedChoice.lean": "f6411a95fc73ff1291fbe3ad1084a1237c81b21a7c2a377298cca06a75bf7d29",
     "source/LeanGoFsm/Inputs.lean": "3f0ac5043508635832e586c0ef5c6788af5868b1ef851422ec886a2edfa4df60",
-    "source/LeanGoFsm/Mailbox.lean": "be5100b0ad6f873afbd289deee7e0b90fede84d569722a88877b65383d1688aa",
+    "source/LeanGoFsm/Mailbox.lean": "6c397dc3f1203de06bea22d624b8888560a29f8168f5385a7c1d39c0c58467a9",
     "source/LeanGoFsm/Migration.lean": "dc50aa7b9843141e00993d6932a87463490884ede1c3ab90da7de38a9bd00f5b",
     "source/LeanGoFsm/OnChange.lean": "f3a857243ea6b633f08a7237843809ee6196c85b836034640b9d01b5b12b5d82",
     "source/LeanGoFsm/ParallelCompletion.lean": "3299c2b51d7acef062fd78e9c0e2b7c29aad4c03397945a709cbcda800e4b21a",

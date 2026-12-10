@@ -34,6 +34,18 @@
     {
       "theorem": "OrderProofs.mailbox_is_serial",
       "expected": "OrderContract.mailboxPrefix"
+    },
+    {
+      "theorem": "OrderProofs.mailbox_closes_on_terminal",
+      "expected": "OrderContract.mailboxCloses"
+    },
+    {
+      "theorem": "OrderProofs.cancel_closes_mailbox",
+      "expected": "OrderContract.cancelClosesMailbox"
+    },
+    {
+      "theorem": "OrderProofs.failed_cancel_stays_open",
+      "expected": "OrderContract.failedCancelStaysOpen"
     }
   ]
 }
