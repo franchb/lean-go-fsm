@@ -6,7 +6,7 @@ A `LeanGoFsm.Statechart` has one active leaf. The `path` of a leaf lists its anc
 - **Resolution.** Offer one event to the leaf, then each ancestor. The first handler wins. With no handler, keep the entire configuration and emit nothing. A `stay` handler may emit actions and consumes the event.
 - **External transitions.** Retain the common strict ancestors of the declaring source and target node. Exit the old suffix from leaf to parent, emit the transition's actions, then enter the new suffix from parent to leaf. Siblings retain their common parent. An external self-transition exits and re-enters the declaring node.
 - **Internal transitions.** Use `.internal target actions` on a composite to enter a proper descendant while retaining the composite and its ancestors. The current descendants exit from the inside out, the transition actions run, and the target's path enters from the outside in, including its default children. Exited composites record history. The retained source keeps its own history slot. A self-target or a target outside the declaring source follows the external transition rules. Internal transitions take a direct node target. [Interpreter and retention theorem](../Lean/LeanGoFsm/Statechart.lean)
-- **History.** A composite with a slot records its history when it exits. The default depth, `.shallow`, saves the active direct child. A `.deep` slot saves the active leaf node. A `.history composite` destination follows initial descent from the saved node. On first use it enters the composite's declared initial leaf. A transition that exits and re-enters the same composite reads the history it just recorded.
+- **History.** A composite with a slot records its history when it exits. The default depth, `.shallow`, saves the active direct child. A `.deep` slot saves the active leaf node. A `.history composite` destination follows initial descent from the saved node. An empty slot selects the owner's optional `historyDefault` leaf, or its ordinary initial leaf when the default is omitted. A transition that exits and re-enters the same composite reads the history it just recorded.
 - **Flattening.** `chart.flatten` builds a finite table indexed by the active leaf, all history slots, and the event. `flatten_step`, `flatten_runFrom`, and `flatten_trace` prove agreement with the interpreter, including ordered entry and exit actions. Table size grows with the number of independently remembered composites.
 
 `Statechart.step` takes at most one transition per external event. Its single-leaf hierarchy shares innermost-first dispatch, internal descendant transitions, and direct-child history with SCXML. Timer delivery, storage, and execution of emitted actions belong to the Go application. [SCXML transition semantics](https://www.w3.org/TR/scxml/#transition)
@@ -14,6 +14,16 @@ A `LeanGoFsm.Statechart` has one active leaf. The `path` of a leaf lists its anc
 For an observation shared by parallel regions, `LeanGoFsm.Regions.resolve` takes each candidate’s exit set, a list of transition IDs in priority order, and the IDs enabled in the pre-step configuration. Declare each transition once in the priority list. The result contains the winners in priority order. The chart then applies them and publishes their actions in its declared action order. The rollout exits both active leaves before their common parent on abort. [Rollout example](../examples/rollout/README.md#resolve-an-abort-and-promotion-in-one-observation)
 
 The connection model declares `RestartHandshake` once on `Connected`. From `Open`, the generated Go step emits `ResetHandshake, ArmHandshakeTimer`. From `Handshaking`, it first emits `CancelHandshakeTimer`. Both paths end in `Handshaking` with the same socket. The Go test restores a JSON control snapshot while the application still owns its transport. [Connection chart](../examples/connection/source/ConnectionChart.lean) · [Go consumer](../tests/consumer/handshake_test.go)
+
+## Give cold resume a different entry from direct start
+
+Declare a history default on the slot owner. The second component proves the owner occurs on the selected leaf's path. An outside leaf fails during generation.
+
+```lean
+historyDefault | .Transfer => some ⟨.Inspect, by decide⟩ | _ => none
+```
+
+The transfer example begins in `Paused`. A `Start` command enters `Sending`, while a `Resume` command with empty history enters `Inspect`. After a pause, shallow history restores the direct child and follows its initial path to `Sending`. Deep history restores `AwaitingAck` and arms its timer. The proof contract checks the full ordered action trace of both specialized tables for every event sequence. Run `bash tests/historyentry/verify.sh` to generate the deep chart, compare the entry actions across a Go JSON snapshot round trip, and check that an invalid default fails generation. [Transfer chart](../examples/historyentry/source/TransferChart.lean) · [Proof contract](../examples/historyentry/proof/TransferContract.lean) · [Go consumer](../tests/historyentry/transfer_test.go)
 
 ## Resume a nested state with deep history
 
@@ -36,7 +46,7 @@ Under `Transfer / Part`, `Sending` sends a part on entry and `AwaitingAck` arms 
 
 Run `lake env lean --run tests/UploadHistory.lean` to reproduce the counts. Both measurements use the same nested chart and differ only in the slot depth. In charts with multiple slots, `historyDepth` can select a depth for each slot index. [Measurement](../tests/UploadHistory.lean)
 
-Lean proves that exit records the leaf node in a deep slot, that a history target restores the leaf identified by that node, and that an empty slot selects the declared initial leaf. The flattening theorem includes history in its configuration for every subsequent event sequence. The upload contract binds this correspondence to the generated table and checks the exact resume actions for both grandchildren. [Interpreter and theorems](../Lean/LeanGoFsm/Statechart.lean) · [Upload proof contract](../examples/upload/proof/UploadContract.lean)
+Lean proves that exit records the leaf node in a deep slot, that a history target restores the leaf identified by that node, and that an empty slot selects the configured fallback or the ordinary initial leaf. Upload omits the fallback. The flattening theorem includes history in its configuration for every subsequent event sequence. The upload contract binds this correspondence to the generated table and checks the exact resume actions for both grandchildren. [Interpreter and theorems](../Lean/LeanGoFsm/Statechart.lean) · [Upload proof contract](../examples/upload/proof/UploadContract.lean)
 
 ## Settle a final child and automatic transitions
 
