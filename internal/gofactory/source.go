@@ -14,6 +14,7 @@ import (
 var PlainIdentifier = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]*$`)
 
 type Factory struct {
+	file    *ast.File
 	Files   *token.FileSet
 	Decl    *ast.FuncDecl
 	Package string
@@ -35,7 +36,7 @@ func Read(filename, factory, importPath, defaultName string) (*Factory, error) {
 		if !ok || f.Recv != nil || f.Name.Name != factory {
 			continue
 		}
-		return &Factory{fset, f, pkg, file.Imports}, nil
+		return &Factory{file: file, Files: fset, Decl: f, Package: pkg, Imports: file.Imports}, nil
 	}
 	return nil, fmt.Errorf("%s: factory %q not found", filename, factory)
 }

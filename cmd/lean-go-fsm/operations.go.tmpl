@@ -3,6 +3,16 @@
 func InState(s State, node Node) bool { return native.InState(s.stateValue, node) }
 {{end}}
 
+{{if .enabledTrigger}}
+// EnabledTrigger reports whether a byte-valued trigger has an eligible handler.
+func EnabledTrigger(s State, input Input) bool { return native.EnabledTrigger(s.stateValue, input) }
+{{end}}
+{{if .stepTrigger}}
+// StepTrigger dispatches a byte-valued trigger from the active leaf.
+func StepTrigger(s State, input Input) (State, []Action) {
+    return unpack(native.StepTrigger(s.stateValue, input))
+}
+{{end}}
 {{if .enabledInput}}
 // EnabledInput checks the classified input for an explicit handler.
 func EnabledInput(s State, d Data, input Input) bool { return native.EnabledInput(s.stateValue, d, input) }
