@@ -99,6 +99,7 @@ theorem trace_membership : traceMembership := by
   | nil => exact active_membership s n
   | cons i rest ih =>
     have target := (agrees_with_declarations.2.2 s i).2.2.1
-    simpa only [List.foldl_cons, referenceRun, target] using ih (stepTrigger s i).state
+    exact (ih (stepTrigger s i).state).trans
+      (congrArg (fun leaf => (ancestors (referenceRun leaf rest).1).contains (nodeName n)) target)
 {{end}}
 {{template "permitted-proofs" .}}{{end}}

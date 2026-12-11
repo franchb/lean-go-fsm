@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"example.org/link"
+	single "example.org/link/single"
 	model "example.org/link/triage"
 )
 
@@ -68,6 +69,25 @@ func TestDynamicTriage(t *testing.T) {
 					}
 				}
 			})
+		}
+	}
+}
+
+func TestSingleLeafSelector(t *testing.T) {
+	sm, state := link.SingleLeaf(), single.Initial()
+	for value := range 256 {
+		b := uint8(value)
+		in := single.Input{Field0: b}
+		can, err := sm.CanFire("ping", b)
+		if err != nil || !can || !single.EnabledTrigger(state, in) {
+			t.Fatalf("byte %d: CanFire=%v err=%v", b, can, err)
+		}
+		if err := sm.Fire("ping", b); err != nil {
+			t.Fatal(err)
+		}
+		next, actions := single.StepTrigger(state, in)
+		if sm.MustState() != "idle" || next != state || len(actions) != 0 || !slices.Equal(single.PermittedTriggers(state, b), []string{"ping"}) {
+			t.Fatalf("byte %d: upstream=%v generated=%v actions=%v", b, sm.MustState(), next, actions)
 		}
 	}
 }

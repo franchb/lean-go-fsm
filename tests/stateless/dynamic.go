@@ -30,3 +30,13 @@ func Triage() *stateless.StateMachine {
 	sm.Configure("queued").SubstateOf("inbox").Permit("reset", "triage")
 	return sm
 }
+
+//go:generate lean-go-fsm import-stateless dynamic.go SingleLeaf -o single-model
+//go:generate lean-go-fsm gen single-model/source/StatelessSingleLeaf.lean -o single
+func SingleLeaf() *stateless.StateMachine {
+	sm := stateless.NewStateMachine("idle")
+	sm.Configure("idle").PermitDynamic("ping", func(context.Context, ...any) (stateless.State, error) {
+		return "idle", nil
+	})
+	return sm
+}
