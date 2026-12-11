@@ -99,6 +99,9 @@ func (s *Store) Load(ctx context.Context, id string) (Snapshot, error) {
 // supplies the version it observed to avoid applying a stale command.
 func (s *Store) Apply(ctx context.Context, id string, expected int64, event order.Event) error {
 	return s.Outbox.Transaction(ctx, func(tx *sql.Tx) error {
+		if err := s.Outbox.RequireDrained(ctx, tx, id); err != nil {
+			return err
+		}
 		return s.applyExpected(ctx, tx, id, expected, event)
 	})
 }
@@ -119,6 +122,10 @@ func (s *Store) applyExpected(ctx context.Context, tx *sql.Tx, id string, expect
 	if old.Version != expected {
 		return fmt.Errorf("order %q is at version %d, expected %d", id, old.Version, expected)
 	}
+	return s.applySnapshot(ctx, tx, id, old, event)
+}
+
+func (s *Store) applySnapshot(ctx context.Context, tx *sql.Tx, id string, old Snapshot, event order.Event) error {
 	next, actions := order.Step(old.State, event)
 	snapshot, err := json.Marshal(next)
 	if err != nil {
@@ -137,4 +144,26 @@ func (s *Store) applyExpected(ctx context.Context, tx *sql.Tx, id string, expect
 		effects = append(effects, sqliteoutbox.Effect{Kind: action.String(), Payload: payload})
 	}
 	return s.Outbox.Enqueue(ctx, tx, id, version, effects)
+}
+
+// Admit acknowledges a durable FIFO slot for an order event.
+func (s *Store) Admit(ctx context.Context, id, commandID string, event order.Event) (sqliteoutbox.Admission, error) {
+	return s.Outbox.Admit(ctx, id, commandID, event.String())
+}
+
+// ConsumeNext dispatches the oldest pending command at the order version read in
+// its consumption transaction. Pending commands do not reserve snapshot versions.
+func (s *Store) ConsumeNext(ctx context.Context, id string) (sqliteoutbox.Admission, bool, error) {
+	return s.Outbox.ConsumeNext(ctx, id, func(tx *sql.Tx, a sqliteoutbox.Admission) (int64, error) {
+		for _, event := range []order.Event{order.EventPay(), order.EventShip(), order.EventDeliver(), order.EventCancel(), order.EventRefund()} {
+			if event.String() == a.Input {
+				old, err := load(ctx, tx, id)
+				if err != nil {
+					return 0, err
+				}
+				return old.Version + 1, s.applySnapshot(ctx, tx, id, old, event)
+			}
+		}
+		return 0, fmt.Errorf("unknown order command %q", a.Input)
+	})
 }

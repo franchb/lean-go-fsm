@@ -7,7 +7,10 @@ import (
 	"fmt"
 )
 
-// ErrCommandReuse means a committed command ID identifies different input.
+// ErrCommandPending means admitted commands must run in FIFO order before direct dispatch.
+var ErrCommandPending = errors.New("command is pending durable dispatch")
+
+// ErrCommandReuse means a pending or committed command ID identifies different input.
 var ErrCommandReuse = errors.New("command ID reused with different input")
 
 // ApplyOnce returns the committed transition version for an incoming command.
@@ -36,15 +39,32 @@ func (s *Queue[T]) ApplyOnce(ctx context.Context, instanceID, commandID, input s
 		case !errors.Is(err, sql.ErrNoRows):
 			return err
 		}
+		// An admitted ID can only execute through FIFO consumption.
+		err = tx.QueryRowContext(ctx, "SELECT input FROM command_admissions WHERE upload_id=? AND command_id=?", instanceID, commandID).Scan(&saved)
+		switch {
+		case err == nil && saved != input:
+			return fmt.Errorf("%w: instance %q, command %q", ErrCommandReuse, instanceID, commandID)
+		case err == nil:
+			return ErrCommandPending
+		case !errors.Is(err, sql.ErrNoRows):
+			return err
+		}
+		if err := s.RequireDrained(ctx, tx, instanceID); err != nil {
+			return err
+		}
 		version, err = apply(tx)
 		if err != nil {
 			return err
 		}
-		_, err = tx.ExecContext(ctx, "INSERT INTO command_receipts(upload_id, command_id, input, version) VALUES (?, ?, ?, ?)", instanceID, commandID, input, version)
-		return err
+		return recordReceipt(ctx, tx, instanceID, commandID, input, version)
 	})
 	if err != nil {
 		return 0, err
 	}
 	return version, nil
+}
+
+func recordReceipt(ctx context.Context, tx *sql.Tx, instanceID, commandID, input string, version int64) error {
+	_, err := tx.ExecContext(ctx, "INSERT INTO command_receipts(upload_id, command_id, input, version) VALUES (?, ?, ?, ?)", instanceID, commandID, input, version)
+	return err
 }

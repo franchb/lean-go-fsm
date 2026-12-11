@@ -49,6 +49,71 @@
         "Quot.sound",
         "propext"
       ],
+      "expected": "DurableAdmission.Contract.failedRestore",
+      "name": "DurableAdmission.Proofs.failed_restore",
+      "statement": "∀ (store : DurableAdmission.Store) (owner : String) (step : DurableAdmission.Dispatch), Eq DurableAdmission.Store (DurableAdmission.transact store owner (fun (b : DurableAdmission.Mailbox) => DurableAdmission.consume b step Bool.false)) store"
+    },
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "DurableAdmission.Contract.firstAdmission",
+      "name": "DurableAdmission.Proofs.first_admission",
+      "statement": "∀ (b : DurableAdmission.Mailbox) (id : String) (input : String), Ne String id \"\" → Eq (Option (Prod DurableAdmission.Command DurableAdmission.Status)) (DurableAdmission.Mailbox.find b id) (Option.none (Prod DurableAdmission.Command DurableAdmission.Status)) → let n : Nat := HAdd.hAdd Nat Nat Nat (instHAdd Nat instAddNat) (List.length DurableAdmission.Command (DurableAdmission.Mailbox.commands b)) (OfNat.ofNat Nat 1 (instOfNatNat 1)); let c : DurableAdmission.Command := DurableAdmission.Command.mk id input n; And (Eq (Prod DurableAdmission.Mailbox DurableAdmission.Status) (DurableAdmission.admit b id input) (Prod.mk DurableAdmission.Mailbox DurableAdmission.Status (DurableAdmission.Mailbox.mk (DurableAdmission.Mailbox.snapshot b) (HAppend.hAppend (List DurableAdmission.Command) (List DurableAdmission.Command) (List DurableAdmission.Command) (instHAppendOfAppend (List DurableAdmission.Command) (List.instAppend DurableAdmission.Command)) (DurableAdmission.Mailbox.pending b) (List.cons DurableAdmission.Command c (List.nil DurableAdmission.Command))) (DurableAdmission.Mailbox.committed b) (DurableAdmission.Mailbox.intents b)) (DurableAdmission.Status.pending n))) (Eq (Option (Prod DurableAdmission.Command DurableAdmission.Status)) (DurableAdmission.Mailbox.find (Prod.fst DurableAdmission.Mailbox DurableAdmission.Status (DurableAdmission.admit b id input)) id) (Option.some (Prod DurableAdmission.Command DurableAdmission.Status) (Prod.mk DurableAdmission.Command DurableAdmission.Status c (DurableAdmission.Status.pending n))))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "DurableAdmission.Contract.headCommit",
+      "name": "DurableAdmission.Proofs.head_commit",
+      "statement": "∀ (b : DurableAdmission.Mailbox) (step : DurableAdmission.Dispatch) (head : DurableAdmission.Command) (tail : List DurableAdmission.Command), Eq (List DurableAdmission.Command) (DurableAdmission.Mailbox.pending b) (List.cons DurableAdmission.Command head tail) → let after : DurableAdmission.Mailbox := DurableAdmission.consume b step Bool.true; let next : Prod String (List String) := step (Prod.snd Nat String (DurableAdmission.Mailbox.snapshot b)) (DurableAdmission.Command.input head); let version : Nat := HAdd.hAdd Nat Nat Nat (instHAdd Nat instAddNat) (Prod.fst Nat String (DurableAdmission.Mailbox.snapshot b)) (OfNat.ofNat Nat 1 (instOfNatNat 1)); And (Eq (List DurableAdmission.Command) (DurableAdmission.Mailbox.pending after) tail) (And (Eq (List DurableAdmission.Receipt) (DurableAdmission.Mailbox.committed after) (HAppend.hAppend (List DurableAdmission.Receipt) (List DurableAdmission.Receipt) (List DurableAdmission.Receipt) (instHAppendOfAppend (List DurableAdmission.Receipt) (List.instAppend DurableAdmission.Receipt)) (DurableAdmission.Mailbox.committed b) (List.cons DurableAdmission.Receipt (DurableAdmission.Receipt.mk head version) (List.nil DurableAdmission.Receipt)))) (And (Eq (Prod Nat String) (DurableAdmission.Mailbox.snapshot after) (Prod.mk Nat String version (Prod.fst String (List String) next))) (And (Eq (List (Prod Nat String)) (DurableAdmission.Mailbox.intents after) (HAppend.hAppend (List (Prod Nat String)) (List (Prod Nat String)) (List (Prod Nat String)) (instHAppendOfAppend (List (Prod Nat String)) (List.instAppend (Prod Nat String))) (DurableAdmission.Mailbox.intents b) (List.map String (Prod Nat String) (fun (x : String) => Prod.mk Nat String version x) (Prod.snd String (List String) next)))) (Eq (List DurableAdmission.Command) (DurableAdmission.Mailbox.commands after) (DurableAdmission.Mailbox.commands b)))))"
+    },
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "DurableAdmission.Contract.identitiesPersist",
+      "name": "DurableAdmission.Proofs.identities_persist",
+      "statement": "∀ (step : DurableAdmission.Dispatch) (b : DurableAdmission.Mailbox) (ops : List DurableAdmission.Operation), List.IsPrefix DurableAdmission.Command (DurableAdmission.Mailbox.commands b) (DurableAdmission.Mailbox.commands (DurableAdmission.run step b ops))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "DurableAdmission.Contract.instanceIsolation",
+      "name": "DurableAdmission.Proofs.instance_isolation",
+      "statement": "∀ (store : DurableAdmission.Store) (owner : String) (f : DurableAdmission.Mailbox → DurableAdmission.Mailbox) (other : String), Ne String other owner → Eq DurableAdmission.Mailbox (DurableAdmission.transact store owner f other) (store other)"
+    },
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "DurableAdmission.Contract.retryIdentity",
+      "name": "DurableAdmission.Proofs.retry_identity",
+      "statement": "∀ (b : DurableAdmission.Mailbox) (id : String) (c : DurableAdmission.Command) (status : DurableAdmission.Status), Ne String id \"\" → Eq (Option (Prod DurableAdmission.Command DurableAdmission.Status)) (DurableAdmission.Mailbox.find b id) (Option.some (Prod DurableAdmission.Command DurableAdmission.Status) (Prod.mk DurableAdmission.Command DurableAdmission.Status c status)) → And (Eq (Prod DurableAdmission.Mailbox DurableAdmission.Status) (DurableAdmission.admit b id (DurableAdmission.Command.input c)) (Prod.mk DurableAdmission.Mailbox DurableAdmission.Status b status)) (∀ (other : String), Ne String other (DurableAdmission.Command.input c) → Eq (Prod DurableAdmission.Mailbox DurableAdmission.Status) (DurableAdmission.admit b id other) (Prod.mk DurableAdmission.Mailbox DurableAdmission.Status b DurableAdmission.Status.conflict))"
+    },
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "DurableAdmission.Contract.uniqueOutcomes",
+      "name": "DurableAdmission.Proofs.unique_outcomes",
+      "statement": "∀ (step : DurableAdmission.Dispatch) (b : DurableAdmission.Mailbox), List.Nodup String (DurableAdmission.Mailbox.ids b) → ∀ (ops : List DurableAdmission.Operation) (id : String), let after : DurableAdmission.Mailbox := DurableAdmission.run step b ops; Membership.mem String (List String) (List.instMembership String) (DurableAdmission.Mailbox.ids after) id → Eq Nat (HAdd.hAdd Nat Nat Nat (instHAdd Nat instAddNat) (List.count String (Std.PreorderPackage.toBEq String (Std.LinearPreorderPackage.toPreorderPackage String (Std.LinearOrderPackage.toLinearPreorderPackage String String.instLinearOrderPackage))) id (List.map DurableAdmission.Command String DurableAdmission.Command.id (DurableAdmission.Mailbox.pending after))) (List.count String (Std.PreorderPackage.toBEq String (Std.LinearPreorderPackage.toPreorderPackage String (Std.LinearOrderPackage.toLinearPreorderPackage String String.instLinearOrderPackage))) id (List.map DurableAdmission.Receipt String (fun (r : DurableAdmission.Receipt) => DurableAdmission.Command.id (DurableAdmission.Receipt.command r)) (DurableAdmission.Mailbox.committed after)))) (OfNat.ofNat Nat 1 (instOfNatNat 1))"
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
       "expected": "OrderContract.boundedTermination",
       "name": "OrderProofs.bounded_terminal",
       "statement": "LeanGoFsm.Machine.bounded_reach Order.State Order.Event Order.Action Order.instDecidableEqState Order.instFintypeState Order.instFintypeEvent Order.machine OrderContract.terminal (OfNat.ofNat Nat 2 (instOfNatNat 2))"
@@ -115,7 +180,7 @@
       "statement": "∀ (s : Order.State) (e : Order.Event), Exists Order.State (fun (t : Order.State) => Exists (List Order.Action) (fun (as : List Order.Action) => Eq (Prod Order.State (List Order.Action)) (Order.step s e) (Prod.mk Order.State (List Order.Action) t as)))"
     }
   ],
-  "contract_sha256": "71265f68808d0f6744a386ccf46f46183d31a707e69d8a3c218fabfd9e5e3806",
+  "contract_sha256": "5c2c1084f3fe064347fe040a6ca973249df95c0fa96da471515a8047e75800d4",
   "generated_manifest_sha256": "f8210f48c4020913e99029212828f5864356b12a203e2294f8046b4c06d3c0c4",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
@@ -125,6 +190,8 @@
     "proof/CommandReceiptContract.lean": "36c78c62bfab6f9caf62ac093cda50c3bb0361c005b5a2e0fd5a47af561479ce",
     "proof/CommandReceiptProofs.lean": "b19ab0e15f49eec3e0de52281a2c06c504e8e7a5913851c16cb2d51d56e18e0f",
     "proof/CommandReceipts.lean": "e37999f949fc7442deed2c4f034eedc86914294bac4584ea138681870d104c6d",
+    "proof/DurableAdmission.lean": "c46fb88e0e6ab0e63237a1cca8d07008960c081292eed52f41d1f585d99b6bde",
+    "proof/DurableAdmissionProofs.lean": "ea9495a06c3ee3de84ef453db2f058ba3c47ce74435701575a74345ec8ea8002",
     "proof/OrderContract.lean": "88f6d235596a498fba7da4642bcf4bdc5b6c7448e99dc21ed3bea07089d0d166",
     "proof/OrderProofs.lean": "11961cfbf2e479b166f2cdf66e345fd484e6426ed2453b1c56a5501e6a56a96c",
     "source/LeanGoFsm.lean": "2ab7564e18572f509e709ab9b6bc91f571186dca49da9a0916fddfe9767b536c",
