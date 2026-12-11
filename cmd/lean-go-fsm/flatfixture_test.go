@@ -4,6 +4,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -67,5 +68,28 @@ example : fixtures.map (List.map fun r => (r.event, r.enabled, r.target, r.actio
 	var out bytes.Buffer
 	if err := writeFixtures(&out, path, driver); err != nil {
 		t.Fatal(err)
+	}
+	var suite struct {
+		Cases [][]struct {
+			Enabled               *bool
+			Event, Source, Target string
+			Actions               []string
+		}
+	}
+	if err := json.Unmarshal(out.Bytes(), &suite); err != nil {
+		t.Fatal(err)
+	}
+	if len(suite.Cases) != 2 {
+		t.Fatalf("got %d silent chart cases", len(suite.Cases))
+	}
+	for _, trace := range suite.Cases {
+		if len(trace) != 1 {
+			t.Fatalf("unexpected trace: %+v", trace)
+		}
+		row := trace[0]
+		if row.Enabled == nil || *row.Enabled != (row.Event == "Silent.Event.Wait") ||
+			row.Source != row.Target || len(row.Actions) != 0 {
+			t.Fatalf("unexpected silent stay on the wire: %+v", row)
+		}
 	}
 }
