@@ -10,11 +10,9 @@ def nearest (s : String) (i : Input) : Option GuardedRow :=
   let (trigger, x) := inputKey i
   (ancestors s).findSome? fun owner => (localMatches (owner, trigger) x).head?
 
-def destination (s : String) : Option GuardedRow → String
-  | some row => match row.handler with
-    | .permit target => (entry target).getD s
-    | .ignore => s
-  | none => s
+def destination (s : String) (i : Input) (found : Option GuardedRow) : String :=
+  let target := found.bind fun row => (row.handler.eval (inputKey i).2).2
+  (target.bind entry).getD s
 
 def inputsAt (x : UInt8) : List Input := [{{range $i, $e := .Events}}{{if $i}}, {{end}}.{{ctor $e}} x{{end}}]
 
@@ -23,9 +21,9 @@ def lookupAgreement : Prop :=
   (∀ x (row : GuardedRow), row ∈ guardedRows → (row.key.2, x) ∈ (inputsAt x).map inputKey) ∧
   ∀ (s : State) (i : Input),
     let found := nearest (stateName s) i
-    classify s i = (found.map GuardedRow.route).getD .Refused ∧
+    classify s i = (found.map fun row => (row.handler.eval (inputKey i).2).1).getD .Refused ∧
     enabledTrigger s i = found.isSome ∧
-    stateName (stepTrigger s i).state = destination (stateName s) found ∧
+    stateName (stepTrigger s i).state = destination (stateName s) i found ∧
     (stepTrigger s i).actions.toList = []
 
 /-- Record acceptance at each position, even when an ignore or refusal
@@ -41,11 +39,20 @@ def referenceRun (s : String) : List Input → String × List Bool × List Actio
   | [] => (s, [], [])
   | i :: rest =>
     let found := nearest s i
-    let (leaf, accepts, acts) := referenceRun (destination s found) rest
+    let (leaf, accepts, acts) := referenceRun (destination s i found) rest
     (leaf, found.isSome :: accepts, acts)
 
 def traceAgreement : Prop := ∀ s inputs, actualRun s inputs = referenceRun (stateName s) inputs
 
+{{if .Dynamic}}/-- Every byte follows exactly one return path through the original selector. -/
+def selectorPartition : Prop := ∀ row ∈ guardedRows, ∀ x,
+  row.handler.matches x = [row.handler.eval x]
+
+/-- Membership at the end of each input trace uses the reference leaf's ancestors. -/
+def traceMembership : Prop := ∀ (s : State) (inputs : List Input) (n : Node),
+  inState (inputs.foldl (fun leaf i => (stepTrigger leaf i).state) s) n =
+    (ancestors (referenceRun (stateName s) inputs).1).contains (nodeName n)
+{{end}}
 {{template "permitted-contract" .}}{{end}}
 
 {{define "guarded-proofs"}}
@@ -79,4 +86,20 @@ theorem agrees_on_traces : traceAgreement := by
       (congrArg (fun leaf => referenceRun leaf rest) target)
     simp only [actualRun, referenceRun, tail, acceptance, silent, List.nil_append]
 
+{{if .Dynamic}}theorem selector_partition : selectorPartition := by
+  intro row _ x
+  induction row.handler with
+  | result => rfl
+  | branch test yes no hy hn =>
+    cases h : test x <;> simp [Selector.matches, Selector.eval, h, hy, hn]
+
+theorem trace_membership : traceMembership := by
+  intro s inputs n
+  induction inputs generalizing s with
+  | nil => exact active_membership s n
+  | cons i rest ih =>
+    have target := (agrees_with_declarations.2.2 s i).2.2.1
+    exact (ih (stepTrigger s i).state).trans
+      (congrArg (fun leaf => (ancestors (referenceRun leaf rest).1).contains (nodeName n)) target)
+{{end}}
 {{template "permitted-proofs" .}}{{end}}

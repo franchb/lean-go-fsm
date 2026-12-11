@@ -4,7 +4,9 @@
   "proof_dir": "proof",
   "module": "{{.Module}}",
   "roots": ["{{.Module}}.initialState", "{{.Module}}.inState", "{{.Module}}.enabled", "{{.Module}}.stepResult"{{if .Guarded}}, "{{.Module}}.stepTrigger", "{{.Module}}.enabledTrigger", "{{.Module}}.permittedTriggers"{{end}}],
-  "claims": [{{if .Guarded}}
+  "claims": [{{if .Dynamic}}
+    {"theorem": "{{.Module}}Proofs.selector_partition", "expected": "{{.Module}}Contract.selectorPartition"},
+    {"theorem": "{{.Module}}Proofs.trace_membership", "expected": "{{.Module}}Contract.traceMembership"},{{end}}{{if .Guarded}}
     {"theorem": "{{.Module}}Proofs.permitted_sound", "expected": "{{.Module}}Contract.permittedSound"},
     {"theorem": "{{.Module}}Proofs.permitted_complete", "expected": "{{.Module}}Contract.permittedComplete"},
     {"theorem": "{{.Module}}Proofs.permitted_unique", "expected": "{{.Module}}Contract.permittedUnique"},

@@ -68,11 +68,25 @@ func byteArgument(e ast.Expr, args string) bool {
 		return false
 	}
 	index, ok := ast.Unparen(assert.X).(*ast.IndexExpr)
-	if !ok || identName(index.X) != args {
+	if !ok || args == "" || identName(index.X) != args {
 		return false
 	}
 	i, ok := byteLiteral(index.Index)
 	return ok && i == 0
+}
+
+// localByte returns the name bound by x := args[0].(byte) or its uint8 spelling.
+func localByte(stmt ast.Stmt, args string) string {
+	assign, ok := stmt.(*ast.AssignStmt)
+	if !ok || assign.Tok != token.DEFINE || len(assign.Lhs) != 1 || len(assign.Rhs) != 1 ||
+		!byteArgument(assign.Rhs[0], args) {
+		return ""
+	}
+	id, ok := assign.Lhs[0].(*ast.Ident)
+	if !ok || id.Name == "_" || id.Name == args {
+		return ""
+	}
+	return id.Name
 }
 
 func (r *reader) guard(e ast.Expr) (Guard, error) {
@@ -92,11 +106,8 @@ func (r *reader) guard(e ast.Expr) (Guard, error) {
 	stmts := f.Body.List
 	var local string
 	if len(stmts) == 2 {
-		assign, ok := stmts[0].(*ast.AssignStmt)
-		if ok && assign.Tok == token.DEFINE && len(assign.Lhs) == 1 && len(assign.Rhs) == 1 && byteArgument(assign.Rhs[0], args) {
-			local = identName(assign.Lhs[0])
-		}
-		if local == "" || local == "_" || local == args {
+		local = localByte(stmts[0], args)
+		if local == "" {
 			return nil, r.fail(stmts[0].Pos(), "expected a local binding of the first byte argument")
 		}
 		stmts = stmts[1:]
@@ -112,11 +123,11 @@ func (r *reader) guard(e ast.Expr) (Guard, error) {
 	if err != nil {
 		return nil, err
 	}
-	r.guardTypes["any"] = variadic.Elt.Pos()
-	r.guardTypes["bool"] = result.Type.Pos()
+	r.predeclared["any"] = variadic.Elt.Pos()
+	r.predeclared["bool"] = result.Type.Pos()
 	ast.Inspect(f.Body, func(node ast.Node) bool {
 		if a, ok := node.(*ast.TypeAssertExpr); ok {
-			r.guardTypes[identName(a.Type)] = a.Type.Pos()
+			r.predeclared[identName(a.Type)] = a.Type.Pos()
 		}
 		return true
 	})

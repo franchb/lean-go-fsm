@@ -12,25 +12,25 @@ def initialChildren : List (String × String) := [
 {{- range $i, $d := .InitialChildren}}{{if $i}},{{end}}
   ({{quote $d.Owner}}, {{quote $d.Child}}){{end}}]
 
-inductive Handler where
-  | permit (target : String)
-  | ignore
+{{if .Guarded}}{{template "selector-contract" .}}
 
-{{if .Guarded}}structure GuardedRow where
+structure GuardedRow where
   key : String × String
-  handler : Handler
+  handler : Selector
   eligible : UInt8 → Bool
-  route : Event
 
 def guardedRows : List GuardedRow := [
 {{- range $i, $r := .Declarations}}{{if $i}},{{end}}
-  ⟨({{quote $r.Source}}, {{quote $r.Event}}), {{if $r.Target}}.permit {{quote $r.Target}}{{else}}.ignore{{end}},
-    (fun {{if $r.Guard}}x{{else}}_{{end}} => {{guard $r.Guard}}), .Route{{$i}}⟩{{end}}]
+  ⟨({{quote $r.Source}}, {{quote $r.Event}}),
+    {{if $r.Selector}}{{template "selector-expr" $r.Selector}}{{else}}{{with index $r.Routes 0}}.result .Route{{.ID}} {{if .Target}}(some {{quote .Target}}){{else}}none{{end}}{{end}}{{end}},
+    (fun {{if $r.Guard}}x{{else}}_{{end}} => {{guard $r.Guard}})⟩{{end}}]
+{{else}}inductive Handler where
+  | permit (target : String)
+  | ignore
 
-def declarations := guardedRows.map (fun r => (r.key, r.handler))
-{{else}}def declarations : List ((String × String) × Handler) := [
+def declarations : List ((String × String) × Handler) := [
 {{- range $i, $r := .Declarations}}{{if $i}},{{end}}
-  (({{quote $r.Source}}, {{quote $r.Event}}), {{if $r.Target}}.permit {{quote $r.Target}}{{else}}.ignore{{end}}){{end}}]{{end}}
+  (({{quote $r.Source}}, {{quote $r.Event}}), {{with index $r.Routes 0}}{{if .Target}}.permit {{quote .Target}}{{else}}.ignore{{end}}{{end}}){{end}}]{{end}}
 
 def stateName : State → String
 {{- range .Leaves}}
@@ -71,9 +71,9 @@ def resolve : Nat → String → Option String
     | none => if parents.any (·.2 == s) then none else some s
 
 def entry := resolve (initialChildren.length + 1)
-def entryTargets := declarations.filterMap (fun row => match row.2 with
+def entryTargets := {{if .Guarded}}(guardedRows.flatMap fun row => row.handler.targets){{else}}declarations.filterMap (fun row => match row.2 with
   | .permit target => some target
-  | .ignore => none) ++ initialChildren.map Prod.fst
+  | .ignore => none){{end}} ++ initialChildren.map Prod.fst
 
 def entryAgreement : Prop :=
   (initialChildren.map Prod.fst).Nodup ∧

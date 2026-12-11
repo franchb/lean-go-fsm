@@ -17,8 +17,15 @@ type Parent struct{ Child, Parent string }
 type InitialChild struct{ Owner, Child string }
 type Declaration struct {
 	Source, Event string
-	Target        *string // nil for Ignore; the empty string is a valid Permit target
 	Guard         Guard
+	Selector      *Selector
+	Routes        []Route
+}
+
+// Each literal return has its own route, including repeated destinations.
+type Route struct {
+	ID     int
+	Target *string // nil for Ignore; the empty string is a valid destination
 }
 type Row struct{ Source, Event, Target string }
 type Leaf struct {
@@ -27,15 +34,15 @@ type Leaf struct {
 }
 
 type Hierarchy struct {
-	Module, Initial string
-	Nodes, Events   []string
-	Leaves          []Leaf
-	Parents         []Parent
-	InitialChildren []InitialChild
-	Declarations    []Declaration
-	Rows            []Row
-	Guarded         bool
-	Dispatch        []Dispatch
+	Module, Initial  string
+	Nodes, Events    []string
+	Leaves           []Leaf
+	Parents          []Parent
+	InitialChildren  []InitialChild
+	Declarations     []Declaration
+	Rows             []Row
+	Guarded, Dynamic bool
+	Dispatch         []Dispatch
 }
 
 // A dispatch splits the byte domain into consecutive intervals. Each interval
@@ -47,24 +54,26 @@ type Dispatch struct {
 
 type Interval struct {
 	Limit int
-	Route int // declaration index, or -1 when the entire path refuses
+	Route int // route ID, or -1 when the entire path refuses
 }
 
 type key struct{ state, event string }
 
 type reader struct {
 	*gofactory.Factory
-	machine      string
-	configs      map[string]string
-	nodes        map[string]bool
-	events       map[string]bool
-	parent       map[string]string
-	local        map[key][]int
-	guardTypes   map[string]token.Pos
-	startup      label
-	initialChild map[string]label
-	targets      []label
-	model        Hierarchy
+	machine         string
+	configs         map[string]string
+	nodes           map[string]bool
+	events          map[string]bool
+	parent          map[string]string
+	local           map[key][]int
+	predeclared     map[string]token.Pos
+	startup         label
+	initialChild    map[string]label
+	targets         []label
+	selectorTargets []label
+	nextRoute       int
+	model           Hierarchy
 }
 
 type label struct {
@@ -78,11 +87,11 @@ func Parse(filename, factory string) (Hierarchy, error) {
 		return Hierarchy{}, err
 	}
 	r := reader{Factory: f, configs: map[string]string{}, nodes: map[string]bool{}, events: map[string]bool{},
-		parent: map[string]string{}, initialChild: map[string]label{}, local: map[key][]int{}, guardTypes: map[string]token.Pos{}}
+		parent: map[string]string{}, initialChild: map[string]label{}, local: map[key][]int{}, predeclared: map[string]token.Pos{}}
 	if err := r.readFactory(); err != nil {
 		return Hierarchy{}, err
 	}
-	if err := f.CheckPredeclaredTypes(r.guardTypes); err != nil {
+	if err := f.CheckPredeclaredNames(r.predeclared); err != nil {
 		return Hierarchy{}, err
 	}
 	if err := r.flatten(); err != nil {
@@ -279,7 +288,20 @@ func (r *reader) method(owner string, method *ast.Ident, call *ast.CallExpr) err
 		}
 		r.targets = append(r.targets, target)
 		r.nodes[target.value] = true
-		return r.declare(owner, event.value, &target.value, method.Pos(), call.Args[2:])
+		return r.declare(owner, event.value, &target.value, nil, method.Pos(), call.Args[2:])
+	case "PermitDynamic":
+		if len(call.Args) < 2 || call.Ellipsis.IsValid() {
+			return r.fail(method.Pos(), "expected PermitDynamic(trigger, selector[, guards...])")
+		}
+		event, err := r.literal(call.Args[0])
+		if err != nil {
+			return err
+		}
+		selector, err := r.selector(call.Args[1])
+		if err != nil {
+			return err
+		}
+		return r.declare(owner, event.value, nil, selector, method.Pos(), call.Args[2:])
 	case "Ignore":
 		if len(call.Args) < 1 || call.Ellipsis.IsValid() {
 			return r.fail(method.Pos(), "expected Ignore(trigger[, guards...])")
@@ -288,14 +310,14 @@ func (r *reader) method(owner string, method *ast.Ident, call *ast.CallExpr) err
 		if err != nil {
 			return err
 		}
-		return r.declare(owner, event.value, nil, method.Pos(), call.Args[1:])
+		return r.declare(owner, event.value, nil, nil, method.Pos(), call.Args[1:])
 	default:
 		return r.fail(method.Pos(), "unsupported configuration method %s", method.Name)
 	}
 	return nil
 }
 
-func (r *reader) declare(owner, event string, target *string, pos token.Pos, args []ast.Expr) error {
+func (r *reader) declare(owner, event string, target *string, selector *Selector, pos token.Pos, args []ast.Expr) error {
 	var guard Guard
 	for _, arg := range args {
 		clauses, err := r.guard(arg)
@@ -317,8 +339,16 @@ func (r *reader) declare(owner, event string, target *string, pos token.Pos, arg
 	}
 	r.local[k] = append(r.local[k], len(r.model.Declarations))
 	r.events[event] = true
-	r.model.Guarded = r.model.Guarded || len(args) != 0
-	r.model.Declarations = append(r.model.Declarations, Declaration{owner, event, target, guard})
+	decl := Declaration{Source: owner, Event: event, Guard: guard, Selector: selector}
+	if selector != nil {
+		r.model.Dynamic = true
+		selector.assignRoutes(r.nextRoute, &decl.Routes)
+	} else {
+		decl.Routes = []Route{{ID: r.nextRoute, Target: target}}
+	}
+	r.nextRoute += len(decl.Routes)
+	r.model.Guarded = r.model.Guarded || r.model.Dynamic || len(args) != 0
+	r.model.Declarations = append(r.model.Declarations, decl)
 	return nil
 }
 
@@ -330,6 +360,12 @@ func (r *reader) entryLeaves(composites map[string]bool) (map[string]string, err
 		return nil, r.fail(r.startup.pos, "initial state must be a leaf: %q is a composite", r.startup.value)
 	}
 	targets := slices.Clone(r.targets)
+	for _, target := range r.selectorTargets {
+		if !r.nodes[target.value] {
+			return nil, r.fail(target.pos, "unknown selector destination %q", target.value)
+		}
+		targets = append(targets, target)
+	}
 	for _, edge := range r.model.InitialChildren {
 		child := r.initialChild[edge.Owner]
 		if p, ok := r.parent[child.value]; !ok || p != edge.Owner {
@@ -376,16 +412,18 @@ func (r *reader) addDispatch(path []string, event string, entry map[string]strin
 	for _, owner := range path {
 		for _, i := range r.local[key{owner, event}] {
 			decl := r.model.Declarations[i]
-			dest := leaf
-			if decl.Target != nil {
-				dest = entry[*decl.Target]
-			}
-			if !r.model.Guarded {
-				r.model.Rows = append(r.model.Rows, Row{leaf, event, dest})
-				return
+			for _, route := range decl.Routes {
+				dest := leaf
+				if route.Target != nil {
+					dest = entry[*route.Target]
+				}
+				if !r.model.Guarded {
+					r.model.Rows = append(r.model.Rows, Row{leaf, event, dest})
+					return
+				}
+				r.model.Rows = append(r.model.Rows, Row{leaf, fmt.Sprintf("Route%d", route.ID), dest})
 			}
 			candidates = append(candidates, i)
-			r.model.Rows = append(r.model.Rows, Row{leaf, fmt.Sprintf("Route%d", i), dest})
 		}
 	}
 	if r.model.Guarded {
@@ -399,8 +437,12 @@ func (r *reader) partition(candidates []int) []Interval {
 	for value := range 256 {
 		route := -1
 		for _, i := range candidates {
-			if r.model.Declarations[i].Guard.Matches(uint8(value)) {
-				route = i
+			decl := r.model.Declarations[i]
+			if decl.Guard.Matches(uint8(value)) {
+				route = decl.Routes[0].ID
+				if decl.Selector != nil {
+					route = decl.Selector.eval(uint8(value))
+				}
 				break
 			}
 		}

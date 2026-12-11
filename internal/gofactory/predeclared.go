@@ -10,27 +10,53 @@ import (
 	"strings"
 )
 
-// CheckPredeclaredTypes checks the meaning of predeclared type spellings used
+// CheckPredeclaredNames checks the meaning of predeclared identifiers used
 // in recognized factory syntax. A type assertion on a package-defined "byte"
 // can behave differently even when the caller supplies a real uint8.
 //
 // Include same-package build variants so that a model imported on one GOOS
-// cannot silently acquire a different assertion type on another.
-func (f *Factory) CheckPredeclaredTypes(uses map[string]token.Pos) error {
+// cannot silently acquire a different assertion type or selector error on another.
+func (f *Factory) CheckPredeclaredNames(uses map[string]token.Pos) error {
 	if len(uses) == 0 {
+		return nil
+	}
+	// nil is also significant for a selector: a package may legally bind it to an error.
+	checkName := func(name *ast.Ident, kind string) error {
+		if use, ok := uses[name.Name]; ok {
+			return fmt.Errorf("%s: %s: expected predeclared %s; shadowed by %s at %s",
+				f.Files.Position(use), f.Decl.Name.Name, name.Name, kind, f.Files.Position(name.Pos()))
+		}
 		return nil
 	}
 	check := func(file *ast.File) error {
 		for _, decl := range file.Decls {
-			group, ok := decl.(*ast.GenDecl)
-			if !ok || group.Tok != token.TYPE {
-				continue
-			}
-			for _, item := range group.Specs {
-				name := item.(*ast.TypeSpec).Name
-				if use, ok := uses[name.Name]; ok {
-					return fmt.Errorf("%s: %s: expected predeclared %s; shadowed by type at %s",
-						f.Files.Position(use), f.Decl.Name.Name, name.Name, f.Files.Position(name.Pos()))
+			switch d := decl.(type) {
+			case *ast.FuncDecl:
+				if d.Recv == nil {
+					if err := checkName(d.Name, "function"); err != nil {
+						return err
+					}
+				}
+			case *ast.GenDecl:
+				for _, spec := range d.Specs {
+					switch s := spec.(type) {
+					case *ast.TypeSpec:
+						if err := checkName(s.Name, "type"); err != nil {
+							return err
+						}
+					case *ast.ValueSpec:
+						for _, name := range s.Names {
+							if err := checkName(name, d.Tok.String()); err != nil {
+								return err
+							}
+						}
+					case *ast.ImportSpec:
+						if file == f.file && s.Name != nil {
+							if err := checkName(s.Name, "import"); err != nil {
+								return err
+							}
+						}
+					}
 				}
 			}
 		}

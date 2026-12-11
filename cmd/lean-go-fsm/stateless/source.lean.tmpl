@@ -4,7 +4,7 @@ open LeanGoFsm
 
 private def table : FlatTable where
   states := [{{range $i, $s := .Leaves}}{{if $i}}, {{end}}"{{ctor $s.Name}}"{{end}}]
-  events := [{{if .Guarded}}"Refused"{{range $i, $_ := .Declarations}}, "Route{{$i}}"{{end}}{{else}}{{range $i, $e := .Events}}{{if $i}}, {{end}}"{{ctor $e}}"{{end}}{{end}}]
+  events := [{{if .Guarded}}"Refused"{{range .Declarations}}{{range .Routes}}, "Route{{.ID}}"{{end}}{{end}}{{else}}{{range $i, $e := .Events}}{{if $i}}, {{end}}"{{ctor $e}}"{{end}}{{end}}]
   actions := ["NoAction"]
   initial := "{{ctor .Initial}}"
   startup := []
