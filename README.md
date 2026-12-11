@@ -413,6 +413,25 @@ To export another typed machine `M`, add a module `M.Fixtures` under its source 
 
 The exporter replays the concrete prefixes from `initialState` using `enabledInput`, `stepInput` and `bindEffect`. Lean’s kernel checks the recorded states, data, acceptance and ordered typed effects, and requires a reachable witness for every class. A class can represent many payload values. The universal proof covers their guard outcome. Lean checks the exact effect arguments for the concrete requests in the suite. Before writing JSON the exporter also checks the concrete values round-trip through the model’s codecs. Run `bash tests/consumer/verify-typed-fixtures.sh` to reproduce the export and the missing-witness rejection.
 
+### Test rejection reasons
+
+```sh
+lean-go-fsm fixtures --typed --reasons examples/upload/source/Upload.lean > tests/consumer/uploadhandler/testdata/upload-reasons.json
+go -C tests/consumer test -v ./uploadhandler
+```
+
+The opt-in `lean-go-fsm/typed-fixtures/v2` format adds a `reason` string to every row and lists the observable rejection codes in `reasons`. Compare `reason` with the code returned by the handler, including the model's fully qualified `None` code on accepted commands. The upload suite checks that part 42 awaiting attempt 8 distinguishes stale attempt 7, future attempt 9, and a stale acknowledgement for part 41. It also checks the matching acknowledgement and an unavailable command after completion. The consumer regression swaps the stale and future codes while preserving the handler’s acceptance, snapshot and delivered effects. [Consumer replay](tests/consumer/uploadhandler/handler_test.go)
+
+For a machine `M` with `explainInput`, add `M.Fixtures.Reasons` under its source directory. Import `M.Fixtures` and supply these declarations in the new module’s namespace. [Upload example](examples/upload/source/Upload/Fixtures/Reasons.lean)
+
+| Declaration | Purpose |
+| --- | --- |
+| `observableReasons : List RejectionReason` | List each reportable rejection code once. Its `Repr` name must distinguish it from all other codes, including `None`. |
+| `reasonWitnesses : List (List Input)` | Supply traces covering each class and each declared rejection code. These may reuse the v1 `witnesses`. |
+| `rejection_covered inputs i` | After replaying any input prefix from `(initialState, initialData)` with `stepInput`, show that if `enabledInput` rejects `i`, its `explainInput` reason belongs to `observableReasons`. |
+
+The exporter builds v2 rows from the explained result. At each prefix, Lean checks the recorded reason against `explainInput`, acceptance against `enabledInput`, and the resulting state, data and ordered effects against `stepInput` and `bindEffect`. It also checks that every declared reason occurs on a reachable rejected row. The v1 command and schema remain available for consumers that check acceptance and effects.
+
 ## Review a model
 
 Export the finite control model for an `fsm` or `specialize_fsm` declaration from its proof-contract project. The installed CLI stages the Lean sources and evaluates the model with the project’s pinned Lean toolchain.

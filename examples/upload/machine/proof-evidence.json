@@ -151,7 +151,7 @@
     }
   ],
   "contract_sha256": "7f8f6259a53e792c33d338986181c305c79f866fcff23d9d5ece34d3530d09d6",
-  "generated_manifest_sha256": "3f31873bad36f33c41677601428428b93df0e547bca5496a33f534cd0debe889",
+  "generated_manifest_sha256": "ad45a4d55e13aa14ff6468bf280fae65993632076a3cd97f82144701567e6909",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
   "lean_version": "4.36.0",
@@ -186,6 +186,7 @@
     "source/LeanGoFsm/Subchart.lean": "dbf249672769d767174cfc031a99a2738f469e1f829582aef0c4c4c0e5ca35a6",
     "source/Upload.lean": "17feeed6b40e8ad822556091207a7b680ca6d8c6be7ada5feaf643fcdef1885e",
     "source/Upload/Fixtures.lean": "892afd5dbd9f8412b58e50a6a7b3c9c72e051f054462efa46ec53a6d54206d10",
+    "source/Upload/Fixtures/Reasons.lean": "e0afbfe5123e739c4cf4d4779b3915c20c92be4094aff8aaa85303c0ebc83513",
     "source/UploadChart.lean": "94d6dab44bce9c956f8ee4194d5d4805cb508e8737097297dbfed04b335ac51b"
   },
   "roots": [
