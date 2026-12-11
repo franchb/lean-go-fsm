@@ -5,7 +5,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -64,6 +64,8 @@ jobs:
         run: bash tests/upgrade/typed.sh --effects
       - name: Restore a released typed snapshot and reject incompatible timer arguments
         run: bash tests/upgrade/typed-migration.sh
+      - name: Check public rejection codes across generated upload versions
+        run: bash tests/upgrade/reasons.sh
       - name: Regenerate graphs and compare all edges with the public Go machines
         run: |
           if ! command -v dot >/dev/null; then
