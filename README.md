@@ -22,7 +22,7 @@ A Go service that imports a generated machine needs only Go and the standard lib
 | Inspect which commands apply | `Enabled` checks a finite event, `EnabledEvents` lists handled kinds, `EnabledInput` checks a particular payload, and `InState` tests leaf or ancestor membership. [Go inspection API](#inspect-a-machine-from-go) |
 | Combine independent observations | Route an event to one component or update both from one observation. Derive ordered actions when a predicate changes, such as a rollout gaining or losing readiness. [Composition](#independent-machines) · [Predicate changes](#emit-actions-on-predicate-changes) |
 | Resolve competing region transitions | Give a parent exit priority over a local update. A single rollout review can abort monitoring and suppress promotion. [Rollout conflict example](examples/rollout/README.md#resolve-an-abort-and-promotion-in-one-observation) |
-| Resume work after restart | Versioned JSON state snapshots and a Go runner with an optional save hook. The shared SQLite outbox commits effects with a workflow snapshot and retries delivery with stable IDs. Order uses it for payments and upload adds durable timers. A restarted worker can call `DeliverAny` to discover pending effects across instances and deliver them in per-instance order. Handlers can call `Renew(ctx)` on progress during a long-running delivery, return `RetryAfter` to persist a retry deadline, or return `Park` to wait for repair. Operators inspect and requeue parked effects while other instances progress. Versioned effect payloads let new workers drain old queues. Upload also provides `ApplyOnce` to retry a command after a lost response. [Persistence](#persist-a-state) |
+| Resume work after restart | Versioned JSON state snapshots and a Go runner with an optional save hook. The shared SQLite outbox commits effects with a workflow snapshot and retries delivery with stable IDs. Order uses it for payments and upload adds durable timers. A restarted worker can call `DeliverAny` to discover pending effects across instances and deliver them in per-instance order. Handlers can call `Renew(ctx)` on progress during a long-running delivery, return `RetryAfter` to persist a retry deadline, or return `Park` to wait for repair. Operators inspect and requeue parked effects while other instances progress. Versioned effect payloads let new workers drain old queues. Order, deployment and upload use `ApplyOnce` to recover a committed version after a lost response. [Persistence](#persist-a-state) |
 | Inspect and verify a build | Native Go extraction, required translation validation, and proof evidence bound to the build. Export a JSON control table or render a Graphviz diagram. [Generation](#generate-and-verify) · [Model review](#review-a-model) |
 | Test a Go handler against the model | Export finite transition cases or concrete typed requests. Lean checks replay and coverage, including typed guard outcomes and effect arguments. [Conformance fixtures](#test-a-go-handler-against-the-model) |
 | Review a deployment | Diff control tables, check saved state IDs, apply reviewed renames, find a shortest distinguishing finite event sequence, and replay concrete payloads against both versions. [Upgrade checks](#review-changes-between-model-versions) |
@@ -86,19 +86,19 @@ For an existing `qmuntal/stateless` factory, add these directives alongside the 
 func NewLink() *stateless.StateMachine {
     sm := stateless.NewStateMachine("offline")
     sm.Configure("offline").Permit("connect", "connected").Permit("recover", "open")
-    sm.Configure("connected").InitialTransition("negotiating").Permit("disconnect", "offline")
+    sm.Configure("connected").InitialTransition("negotiating").Permit("disconnect", "offline").Ignore("heartbeat")
     sm.Configure("negotiating").SubstateOf("connected").InitialTransition("hello")
     sm.Configure("hello").SubstateOf("negotiating").Permit("ready", "open")
-    sm.Configure("open").SubstateOf("connected").Permit("retry", "negotiating")
+    sm.Configure("open").SubstateOf("connected").Ignore("disconnect").Permit("retry", "negotiating")
     return sm
 }
 ```
 
-From `offline`, `connect` enters `connected → negotiating → hello`. The explicit `recover` target goes directly to `open`. Both leaves inherit `disconnect`. A leaf's own permit takes precedence over an ancestor's permit for the same trigger. An unavailable trigger leaves the generated state unchanged and emits no actions.
+From `offline`, `connect` enters `connected → negotiating → hello`. The explicit `recover` target goes directly to `open`. The nearest declaration handles a trigger. On `disconnect`, `hello` inherits the transition to `offline` and `open` accepts the trigger and stays put. Both also inherit the ignored `heartbeat`, which keeps the current leaf and emits no actions. In `offline`, `heartbeat` is disabled.
 
-The importer reads a parameterless factory that creates and returns one machine. Its name starts with an ASCII letter and may contain letters, digits and underscores. Use literal UTF-8 string labels and declare at least one `Permit`. Chain `Configure`, `SubstateOf`, `InitialTransition` and guard-free `Permit` calls, or bind a configuration to a local with `:=`. Start the machine in a leaf. A composite used as a destination needs an `InitialTransition` to one immediate child, continuing to a leaf. A composite used only for grouping needs no default. An invalid child, an incomplete entry chain, guards, callbacks, dynamic destinations, conflicting declarations and cycles produce source-located errors.
+The importer reads a parameterless factory that creates and returns one machine. Its name starts with an ASCII letter and may contain letters, digits and underscores. Use literal UTF-8 string labels and declare at least one trigger with `Permit` or `Ignore`. Chain `Configure`, `SubstateOf`, `InitialTransition` and guard-free `Permit` or `Ignore` calls, or bind a configuration to a local with `:=`. Start the machine in a leaf. A composite used as a destination needs an `InitialTransition` to one immediate child, continuing to a leaf. A composite used only for grouping needs no default. An invalid child, an incomplete entry chain, guards, callbacks, dynamic destinations, conflicting declarations and cycles produce source-located errors.
 
-The proof contract retains the factory's original parents, initial children and permits. Lean checks that each destination enters a unique leaf, that explicit leaf targets enter themselves, and that dispatch agrees with those declarations for every event trace, including final state, ancestry membership, enabled triggers and emitted actions. Run `bash tests/stateless/verify.sh` to generate into a separate Go module, compare every leaf and trigger with Stateless v1.8.0 using `go test`, and exercise invalid imports. [Go fixture and comparison](tests/stateless)
+The proof contract retains the factory's original parents, initial children, permits and ignores. Lean checks that each destination enters a unique leaf, that explicit leaf targets enter themselves, and that dispatch agrees with those declarations for every event trace, including final state, ancestry membership, enabled triggers and emitted actions. Run `bash tests/stateless/verify.sh` to generate into a separate Go module, compare every leaf and trigger with Stateless v1.8.0 using `go test`, and exercise invalid imports. [Go fixture and comparison](tests/stateless)
 
 ## Hierarchical machines
 
@@ -221,6 +221,8 @@ Pass the public state directly to `encoding/json`. Its snapshot records a schema
 For a flat event loop, pass an initial or restored state, the generated `Step`, and an optional save hook to `runner.New`. `Dispatch` calls the hook with the proposed transition. On a save error the caller receives no actions and can retry from the previous state. The application serializes calls to the runner. [Go runner](runner/runner.go)
 
 For a service that must recover pending effects, open one SQLite database per model with `sqliteoutbox.Open`. In the transaction that saves the next snapshot, call `Enqueue` with the instance ID, transition version, and encoded effects in emission order. Workers can call `DeliverAny` after restart and pass the stable action ID to an idempotent destination. [Shared SQLite outbox](sqliteoutbox)
+
+For commands that clients can retry, call `queue.ApplyOnce(ctx, instanceID, commandID, inputIdentity, apply)`. Encode the command name and all arguments in a stable identity. The callback checks the expected version, writes the snapshot and enqueues its effects using the supplied transaction, then returns the new version. A matching retry returns the original committed version even after later commands. Different input under the same key returns `sqliteoutbox.ErrCommandReuse`. A failed transaction leaves the key available. Order payments and approval-gated deployments both use this API. [Order store](examples/order/durable/store.go) · [Deployment store](examples/deploy/durable/store.go) · [External Go consumer tests](tests/consumer/command_receipts_test.go)
 
 The order example retries a charge after the processor accepted it and the worker exited before acknowledgement. The refund waits for that charge. The upload example uses the same queue and recovers acknowledgement deadlines alongside its snapshot. [Order worker and crash test](examples/order/durable) · [Upload worker](examples/upload/durable/README.md)
 
@@ -420,6 +422,25 @@ To export another typed machine `M`, add a module `M.Fixtures` under its source 
 | `DecidableEq`, `Lean.ToJson`, `Lean.FromJson` instances | Supply these for `Data`, `Input` and `Effect` using the consumer’s wire format. |
 
 The exporter replays the concrete prefixes from `initialState` using `enabledInput`, `stepInput` and `bindEffect`. Lean’s kernel checks the recorded states, data, acceptance and ordered typed effects, and requires a reachable witness for every class. A class can represent many payload values. The universal proof covers their guard outcome. Lean checks the exact effect arguments for the concrete requests in the suite. Before writing JSON the exporter also checks the concrete values round-trip through the model’s codecs. Run `bash tests/consumer/verify-typed-fixtures.sh` to reproduce the export and the missing-witness rejection.
+
+### Test rejection reasons
+
+```sh
+lean-go-fsm fixtures --typed --reasons examples/upload/source/Upload.lean > tests/consumer/uploadhandler/testdata/upload-reasons.json
+go -C tests/consumer test -v ./uploadhandler
+```
+
+The opt-in `lean-go-fsm/typed-fixtures/v2` format adds a `reason` string to every row and lists the observable rejection codes in `reasons`. Compare `reason` with the code returned by the handler, including the model's fully qualified `None` code on accepted commands. The upload suite checks that part 42 awaiting attempt 8 distinguishes stale attempt 7, future attempt 9, and a stale acknowledgement for part 41. It also checks the matching acknowledgement and an unavailable command after completion. The consumer regression swaps the stale and future codes while preserving the handler’s acceptance, snapshot and delivered effects. [Consumer replay](tests/consumer/uploadhandler/handler_test.go)
+
+For a machine `M` with `explainInput`, add `M.Fixtures.Reasons` under its source directory. Import `M.Fixtures` and supply these declarations in the new module’s namespace. [Upload example](examples/upload/source/Upload/Fixtures/Reasons.lean)
+
+| Declaration | Purpose |
+| --- | --- |
+| `observableReasons : List RejectionReason` | List each reportable rejection code once. Its `Repr` name must distinguish it from all other codes, including `None`. |
+| `reasonWitnesses : List (List Input)` | Supply traces covering each class and each declared rejection code. These may reuse the v1 `witnesses`. |
+| `rejection_covered inputs i` | After replaying any input prefix from `(initialState, initialData)` with `stepInput`, show that if `enabledInput` rejects `i`, its `explainInput` reason belongs to `observableReasons`. |
+
+The exporter builds v2 rows from the explained result. At each prefix, Lean checks the recorded reason against `explainInput`, acceptance against `enabledInput`, and the resulting state, data and ordered effects against `stepInput` and `bindEffect`. It also checks that every declared reason occurs on a reachable rejected row. The v1 command and schema remain available for consumers that check acceptance and effects.
 
 ## Review a model
 

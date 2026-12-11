@@ -36,6 +36,8 @@ jobs:
           go test -race -count=1 ./runner
           go -C tests/consumer test -race -count=1 -run '^TestCheckoutDrainsRaisedEventsBeforeQueuedCancel$' .
           go -C tests/consumer test -race -count=1 -run '^TestOrderMailbox' .
+      - name: Race incoming command receipts and recover a committed deployment after worker exit
+        run: go -C tests/consumer test -race -count=1 -run '^TestCommandReceipt' .
       - name: Regenerate checked conformance cases and test the Go consumer
         run: |
           go run ./cmd/lean-go-fsm fixtures examples/order/source/Order.lean > "$RUNNER_TEMP/order-fixtures.json"

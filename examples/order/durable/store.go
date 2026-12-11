@@ -99,30 +99,42 @@ func (s *Store) Load(ctx context.Context, id string) (Snapshot, error) {
 // supplies the version it observed to avoid applying a stale command.
 func (s *Store) Apply(ctx context.Context, id string, expected int64, event order.Event) error {
 	return s.Outbox.Transaction(ctx, func(tx *sql.Tx) error {
-		old, err := load(ctx, tx, id)
-		if err != nil {
-			return err
-		}
-		if old.Version != expected {
-			return fmt.Errorf("order %q is at version %d, expected %d", id, old.Version, expected)
-		}
-		next, actions := order.Step(old.State, event)
-		snapshot, err := json.Marshal(next)
-		if err != nil {
-			return err
-		}
-		version := old.Version + 1
-		if _, err := tx.ExecContext(ctx, "UPDATE orders SET version=?, snapshot=? WHERE id=?", version, snapshot, id); err != nil {
-			return err
-		}
-		payload, err := effectpayload.Encode(1, old.Amount)
-		if err != nil {
-			return err
-		}
-		effects := make([]sqliteoutbox.Effect, 0, len(actions))
-		for _, action := range actions {
-			effects = append(effects, sqliteoutbox.Effect{Kind: action.String(), Payload: payload})
-		}
-		return s.Outbox.Enqueue(ctx, tx, id, version, effects)
+		return s.applyExpected(ctx, tx, id, expected, event)
 	})
+}
+
+// ApplyOnce commits an event with a per-order command ID and returns its
+// original version when the caller repeats it after losing a response.
+func (s *Store) ApplyOnce(ctx context.Context, id, commandID string, expected int64, event order.Event) (int64, error) {
+	return s.Outbox.ApplyOnce(ctx, id, commandID, event.String(), func(tx *sql.Tx) (int64, error) {
+		return expected + 1, s.applyExpected(ctx, tx, id, expected, event)
+	})
+}
+
+func (s *Store) applyExpected(ctx context.Context, tx *sql.Tx, id string, expected int64, event order.Event) error {
+	old, err := load(ctx, tx, id)
+	if err != nil {
+		return err
+	}
+	if old.Version != expected {
+		return fmt.Errorf("order %q is at version %d, expected %d", id, old.Version, expected)
+	}
+	next, actions := order.Step(old.State, event)
+	snapshot, err := json.Marshal(next)
+	if err != nil {
+		return err
+	}
+	version := old.Version + 1
+	if _, err := tx.ExecContext(ctx, "UPDATE orders SET version=?, snapshot=? WHERE id=?", version, snapshot, id); err != nil {
+		return err
+	}
+	payload, err := effectpayload.Encode(1, old.Amount)
+	if err != nil {
+		return err
+	}
+	effects := make([]sqliteoutbox.Effect, 0, len(actions))
+	for _, action := range actions {
+		effects = append(effects, sqliteoutbox.Effect{Kind: action.String(), Payload: payload})
+	}
+	return s.Outbox.Enqueue(ctx, tx, id, version, effects)
 }

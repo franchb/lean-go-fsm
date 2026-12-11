@@ -1,6 +1,7 @@
 package link_test
 
 import (
+	"context"
 	"testing"
 
 	"example.org/link"
@@ -18,6 +19,7 @@ var nodes = map[string]model.Node{
 var events = map[string]model.Event{
 	"connect": model.EventConnect(), "disconnect": model.EventDisconnect(), "reset": model.EventReset(),
 	"ready": model.EventReady(), "retry": model.EventRetry(), "recover": model.EventRecover(),
+	"heartbeat": model.EventHeartbeat(),
 }
 
 func compareState(t *testing.T, sm *stateless.StateMachine, got model.State) {
@@ -54,22 +56,37 @@ func TestImportedHierarchy(t *testing.T) {
 					t.Fatalf("prefix reached %v, want %s", state, leaf)
 				}
 				compareState(t, sm, state)
-				can, err := sm.CanFire(name)
-				if err != nil || model.Enabled(state, event) != can {
-					t.Fatalf("Enabled = %v, CanFire = %v, %v", model.Enabled(state, event), can, err)
-				}
-				err = sm.Fire(name)
-				if (err == nil) != can {
-					t.Fatalf("CanFire = %v but Fire returned %v", can, err)
-				}
-				next, actions := model.Step(state, event)
-				if len(actions) != 0 {
-					t.Fatalf("unexpected actions %v", actions)
-				}
-				compareState(t, sm, next)
+				compareTrigger(t, sm, state, leaf, name, event)
 			})
 		}
 	}
+}
+
+func compareTrigger(t *testing.T, sm *stateless.StateMachine, state model.State, leaf, name string, event model.Event) {
+	t.Helper()
+	// An ignored trigger neither exits nor re-enters the active leaf.
+	var transitions []stateless.Transition
+	sm.OnTransitioned(func(_ context.Context, tr stateless.Transition) {
+		transitions = append(transitions, tr)
+	})
+	can, err := sm.CanFire(name)
+	if err != nil || model.Enabled(state, event) != can {
+		t.Fatalf("Enabled = %v, CanFire = %v, %v", model.Enabled(state, event), can, err)
+	}
+	err = sm.Fire(name)
+	if (err == nil) != can {
+		t.Fatalf("CanFire = %v but Fire returned %v", can, err)
+	}
+	next, actions := model.Step(state, event)
+	if len(actions) != 0 {
+		t.Fatalf("unexpected actions %v", actions)
+	}
+	if (leaf != "offline" && name == "heartbeat") || (leaf == "open" && name == "disconnect") {
+		if !can || next != state || len(transitions) != 0 {
+			t.Fatalf("ignore at %s: CanFire=%v, next=%v, transitions=%v", leaf, can, next, transitions)
+		}
+	}
+	compareState(t, sm, next)
 }
 
 func TestCompositeEntryAndExplicitRecovery(t *testing.T) {
