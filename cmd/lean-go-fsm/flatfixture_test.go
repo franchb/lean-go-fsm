@@ -35,6 +35,18 @@ example (s : State) (e : Event) : covered s e = true := by
   !rows.getLast?.any (fun row => row.source == .Created && row.event == .Ship)
 
 private def validFrom`, 1)
+	// Check the mutation in isolation: it still replays and precisely this pair
+	// has no witness. Restoring the universal coverage theorem must then fail.
+	begin := strings.Index(incomplete, "private theorem fixtures_cover")
+	end := strings.Index(incomplete, "private def rowJson")
+	if begin < 0 || end <= begin {
+		t.Fatal("missing coverage theorem in fixture driver")
+	}
+	control := incomplete[:begin] + "example : covered .Created .Ship = false := by decide +kernel\n" + incomplete[end:]
+	out.Reset()
+	if err := writeFixtures(&out, path, control); err != nil {
+		t.Fatal(err)
+	}
 	out.Reset()
 	if err := writeFixtures(&out, path, incomplete); err == nil || out.Len() != 0 {
 		t.Fatalf("export with missing Created/Ship witness returned %v and %d bytes", err, out.Len())
