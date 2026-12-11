@@ -3,9 +3,9 @@ import LeanGoFsm.DSL
 fsm {{.Module}} where
   states [{{range $i, $s := .States}}{{if $i}}, {{end}}{{ctor $s}}{{end}}]
   events [{{range $i, $e := .Events}}{{if $i}}, {{end}}{{ctor $e}}{{end}}]
-  actions [NoAction]
+  actions [{{if .Effects}}{{range $i, $a := .Effects}}{{if $i}}, {{end}}{{ctor $a}}{{end}}{{else}}NoAction{{end}}]
   initial {{ctor .Initial}}
   transitions {
 {{- range $i, $r := .Rows}}{{if $i}},{{end}}
-    {{ctor $r.Source}} on {{ctor $r.Event}} => {{ctor $r.Target}} emits []{{end}}
+    {{ctor $r.Source}} on {{ctor $r.Event}} => {{ctor $r.Target}} emits [{{range $j, $a := $.RowEffects $r}}{{if $j}}, {{end}}{{ctor $a}}{{end}}]{{end}}
   } default stay

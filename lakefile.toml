@@ -95,7 +95,7 @@ roots = ["Handshake", "Device"]
 [[lean_lib]]
 name = "DeviceProofs"
 srcDir = "examples/subchart/proof"
-roots = ["DeviceContract", "DeviceProofs"]
+roots = ["DeviceContract", "DeviceProofs", "ScopedDeferral", "QueueContract", "QueueProofs"]
 
 [[lean_lib]]
 name = "Release"

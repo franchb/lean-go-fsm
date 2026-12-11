@@ -10,6 +10,12 @@
     {"theorem": "DeviceProofs.port_trace_agreement", "expected": "DeviceContract.traceAgreement"},
     {"theorem": "DeviceProofs.enabled_agreement", "expected": "DeviceContract.enabledAgreement"},
     {"theorem": "DeviceProofs.proof_phase_cancellation", "expected": "DeviceContract.cancelProofPhase"},
-    {"theorem": "DeviceProofs.hello_consumes_cancel", "expected": "DeviceContract.helloConsumesCancel"}
+    {"theorem": "DeviceProofs.hello_consumes_cancel", "expected": "DeviceContract.helloConsumesCancel"},
+    {"theorem": "QueueProofs.admitted_ids_accounted", "expected": "QueueContract.partition"},
+    {"theorem": "QueueProofs.discarded_never_delivered", "expected": "QueueContract.neverRedelivered"},
+    {"theorem": "QueueProofs.restored_owner", "expected": "QueueContract.restoreScope"},
+    {"theorem": "QueueProofs.internal_release_fifo", "expected": "QueueContract.releasedFIFO"},
+    {"theorem": "QueueProofs.owner_discards_queue", "expected": "QueueContract.ownerCancellation"},
+    {"theorem": "QueueProofs.other_activation_cannot_replay", "expected": "QueueContract.differentActivation"}
   ]
 }

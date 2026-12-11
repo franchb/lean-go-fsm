@@ -55,7 +55,7 @@ The core library defines inductive reachability, event runs, and ordered action 
 
 ## Import a looplab/fsm table from Go
 
-A service that already declares a callback-free `looplab/fsm` machine can use its Go table as the source for a Lean model. Put these directives next to the factory, install `lean-go-fsm` from this checkout, and run `go generate` with Lean available.
+A service that already declares a `looplab/fsm` machine with a literal event table can use its Go table as the source for a Lean model. Put these directives next to the factory, install `lean-go-fsm` from this checkout, and run `go generate` with Lean available.
 
 ```go
 //go:generate lean-go-fsm import-looplab door.go NewDoor -o model
@@ -71,9 +71,15 @@ func NewDoor() *fsm.FSM {
 
 Review the expanded rows with their original strings in `model/proof/LooplabNewDoorContract.lean`. During generation Lean checks the initial state and every state/event pair against lookup in those rows. A missing row disables the event and keeps the state. An explicit self-loop enables it. The DSL supplies an action constructor named `NoAction`, and the theorem checks that every step emits an empty action list. Go services call the generated `Initial`, `Enabled`, and `Step` functions.
 
-The importer reads a named, parameterless function that directly returns `fsm.NewFSM` with keyed literal event descriptors, nonempty `[]string` sources, and an empty `fsm.Callbacks{}`. Labels start with an ASCII letter and may contain letters, digits, or underscores. Duplicate keys, computed expressions, and callbacks produce import errors. The Go parser and looplab's error and callback behavior are outside the Lean proof. Repeating either directive verifies existing output. After changing the table, generate into fresh directories to review the differences.
+The factory directly returns `fsm.NewFSM` with keyed literal event descriptors and nonempty `[]string` sources. Labels and effect IDs start with an ASCII letter and may contain letters, digits, or underscores. For a callback-free table, use an empty `fsm.Callbacks{}` and no parameters. To import notifications, give the factory a sink parameter such as `emit func(string)` and declare callbacks in this form:
 
-Run `bash tests/looplab/verify.sh` to generate the model in a separate Go module and compare it with `looplab/fsm` v1.0.3 for every pair. The test checks missing events and the upstream self-loop result as well as the resulting state. [Go fixture and acceptance test](tests/looplab)
+```go
+"enter_open": func(context.Context, *fsm.Event) { emit("recordOpen") },
+```
+
+Use `before_<event>`, `leave_<state>`, `enter_<state>` and `after_<event>`. The general keys end in `_event` or `_state`. Lean checks the generated trace against the declared notifications for every input sequence. For a synchronous dispatch with a live context and a notification-only sink, a state change visits all four phases, specific hook then general. A self-loop visits before and after. An unavailable event emits nothing. The importer rejects other callback bodies, computed labels and duplicate keys before generation.
+
+Run `bash tests/looplab/verify.sh` to compare a generated package with looplab v1.0.3 in a separate Go module. The tests check every pair in the callback-free table and compare actual callback order on a change, a self-loop and an unavailable event. Repeating the generate directives verifies existing output. After changing a table, generate into fresh directories to review the differences. [Go factories and acceptance tests](tests/looplab)
 
 ## Import a qmuntal/stateless hierarchy from Go
 
@@ -317,6 +323,14 @@ Each accepted input gets the next admission ID. A deferred input returns an empt
 Serialize calls per instance. Persist `next` as one snapshot containing the control state, last admission ID, and pending commands with their payloads. Use an event type with a round-trip codec. If actions need durable delivery, enqueue them in the same transaction. On save failure, retry from the previous snapshot. IDs identify admissions within an instance. Submitting the same request again after a successful save creates a new admission.
 
 Lean proves the queue bound, silent deferral, FIFO release, and that each admitted ID occurs exactly once across pending commands and completed deliveries. Release depends on the machine leaving the holding state. The connection proof checks arbitrary configuration payloads against the extracted connection step. The separate Go test fills the queue, rejects a third input, writes JSON to disk, and starts a fresh process that finishes the handshake and applies the original two settings. Run `go -C tests/consumer test -count=1 -run TestDeferredHandshakeRestart .`. [Lean model](Lean/LeanGoFsm/Deferral.lean) · [Connection contract](examples/connection/proof/ConnectionContract.lean) · [Go restart test](tests/consumer/deferral_test.go)
+
+### Retire a child activation's deferred commands
+
+Use `deferqueue.ScopedPolicy` when the caller can also handle the child's deferred commands. Supply the ordinary deferral policy and an `Activation` function. Return the same key throughout one invocation, a fresh key on re-entry, and `false` in the caller. The reconnect example persists its workflow ID and generation in the machine state. Its `ScopedSnapshot` also records which activation owns the pending queue. [Go policy](deferqueue/scoped.go)
+
+Moving from the proof phase to the hello phase releases configuration commands to the same child in FIFO order. When cancellation exits to the caller, `Dispatch` returns the retired commands in `Disposition.Discarded` with their original IDs and payloads. It checks the activation again after each replayed command. Commit the new snapshot and any dispositions that your application needs to retain together, then execute the delivered actions.
+
+The handshake contract accounts for each admitted ID as pending, delivered or discarded, including across modeled restore. The Go acceptance test restarts with two configurations queued, exercises both release and cancellation, re-enters the child and checks a second workflow. Run `bash tests/subchart/verify.sh`. [Lean contract](examples/subchart/proof/QueueContract.lean) · [Go restart test](tests/subchart/scoped_test.go)
 
 ## Bind asynchronous work to a state
 
