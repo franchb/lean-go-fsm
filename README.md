@@ -234,6 +234,13 @@ The order example retries a charge after the processor accepted it and the worke
 
 Use `effectpayload.Encode` to write JSON arguments with a wire version and `effectpayload.Decoders[T]` to read older versions into your current type. The upload worker can drain timers queued by alpha.14. If the oldest effect uses an unknown version, delivery returns `*effectpayload.UnknownVersionError` and preserves that upload’s queue in order. [Worker upgrade test](tests/upgrade/outbox.sh)
 
+
+### Durable mailbox admission
+
+For an HTTP endpoint that acknowledges work before dispatch, call `Admit(ctx, instanceID, commandID, input)` and return HTTP 202 after it succeeds. Use a stable encoding of the complete input. A matching retry returns its original per-instance sequence and indicates whether a receipt has committed. Reusing the ID for different input returns `ErrCommandReuse`.
+
+A worker calls `ConsumeNext` for the instance. Its callback writes the snapshot and ordered outbox intents using the supplied transaction and returns the new version. SQLite commits the receipt with those writes. Failed work remains at the head. Competing workers serialize their commits, and new direct order dispatches return `ErrCommandPending` until the queue drains. A retry of an already committed ID still returns its receipt. Admission history and receipts live for the instance’s lifetime. Outbox delivery happens after dispatch and can retry. [Order adapter](examples/order/durable/store.go) · [Crash and concurrency test](tests/consumer/mailbox_admission_test.go) · [Lean contract](examples/order/proof/DurableAdmission.lean)
+
 ## Dispatch from concurrent Go callers
 
 Share one `runner.NewMailbox` per machine instance when HTTP handlers, timers or other goroutines submit commands concurrently. Each `Submit` assigns a sequence number and returns a receipt as soon as the event enters the queue. A worker processes events in that order and exits when the queue empties.

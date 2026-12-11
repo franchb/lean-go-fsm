@@ -43,7 +43,17 @@ CREATE TABLE IF NOT EXISTS command_receipts (
 	input TEXT NOT NULL,
 	version INTEGER NOT NULL,
 	PRIMARY KEY (upload_id, command_id)
-);`
+);
+CREATE TABLE IF NOT EXISTS command_admissions (
+    upload_id TEXT NOT NULL REFERENCES "%[1]s"(id),
+    sequence INTEGER NOT NULL CHECK(typeof(sequence) = 'integer' AND sequence > 0),
+    command_id TEXT NOT NULL CHECK(command_id <> ''),
+    input TEXT NOT NULL,
+    pending INTEGER NOT NULL CHECK(pending IN (0,1)),
+    PRIMARY KEY (upload_id, sequence),
+    UNIQUE (upload_id, command_id)
+);
+CREATE INDEX IF NOT EXISTS command_admissions_pending ON command_admissions(upload_id,sequence) WHERE pending=1;`
 
 type Options struct {
 	Now           func() time.Time // Defaults to time.Now.

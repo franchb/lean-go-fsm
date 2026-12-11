@@ -66,6 +66,34 @@
     {
       "theorem": "CommandReceiptProofs.failed_save",
       "expected": "CommandReceiptContract.failedRetryable"
+    },
+    {
+      "theorem": "DurableAdmission.Proofs.unique_outcomes",
+      "expected": "DurableAdmission.Contract.uniqueOutcomes"
+    },
+    {
+      "theorem": "DurableAdmission.Proofs.identities_persist",
+      "expected": "DurableAdmission.Contract.identitiesPersist"
+    },
+    {
+      "theorem": "DurableAdmission.Proofs.retry_identity",
+      "expected": "DurableAdmission.Contract.retryIdentity"
+    },
+    {
+      "theorem": "DurableAdmission.Proofs.first_admission",
+      "expected": "DurableAdmission.Contract.firstAdmission"
+    },
+    {
+      "theorem": "DurableAdmission.Proofs.head_commit",
+      "expected": "DurableAdmission.Contract.headCommit"
+    },
+    {
+      "theorem": "DurableAdmission.Proofs.failed_restore",
+      "expected": "DurableAdmission.Contract.failedRestore"
+    },
+    {
+      "theorem": "DurableAdmission.Proofs.instance_isolation",
+      "expected": "DurableAdmission.Contract.instanceIsolation"
     }
   ]
 }
