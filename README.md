@@ -414,6 +414,15 @@ The exporter builds a path from startup to each reachable state, extending it on
 
 The [separate Go project](tests/consumer/go.mod) runs ten exported cases through its [checkout HTTP handler](tests/consumer/checkout/handler.go) and records delivered actions. The suite checks that shipping followed by delivery emits `Confirm` before `CloseOrder`. A regression test routes `POST /pay` to cancellation and verifies that the fixture catches the wrong state and action. [Consumer tests](tests/consumer/checkout/handler_test.go)
 
+To check refused commands too, export the complete suite.
+
+```sh
+lean-go-fsm fixtures --complete examples/order/source/Order.lean > tests/consumer/checkout/testdata/order-complete.json
+go -C tests/consumer test -v ./checkout
+```
+
+Each row in `lean-go-fsm/fixtures/v2` adds an `enabled` Boolean. Use it to check the dispatch outcome even when a handled self-loop and a refusal have the same state and effects. Lean checks that every reachable state and declared event occur together as the final step of a case, that its prefix contains only handled commands, and that every row agrees with the model. The order suite covers all 30 pairs. The checkout test checks HTTP 200 on its ten handled commands, HTTP 409 on its twenty refusals, the resulting state, and the effects delivered in order.
+
 ### Test payload guards and effect arguments
 
 ```sh
