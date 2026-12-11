@@ -64,9 +64,11 @@ func (c contract) operations() (map[string]bool, []string) {
 	roots["StepEffects"] = roots["bindEffect"] && roots["stepInput"]
 	roots["StartEffects"] = roots["bindInitialEffect"] && roots["startResult"]
 	var extraTypes []string
-	if roots["stepInput"] || roots["enabledInput"] || roots["explainInput"] {
-		extraTypes = append(extraTypes, "Input", "Data")
-	} else if roots["StartEffects"] {
+	typed := roots["stepInput"] || roots["enabledInput"] || roots["explainInput"]
+	if typed || roots["stepTrigger"] || roots["enabledTrigger"] {
+		extraTypes = append(extraTypes, "Input")
+	}
+	if typed || roots["StartEffects"] {
 		extraTypes = append(extraTypes, "Data")
 	}
 	if roots["StepEffects"] || roots["StartEffects"] || roots["explainInput"] {

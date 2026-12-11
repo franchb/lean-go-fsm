@@ -18,6 +18,7 @@ type InitialChild struct{ Owner, Child string }
 type Declaration struct {
 	Source, Event string
 	Target        *string // nil for Ignore; the empty string is a valid Permit target
+	Guard         Guard
 }
 type Row struct{ Source, Event, Target string }
 type Leaf struct {
@@ -33,6 +34,20 @@ type Hierarchy struct {
 	InitialChildren []InitialChild
 	Declarations    []Declaration
 	Rows            []Row
+	Guarded         bool
+	Dispatch        []Dispatch
+}
+
+// A dispatch splits the byte domain into consecutive intervals. Each interval
+// ends just below Limit; the last limit is 256.
+type Dispatch struct {
+	Leaf, Event string
+	Intervals   []Interval
+}
+
+type Interval struct {
+	Limit int
+	Route int // declaration index, or -1 when the entire path refuses
 }
 
 type key struct{ state, event string }
@@ -44,7 +59,8 @@ type reader struct {
 	nodes        map[string]bool
 	events       map[string]bool
 	parent       map[string]string
-	local        map[key]*string
+	local        map[key][]int
+	guardTypes   map[string]token.Pos
 	startup      label
 	initialChild map[string]label
 	targets      []label
@@ -62,8 +78,11 @@ func Parse(filename, factory string) (Hierarchy, error) {
 		return Hierarchy{}, err
 	}
 	r := reader{Factory: f, configs: map[string]string{}, nodes: map[string]bool{}, events: map[string]bool{},
-		parent: map[string]string{}, initialChild: map[string]label{}, local: map[key]*string{}}
+		parent: map[string]string{}, initialChild: map[string]label{}, local: map[key][]int{}, guardTypes: map[string]token.Pos{}}
 	if err := r.readFactory(); err != nil {
+		return Hierarchy{}, err
+	}
+	if err := f.CheckPredeclaredTypes(r.guardTypes); err != nil {
 		return Hierarchy{}, err
 	}
 	if err := r.flatten(); err != nil {
@@ -244,8 +263,8 @@ func (r *reader) method(owner string, method *ast.Ident, call *ast.CallExpr) err
 		r.initialChild[owner] = child
 		r.model.InitialChildren = append(r.model.InitialChildren, InitialChild{owner, child.value})
 	case "Permit":
-		if len(call.Args) != 2 || call.Ellipsis.IsValid() {
-			return r.fail(method.Pos(), "expected guard-free Permit(trigger, destination)")
+		if len(call.Args) < 2 || call.Ellipsis.IsValid() {
+			return r.fail(method.Pos(), "expected Permit(trigger, destination[, guards...])")
 		}
 		event, err := r.literal(call.Args[0])
 		if err != nil {
@@ -260,27 +279,46 @@ func (r *reader) method(owner string, method *ast.Ident, call *ast.CallExpr) err
 		}
 		r.targets = append(r.targets, target)
 		r.nodes[target.value] = true
-		return r.declare(owner, event.value, &target.value, method.Pos())
+		return r.declare(owner, event.value, &target.value, method.Pos(), call.Args[2:])
 	case "Ignore":
-		event, err := r.singleLabel(call, method, "guard-free Ignore(trigger)")
+		if len(call.Args) < 1 || call.Ellipsis.IsValid() {
+			return r.fail(method.Pos(), "expected Ignore(trigger[, guards...])")
+		}
+		event, err := r.literal(call.Args[0])
 		if err != nil {
 			return err
 		}
-		return r.declare(owner, event.value, nil, method.Pos())
+		return r.declare(owner, event.value, nil, method.Pos(), call.Args[1:])
 	default:
 		return r.fail(method.Pos(), "unsupported configuration method %s", method.Name)
 	}
 	return nil
 }
 
-func (r *reader) declare(owner, event string, target *string, pos token.Pos) error {
-	k := key{owner, event}
-	if _, exists := r.local[k]; exists {
-		return r.fail(pos, "duplicate declaration for %q on %q", owner, event)
+func (r *reader) declare(owner, event string, target *string, pos token.Pos, args []ast.Expr) error {
+	var guard Guard
+	for _, arg := range args {
+		clauses, err := r.guard(arg)
+		if err != nil {
+			return err
+		}
+		guard = append(guard, clauses...)
 	}
-	r.local[k] = target
+	k := key{owner, event}
+	for x := range 256 {
+		if !guard.Matches(uint8(x)) {
+			continue
+		}
+		for _, i := range r.local[k] {
+			if r.model.Declarations[i].Guard.Matches(uint8(x)) {
+				return r.fail(pos, "duplicate declaration for %q on %q at byte %d", owner, event, x)
+			}
+		}
+	}
+	r.local[k] = append(r.local[k], len(r.model.Declarations))
 	r.events[event] = true
-	r.model.Declarations = append(r.model.Declarations, Declaration{owner, event, target})
+	r.model.Guarded = r.model.Guarded || len(args) != 0
+	r.model.Declarations = append(r.model.Declarations, Declaration{owner, event, target, guard})
 	return nil
 }
 
@@ -330,19 +368,48 @@ func (r *reader) resolveEntry(target label, composites map[string]bool, resolved
 	return nil
 }
 
-func (r *reader) nearestRow(path []string, event string, entry map[string]string) (Row, bool) {
+// Keep the declaration identity when flattening guarded routes. Two handlers
+// may have the same destination and still be distinct choices at dispatch.
+func (r *reader) addDispatch(path []string, event string, entry map[string]string) {
+	leaf := path[0]
+	var candidates []int
 	for _, owner := range path {
-		target, declared := r.local[key{owner, event}]
-		if !declared {
-			continue
+		for _, i := range r.local[key{owner, event}] {
+			decl := r.model.Declarations[i]
+			dest := leaf
+			if decl.Target != nil {
+				dest = entry[*decl.Target]
+			}
+			if !r.model.Guarded {
+				r.model.Rows = append(r.model.Rows, Row{leaf, event, dest})
+				return
+			}
+			candidates = append(candidates, i)
+			r.model.Rows = append(r.model.Rows, Row{leaf, fmt.Sprintf("Route%d", i), dest})
 		}
-		leaf := path[0]
-		if target == nil {
-			return Row{leaf, event, leaf}, true
-		}
-		return Row{leaf, event, entry[*target]}, true
 	}
-	return Row{}, false
+	if r.model.Guarded {
+		r.model.Dispatch = append(r.model.Dispatch, Dispatch{leaf, event, r.partition(candidates)})
+	}
+}
+
+// Partition the 256 possible arguments by their nearest eligible declaration.
+func (r *reader) partition(candidates []int) []Interval {
+	var intervals []Interval
+	for value := range 256 {
+		route := -1
+		for _, i := range candidates {
+			if r.model.Declarations[i].Guard.Matches(uint8(value)) {
+				route = i
+				break
+			}
+		}
+		if len(intervals) == 0 || intervals[len(intervals)-1].Route != route {
+			intervals = append(intervals, Interval{Route: route})
+		}
+		intervals[len(intervals)-1].Limit = value + 1
+	}
+	return intervals
 }
 
 func (r *reader) flatten() error {
@@ -369,9 +436,7 @@ func (r *reader) flatten() error {
 		}
 		r.model.Leaves = append(r.model.Leaves, Leaf{n, path})
 		for _, e := range r.model.Events {
-			if row, ok := r.nearestRow(path, e, entry); ok {
-				r.model.Rows = append(r.model.Rows, row)
-			}
+			r.addDispatch(path, e, entry)
 		}
 	}
 	return nil
