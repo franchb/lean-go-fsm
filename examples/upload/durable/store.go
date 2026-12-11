@@ -19,13 +19,6 @@ const schema = `CREATE TABLE IF NOT EXISTS uploads (
 	id TEXT PRIMARY KEY NOT NULL,
 	version INTEGER NOT NULL CHECK (typeof(version) = 'integer' AND version >= 0),
 	snapshot BLOB NOT NULL
-);
-CREATE TABLE IF NOT EXISTS command_receipts (
-	upload_id TEXT NOT NULL REFERENCES uploads(id),
-	command_id TEXT NOT NULL,
-	input TEXT NOT NULL,
-	version INTEGER NOT NULL,
-	PRIMARY KEY (upload_id, command_id)
 );`
 
 type Store struct {

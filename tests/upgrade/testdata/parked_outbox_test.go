@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/franchb/lean-go-fsm/examples/upload/durable"
+	m "github.com/franchb/lean-go-fsm/examples/upload/machine"
 )
 
 // These two tests are compiled against different releases.
@@ -48,4 +49,27 @@ func TestRequeueAfterUpgrade(t *testing.T) {
 	}
 	receive(t, s, 5, 0, "CancelTimer", 8)
 	receive(t, s, 5, 1, "Commit", 8)
+}
+
+func TestWriteLegacyCommandReceipt(t *testing.T) {
+	s := open(t)
+	if err := s.Create(t.Context(), "legacy-receipt"); err != nil {
+		t.Fatal(err)
+	}
+	if v, err := s.ApplyOnce(t.Context(), "legacy-receipt", "begin", 0, m.InputBegin(42)); err != nil || v != 1 {
+		t.Fatalf("old writer returned %d, %v", v, err)
+	}
+	if err := s.Apply(t.Context(), "legacy-receipt", 1, m.InputSent(7)); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestRecoverLegacyCommandReceipt(t *testing.T) {
+	s := open(t)
+	if v, err := s.ApplyOnce(t.Context(), "legacy-receipt", "begin", 0, m.InputBegin(42)); err != nil || v != 1 {
+		t.Fatalf("old receipt returned %d, %v", v, err)
+	}
+	if _, err := s.ApplyOnce(t.Context(), "legacy-receipt", "begin", 2, m.InputBegin(43)); !errors.Is(err, durable.ErrCommandReuse) {
+		t.Fatalf("changed input returned %v", err)
+	}
 }

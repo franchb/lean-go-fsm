@@ -15,10 +15,10 @@ import (
 	_ "github.com/mattn/go-sqlite3"
 )
 
-// The physical column name upload_id and the two table names are part of the
-// alpha.21 on-disk format. Its values are opaque workflow instance IDs.
+// The physical column name upload_id is shared with older upload databases.
+// Its values are opaque workflow instance IDs.
 const schema = `CREATE TABLE IF NOT EXISTS outbox (
-	upload_id TEXT NOT NULL REFERENCES "%s"(id),
+	upload_id TEXT NOT NULL REFERENCES "%[1]s"(id),
 	version INTEGER NOT NULL,
 	action_index INTEGER NOT NULL,
 	kind TEXT NOT NULL,
@@ -36,6 +36,13 @@ CREATE TABLE IF NOT EXISTS delivery_claims (
 	PRIMARY KEY (upload_id, version, action_index),
 	FOREIGN KEY (upload_id, version, action_index)
 		REFERENCES outbox(upload_id, version, action_index) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS command_receipts (
+	upload_id TEXT NOT NULL REFERENCES "%[1]s"(id),
+	command_id TEXT NOT NULL,
+	input TEXT NOT NULL,
+	version INTEGER NOT NULL,
+	PRIMARY KEY (upload_id, command_id)
 );`
 
 type Options struct {
