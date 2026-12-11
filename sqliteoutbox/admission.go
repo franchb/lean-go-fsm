@@ -71,7 +71,7 @@ func (s *Queue[T]) RequireDrained(ctx context.Context, tx *sql.Tx, instanceID st
 // error leaves the command available for retry. An empty mailbox returns false.
 // Run external effect handlers only after commit through the outbox.
 func (s *Queue[T]) ConsumeNext(ctx context.Context, instanceID string, apply func(*sql.Tx, Admission) (int64, error)) (Admission, bool, error) {
-	return s.consumeNext(ctx, instanceID, func(tx *sql.Tx, a Admission) (receiptResult, error) {
+	return s.consumeNext(ctx, &instanceID, func(tx *sql.Tx, a Admission) (receiptResult, error) {
 		v, err := apply(tx, a)
 		return receiptResult{v, OutcomeUnknown}, err
 	})
@@ -80,18 +80,34 @@ func (s *Queue[T]) ConsumeNext(ctx context.Context, instanceID string, apply fun
 // ConsumeNextWithDecision records the model decision returned by apply in the
 // same transaction as the snapshot, intents and version. Refusal can commit.
 func (s *Queue[T]) ConsumeNextWithDecision(ctx context.Context, instanceID string, apply func(*sql.Tx, Admission) (CommandDecision, error)) (Admission, bool, error) {
+	return s.consumeWithDecision(ctx, &instanceID, apply)
+}
+
+// ConsumeAny discovers an instance with pending incoming work and dispatches
+// its FIFO head in one immediate transaction. Use one model per database.
+// An empty database returns false. A callback or commit error leaves the head pending.
+func (s *Queue[T]) ConsumeAny(ctx context.Context, apply func(*sql.Tx, Admission) (CommandDecision, error)) (Admission, bool, error) {
+	return s.consumeWithDecision(ctx, nil, apply)
+}
+
+func (s *Queue[T]) consumeWithDecision(ctx context.Context, instanceID *string, apply func(*sql.Tx, Admission) (CommandDecision, error)) (Admission, bool, error) {
 	return s.consumeNext(ctx, instanceID, func(tx *sql.Tx, a Admission) (receiptResult, error) {
 		d, err := apply(tx, a)
 		return d.receipt(), err
 	})
 }
 
-func (s *Queue[T]) consumeNext(ctx context.Context, instanceID string, apply func(*sql.Tx, Admission) (receiptResult, error)) (Admission, bool, error) {
-	a := Admission{InstanceID: instanceID, Outcome: OutcomePending}
+func (s *Queue[T]) consumeNext(ctx context.Context, instanceID *string, apply func(*sql.Tx, Admission) (receiptResult, error)) (Admission, bool, error) {
+	a := Admission{Outcome: OutcomePending}
 	err := s.Transaction(ctx, func(tx *sql.Tx) error {
-		err := tx.QueryRowContext(ctx, `SELECT a.sequence,a.command_id,a.input FROM command_admissions a
-            WHERE a.upload_id=? AND a.pending=1
-            ORDER BY a.sequence LIMIT 1`, instanceID).Scan(&a.Sequence, &a.CommandID, &a.Input)
+		const pending = "SELECT upload_id,sequence,command_id,input FROM command_admissions WHERE pending=1"
+		var row *sql.Row
+		if instanceID == nil {
+			row = tx.QueryRowContext(ctx, pending+" ORDER BY upload_id,sequence LIMIT 1")
+		} else {
+			row = tx.QueryRowContext(ctx, pending+" AND upload_id=? ORDER BY sequence LIMIT 1", *instanceID)
+		}
+		err := row.Scan(&a.InstanceID, &a.Sequence, &a.CommandID, &a.Input)
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil
 		}
@@ -103,10 +119,10 @@ func (s *Queue[T]) consumeNext(ctx context.Context, instanceID string, apply fun
 			return err
 		}
 		a.Version, a.Outcome = result.version, result.outcome
-		if err := recordReceipt(ctx, tx, instanceID, a.CommandID, a.Input, result); err != nil {
+		if err := recordReceipt(ctx, tx, a.InstanceID, a.CommandID, a.Input, result); err != nil {
 			return err
 		}
-		_, err = tx.ExecContext(ctx, "UPDATE command_admissions SET pending=0 WHERE upload_id=? AND sequence=?", instanceID, a.Sequence)
+		_, err = tx.ExecContext(ctx, "UPDATE command_admissions SET pending=0 WHERE upload_id=? AND sequence=?", a.InstanceID, a.Sequence)
 		return err
 	})
 	if err != nil || a.Sequence == 0 {

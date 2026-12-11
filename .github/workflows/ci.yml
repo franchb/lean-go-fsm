@@ -29,7 +29,7 @@ jobs:
           go -C tests/consumer test -race -count=1 -run '^TestCheckoutDrainsRaisedEventsBeforeQueuedCancel$' .
           go -C tests/consumer test -race -count=1 -run '^TestOrderMailbox' .
       - name: Recover acknowledged commands in order with two SQLite workers
-        run: go -C tests/consumer test -race -count=1 -run '^TestDurableMailboxAdmission$' .
+        run: go -C tests/consumer test -race -count=1 -run '^(TestDurableMailboxAdmission|TestIncomingDiscovery)$' .
       - name: Race incoming command receipts and recover a committed deployment after worker exit
         run: go -C tests/consumer test -race -count=1 -run '^TestCommandReceipt' .
       - name: Regenerate checked conformance cases and test the Go consumer

@@ -163,6 +163,13 @@ func (s *Store) ConsumeNext(ctx context.Context, id string) (sqliteoutbox.Admiss
 	})
 }
 
+// ConsumeAny dispatches a pending order command without requiring its order ID.
+func (s *Store) ConsumeAny(ctx context.Context) (sqliteoutbox.Admission, bool, error) {
+	return s.Outbox.ConsumeAny(ctx, func(tx *sql.Tx, a sqliteoutbox.Admission) (sqliteoutbox.CommandDecision, error) {
+		return s.dispatch(ctx, tx, a)
+	})
+}
+
 func (s *Store) dispatch(ctx context.Context, tx *sql.Tx, a sqliteoutbox.Admission) (sqliteoutbox.CommandDecision, error) {
 	for _, event := range []order.Event{order.EventPay(), order.EventShip(), order.EventDeliver(), order.EventCancel(), order.EventRefund()} {
 		if event.String() == a.Input {
