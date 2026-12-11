@@ -35,17 +35,34 @@ func TestLocalConfigurationKeepsOriginalLabels(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []Permit{
+	want := []Row{
 		{"", "reset", "start"},
 		{"start", "connect", ""},
 		{"start", "reset", "start"},
 		{"start", "say\"hi\n", ""},
 	}
-	if !reflect.DeepEqual(got.Permits, []Permit{{"start", "say\"hi\n", ""}, {"start", "connect", "ready/着"}, {"ready/着", "reset", "start"}}) {
-		t.Errorf("original permits = %#v", got.Permits)
+	if !reflect.DeepEqual(got.Declarations, []Declaration{{"start", "say\"hi\n", new("")}, {"start", "connect", new("ready/着")}, {"ready/着", "reset", new("start")}}) {
+		t.Errorf("original declarations = %#v", got.Declarations)
 	}
 	if !reflect.DeepEqual(got.Rows, want) {
 		t.Fatalf("flattened permits = %#v, want %#v", got.Rows, want)
+	}
+}
+
+func TestOnlyIgnoresDefineAlphabet(t *testing.T) {
+	path := writeFactory(t, `sm.Configure("start").SubstateOf("parent")
+	sm.Configure("sibling").SubstateOf("parent").Ignore("")
+	sm.Configure("parent").Ignore("ping")`)
+	got, err := Parse(path, "NewLink")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(got.Events, []string{"", "ping"}) {
+		t.Errorf("events = %q", got.Events)
+	}
+	want := []Row{{"sibling", "", "sibling"}, {"sibling", "ping", "sibling"}, {"start", "ping", "start"}}
+	if !reflect.DeepEqual(got.Rows, want) {
+		t.Errorf("rows = %#v, want %#v", got.Rows, want)
 	}
 }
 
@@ -57,7 +74,13 @@ func TestRejectsUnsupportedDeclarationsAtSource(t *testing.T) {
 		{"guard", `sm.Configure("start").^Permit("go", "end", guard)`, "expected guard-free Permit"},
 		{"computed label", `sm.Configure("start").Permit("go", ^end)`, "expected a literal UTF-8 string label"},
 		{"invalid UTF-8", `sm.Configure(^"\xff")`, "expected a literal UTF-8 string label"},
-		{"ambiguous", `sm.Configure("start").Permit("go", "end").^Permit("go", "elsewhere")`, "duplicate permit"},
+		{"ambiguous permits", `sm.Configure("start").Permit("go", "end").^Permit("go", "elsewhere")`, "duplicate declaration"},
+		{"ignore after permit", `sm.Configure("start").Permit("go", "end").^Ignore("go")`, "duplicate declaration"},
+		{"permit after ignore", `sm.Configure("start").Ignore("go").^Permit("go", "end")`, "duplicate declaration"},
+		{"ambiguous ignores", `sm.Configure("start").Ignore("go").^Ignore("go")`, "duplicate declaration"},
+		{"guarded ignore", `sm.Configure("start").^Ignore("go", guard)`, "expected guard-free Ignore"},
+		{"variadic ignore", `sm.Configure("start").^Ignore(guards...)`, "expected guard-free Ignore"},
+		{"computed ignore", `sm.Configure("start").Ignore(^event)`, "expected a literal UTF-8 string label"},
 		{"reparented", `sm.Configure("start").SubstateOf("parent").^SubstateOf("other")`, "duplicate parent"},
 		{"self permit", `sm.Configure("start").Permit("go", ^"start")`, "cannot target its declaring state"},
 		{"cycle", `sm.Configure("start").SubstateOf("parent")

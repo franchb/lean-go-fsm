@@ -3,7 +3,7 @@ import {{.Module}}
 namespace {{.Module}}Contract
 open {{.Module}}
 
-/-- Original, local Go declarations, before inherited permits are expanded. -/
+/-- Original, local Go declarations, before inheritance and entry are resolved. -/
 def parents : List (String × String) := [
 {{- range $i, $p := .Parents}}{{if $i}},{{end}}
   ({{quote $p.Child}}, {{quote $p.Parent}}){{end}}]
@@ -12,9 +12,13 @@ def initialChildren : List (String × String) := [
 {{- range $i, $d := .InitialChildren}}{{if $i}},{{end}}
   ({{quote $d.Owner}}, {{quote $d.Child}}){{end}}]
 
-def permits : List ((String × String) × String) := [
-{{- range $i, $r := .Permits}}{{if $i}},{{end}}
-  (({{quote $r.Source}}, {{quote $r.Event}}), {{quote $r.Target}}){{end}}]
+inductive Handler where
+  | permit (target : String)
+  | ignore
+
+def declarations : List ((String × String) × Handler) := [
+{{- range $i, $r := .Declarations}}{{if $i}},{{end}}
+  (({{quote $r.Source}}, {{quote $r.Event}}), {{if $r.Target}}.permit {{quote $r.Target}}{{else}}.ignore{{end}}){{end}}]
 
 def stateName : State → String
 {{- range .Leaves}}
@@ -52,7 +56,9 @@ def resolve : Nat → String → Option String
     | none => if parents.any (·.2 == s) then none else some s
 
 def entry := resolve (initialChildren.length + 1)
-def entryTargets := permits.map Prod.snd ++ initialChildren.map Prod.fst
+def entryTargets := declarations.filterMap (fun row => match row.2 with
+  | .permit target => some target
+  | .ignore => none) ++ initialChildren.map Prod.fst
 
 def entryAgreement : Prop :=
   (initialChildren.map Prod.fst).Nodup ∧
@@ -61,16 +67,19 @@ def entryAgreement : Prop :=
     ∀ other, Enters target other → other = leaf) ∧
   ∀ s : State, entry (stateName s) = some (stateName s)
 
-def permitTarget (s e : String) :=
-  (ancestors s).findSome? (fun owner => permits.lookup (owner, e))
+def nearestHandler (s e : String) :=
+  (ancestors s).findSome? (fun owner => declarations.lookup (owner, e))
 
-def referenceStep (s e : String) := ((permitTarget s e).bind entry).getD s
+def referenceStep (s e : String) :=
+  match nearestHandler s e with
+  | some (.permit target) => (entry target).getD s
+  | some .ignore | none => s
 
 def lookupAgreement : Prop :=
   stateName initialState = {{quote .Initial}} ∧
-  (∀ row ∈ permits, row.1.2 ∈ (LeanGoFsm.Fintype.elems (α := Event)).map eventName) ∧
+  (∀ row ∈ declarations, row.1.2 ∈ (LeanGoFsm.Fintype.elems (α := Event)).map eventName) ∧
   ∀ (s : State) (e : Event),
-    enabled s e = (permitTarget (stateName s) (eventName e)).isSome ∧
+    enabled s e = (nearestHandler (stateName s) (eventName e)).isSome ∧
       stateName (stepResult s e).state = referenceStep (stateName s) (eventName e) ∧
       (stepResult s e).actions.toList = []
 
@@ -83,6 +92,6 @@ def traceAgreement : Prop := ∀ (s : State) (es : List Event),
   let wanted := referenceRun (stateName s) es
   stateName actual.1 = wanted ∧ actual.2 = [] ∧
     (∀ n : Node, inState actual.1 n = (ancestors wanted).contains (nodeName n)) ∧
-    (∀ e : Event, enabled actual.1 e = (permitTarget wanted (eventName e)).isSome)
+    (∀ e : Event, enabled actual.1 e = (nearestHandler wanted (eventName e)).isSome)
 
 end {{.Module}}Contract

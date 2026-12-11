@@ -86,19 +86,19 @@ For an existing `qmuntal/stateless` factory, add these directives alongside the 
 func NewLink() *stateless.StateMachine {
     sm := stateless.NewStateMachine("offline")
     sm.Configure("offline").Permit("connect", "connected").Permit("recover", "open")
-    sm.Configure("connected").InitialTransition("negotiating").Permit("disconnect", "offline")
+    sm.Configure("connected").InitialTransition("negotiating").Permit("disconnect", "offline").Ignore("heartbeat")
     sm.Configure("negotiating").SubstateOf("connected").InitialTransition("hello")
     sm.Configure("hello").SubstateOf("negotiating").Permit("ready", "open")
-    sm.Configure("open").SubstateOf("connected").Permit("retry", "negotiating")
+    sm.Configure("open").SubstateOf("connected").Ignore("disconnect").Permit("retry", "negotiating")
     return sm
 }
 ```
 
-From `offline`, `connect` enters `connected → negotiating → hello`. The explicit `recover` target goes directly to `open`. Both leaves inherit `disconnect`. A leaf's own permit takes precedence over an ancestor's permit for the same trigger. An unavailable trigger leaves the generated state unchanged and emits no actions.
+From `offline`, `connect` enters `connected → negotiating → hello`. The explicit `recover` target goes directly to `open`. The nearest declaration handles a trigger. On `disconnect`, `hello` inherits the transition to `offline` and `open` accepts the trigger and stays put. Both also inherit the ignored `heartbeat`, which keeps the current leaf and emits no actions. In `offline`, `heartbeat` is disabled.
 
-The importer reads a parameterless factory that creates and returns one machine. Its name starts with an ASCII letter and may contain letters, digits and underscores. Use literal UTF-8 string labels and declare at least one `Permit`. Chain `Configure`, `SubstateOf`, `InitialTransition` and guard-free `Permit` calls, or bind a configuration to a local with `:=`. Start the machine in a leaf. A composite used as a destination needs an `InitialTransition` to one immediate child, continuing to a leaf. A composite used only for grouping needs no default. An invalid child, an incomplete entry chain, guards, callbacks, dynamic destinations, conflicting declarations and cycles produce source-located errors.
+The importer reads a parameterless factory that creates and returns one machine. Its name starts with an ASCII letter and may contain letters, digits and underscores. Use literal UTF-8 string labels and declare at least one trigger with `Permit` or `Ignore`. Chain `Configure`, `SubstateOf`, `InitialTransition` and guard-free `Permit` or `Ignore` calls, or bind a configuration to a local with `:=`. Start the machine in a leaf. A composite used as a destination needs an `InitialTransition` to one immediate child, continuing to a leaf. A composite used only for grouping needs no default. An invalid child, an incomplete entry chain, guards, callbacks, dynamic destinations, conflicting declarations and cycles produce source-located errors.
 
-The proof contract retains the factory's original parents, initial children and permits. Lean checks that each destination enters a unique leaf, that explicit leaf targets enter themselves, and that dispatch agrees with those declarations for every event trace, including final state, ancestry membership, enabled triggers and emitted actions. Run `bash tests/stateless/verify.sh` to generate into a separate Go module, compare every leaf and trigger with Stateless v1.8.0 using `go test`, and exercise invalid imports. [Go fixture and comparison](tests/stateless)
+The proof contract retains the factory's original parents, initial children, permits and ignores. Lean checks that each destination enters a unique leaf, that explicit leaf targets enter themselves, and that dispatch agrees with those declarations for every event trace, including final state, ancestry membership, enabled triggers and emitted actions. Run `bash tests/stateless/verify.sh` to generate into a separate Go module, compare every leaf and trigger with Stateless v1.8.0 using `go test`, and exercise invalid imports. [Go fixture and comparison](tests/stateless)
 
 ## Hierarchical machines
 

@@ -15,7 +15,11 @@ import (
 
 type Parent struct{ Child, Parent string }
 type InitialChild struct{ Owner, Child string }
-type Permit struct{ Source, Event, Target string }
+type Declaration struct {
+	Source, Event string
+	Target        *string // nil for Ignore; the empty string is a valid Permit target
+}
+type Row struct{ Source, Event, Target string }
 type Leaf struct {
 	Name string
 	Path []string // leaf first
@@ -27,7 +31,8 @@ type Hierarchy struct {
 	Leaves          []Leaf
 	Parents         []Parent
 	InitialChildren []InitialChild
-	Permits, Rows   []Permit // local declarations and flattened rows respectively
+	Declarations    []Declaration
+	Rows            []Row
 }
 
 type key struct{ state, event string }
@@ -39,7 +44,7 @@ type reader struct {
 	nodes        map[string]bool
 	events       map[string]bool
 	parent       map[string]string
-	permit       map[key]string
+	local        map[key]*string
 	startup      label
 	initialChild map[string]label
 	targets      []label
@@ -57,7 +62,7 @@ func Parse(filename, factory string) (Hierarchy, error) {
 		return Hierarchy{}, err
 	}
 	r := reader{Factory: f, configs: map[string]string{}, nodes: map[string]bool{}, events: map[string]bool{},
-		parent: map[string]string{}, initialChild: map[string]label{}, permit: map[key]string{}}
+		parent: map[string]string{}, initialChild: map[string]label{}, local: map[key]*string{}}
 	if err := r.readFactory(); err != nil {
 		return Hierarchy{}, err
 	}
@@ -250,21 +255,32 @@ func (r *reader) method(owner string, method *ast.Ident, call *ast.CallExpr) err
 		if err != nil {
 			return err
 		}
-		k := key{owner, event.value}
-		if _, ok := r.permit[k]; ok {
-			return r.fail(method.Pos(), "duplicate permit for %q on %q", owner, event.value)
-		}
 		if target.value == owner {
 			return r.fail(target.pos, "Permit cannot target its declaring state %q", owner)
 		}
-		r.permit[k] = target.value
 		r.targets = append(r.targets, target)
-		r.events[event.value] = true
 		r.nodes[target.value] = true
-		r.model.Permits = append(r.model.Permits, Permit{owner, event.value, target.value})
+		return r.declare(owner, event.value, &target.value, method.Pos())
+	case "Ignore":
+		event, err := r.singleLabel(call, method, "guard-free Ignore(trigger)")
+		if err != nil {
+			return err
+		}
+		return r.declare(owner, event.value, nil, method.Pos())
 	default:
 		return r.fail(method.Pos(), "unsupported configuration method %s", method.Name)
 	}
+	return nil
+}
+
+func (r *reader) declare(owner, event string, target *string, pos token.Pos) error {
+	k := key{owner, event}
+	if _, exists := r.local[k]; exists {
+		return r.fail(pos, "duplicate declaration for %q on %q", owner, event)
+	}
+	r.local[k] = target
+	r.events[event] = true
+	r.model.Declarations = append(r.model.Declarations, Declaration{owner, event, target})
 	return nil
 }
 
@@ -314,6 +330,21 @@ func (r *reader) resolveEntry(target label, composites map[string]bool, resolved
 	return nil
 }
 
+func (r *reader) nearestRow(path []string, event string, entry map[string]string) (Row, bool) {
+	for _, owner := range path {
+		target, declared := r.local[key{owner, event}]
+		if !declared {
+			continue
+		}
+		leaf := path[0]
+		if target == nil {
+			return Row{leaf, event, leaf}, true
+		}
+		return Row{leaf, event, entry[*target]}, true
+	}
+	return Row{}, false
+}
+
 func (r *reader) flatten() error {
 	composites := map[string]bool{}
 	for _, p := range r.parent {
@@ -324,7 +355,7 @@ func (r *reader) flatten() error {
 		return err
 	}
 	if len(r.events) == 0 {
-		return r.fail(r.Decl.Pos(), "expected at least one Permit to define the event alphabet")
+		return r.fail(r.Decl.Pos(), "expected at least one Permit or Ignore to define the event alphabet")
 	}
 	r.model.Nodes = slices.Sorted(maps.Keys(r.nodes))
 	r.model.Events = slices.Sorted(maps.Keys(r.events))
@@ -338,11 +369,8 @@ func (r *reader) flatten() error {
 		}
 		r.model.Leaves = append(r.model.Leaves, Leaf{n, path})
 		for _, e := range r.model.Events {
-			for _, owner := range path {
-				if dst, ok := r.permit[key{owner, e}]; ok {
-					r.model.Rows = append(r.model.Rows, Permit{n, e, entry[dst]})
-					break
-				}
+			if row, ok := r.nearestRow(path, e, entry); ok {
+				r.model.Rows = append(r.model.Rows, row)
 			}
 		}
 	}
