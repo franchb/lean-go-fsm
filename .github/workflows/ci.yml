@@ -28,6 +28,8 @@ jobs:
           go test -race -count=1 ./runner
           go -C tests/consumer test -race -count=1 -run '^TestCheckoutDrainsRaisedEventsBeforeQueuedCancel$' .
           go -C tests/consumer test -race -count=1 -run '^TestOrderMailbox' .
+      - name: Recover named deadlines and race SQLite callbacks
+        run: go -C tests/consumer test -race -count=1 -run '^TestNamed(WorkflowDeadline|Deadline)' .
       - name: Recover acknowledged commands in order with two SQLite workers
         run: go -C tests/consumer test -race -count=1 -run '^(TestDurableMailboxAdmission|TestIncomingDiscovery)$' .
       - name: Race incoming command receipts and recover a committed deployment after worker exit

@@ -8,6 +8,13 @@
     {"theorem": "OneShotProofs.entry_exit", "expected": "OneShotContract.entryExit"},
     {"theorem": "OneShotProofs.due_and_owned", "expected": "OneShotContract.dueAndOwned"},
     {"theorem": "OneShotProofs.one_shot", "expected": "OneShotContract.oneShot"},
-    {"theorem": "OneShotProofs.restore_preserves", "expected": "OneShotContract.restorePreserves"}
+    {"theorem": "OneShotProofs.restore_preserves", "expected": "OneShotContract.restorePreserves"},
+    {"theorem": "NamedDeadlineProofs.siblings_preserved", "expected": "NamedDeadlineContract.siblings"},
+    {"theorem": "NamedDeadlineProofs.replace_key", "expected": "NamedDeadlineContract.replaceKey"},
+    {"theorem": "NamedDeadlineProofs.exit_scope", "expected": "NamedDeadlineContract.exitScope"},
+    {"theorem": "NamedDeadlineProofs.earliest_due", "expected": "NamedDeadlineContract.earliest"},
+    {"theorem": "NamedDeadlineProofs.delivery_exact", "expected": "NamedDeadlineContract.delivery"},
+    {"theorem": "NamedDeadlineProofs.obsolete_after_firing", "expected": "NamedDeadlineContract.retired"},
+    {"theorem": "NamedDeadlineProofs.restart_trace", "expected": "NamedDeadlineContract.restart"}
   ]
 }

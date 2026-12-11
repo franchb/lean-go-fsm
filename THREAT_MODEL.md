@@ -33,7 +33,7 @@ together only after every check succeeds.
   evaluated Lean results, runs the hierarchical Lean oracle for upload, and
   fuzzes Go event sequences ([CI workflow](.github/workflows/ci.yml)).
 - The hand-written Go code: the `runner`, `migration`, `replay`,
-  `effectpayload`, `sqliteoutbox` and `deferqueue` packages, the Go adapters
+  `effectpayload`, `sqliteoutbox`, `sqlitedeadline` and `deferqueue` packages, the Go adapters
   in `deadline` and `childwork` around their generated machines, and the
   durable examples. They have Go tests, not Lean proofs.
 
