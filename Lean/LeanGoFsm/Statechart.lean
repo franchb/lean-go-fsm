@@ -82,6 +82,9 @@ structure Statechart (L N E A : Type) (slots : Nat) where
   historyDepth : Fin slots → HistoryDepth := fun _ => .shallow
   /-- On cold history entry, a slot owner may select a leaf on its own subtree. -/
   historyDefault : (owner : N) → Option { leaf : L // owner ∈ path leaf } := fun _ => none
+  /-- Optional fallback declarations for external events. Their guards are evaluated
+  only when every exact declaration on the active path declines the event. -/
+  wildcard : Option (N → E → Option (Transition N A)) := none
 
 namespace Statechart
 variable {L N E A : Type} {k : Nat} [DecidableEq N]
@@ -123,9 +126,36 @@ def recordExit (c : Statechart L N E A k) (exited : List N) (memory : History N 
   | none => memory
   | some tip => remember c tip exited memory
 
-/-- The innermost explicit handler, including a handler that stays and emits nothing. -/
+/-- Search one family of eligible declarations from the leaf toward the root. -/
+def nearestRule (c : Statechart L N E A k) (leaf : L) (e : E)
+    (declarations : N → E → Option (Transition N A)) : Option (N × Transition N A) :=
+  (c.path leaf).reverse.findSome? (fun n => (declarations n e).map (n, ·))
+
+/-- An exact rule anywhere on the active path wins, including a silent stay.
+Only a complete miss starts the leaf-first search of wildcard declarations. -/
 def selectHandler (c : Statechart L N E A k) (leaf : L) (e : E) : Option (N × Transition N A) :=
-  (c.path leaf).reverse.findSome? (fun n => (c.handle n e).map (n, ·))
+  (c.nearestRule leaf e c.handle).orElse fun _ => c.wildcard.bind (c.nearestRule leaf e)
+
+omit [DecidableEq N] in
+private theorem nearest_on_path (c : Statechart L N E A k) {leaf : L} {e : E} {decl} {source rule}
+    (chosen : c.nearestRule leaf e decl = some (source, rule)) : source ∈ c.path leaf := by
+  obtain ⟨node, hn, found⟩ := List.exists_of_findSome?_eq_some chosen
+  obtain ⟨_, _, eq⟩ := Option.map_eq_some_iff.mp found
+  have same : node = source := congrArg Prod.fst eq
+  exact same ▸ List.mem_reverse.mp hn
+
+omit [DecidableEq N] in
+private theorem selected_on_path (c : Statechart L N E A k) {leaf : L} {e : E} {source rule}
+    (chosen : c.selectHandler leaf e = some (source, rule)) : source ∈ c.path leaf := by
+  cases h : c.nearestRule leaf e c.handle with
+  | some pair =>
+    have eq : pair = (source, rule) := by simpa [selectHandler, h] using chosen
+    exact c.nearest_on_path (eq ▸ h)
+  | none =>
+    cases w : c.wildcard with
+    | none => simp [selectHandler, h, w] at chosen
+    | some fallback => exact c.nearest_on_path (by simpa [selectHandler, h, w] using chosen :
+          c.nearestRule leaf e fallback = some (source, rule))
 
 /-- Resolve a history slot after exits have updated memory. Only an empty slot
 uses the declared fallback. A node without a slot takes its ordinary entry. -/
@@ -277,11 +307,7 @@ theorem internal_descendant (c : Statechart L N E A k) (wf : c.WellFormed)
       (c.step s e).1.1 = c.initialLeaf target ∧
       (c.step s e).2 = exited.reverse.flatMap c.exitActions ++ actions ++ entered.flatMap c.entry ∧
       ∀ i, c.slot source = some i → (c.step s e).1.2.get i = s.2.get i := by
-  obtain ⟨node, hn, rule⟩ := List.exists_of_findSome?_eq_some selected
-  obtain ⟨_, _, eq⟩ := Option.map_eq_some_iff.mp rule
-  have sameSource : node = source := congrArg Prod.fst eq
-  subst node
-  have active := List.mem_reverse.mp hn
+  have active := c.selected_on_path selected
   have inside := (List.takeWhile_sublist _).subset proper
   obtain ⟨exited, old⟩ := path_through active
   obtain ⟨entered, new⟩ := path_through inside

@@ -44,7 +44,7 @@ def micro (i : Internal L N k) : Option (Internal L N k × List A) :=
   if i.pending then
     let handler := (c.parent? i.config.1).bind fun p => (c.chart.handle p .done).map (p, ·)
     some (handler.map (c.takeRule i.config) |>.getD (⟨i.config, false⟩, []))
-  else (c.chart.selectHandler i.config.1 .always).map (c.takeRule i.config)
+  else (c.chart.nearestRule i.config.1 .always c.chart.handle).map (c.takeRule i.config)
 
 /-- The rank covers the leaf, history and any outstanding parent notification. -/
 def Decreases (rank : Internal L N k → Nat) : Prop := ∀ i,
@@ -115,10 +115,14 @@ theorem finish_spec (rank) (ok : c.Decreases rank) (first : Internal L N k × Li
 def start (rank) (ok : c.Decreases rank) : Statechart.Config L N k × List A :=
   c.finish rank ok (c.entered c.chart.start.1, c.chart.start.2)
 
-def dispatch (s : Statechart.Config L N k) (e : E) : Internal L N k × List A :=
-  match c.chart.selectHandler s.1 (.input e) with
+/-- Apply an external or raised delivery before settling the chart. -/
+def dispatchRule (s : Statechart.Config L N k) :
+    Option (N × Transition N A) → Internal L N k × List A
   | none => (⟨s, false⟩, [])
   | some rule => c.takeRule s rule
+
+def dispatch (s : Statechart.Config L N k) (e : E) : Internal L N k × List A :=
+  c.dispatchRule s (c.chart.selectHandler s.1 (.input e))
 
 def step (rank) (ok : c.Decreases rank) (s : Statechart.Config L N k) (e : E) :
     Statechart.Config L N k × List A :=

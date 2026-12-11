@@ -179,3 +179,16 @@ func TestChildConsumesCancelOnOriginalSocket(t *testing.T) {
 		})
 	}
 }
+
+func TestChildWildcardRestartsWhenOwnerDeclines(t *testing.T) {
+	for _, caller := range callers {
+		t.Run(caller.name, func(t *testing.T) {
+			w, _ := caller.enter(t, device.EventResume())
+			w = w.restore(t)
+			original := w.socket
+			w.step(t, device.EventFresh(), caller.hello,
+				device.ActionCancelProof(), device.ActionResetHandshake(), device.ActionSendHello())
+			checkSocket(t, original, w.peer)
+		})
+	}
+}
