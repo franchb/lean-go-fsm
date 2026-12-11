@@ -16,6 +16,7 @@ type Admission struct {
 	Input      string
 	Committed  bool
 	Version    int64
+	Outcome    CommandOutcome
 }
 
 // Admit durably records input before dispatch. An identical retry returns the
@@ -25,27 +26,20 @@ func (s *Queue[T]) Admit(ctx context.Context, instanceID, commandID, input strin
 	if commandID == "" {
 		return Admission{}, errors.New("empty command ID")
 	}
-	a := Admission{InstanceID: instanceID, CommandID: commandID, Input: input}
+	a := Admission{InstanceID: instanceID, CommandID: commandID, Input: input, Outcome: OutcomePending}
 	err := s.Transaction(ctx, func(tx *sql.Tx) error {
-		var prior string
-		err := tx.QueryRowContext(ctx, "SELECT input,version FROM command_receipts WHERE upload_id=? AND command_id=?", instanceID, commandID).Scan(&prior, &a.Version)
-		if err == nil {
-			if prior != input {
-				return fmt.Errorf("%w: instance %q, command %q", ErrCommandReuse, instanceID, commandID)
-			}
-			a.Committed = true
-		} else if !errors.Is(err, sql.ErrNoRows) {
+		prior, found, err := lookupCommand(ctx, tx, instanceID, commandID)
+		if err != nil {
 			return err
 		}
-		err = tx.QueryRowContext(ctx, "SELECT sequence,input FROM command_admissions WHERE upload_id=? AND command_id=?", instanceID, commandID).Scan(&a.Sequence, &prior)
-		if err == nil {
-			if prior != input {
+		if found {
+			if prior.Input != input {
 				return fmt.Errorf("%w: instance %q, command %q", ErrCommandReuse, instanceID, commandID)
 			}
-			return nil
-		}
-		if !errors.Is(err, sql.ErrNoRows) {
-			return err
+			a = prior
+			if a.Sequence != 0 {
+				return nil
+			}
 		}
 		return tx.QueryRowContext(ctx, `INSERT INTO command_admissions(upload_id,sequence,command_id,input,pending)
             SELECT ?,COALESCE(MAX(sequence),0)+1,?,?,? FROM command_admissions WHERE upload_id=?
@@ -77,7 +71,23 @@ func (s *Queue[T]) RequireDrained(ctx context.Context, tx *sql.Tx, instanceID st
 // error leaves the command available for retry. An empty mailbox returns false.
 // Run external effect handlers only after commit through the outbox.
 func (s *Queue[T]) ConsumeNext(ctx context.Context, instanceID string, apply func(*sql.Tx, Admission) (int64, error)) (Admission, bool, error) {
-	a := Admission{InstanceID: instanceID}
+	return s.consumeNext(ctx, instanceID, func(tx *sql.Tx, a Admission) (receiptResult, error) {
+		v, err := apply(tx, a)
+		return receiptResult{v, OutcomeUnknown}, err
+	})
+}
+
+// ConsumeNextWithDecision records the model decision returned by apply in the
+// same transaction as the snapshot, intents and version. Refusal can commit.
+func (s *Queue[T]) ConsumeNextWithDecision(ctx context.Context, instanceID string, apply func(*sql.Tx, Admission) (CommandDecision, error)) (Admission, bool, error) {
+	return s.consumeNext(ctx, instanceID, func(tx *sql.Tx, a Admission) (receiptResult, error) {
+		d, err := apply(tx, a)
+		return d.receipt(), err
+	})
+}
+
+func (s *Queue[T]) consumeNext(ctx context.Context, instanceID string, apply func(*sql.Tx, Admission) (receiptResult, error)) (Admission, bool, error) {
+	a := Admission{InstanceID: instanceID, Outcome: OutcomePending}
 	err := s.Transaction(ctx, func(tx *sql.Tx) error {
 		err := tx.QueryRowContext(ctx, `SELECT a.sequence,a.command_id,a.input FROM command_admissions a
             WHERE a.upload_id=? AND a.pending=1
@@ -88,11 +98,12 @@ func (s *Queue[T]) ConsumeNext(ctx context.Context, instanceID string, apply fun
 		if err != nil {
 			return err
 		}
-		a.Version, err = apply(tx, a)
+		result, err := apply(tx, a)
 		if err != nil {
 			return err
 		}
-		if err := recordReceipt(ctx, tx, instanceID, a.CommandID, a.Input, a.Version); err != nil {
+		a.Version, a.Outcome = result.version, result.outcome
+		if err := recordReceipt(ctx, tx, instanceID, a.CommandID, a.Input, result); err != nil {
 			return err
 		}
 		_, err = tx.ExecContext(ctx, "UPDATE command_admissions SET pending=0 WHERE upload_id=? AND sequence=?", instanceID, a.Sequence)

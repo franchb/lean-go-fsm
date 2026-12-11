@@ -42,6 +42,7 @@ CREATE TABLE IF NOT EXISTS command_receipts (
 	command_id TEXT NOT NULL,
 	input TEXT NOT NULL,
 	version INTEGER NOT NULL,
+	` + outcomeColumn + `,
 	PRIMARY KEY (upload_id, command_id)
 );
 CREATE TABLE IF NOT EXISTS command_admissions (
@@ -111,7 +112,10 @@ func Open[T any](path, instanceTable string, decode func(string, []byte) (T, err
 		if parent != instanceTable {
 			return fmt.Errorf("outbox belongs to table %q, requested %q", parent, instanceTable)
 		}
-		return migrateParking(tx)
+		if err := migrateParking(tx); err != nil {
+			return err
+		}
+		return migrateOutcomes(tx)
 	})
 	if err != nil {
 		db.Close()
