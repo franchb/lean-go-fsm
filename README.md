@@ -144,6 +144,14 @@ Call `decision score .Ignore` inside `stepInput`. The last argument supplies a r
 
 Run `bash tests/approval/verify.sh` to reject both invalid tables, generate the repaired model, and compare its selected branch, next state and output with a separate Go handler at scores 69, 70 and 71. [Approval model](examples/approval/source/Approval.lean) · [Proof contract](examples/approval/proof/ApprovalContract.lean) · [Go comparison](tests/approval/handler_test.go)
 
+### Route a policy fault to an error state
+
+A deployment gate accepts the policy service’s result as an event. From `Staged`, `Allow` publishes the release, `Deny` queues a review, and `Unavailable` enters `Error` and emits `ReportUnavailable`. The service call stays outside dispatch. [Deployment model](examples/deploygate/source/DeployGateModel.lean)
+
+To use the ordered selector in another model, include `FaultChoice.lean` in its source directory and import `FaultChoice`. A guard returns `pass`, `miss` or `fault code`, with a `LeanGoFsm.Fintype` for the fault codes. `FaultChoice.select` takes the first passing row, continues on a miss, and returns the first selected fault to the error route. With only misses it returns the fallback. The proof contract establishes agreement with the Boolean selector whenever every guard at that input is fault-free. [Selector](examples/deploygate/source/FaultChoice.lean) · [Proof contract](examples/deploygate/proof/DeployGateContract.lean)
+
+For parallel regions, `FaultChoice.dispatch` evaluates proposals against one snapshot. If a region selects a fault, the dispatcher runs the error route against that original snapshot. In the Go consumer test, a restored sibling has release notes ready. An allowed release publishes both the notes and the release. With an unavailable policy, the notes stay ready and the only emitted action is `ReportUnavailable`. Run `go -C tests/consumer test -run Deployment -v .` to exercise both paths. [Consumer test](tests/consumer/deploygate_test.go)
+
 ### Explain a rejected typed input
 
 Use `ExplainInput` when a Go handler needs to tell its caller why a command was rejected. For an upload awaiting acknowledgement of part 42, attempt 8, the handler can inspect a rejection directly.

@@ -1,0 +1,1601 @@
+{
+  "schema": "lean-go-native-manifest/v2",
+  "mode": "native",
+  "generator": "lean-go-nativegen/v3",
+  "generator_source_sha256": "01d95e0282ca7d3159197a708bb1b44b768e165194a61cd323ffc3de4f54a186",
+  "validator_source_sha256": "aa4abf81bef5bc7bb1fe0b283fa1bf27caf0c19b202ec55d6b34f85a56d03907",
+  "ir_sha256": "d81b9009100a69677e269bf646455566e7940a6d12e67771e4385c9d056f9218",
+  "max_depth": 10000,
+  "program": {
+    "schema": "lean-go-ir/v25",
+    "profile": "pure-module/v22",
+    "stage": "pure-mono",
+    "lean_version": "4.36.0",
+    "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+    "module": "DeployGate",
+    "roots": [
+      "DeployGate.enabled",
+      "DeployGate.initialState",
+      "DeployGate.stepResult"
+    ],
+    "features": [],
+    "inputs": {
+      "producer/LeanGo/Module/Audit.lean": "5f4fa0a55452f23d95e39cce0a9f3754969cc5af110b2b2b1ca6cb08e4e82191",
+      "producer/LeanGo/Module/Diagnostics.lean": "f0c088bc2d62384fcaaf89c371e15d36d2cb974c37b4f87415e9529a27e689e7",
+      "producer/LeanGo/Module/Export.lean": "be5ea7b232eb8dbbf5a0a6b7acab537bec601b6d6c7fefb257bcd18f369f1809",
+      "producer/LeanGo/Module/Local.lean": "d6627c4d0914845b1b0a0d4649dddae2a26de3a227a6191102fcd3fc238a5e41",
+      "producer/LeanGo/Module/LocalObserve.lean": "e4de5b26e9771e848eb1cd511b0a8b0ba649eb8caddee38b7f66e4a1c6ff193b",
+      "producer/LeanGo/Module/LocalSource.lean": "e9b972aefa251c13302cd57841f0eb8dc0c4a70b7d8b188b46cf6e9ebd78c092",
+      "producer/LeanGo/Module/Primitives.lean": "fc57dc3e82c4a90f2f390a67655eaac8e96891779bc31d99bc3b0afd2925e018",
+      "producer/LeanGo/Module/Records.lean": "773eb71197429cbbb401a06a6cce6957a4114b2823a0e8dc99f36821df6d3f6b",
+      "producer/LeanGo/Module/Reduced.lean": "59214d12ac71738687bb2009f50fadd6189cbbffffa723c3746f349d42a2dc6a",
+      "source/DeployGate.lean": "e9988c0f89f0a9951b942fc63d7bbb1f066e9fafd8b704ce02e53e84581764ad",
+      "source/DeployGateModel.lean": "0bac50dad73214b3227027e0f41ca130cb1a6ed6904344efd2d808c5b2d873e7",
+      "source/FaultChoice.lean": "eacca202a56b3f44e499d1f5a7d3cf5f4064a51dfa55ab5475a13490d0a2ea87",
+      "source/LeanGoFsm.lean": "15c0ac43060321d2407b5eacb6f06086d675fac4ef8d4f321761b97efbf743fc",
+      "source/LeanGoFsm/Completion.lean": "b5153110d44acdd6e917aab0840c667c96c9bbc38ded18b861009db96e124bab",
+      "source/LeanGoFsm/Core.lean": "044f4b5ebd4a326630f66973611d71ef4a0059fe382582322148ec0325c3dfa6",
+      "source/LeanGoFsm/DSL.lean": "3746fe5d164b2d36a2a4cc16f5662d62b467b6c59eb4720e76363a91cf32dcdd",
+      "source/LeanGoFsm/Deferral.lean": "d0aa9b7eedb74696b72c109ed043d91faa97e37b4abf1f028c6d070405deb30e",
+      "source/LeanGoFsm/Effects.lean": "565ef63bf17cd123614994301c044cc846ce1fb88d34009f08b299a8905a8131",
+      "source/LeanGoFsm/Explanation.lean": "ee9c20c29ce5d39f62c78c4c9d4f7fd5e5d6c0c54fe51ee4f881e8b9895d6b6e",
+      "source/LeanGoFsm/GuardedChoice.lean": "f6411a95fc73ff1291fbe3ad1084a1237c81b21a7c2a377298cca06a75bf7d29",
+      "source/LeanGoFsm/Inputs.lean": "3f0ac5043508635832e586c0ef5c6788af5868b1ef851422ec886a2edfa4df60",
+      "source/LeanGoFsm/Mailbox.lean": "6c397dc3f1203de06bea22d624b8888560a29f8168f5385a7c1d39c0c58467a9",
+      "source/LeanGoFsm/Migration.lean": "dc50aa7b9843141e00993d6932a87463490884ede1c3ab90da7de38a9bd00f5b",
+      "source/LeanGoFsm/OnChange.lean": "f3a857243ea6b633f08a7237843809ee6196c85b836034640b9d01b5b12b5d82",
+      "source/LeanGoFsm/ParallelCompletion.lean": "3299c2b51d7acef062fd78e9c0e2b7c29aad4c03397945a709cbcda800e4b21a",
+      "source/LeanGoFsm/Product.lean": "2bcdc87a00f969bfb0296d112a57b45b8a1448a11a84a751e5a0af006b29c541",
+      "source/LeanGoFsm/ProductTable.lean": "4c602a3ef1865b2803331f2b76eaeaf91af49efb019dd5ac43ffc5a431ae95ba",
+      "source/LeanGoFsm/Properties.lean": "c1c3ea1ff99b4215dff1e3e57d04da80ce07d01d247bfaa492d3bb4230291f00",
+      "source/LeanGoFsm/Raised.lean": "a2d7f8dfe8cebbbd6be64870b107a24a83683161d98ec40c8832581ef4a766d0",
+      "source/LeanGoFsm/Regions.lean": "1fc74afef9374dda85c71ae78f8c20463baf9032507dfe6d5ea5bc1ce43cd107",
+      "source/LeanGoFsm/Specialize.lean": "50531e2375e34ddff4dd267dfae133d5045a29f5c6e9f943454568f10d3a8894",
+      "source/LeanGoFsm/Statechart.lean": "c439469e24334803884e38159ba28feef05bb14bd1384fbafa612dd1b535b392",
+      "source/LeanGoFsm/Subchart.lean": "dbf249672769d767174cfc031a99a2738f469e1f829582aef0c4c4c0e5ca35a6",
+      "tool/lean-go/pipeline": "0ab58ea43c0002036916072da849b4880bc297598e8a2ce6fd23fa79e62cf335"
+    },
+    "types": [
+      {
+        "name": "Bool",
+        "constructors": [
+          {
+            "name": "Bool.false",
+            "tag": 0,
+            "fields": []
+          },
+          {
+            "name": "Bool.true",
+            "tag": 1,
+            "fields": []
+          }
+        ]
+      },
+      {
+        "name": "DeployGate.Action",
+        "constructors": [
+          {
+            "name": "DeployGate.Action.Publish",
+            "tag": 0,
+            "fields": []
+          },
+          {
+            "name": "DeployGate.Action.QueueReview",
+            "tag": 1,
+            "fields": []
+          },
+          {
+            "name": "DeployGate.Action.ReportUnavailable",
+            "tag": 2,
+            "fields": []
+          },
+          {
+            "name": "DeployGate.Action.PublishNotes",
+            "tag": 3,
+            "fields": []
+          }
+        ]
+      },
+      {
+        "name": "DeployGate.Actions",
+        "constructors": [
+          {
+            "name": "DeployGate.Actions.nil",
+            "tag": 0,
+            "fields": []
+          },
+          {
+            "name": "DeployGate.Actions.cons",
+            "tag": 1,
+            "fields": [
+              "DeployGate.Action",
+              "DeployGate.Actions"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "DeployGate.Event",
+        "constructors": [
+          {
+            "name": "DeployGate.Event.PrepareNotes",
+            "tag": 0,
+            "fields": []
+          },
+          {
+            "name": "DeployGate.Event.Allow",
+            "tag": 1,
+            "fields": []
+          },
+          {
+            "name": "DeployGate.Event.Deny",
+            "tag": 2,
+            "fields": []
+          },
+          {
+            "name": "DeployGate.Event.Unavailable",
+            "tag": 3,
+            "fields": []
+          }
+        ]
+      },
+      {
+        "name": "DeployGate.Result",
+        "constructors": [
+          {
+            "name": "DeployGate.Result.mk",
+            "tag": 0,
+            "fields": [
+              "DeployGate.State",
+              "DeployGate.Actions"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "DeployGate.State",
+        "constructors": [
+          {
+            "name": "DeployGate.State.Staged",
+            "tag": 0,
+            "fields": []
+          },
+          {
+            "name": "DeployGate.State.NotesReady",
+            "tag": 1,
+            "fields": []
+          },
+          {
+            "name": "DeployGate.State.Live",
+            "tag": 2,
+            "fields": []
+          },
+          {
+            "name": "DeployGate.State.Review",
+            "tag": 3,
+            "fields": []
+          },
+          {
+            "name": "DeployGate.State.Error",
+            "tag": 4,
+            "fields": []
+          },
+          {
+            "name": "DeployGate.State.LiveWithNotes",
+            "tag": 5,
+            "fields": []
+          },
+          {
+            "name": "DeployGate.State.ReviewWithNotes",
+            "tag": 6,
+            "fields": []
+          },
+          {
+            "name": "DeployGate.State.ErrorNotesReady",
+            "tag": 7,
+            "fields": []
+          }
+        ]
+      }
+    ],
+    "claims": [],
+    "rewrites": [],
+    "provenance": [
+      {
+        "name": "DeployGate.Event",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "DeployGate.Event.casesOn",
+        "dependencies": [
+          "DeployGate.Event",
+          "DeployGate.Event.Allow",
+          "DeployGate.Event.Deny",
+          "DeployGate.Event.PrepareNotes",
+          "DeployGate.Event.Unavailable",
+          "DeployGate.Event.rec"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "DeployGate.Result",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "DeployGate.State",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "DeployGate.State.casesOn",
+        "dependencies": [
+          "DeployGate.State",
+          "DeployGate.State.Error",
+          "DeployGate.State.ErrorNotesReady",
+          "DeployGate.State.Live",
+          "DeployGate.State.LiveWithNotes",
+          "DeployGate.State.NotesReady",
+          "DeployGate.State.Review",
+          "DeployGate.State.ReviewWithNotes",
+          "DeployGate.State.Staged",
+          "DeployGate.State.rec"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "DeployGate.enabled",
+        "dependencies": [
+          "Bool",
+          "Bool.false",
+          "Bool.true",
+          "DeployGate.Event",
+          "DeployGate.State",
+          "DeployGate.instReprEvent.repr.match_1",
+          "DeployGate.instReprState.repr.match_1",
+          "Unit"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "DeployGate.initialState",
+        "dependencies": [
+          "DeployGate.State.Staged"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "DeployGate.instReprEvent.repr.match_1",
+        "dependencies": [
+          "DeployGate.Event",
+          "DeployGate.Event.Allow",
+          "DeployGate.Event.Deny",
+          "DeployGate.Event.PrepareNotes",
+          "DeployGate.Event.Unavailable",
+          "DeployGate.Event.casesOn",
+          "Unit",
+          "Unit.unit"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "DeployGate.instReprState.repr.match_1",
+        "dependencies": [
+          "DeployGate.State",
+          "DeployGate.State.Error",
+          "DeployGate.State.ErrorNotesReady",
+          "DeployGate.State.Live",
+          "DeployGate.State.LiveWithNotes",
+          "DeployGate.State.NotesReady",
+          "DeployGate.State.Review",
+          "DeployGate.State.ReviewWithNotes",
+          "DeployGate.State.Staged",
+          "DeployGate.State.casesOn",
+          "Unit",
+          "Unit.unit"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "DeployGate.stepResult",
+        "dependencies": [
+          "DeployGate.Action.Publish",
+          "DeployGate.Action.PublishNotes",
+          "DeployGate.Action.QueueReview",
+          "DeployGate.Action.ReportUnavailable",
+          "DeployGate.Actions.cons",
+          "DeployGate.Actions.nil",
+          "DeployGate.Event",
+          "DeployGate.Result",
+          "DeployGate.Result.mk",
+          "DeployGate.State",
+          "DeployGate.State.Error",
+          "DeployGate.State.ErrorNotesReady",
+          "DeployGate.State.Live",
+          "DeployGate.State.LiveWithNotes",
+          "DeployGate.State.NotesReady",
+          "DeployGate.State.Review",
+          "DeployGate.State.ReviewWithNotes",
+          "DeployGate.instReprEvent.repr.match_1",
+          "DeployGate.instReprState.repr.match_1",
+          "Unit"
+        ],
+        "rewrites": []
+      }
+    ],
+    "functions": [
+      {
+        "name": "DeployGate.enabled",
+        "params": [
+          {
+            "id": 1,
+            "type": "DeployGate.State"
+          },
+          {
+            "id": 2,
+            "type": "DeployGate.Event"
+          }
+        ],
+        "result": "Bool",
+        "body": {
+          "op": "cases",
+          "var": 1,
+          "type": "DeployGate.State",
+          "result": "Bool",
+          "alts": [
+            {
+              "constructor": "DeployGate.State.Staged",
+              "params": [],
+              "body": {
+                "op": "let",
+                "bind": {
+                  "id": 3,
+                  "type": "Bool"
+                },
+                "value": {
+                  "kind": "constructor",
+                  "name": "Bool.true",
+                  "args": []
+                },
+                "next": {
+                  "op": "return",
+                  "var": 3
+                }
+              }
+            },
+            {
+              "constructor": "DeployGate.State.NotesReady",
+              "params": [],
+              "body": {
+                "op": "cases",
+                "var": 2,
+                "type": "DeployGate.Event",
+                "result": "Bool",
+                "alts": [
+                  {
+                    "constructor": "DeployGate.Event.PrepareNotes",
+                    "params": [],
+                    "body": {
+                      "op": "let",
+                      "bind": {
+                        "id": 4,
+                        "type": "Bool"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "Bool.false",
+                        "args": []
+                      },
+                      "next": {
+                        "op": "return",
+                        "var": 4
+                      }
+                    }
+                  },
+                  {
+                    "constructor": "DeployGate.Event.Allow",
+                    "params": [],
+                    "body": {
+                      "op": "let",
+                      "bind": {
+                        "id": 5,
+                        "type": "Bool"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "Bool.true",
+                        "args": []
+                      },
+                      "next": {
+                        "op": "return",
+                        "var": 5
+                      }
+                    }
+                  },
+                  {
+                    "constructor": "DeployGate.Event.Deny",
+                    "params": [],
+                    "body": {
+                      "op": "let",
+                      "bind": {
+                        "id": 6,
+                        "type": "Bool"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "Bool.true",
+                        "args": []
+                      },
+                      "next": {
+                        "op": "return",
+                        "var": 6
+                      }
+                    }
+                  },
+                  {
+                    "constructor": "DeployGate.Event.Unavailable",
+                    "params": [],
+                    "body": {
+                      "op": "let",
+                      "bind": {
+                        "id": 7,
+                        "type": "Bool"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "Bool.true",
+                        "args": []
+                      },
+                      "next": {
+                        "op": "return",
+                        "var": 7
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "constructor": "DeployGate.State.Live",
+              "params": [],
+              "body": {
+                "op": "let",
+                "bind": {
+                  "id": 8,
+                  "type": "Bool"
+                },
+                "value": {
+                  "kind": "constructor",
+                  "name": "Bool.false",
+                  "args": []
+                },
+                "next": {
+                  "op": "return",
+                  "var": 8
+                }
+              }
+            },
+            {
+              "constructor": "DeployGate.State.Review",
+              "params": [],
+              "body": {
+                "op": "let",
+                "bind": {
+                  "id": 9,
+                  "type": "Bool"
+                },
+                "value": {
+                  "kind": "constructor",
+                  "name": "Bool.false",
+                  "args": []
+                },
+                "next": {
+                  "op": "return",
+                  "var": 9
+                }
+              }
+            },
+            {
+              "constructor": "DeployGate.State.Error",
+              "params": [],
+              "body": {
+                "op": "let",
+                "bind": {
+                  "id": 10,
+                  "type": "Bool"
+                },
+                "value": {
+                  "kind": "constructor",
+                  "name": "Bool.false",
+                  "args": []
+                },
+                "next": {
+                  "op": "return",
+                  "var": 10
+                }
+              }
+            },
+            {
+              "constructor": "DeployGate.State.LiveWithNotes",
+              "params": [],
+              "body": {
+                "op": "let",
+                "bind": {
+                  "id": 11,
+                  "type": "Bool"
+                },
+                "value": {
+                  "kind": "constructor",
+                  "name": "Bool.false",
+                  "args": []
+                },
+                "next": {
+                  "op": "return",
+                  "var": 11
+                }
+              }
+            },
+            {
+              "constructor": "DeployGate.State.ReviewWithNotes",
+              "params": [],
+              "body": {
+                "op": "let",
+                "bind": {
+                  "id": 12,
+                  "type": "Bool"
+                },
+                "value": {
+                  "kind": "constructor",
+                  "name": "Bool.false",
+                  "args": []
+                },
+                "next": {
+                  "op": "return",
+                  "var": 12
+                }
+              }
+            },
+            {
+              "constructor": "DeployGate.State.ErrorNotesReady",
+              "params": [],
+              "body": {
+                "op": "let",
+                "bind": {
+                  "id": 13,
+                  "type": "Bool"
+                },
+                "value": {
+                  "kind": "constructor",
+                  "name": "Bool.false",
+                  "args": []
+                },
+                "next": {
+                  "op": "return",
+                  "var": 13
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "DeployGate.initialState",
+        "params": [],
+        "result": "DeployGate.State",
+        "body": {
+          "op": "let",
+          "bind": {
+            "id": 1,
+            "type": "DeployGate.State"
+          },
+          "value": {
+            "kind": "constructor",
+            "name": "DeployGate.State.Staged",
+            "args": []
+          },
+          "next": {
+            "op": "return",
+            "var": 1
+          }
+        }
+      },
+      {
+        "name": "DeployGate.stepResult",
+        "params": [
+          {
+            "id": 1,
+            "type": "DeployGate.State"
+          },
+          {
+            "id": 2,
+            "type": "DeployGate.Event"
+          }
+        ],
+        "result": "DeployGate.Result",
+        "body": {
+          "op": "cases",
+          "var": 1,
+          "type": "DeployGate.State",
+          "result": "DeployGate.Result",
+          "alts": [
+            {
+              "constructor": "DeployGate.State.Staged",
+              "params": [],
+              "body": {
+                "op": "cases",
+                "var": 2,
+                "type": "DeployGate.Event",
+                "result": "DeployGate.Result",
+                "alts": [
+                  {
+                    "constructor": "DeployGate.Event.PrepareNotes",
+                    "params": [],
+                    "body": {
+                      "op": "let",
+                      "bind": {
+                        "id": 3,
+                        "type": "DeployGate.State"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "DeployGate.State.NotesReady",
+                        "args": []
+                      },
+                      "next": {
+                        "op": "let",
+                        "bind": {
+                          "id": 4,
+                          "type": "DeployGate.Actions"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "DeployGate.Actions.nil",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "let",
+                          "bind": {
+                            "id": 5,
+                            "type": "DeployGate.Result"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "DeployGate.Result.mk",
+                            "args": [
+                              3,
+                              4
+                            ]
+                          },
+                          "next": {
+                            "op": "return",
+                            "var": 5
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "constructor": "DeployGate.Event.Allow",
+                    "params": [],
+                    "body": {
+                      "op": "let",
+                      "bind": {
+                        "id": 6,
+                        "type": "DeployGate.State"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "DeployGate.State.Live",
+                        "args": []
+                      },
+                      "next": {
+                        "op": "let",
+                        "bind": {
+                          "id": 7,
+                          "type": "DeployGate.Action"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "DeployGate.Action.Publish",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "let",
+                          "bind": {
+                            "id": 8,
+                            "type": "DeployGate.Actions"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "DeployGate.Actions.nil",
+                            "args": []
+                          },
+                          "next": {
+                            "op": "let",
+                            "bind": {
+                              "id": 9,
+                              "type": "DeployGate.Actions"
+                            },
+                            "value": {
+                              "kind": "constructor",
+                              "name": "DeployGate.Actions.cons",
+                              "args": [
+                                7,
+                                8
+                              ]
+                            },
+                            "next": {
+                              "op": "let",
+                              "bind": {
+                                "id": 10,
+                                "type": "DeployGate.Result"
+                              },
+                              "value": {
+                                "kind": "constructor",
+                                "name": "DeployGate.Result.mk",
+                                "args": [
+                                  6,
+                                  9
+                                ]
+                              },
+                              "next": {
+                                "op": "return",
+                                "var": 10
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "constructor": "DeployGate.Event.Deny",
+                    "params": [],
+                    "body": {
+                      "op": "let",
+                      "bind": {
+                        "id": 11,
+                        "type": "DeployGate.State"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "DeployGate.State.Review",
+                        "args": []
+                      },
+                      "next": {
+                        "op": "let",
+                        "bind": {
+                          "id": 12,
+                          "type": "DeployGate.Action"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "DeployGate.Action.QueueReview",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "let",
+                          "bind": {
+                            "id": 13,
+                            "type": "DeployGate.Actions"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "DeployGate.Actions.nil",
+                            "args": []
+                          },
+                          "next": {
+                            "op": "let",
+                            "bind": {
+                              "id": 14,
+                              "type": "DeployGate.Actions"
+                            },
+                            "value": {
+                              "kind": "constructor",
+                              "name": "DeployGate.Actions.cons",
+                              "args": [
+                                12,
+                                13
+                              ]
+                            },
+                            "next": {
+                              "op": "let",
+                              "bind": {
+                                "id": 15,
+                                "type": "DeployGate.Result"
+                              },
+                              "value": {
+                                "kind": "constructor",
+                                "name": "DeployGate.Result.mk",
+                                "args": [
+                                  11,
+                                  14
+                                ]
+                              },
+                              "next": {
+                                "op": "return",
+                                "var": 15
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "constructor": "DeployGate.Event.Unavailable",
+                    "params": [],
+                    "body": {
+                      "op": "let",
+                      "bind": {
+                        "id": 16,
+                        "type": "DeployGate.State"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "DeployGate.State.Error",
+                        "args": []
+                      },
+                      "next": {
+                        "op": "let",
+                        "bind": {
+                          "id": 17,
+                          "type": "DeployGate.Action"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "DeployGate.Action.ReportUnavailable",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "let",
+                          "bind": {
+                            "id": 18,
+                            "type": "DeployGate.Actions"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "DeployGate.Actions.nil",
+                            "args": []
+                          },
+                          "next": {
+                            "op": "let",
+                            "bind": {
+                              "id": 19,
+                              "type": "DeployGate.Actions"
+                            },
+                            "value": {
+                              "kind": "constructor",
+                              "name": "DeployGate.Actions.cons",
+                              "args": [
+                                17,
+                                18
+                              ]
+                            },
+                            "next": {
+                              "op": "let",
+                              "bind": {
+                                "id": 20,
+                                "type": "DeployGate.Result"
+                              },
+                              "value": {
+                                "kind": "constructor",
+                                "name": "DeployGate.Result.mk",
+                                "args": [
+                                  16,
+                                  19
+                                ]
+                              },
+                              "next": {
+                                "op": "return",
+                                "var": 20
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "constructor": "DeployGate.State.NotesReady",
+              "params": [],
+              "body": {
+                "op": "cases",
+                "var": 2,
+                "type": "DeployGate.Event",
+                "result": "DeployGate.Result",
+                "alts": [
+                  {
+                    "constructor": "DeployGate.Event.PrepareNotes",
+                    "params": [],
+                    "body": {
+                      "op": "let",
+                      "bind": {
+                        "id": 21,
+                        "type": "DeployGate.Actions"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "DeployGate.Actions.nil",
+                        "args": []
+                      },
+                      "next": {
+                        "op": "let",
+                        "bind": {
+                          "id": 22,
+                          "type": "DeployGate.Result"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "DeployGate.Result.mk",
+                          "args": [
+                            1,
+                            21
+                          ]
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 22
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "constructor": "DeployGate.Event.Allow",
+                    "params": [],
+                    "body": {
+                      "op": "let",
+                      "bind": {
+                        "id": 23,
+                        "type": "DeployGate.State"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "DeployGate.State.LiveWithNotes",
+                        "args": []
+                      },
+                      "next": {
+                        "op": "let",
+                        "bind": {
+                          "id": 24,
+                          "type": "DeployGate.Action"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "DeployGate.Action.PublishNotes",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "let",
+                          "bind": {
+                            "id": 25,
+                            "type": "DeployGate.Action"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "DeployGate.Action.Publish",
+                            "args": []
+                          },
+                          "next": {
+                            "op": "let",
+                            "bind": {
+                              "id": 26,
+                              "type": "DeployGate.Actions"
+                            },
+                            "value": {
+                              "kind": "constructor",
+                              "name": "DeployGate.Actions.nil",
+                              "args": []
+                            },
+                            "next": {
+                              "op": "let",
+                              "bind": {
+                                "id": 27,
+                                "type": "DeployGate.Actions"
+                              },
+                              "value": {
+                                "kind": "constructor",
+                                "name": "DeployGate.Actions.cons",
+                                "args": [
+                                  25,
+                                  26
+                                ]
+                              },
+                              "next": {
+                                "op": "let",
+                                "bind": {
+                                  "id": 28,
+                                  "type": "DeployGate.Actions"
+                                },
+                                "value": {
+                                  "kind": "constructor",
+                                  "name": "DeployGate.Actions.cons",
+                                  "args": [
+                                    24,
+                                    27
+                                  ]
+                                },
+                                "next": {
+                                  "op": "let",
+                                  "bind": {
+                                    "id": 29,
+                                    "type": "DeployGate.Result"
+                                  },
+                                  "value": {
+                                    "kind": "constructor",
+                                    "name": "DeployGate.Result.mk",
+                                    "args": [
+                                      23,
+                                      28
+                                    ]
+                                  },
+                                  "next": {
+                                    "op": "return",
+                                    "var": 29
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "constructor": "DeployGate.Event.Deny",
+                    "params": [],
+                    "body": {
+                      "op": "let",
+                      "bind": {
+                        "id": 30,
+                        "type": "DeployGate.State"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "DeployGate.State.ReviewWithNotes",
+                        "args": []
+                      },
+                      "next": {
+                        "op": "let",
+                        "bind": {
+                          "id": 31,
+                          "type": "DeployGate.Action"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "DeployGate.Action.PublishNotes",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "let",
+                          "bind": {
+                            "id": 32,
+                            "type": "DeployGate.Action"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "DeployGate.Action.QueueReview",
+                            "args": []
+                          },
+                          "next": {
+                            "op": "let",
+                            "bind": {
+                              "id": 33,
+                              "type": "DeployGate.Actions"
+                            },
+                            "value": {
+                              "kind": "constructor",
+                              "name": "DeployGate.Actions.nil",
+                              "args": []
+                            },
+                            "next": {
+                              "op": "let",
+                              "bind": {
+                                "id": 34,
+                                "type": "DeployGate.Actions"
+                              },
+                              "value": {
+                                "kind": "constructor",
+                                "name": "DeployGate.Actions.cons",
+                                "args": [
+                                  32,
+                                  33
+                                ]
+                              },
+                              "next": {
+                                "op": "let",
+                                "bind": {
+                                  "id": 35,
+                                  "type": "DeployGate.Actions"
+                                },
+                                "value": {
+                                  "kind": "constructor",
+                                  "name": "DeployGate.Actions.cons",
+                                  "args": [
+                                    31,
+                                    34
+                                  ]
+                                },
+                                "next": {
+                                  "op": "let",
+                                  "bind": {
+                                    "id": 36,
+                                    "type": "DeployGate.Result"
+                                  },
+                                  "value": {
+                                    "kind": "constructor",
+                                    "name": "DeployGate.Result.mk",
+                                    "args": [
+                                      30,
+                                      35
+                                    ]
+                                  },
+                                  "next": {
+                                    "op": "return",
+                                    "var": 36
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "constructor": "DeployGate.Event.Unavailable",
+                    "params": [],
+                    "body": {
+                      "op": "let",
+                      "bind": {
+                        "id": 37,
+                        "type": "DeployGate.State"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "DeployGate.State.ErrorNotesReady",
+                        "args": []
+                      },
+                      "next": {
+                        "op": "let",
+                        "bind": {
+                          "id": 38,
+                          "type": "DeployGate.Action"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "DeployGate.Action.ReportUnavailable",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "let",
+                          "bind": {
+                            "id": 39,
+                            "type": "DeployGate.Actions"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "DeployGate.Actions.nil",
+                            "args": []
+                          },
+                          "next": {
+                            "op": "let",
+                            "bind": {
+                              "id": 40,
+                              "type": "DeployGate.Actions"
+                            },
+                            "value": {
+                              "kind": "constructor",
+                              "name": "DeployGate.Actions.cons",
+                              "args": [
+                                38,
+                                39
+                              ]
+                            },
+                            "next": {
+                              "op": "let",
+                              "bind": {
+                                "id": 41,
+                                "type": "DeployGate.Result"
+                              },
+                              "value": {
+                                "kind": "constructor",
+                                "name": "DeployGate.Result.mk",
+                                "args": [
+                                  37,
+                                  40
+                                ]
+                              },
+                              "next": {
+                                "op": "return",
+                                "var": 41
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "constructor": "DeployGate.State.Live",
+              "params": [],
+              "body": {
+                "op": "let",
+                "bind": {
+                  "id": 42,
+                  "type": "DeployGate.Actions"
+                },
+                "value": {
+                  "kind": "constructor",
+                  "name": "DeployGate.Actions.nil",
+                  "args": []
+                },
+                "next": {
+                  "op": "let",
+                  "bind": {
+                    "id": 43,
+                    "type": "DeployGate.Result"
+                  },
+                  "value": {
+                    "kind": "constructor",
+                    "name": "DeployGate.Result.mk",
+                    "args": [
+                      1,
+                      42
+                    ]
+                  },
+                  "next": {
+                    "op": "return",
+                    "var": 43
+                  }
+                }
+              }
+            },
+            {
+              "constructor": "DeployGate.State.Review",
+              "params": [],
+              "body": {
+                "op": "let",
+                "bind": {
+                  "id": 44,
+                  "type": "DeployGate.Actions"
+                },
+                "value": {
+                  "kind": "constructor",
+                  "name": "DeployGate.Actions.nil",
+                  "args": []
+                },
+                "next": {
+                  "op": "let",
+                  "bind": {
+                    "id": 45,
+                    "type": "DeployGate.Result"
+                  },
+                  "value": {
+                    "kind": "constructor",
+                    "name": "DeployGate.Result.mk",
+                    "args": [
+                      1,
+                      44
+                    ]
+                  },
+                  "next": {
+                    "op": "return",
+                    "var": 45
+                  }
+                }
+              }
+            },
+            {
+              "constructor": "DeployGate.State.Error",
+              "params": [],
+              "body": {
+                "op": "let",
+                "bind": {
+                  "id": 46,
+                  "type": "DeployGate.Actions"
+                },
+                "value": {
+                  "kind": "constructor",
+                  "name": "DeployGate.Actions.nil",
+                  "args": []
+                },
+                "next": {
+                  "op": "let",
+                  "bind": {
+                    "id": 47,
+                    "type": "DeployGate.Result"
+                  },
+                  "value": {
+                    "kind": "constructor",
+                    "name": "DeployGate.Result.mk",
+                    "args": [
+                      1,
+                      46
+                    ]
+                  },
+                  "next": {
+                    "op": "return",
+                    "var": 47
+                  }
+                }
+              }
+            },
+            {
+              "constructor": "DeployGate.State.LiveWithNotes",
+              "params": [],
+              "body": {
+                "op": "let",
+                "bind": {
+                  "id": 48,
+                  "type": "DeployGate.Actions"
+                },
+                "value": {
+                  "kind": "constructor",
+                  "name": "DeployGate.Actions.nil",
+                  "args": []
+                },
+                "next": {
+                  "op": "let",
+                  "bind": {
+                    "id": 49,
+                    "type": "DeployGate.Result"
+                  },
+                  "value": {
+                    "kind": "constructor",
+                    "name": "DeployGate.Result.mk",
+                    "args": [
+                      1,
+                      48
+                    ]
+                  },
+                  "next": {
+                    "op": "return",
+                    "var": 49
+                  }
+                }
+              }
+            },
+            {
+              "constructor": "DeployGate.State.ReviewWithNotes",
+              "params": [],
+              "body": {
+                "op": "let",
+                "bind": {
+                  "id": 50,
+                  "type": "DeployGate.Actions"
+                },
+                "value": {
+                  "kind": "constructor",
+                  "name": "DeployGate.Actions.nil",
+                  "args": []
+                },
+                "next": {
+                  "op": "let",
+                  "bind": {
+                    "id": 51,
+                    "type": "DeployGate.Result"
+                  },
+                  "value": {
+                    "kind": "constructor",
+                    "name": "DeployGate.Result.mk",
+                    "args": [
+                      1,
+                      50
+                    ]
+                  },
+                  "next": {
+                    "op": "return",
+                    "var": 51
+                  }
+                }
+              }
+            },
+            {
+              "constructor": "DeployGate.State.ErrorNotesReady",
+              "params": [],
+              "body": {
+                "op": "let",
+                "bind": {
+                  "id": 52,
+                  "type": "DeployGate.Actions"
+                },
+                "value": {
+                  "kind": "constructor",
+                  "name": "DeployGate.Actions.nil",
+                  "args": []
+                },
+                "next": {
+                  "op": "let",
+                  "bind": {
+                    "id": 53,
+                    "type": "DeployGate.Result"
+                  },
+                  "value": {
+                    "kind": "constructor",
+                    "name": "DeployGate.Result.mk",
+                    "args": [
+                      1,
+                      52
+                    ]
+                  },
+                  "next": {
+                    "op": "return",
+                    "var": 53
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "api": {
+      "parameters": {
+        "DeployGate.enabled": [
+          "state",
+          "event"
+        ],
+        "DeployGate.initialState": [],
+        "DeployGate.stepResult": [
+          "state",
+          "event"
+        ]
+      },
+      "records": {
+        "DeployGate.Result": [
+          "state",
+          "actions"
+        ]
+      }
+    }
+  },
+  "generated_files": {
+    "functions.go": "753ca532d4063aa7f70252f77f9134303f56dd7494dd24a7ee18e54364807dd4",
+    "native.go": "9f26a0f9da4a35c5d5ce4e5385d6d675526ed7ff6fffa48fd3328262005fce4f",
+    "types.go": "6a425e0a21b96896e8770a8b9ef4bf72c23f9b2194c3f4a46e712cc9b9d267a7"
+  },
+  "evidence": "Tested/trusted extraction; not an end-to-end proof of Go correctness. Native mode enforces no resource budgets other than MaxDepth.",
+  "primitives": [],
+  "go_api": {
+    "types": {
+      "Bool": {
+        "go": "bool",
+        "kind": "bool"
+      },
+      "DeployGate.Action": {
+        "go": "Action",
+        "kind": "sum",
+        "zero": "DeployGate.Action.Publish",
+        "constructors": {
+          "DeployGate.Action.Publish": "ActionPublish",
+          "DeployGate.Action.PublishNotes": "ActionPublishNotes",
+          "DeployGate.Action.QueueReview": "ActionQueueReview",
+          "DeployGate.Action.ReportUnavailable": "ActionReportUnavailable"
+        },
+        "is": {
+          "DeployGate.Action.Publish": "IsPublish",
+          "DeployGate.Action.PublishNotes": "IsPublishNotes",
+          "DeployGate.Action.QueueReview": "IsQueueReview",
+          "DeployGate.Action.ReportUnavailable": "IsReportUnavailable"
+        },
+        "string": "String"
+      },
+      "DeployGate.Actions": {
+        "go": "Actions",
+        "kind": "boxed",
+        "zero": "DeployGate.Actions.nil",
+        "constructors": {
+          "DeployGate.Actions.cons": "ActionsCons",
+          "DeployGate.Actions.nil": "ActionsNil"
+        },
+        "is": {
+          "DeployGate.Actions.cons": "IsCons",
+          "DeployGate.Actions.nil": "IsNil"
+        },
+        "as": {
+          "DeployGate.Actions.cons": "AsCons"
+        }
+      },
+      "DeployGate.Event": {
+        "go": "Event",
+        "kind": "sum",
+        "zero": "DeployGate.Event.PrepareNotes",
+        "constructors": {
+          "DeployGate.Event.Allow": "EventAllow",
+          "DeployGate.Event.Deny": "EventDeny",
+          "DeployGate.Event.PrepareNotes": "EventPrepareNotes",
+          "DeployGate.Event.Unavailable": "EventUnavailable"
+        },
+        "is": {
+          "DeployGate.Event.Allow": "IsAllow",
+          "DeployGate.Event.Deny": "IsDeny",
+          "DeployGate.Event.PrepareNotes": "IsPrepareNotes",
+          "DeployGate.Event.Unavailable": "IsUnavailable"
+        },
+        "string": "String"
+      },
+      "DeployGate.Result": {
+        "go": "Result",
+        "kind": "record",
+        "zero": "DeployGate.Result.mk",
+        "fields": [
+          "State",
+          "Actions"
+        ]
+      },
+      "DeployGate.State": {
+        "go": "State",
+        "kind": "sum",
+        "zero": "DeployGate.State.Staged",
+        "constructors": {
+          "DeployGate.State.Error": "StateError",
+          "DeployGate.State.ErrorNotesReady": "StateErrorNotesReady",
+          "DeployGate.State.Live": "StateLive",
+          "DeployGate.State.LiveWithNotes": "StateLiveWithNotes",
+          "DeployGate.State.NotesReady": "StateNotesReady",
+          "DeployGate.State.Review": "StateReview",
+          "DeployGate.State.ReviewWithNotes": "StateReviewWithNotes",
+          "DeployGate.State.Staged": "StateStaged"
+        },
+        "is": {
+          "DeployGate.State.Error": "IsError",
+          "DeployGate.State.ErrorNotesReady": "IsErrorNotesReady",
+          "DeployGate.State.Live": "IsLive",
+          "DeployGate.State.LiveWithNotes": "IsLiveWithNotes",
+          "DeployGate.State.NotesReady": "IsNotesReady",
+          "DeployGate.State.Review": "IsReview",
+          "DeployGate.State.ReviewWithNotes": "IsReviewWithNotes",
+          "DeployGate.State.Staged": "IsStaged"
+        },
+        "string": "String"
+      },
+      "UInt16": {
+        "go": "uint16",
+        "kind": "scalar"
+      },
+      "UInt32": {
+        "go": "uint32",
+        "kind": "scalar"
+      },
+      "UInt64": {
+        "go": "uint64",
+        "kind": "scalar"
+      },
+      "UInt8": {
+        "go": "uint8",
+        "kind": "scalar"
+      }
+    },
+    "functions": {
+      "DeployGate.enabled": {
+        "go": "Enabled",
+        "params": [
+          "state",
+          "event"
+        ],
+        "error": false
+      },
+      "DeployGate.initialState": {
+        "go": "InitialState",
+        "params": [],
+        "error": false
+      },
+      "DeployGate.stepResult": {
+        "go": "StepResult",
+        "params": [
+          "state",
+          "event"
+        ],
+        "error": false
+      }
+    }
+  }
+}

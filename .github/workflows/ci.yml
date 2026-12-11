@@ -84,6 +84,7 @@ jobs:
           go run ./cmd/lean-go-fsm gen examples/release/source/Release.lean -o examples/release/machine
           go run ./cmd/lean-go-fsm gen approvalhold/source/ApprovalHold.lean -o approvalhold/machine
           go run ./cmd/lean-go-fsm gen examples/deploy/source/Deploy.lean -o examples/deploy/machine
+          go run ./cmd/lean-go-fsm gen examples/deploygate/source/DeployGate.lean -o examples/deploygate/machine
           go test ./examples/deploy/... ./examples/release/machine/... ./examples/order/machine/... ./examples/checkout/machine/... ./examples/connection/machine/... ./examples/upload/machine/... ./examples/rollout/machine/...
       - name: Compare all Lean oracle rows and fuzz Go event traces
         run: |
