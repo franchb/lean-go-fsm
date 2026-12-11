@@ -6,6 +6,49 @@
         "Quot.sound",
         "propext"
       ],
+      "expected": "CommandReceiptContract.independent",
+      "name": "CommandReceiptProofs.another_instance",
+      "statement": "∀ (step : CommandReceipts.Step) (db : CommandReceipts.Store) (a : CommandReceipts.Request) (b : CommandReceipts.Request), Ne String (CommandReceipts.Request.owner a) (CommandReceipts.Request.owner b) → Eq String (CommandReceipts.Request.id a) (CommandReceipts.Request.id b) → Eq (Option (Prod String Nat)) (CommandReceipts.Store.receipt db (CommandReceipts.Request.owner b) (CommandReceipts.Request.id b)) (Option.none (Prod String Nat)) → Eq Nat (Prod.fst Nat String (CommandReceipts.Store.snapshot db (CommandReceipts.Request.owner b))) (CommandReceipts.Request.expected b) → ∀ (saveOK : Bool), let first : CommandReceipts.Store := Prod.fst CommandReceipts.Store CommandReceipts.Outcome (CommandReceipts.submit step db a saveOK); CommandReceiptContract.atomicCommit.match_3 (fun (x : Prod CommandReceipts.Store CommandReceipts.Outcome) => Prop) (CommandReceipts.submit step first b Bool.true) (fun (second : CommandReceipts.Store) => fun (outcome : CommandReceipts.Outcome) => And (Eq CommandReceipts.Outcome outcome (CommandReceipts.Outcome.committed (HAdd.hAdd Nat Nat Nat (instHAdd Nat instAddNat) (CommandReceipts.Request.expected b) (OfNat.ofNat Nat 1 (instOfNatNat 1))))) (And (Eq (Option (Prod String Nat)) (CommandReceipts.Store.receipt second (CommandReceipts.Request.owner b) (CommandReceipts.Request.id b)) (Option.some (Prod String Nat) (Prod.mk String Nat (CommandReceipts.Request.input b) (HAdd.hAdd Nat Nat Nat (instHAdd Nat instAddNat) (CommandReceipts.Request.expected b) (OfNat.ofNat Nat 1 (instOfNatNat 1)))))) (And (Eq (Option (Prod String Nat)) (CommandReceipts.Store.receipt second (CommandReceipts.Request.owner a) (CommandReceipts.Request.id a)) (CommandReceipts.Store.receipt first (CommandReceipts.Request.owner a) (CommandReceipts.Request.id a))) (And (Eq (Prod Nat String) (CommandReceipts.Store.snapshot second (CommandReceipts.Request.owner a)) (CommandReceipts.Store.snapshot first (CommandReceipts.Request.owner a))) (Eq (List (Prod Nat String)) (CommandReceipts.Store.intents second (CommandReceipts.Request.owner a)) (CommandReceipts.Store.intents first (CommandReceipts.Request.owner a)))))))"
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "CommandReceiptContract.atomicCommit",
+      "name": "CommandReceiptProofs.atomic_commit",
+      "statement": "∀ (step : CommandReceipts.Step) (db : CommandReceipts.Store) (r : CommandReceipts.Request), Eq (Option (Prod String Nat)) (CommandReceipts.Store.receipt db (CommandReceipts.Request.owner r) (CommandReceipts.Request.id r)) (Option.none (Prod String Nat)) → Eq Nat (Prod.fst Nat String (CommandReceipts.Store.snapshot db (CommandReceipts.Request.owner r))) (CommandReceipts.Request.expected r) → CommandReceiptContract.atomicCommit.match_3 (fun (x : Prod CommandReceipts.Store CommandReceipts.Outcome) => Prop) (CommandReceipts.submit step db r Bool.true) (fun (saved : CommandReceipts.Store) => fun (outcome : CommandReceipts.Outcome) => let version : Nat := HAdd.hAdd Nat Nat Nat (instHAdd Nat instAddNat) (CommandReceipts.Request.expected r) (OfNat.ofNat Nat 1 (instOfNatNat 1)); CommandReceiptContract.atomicCommit.match_1 (fun (x : Prod String (List String)) => Prop) (step (Prod.snd Nat String (CommandReceipts.Store.snapshot db (CommandReceipts.Request.owner r))) (CommandReceipts.Request.input r)) (fun (next : String) => fun (effects : List String) => And (Eq CommandReceipts.Outcome outcome (CommandReceipts.Outcome.committed version)) (And (Eq (Prod Nat String) (CommandReceipts.Store.snapshot saved (CommandReceipts.Request.owner r)) (Prod.mk Nat String version next)) (And (Eq (Option (Prod String Nat)) (CommandReceipts.Store.receipt saved (CommandReceipts.Request.owner r) (CommandReceipts.Request.id r)) (Option.some (Prod String Nat) (Prod.mk String Nat (CommandReceipts.Request.input r) version))) (Eq (List (Prod Nat String)) (CommandReceipts.Store.intents saved (CommandReceipts.Request.owner r)) (HAppend.hAppend (List (Prod Nat String)) (List (Prod Nat String)) (List (Prod Nat String)) (instHAppendOfAppend (List (Prod Nat String)) (List.instAppend (Prod Nat String))) (CommandReceipts.Store.intents db (CommandReceipts.Request.owner r)) (List.map String (Prod Nat String) (fun (x : String) => Prod.mk Nat String version x) effects)))))))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "CommandReceiptContract.collision",
+      "name": "CommandReceiptProofs.different_input",
+      "statement": "∀ (step : CommandReceipts.Step) (db : CommandReceipts.Store) (r : CommandReceipts.Request) (input : String) (v : Nat), Eq (Option (Prod String Nat)) (CommandReceipts.Store.receipt db (CommandReceipts.Request.owner r) (CommandReceipts.Request.id r)) (Option.some (Prod String Nat) (Prod.mk String Nat input v)) → Ne String input (CommandReceipts.Request.input r) → ∀ (saveOK : Bool), Eq (Prod CommandReceipts.Store CommandReceipts.Outcome) (CommandReceipts.submit step db r saveOK) (Prod.mk CommandReceipts.Store CommandReceipts.Outcome db CommandReceipts.Outcome.reused)"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "CommandReceiptContract.failedRetryable",
+      "name": "CommandReceiptProofs.failed_save",
+      "statement": "∀ (step : CommandReceipts.Step) (db : CommandReceipts.Store) (r : CommandReceipts.Request), Eq (Option (Prod String Nat)) (CommandReceipts.Store.receipt db (CommandReceipts.Request.owner r) (CommandReceipts.Request.id r)) (Option.none (Prod String Nat)) → Eq Nat (Prod.fst Nat String (CommandReceipts.Store.snapshot db (CommandReceipts.Request.owner r))) (CommandReceipts.Request.expected r) → CommandReceiptContract.atomicCommit.match_3 (fun (x : Prod CommandReceipts.Store CommandReceipts.Outcome) => Prop) (CommandReceipts.submit step db r Bool.false) (fun (afterFailure : CommandReceipts.Store) => fun (outcome : CommandReceipts.Outcome) => And (Eq CommandReceipts.Store afterFailure db) (And (Eq CommandReceipts.Outcome outcome CommandReceipts.Outcome.failed) (Eq CommandReceipts.Outcome (Prod.snd CommandReceipts.Store CommandReceipts.Outcome (CommandReceipts.submit step afterFailure r Bool.true)) (CommandReceipts.Outcome.committed (HAdd.hAdd Nat Nat Nat (instHAdd Nat instAddNat) (CommandReceipts.Request.expected r) (OfNat.ofNat Nat 1 (instOfNatNat 1)))))))"
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "CommandReceiptContract.retry",
+      "name": "CommandReceiptProofs.identical_retry",
+      "statement": "∀ (step : CommandReceipts.Step) (db : CommandReceipts.Store) (r : CommandReceipts.Request) (v : Nat), Eq (Option (Prod String Nat)) (CommandReceipts.Store.receipt db (CommandReceipts.Request.owner r) (CommandReceipts.Request.id r)) (Option.some (Prod String Nat) (Prod.mk String Nat (CommandReceipts.Request.input r) v)) → ∀ (later : List (Prod CommandReceipts.Request Bool)) (saveOK : Bool), let saved : CommandReceipts.Store := CommandReceipts.run step db later; Eq (Prod CommandReceipts.Store CommandReceipts.Outcome) (CommandReceipts.submit step saved r saveOK) (Prod.mk CommandReceipts.Store CommandReceipts.Outcome saved (CommandReceipts.Outcome.committed v))"
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
       "expected": "OrderContract.boundedTermination",
       "name": "OrderProofs.bounded_terminal",
       "statement": "LeanGoFsm.Machine.bounded_reach Order.State Order.Event Order.Action Order.instDecidableEqState Order.instFintypeState Order.instFintypeEvent Order.machine OrderContract.terminal (OfNat.ofNat Nat 2 (instOfNatNat 2))"
@@ -72,13 +115,16 @@
       "statement": "∀ (s : Order.State) (e : Order.Event), Exists Order.State (fun (t : Order.State) => Exists (List Order.Action) (fun (as : List Order.Action) => Eq (Prod Order.State (List Order.Action)) (Order.step s e) (Prod.mk Order.State (List Order.Action) t as)))"
     }
   ],
-  "contract_sha256": "062ce7092c592c832437206132016d1b7a8eae2a0ff83b0678b5cd471521cc76",
+  "contract_sha256": "71265f68808d0f6744a386ccf46f46183d31a707e69d8a3c218fabfd9e5e3806",
   "generated_manifest_sha256": "3021e5a1bdaec28294828329cd3228bc89a4019a84dac3725f254a39f8851ebf",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
   "lean_version": "4.36.0",
   "module": "Order",
   "project_inputs": {
+    "proof/CommandReceiptContract.lean": "36c78c62bfab6f9caf62ac093cda50c3bb0361c005b5a2e0fd5a47af561479ce",
+    "proof/CommandReceiptProofs.lean": "b19ab0e15f49eec3e0de52281a2c06c504e8e7a5913851c16cb2d51d56e18e0f",
+    "proof/CommandReceipts.lean": "e37999f949fc7442deed2c4f034eedc86914294bac4584ea138681870d104c6d",
     "proof/OrderContract.lean": "88f6d235596a498fba7da4642bcf4bdc5b6c7448e99dc21ed3bea07089d0d166",
     "proof/OrderProofs.lean": "11961cfbf2e479b166f2cdf66e345fd484e6426ed2453b1c56a5501e6a56a96c",
     "source/LeanGoFsm.lean": "15c0ac43060321d2407b5eacb6f06086d675fac4ef8d4f321761b97efbf743fc",
