@@ -17,25 +17,31 @@ type Table struct {
 	Module, Initial string
 	States, Events  []string
 	Rows            []Row
+	Hooks           []Hook
+	Effects         []string
 }
 
-// Parse reads a named zero-argument factory whose only statement returns NewFSM.
+// Parse reads a literal factory with an optional func(string) notification sink.
 func Parse(filename, factory string) (Table, error) {
 	f, err := gofactory.Read(filename, factory, "github.com/looplab/fsm", "fsm")
 	if err != nil {
 		return Table{}, err
 	}
-	table, err := parseFactory(f.Decl, f.Package)
+	table, err := parseFactory(f.Decl, f.Package, f.ImportName("context", "context"))
 	if err != nil {
 		return Table{}, fmt.Errorf("%s: %s: %w", f.Files.Position(f.Decl.Pos()), factory, err)
 	}
 	return table, nil
 }
 
-func parseFactory(f *ast.FuncDecl, pkg string) (Table, error) {
-	if f.Type.Params.NumFields() != 0 || f.Type.TypeParams != nil || f.Type.Results.NumFields() != 1 ||
+func parseFactory(f *ast.FuncDecl, pkg, contextPkg string) (Table, error) {
+	sink, err := notificationSink(f.Type.Params)
+	if err != nil {
+		return Table{}, err
+	}
+	if f.Type.TypeParams != nil || f.Type.Results.NumFields() != 1 ||
 		f.Body == nil || len(f.Body.List) != 1 {
-		return Table{}, fmt.Errorf("expected a parameterless factory with a single return")
+		return Table{}, fmt.Errorf("expected a factory with a single return")
 	}
 	result := f.Type.Results.List[0]
 	ptr, ok := result.Type.(*ast.StarExpr)
@@ -51,7 +57,7 @@ func parseFactory(f *ast.FuncDecl, pkg string) (Table, error) {
 		return Table{}, fmt.Errorf("expected a direct %s.NewFSM(initial, events, callbacks) call", pkg)
 	}
 	callbacks, ok := call.Args[2].(*ast.CompositeLit)
-	if !ok || !gofactory.Selected(callbacks.Type, pkg, "Callbacks") || len(callbacks.Elts) != 0 {
+	if !ok || !gofactory.Selected(callbacks.Type, pkg, "Callbacks") {
 		return Table{}, fmt.Errorf("expected empty %s.Callbacks{} for a callback-free table", pkg)
 	}
 	initial, err := literal(call.Args[0])
@@ -61,7 +67,14 @@ func parseFactory(f *ast.FuncDecl, pkg string) (Table, error) {
 	if !gofactory.PlainIdentifier.MatchString(f.Name.Name) {
 		return Table{}, fmt.Errorf("factory name must be an ASCII identifier beginning with a letter")
 	}
-	return parseEvents(call.Args[1], pkg, Table{Module: "Looplab" + f.Name.Name, Initial: initial})
+	table, err := parseEvents(call.Args[1], pkg, Table{Module: "Looplab" + f.Name.Name, Initial: initial})
+	if err != nil {
+		return Table{}, err
+	}
+	if err := table.readHooks(callbacks, sink, pkg, contextPkg); err != nil {
+		return Table{}, err
+	}
+	return table, nil
 }
 
 func parseEvents(expr ast.Expr, pkg string, table Table) (Table, error) {

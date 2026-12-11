@@ -5,6 +5,7 @@
   "module": "{{.Module}}",
   "roots": ["{{.Module}}.initialState", "{{.Module}}.enabled", "{{.Module}}.stepResult"],
   "claims": [
-    {"theorem": "{{.Module}}Proofs.agrees_with_rows", "expected": "{{.Module}}Contract.lookupAgreement"}
+    {"theorem": "{{.Module}}Proofs.agrees_with_rows", "expected": "{{.Module}}Contract.lookupAgreement"}{{if .Hooks}},
+    {"theorem": "{{.Module}}Proofs.agrees_on_traces", "expected": "{{.Module}}Contract.traceAgreement"}{{end}}
   ]
 }

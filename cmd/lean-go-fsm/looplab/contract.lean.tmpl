@@ -16,13 +16,44 @@ def eventName : Event → String
 {{- range .Events}}
   | .{{ctor .}} => "{{.}}"{{end}}
 
-/-- Missing rows stay put. An explicit self-loop still enables the event. -/
+{{if .Hooks}}/-- The literal hook declarations, independent of the generated row effects. -/
+def hooks : List ((String × String) × Action) := [
+{{- range $i, $h := .Hooks}}{{if $i}},{{end}}
+  (("{{$h.Phase}}", "{{$h.Target}}"), .{{ctor $h.Effect}}){{end}}]
+
+def phase (name key : String) : List Action :=
+  (hooks.lookup (name, key)).toList ++ (hooks.lookup (name, "")).toList
+
+def notifications (source event : String) : Option String → List Action
+  | none => []
+  | some destination =>
+    phase "before" event ++
+    (if source = destination then [] else phase "leave" source ++ phase "enter" destination) ++
+    phase "after" event
+
+{{end}}/-- Missing rows stay put. An explicit self-loop still enables the event. -/
 def lookupAgreement : Prop :=
   stateName initialState = "{{.Initial}}" ∧
   ∀ (s : State) (e : Event),
     let target := rows.lookup (stateName s, eventName e)
     enabled s e = target.isSome ∧
       stateName (stepResult s e).state = target.getD (stateName s) ∧
-      (stepResult s e).actions.toList = []
+      (stepResult s e).actions.toList = {{if .Hooks}}notifications (stateName s) (eventName e) target{{else}}[]{{end}}
 
-end {{.Module}}Contract
+{{if .Hooks}}def observed (s : State) : List Event → String × List Action
+  | [] => (stateName s, [])
+  | e :: es =>
+    let r := stepResult s e
+    let (last, later) := observed r.state es
+    (last, r.actions.toList ++ later)
+
+def expected (s : String) : List Event → String × List Action
+  | [] => (s, [])
+  | e :: es =>
+    let target := rows.lookup (s, eventName e)
+    let (last, later) := expected (target.getD s) es
+    (last, notifications s (eventName e) target ++ later)
+
+def traceAgreement : Prop := ∀ s es, observed s es = expected (stateName s) es
+
+{{end}}end {{.Module}}Contract

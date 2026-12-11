@@ -67,3 +67,34 @@ func TestRejectUnsupportedInput(t *testing.T) {
 		})
 	}
 }
+
+func TestNotificationSubset(t *testing.T) {
+	src := strings.Replace(factory, "import lib", "import ctx \"context\"\nimport lib", 1)
+	src = strings.Replace(src, "NewDoor()", "NewDoor(emit func(string))", 1)
+	src = strings.Replace(src, "lib.Callbacks{}", `lib.Callbacks{
+		"after_event": func(ctx.Context, *lib.Event) { emit("notify") },
+		"before_wait": func(_ ctx.Context, _ *lib.Event) { emit("notify") },
+	}`, 1)
+	table, err := parseSource(t, src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := table.RowEffects(Row{"done", "wait", "done"}); !reflect.DeepEqual(got, []string{"notify", "notify"}) {
+		t.Fatalf("one effect ID registered on two hooks: %v", got)
+	}
+	for _, tc := range []struct{ old, replacement string }{
+		{"after_event", "wait"},
+		{"after_event", "after_unknown"},
+		{"after_event", "before_wait"},
+		{"ctx.Context", "other.Context"},
+		{"*lib.Event", "*other.Event"},
+		{`emit("notify")`, `emit("notify"); emit("again")`},
+		{`emit("notify")`, `emit(variable)`},
+		{`emit("notify")`, `go emit("notify")`},
+	} {
+		_, err := parseSource(t, strings.Replace(src, tc.old, tc.replacement, 1))
+		if err == nil {
+			t.Errorf("accepted %q in place of %q", tc.replacement, tc.old)
+		}
+	}
+}

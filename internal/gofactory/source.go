@@ -17,6 +17,7 @@ type Factory struct {
 	Files   *token.FileSet
 	Decl    *ast.FuncDecl
 	Package string
+	Imports []*ast.ImportSpec
 }
 
 func Read(filename, factory, importPath, defaultName string) (*Factory, error) {
@@ -25,16 +26,7 @@ func Read(filename, factory, importPath, defaultName string) (*Factory, error) {
 	if err != nil {
 		return nil, err
 	}
-	pkg := ""
-	for _, spec := range file.Imports {
-		path, _ := strconv.Unquote(spec.Path.Value)
-		if path == importPath {
-			pkg = defaultName
-			if spec.Name != nil {
-				pkg = spec.Name.Name
-			}
-		}
-	}
+	pkg := importName(file.Imports, importPath, defaultName)
 	if pkg == "" || pkg == "." || pkg == "_" {
 		return nil, fmt.Errorf("%s: expected a named import of %s", filename, importPath)
 	}
@@ -43,9 +35,27 @@ func Read(filename, factory, importPath, defaultName string) (*Factory, error) {
 		if !ok || f.Recv != nil || f.Name.Name != factory {
 			continue
 		}
-		return &Factory{fset, f, pkg}, nil
+		return &Factory{fset, f, pkg, file.Imports}, nil
 	}
 	return nil, fmt.Errorf("%s: factory %q not found", filename, factory)
+}
+
+// ImportName returns the local name bound to the requested import, or an empty string.
+func (f *Factory) ImportName(path, defaultName string) string {
+	return importName(f.Imports, path, defaultName)
+}
+
+func importName(imports []*ast.ImportSpec, importPath, defaultName string) string {
+	for _, spec := range imports {
+		path, _ := strconv.Unquote(spec.Path.Value)
+		if path == importPath {
+			if spec.Name != nil {
+				return spec.Name.Name
+			}
+			return defaultName
+		}
+	}
+	return ""
 }
 
 func Selected(expr ast.Expr, pkg, name string) bool {
