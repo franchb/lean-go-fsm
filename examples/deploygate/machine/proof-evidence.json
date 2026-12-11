@@ -1,0 +1,90 @@
+{
+  "assurance": "Kernel-replayed source statements; extraction and Go execution remain tested and trusted.",
+  "claims": [
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "DeployGateContract.booleanAgreement",
+      "name": "DeployGateProofs.boolean_agreement",
+      "statement": "∀ (I : Sort (1)) (F : Sort (1)) (B : Sort (1)) (x : LeanGoFsm.Fintype F) (rows : List (LeanGoFsm.FaultChoice.Row I F B)) (x_1 : I) (fallback : B), (∀ (row : LeanGoFsm.FaultChoice.Row I F B), Membership.mem (LeanGoFsm.FaultChoice.Row I F B) (List (LeanGoFsm.FaultChoice.Row I F B)) (List.instMembership (LeanGoFsm.FaultChoice.Row I F B)) rows row → ∀ (code : F), Ne (LeanGoFsm.FaultChoice.Verdict F) (LeanGoFsm.FaultChoice.Row.guard I F B row x_1) (LeanGoFsm.FaultChoice.Verdict.fault F code)) → Eq (Except F B) (LeanGoFsm.FaultChoice.select F I B x rows x_1 fallback) (Except.ok F B (LeanGoFsm.GuardedChoice.select I B (List.map (LeanGoFsm.FaultChoice.Row I F B) (LeanGoFsm.GuardedChoice.Row I B) (LeanGoFsm.FaultChoice.Row.boolean I F B) rows) (Option.none B) x_1 fallback))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "DeployGateContract.orderedGuards",
+      "name": "DeployGateProofs.ordered_guards",
+      "statement": "∀ (I : Sort (1)) (F : Sort (1)) (B : Sort (1)) (x : LeanGoFsm.Fintype F) (r : LeanGoFsm.FaultChoice.Row I F B) (rs : List (LeanGoFsm.FaultChoice.Row I F B)) (x_1 : I) (fallback : B), let outcome : Except F B := LeanGoFsm.FaultChoice.select F I B x (List.cons (LeanGoFsm.FaultChoice.Row I F B) r rs) x_1 fallback; And (Eq (LeanGoFsm.FaultChoice.Verdict F) (LeanGoFsm.FaultChoice.Row.guard I F B r x_1) (LeanGoFsm.FaultChoice.Verdict.pass F) → Eq (Except F B) outcome (Except.ok F B (LeanGoFsm.FaultChoice.Row.branch I F B r))) (And (Eq (LeanGoFsm.FaultChoice.Verdict F) (LeanGoFsm.FaultChoice.Row.guard I F B r x_1) (LeanGoFsm.FaultChoice.Verdict.miss F) → Eq (Except F B) outcome (LeanGoFsm.FaultChoice.select F I B x rs x_1 fallback)) (∀ (code : F), Eq (LeanGoFsm.FaultChoice.Verdict F) (LeanGoFsm.FaultChoice.Row.guard I F B r x_1) (LeanGoFsm.FaultChoice.Verdict.fault F code) → Eq (Except F B) outcome (Except.error F B code)))"
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "DeployGateContract.parallelFault",
+      "name": "DeployGateProofs.parallel_fault",
+      "statement": "∀ (S : Sort (1)) (F : Sort (1)) (P : Sort (1)) (R : Sort (1)) (s : S) (earlier : List (S → Except F P)) (later : List (S → Except F P)) (faulting : S → Except F P) (code : F) (commit : S → List P → R) (onFault : S → F → R), (∀ (r : S → Except F P), Membership.mem (S → Except F P) (List (S → Except F P)) (List.instMembership (S → Except F P)) earlier r → Exists P (fun (p : P) => Eq (Except F P) (r s) (Except.ok F P p))) → Eq (Except F P) (faulting s) (Except.error F P code) → Eq R (LeanGoFsm.FaultChoice.dispatch S F P R s (HAppend.hAppend (List (S → Except F P)) (List (S → Except F P)) (List (S → Except F P)) (instHAppendOfAppend (List (S → Except F P)) (List.instAppend (S → Except F P))) earlier (List.cons (S → Except F P) faulting later)) commit onFault) (onFault s code)"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "DeployGateContract.publicStep",
+      "name": "DeployGateProofs.public_step",
+      "statement": "∀ (s : DeployGate.State) (e : DeployGate.Event), let r : DeployGate.Result := DeployGate.stepResult s e; And (Eq Bool (DeployGate.enabled s e) (DeployGateModel.enabled (DeployGateContract.config s) (DeployGateContract.observation e))) (Eq (Prod DeployGateModel.Config (List DeployGateModel.Effect)) (Prod.mk DeployGateModel.Config (List DeployGateModel.Effect) (DeployGateContract.config (DeployGate.Result.state r)) (List.map DeployGate.Action DeployGateModel.Effect DeployGateContract.effect (DeployGate.Actions.toList (DeployGate.Result.actions r)))) (DeployGateModel.step (DeployGateContract.config s) (DeployGateContract.observation e)))"
+    },
+    {
+      "axioms": [],
+      "expected": "DeployGateContract.readySiblingFault",
+      "name": "DeployGateProofs.ready_sibling_fault",
+      "statement": "And (Eq (Except DeployGateModel.Fault DeployGateModel.Plan) (DeployGateModel.publisher DeployGateModel.Config.NotesReady) (Except.ok DeployGateModel.Fault DeployGateModel.Plan DeployGateModel.Plan.publishNotes)) (let r : DeployGate.Result := DeployGate.stepResult DeployGate.State.NotesReady DeployGate.Event.Unavailable; And (Eq DeployGate.State (DeployGate.Result.state r) DeployGate.State.ErrorNotesReady) (Eq (List DeployGate.Action) (DeployGate.Actions.toList (DeployGate.Result.actions r)) (List.cons DeployGate.Action DeployGate.Action.ReportUnavailable (List.nil DeployGate.Action))))"
+    }
+  ],
+  "contract_sha256": "0ee9bdc44cf2e91cf0fbd19c20de1a53f6469aff9ba48913cf8acd044b977cad",
+  "generated_manifest_sha256": "7723314897762bc94beeecabf2ee87fa401be63698b4c3c1f69028018a44f41c",
+  "generated_mode": "native",
+  "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+  "lean_version": "4.36.0",
+  "module": "DeployGate",
+  "project_inputs": {
+    "proof/DeployGateContract.lean": "fb09cbe13a72bd01c52a5179517f6be947d9d7f597760e08a7949ad294fc24c7",
+    "proof/DeployGateProofs.lean": "143bfa4b123a0421a4ed0373d7a4a937b951c09fad245bea86a209d986f64f1a",
+    "source/DeployGate.lean": "e9988c0f89f0a9951b942fc63d7bbb1f066e9fafd8b704ce02e53e84581764ad",
+    "source/DeployGateModel.lean": "0bac50dad73214b3227027e0f41ca130cb1a6ed6904344efd2d808c5b2d873e7",
+    "source/FaultChoice.lean": "eacca202a56b3f44e499d1f5a7d3cf5f4064a51dfa55ab5475a13490d0a2ea87",
+    "source/LeanGoFsm.lean": "15c0ac43060321d2407b5eacb6f06086d675fac4ef8d4f321761b97efbf743fc",
+    "source/LeanGoFsm/Completion.lean": "b5153110d44acdd6e917aab0840c667c96c9bbc38ded18b861009db96e124bab",
+    "source/LeanGoFsm/Core.lean": "044f4b5ebd4a326630f66973611d71ef4a0059fe382582322148ec0325c3dfa6",
+    "source/LeanGoFsm/DSL.lean": "3746fe5d164b2d36a2a4cc16f5662d62b467b6c59eb4720e76363a91cf32dcdd",
+    "source/LeanGoFsm/Deferral.lean": "d0aa9b7eedb74696b72c109ed043d91faa97e37b4abf1f028c6d070405deb30e",
+    "source/LeanGoFsm/Effects.lean": "565ef63bf17cd123614994301c044cc846ce1fb88d34009f08b299a8905a8131",
+    "source/LeanGoFsm/Explanation.lean": "ee9c20c29ce5d39f62c78c4c9d4f7fd5e5d6c0c54fe51ee4f881e8b9895d6b6e",
+    "source/LeanGoFsm/GuardedChoice.lean": "f6411a95fc73ff1291fbe3ad1084a1237c81b21a7c2a377298cca06a75bf7d29",
+    "source/LeanGoFsm/Inputs.lean": "3f0ac5043508635832e586c0ef5c6788af5868b1ef851422ec886a2edfa4df60",
+    "source/LeanGoFsm/Mailbox.lean": "6c397dc3f1203de06bea22d624b8888560a29f8168f5385a7c1d39c0c58467a9",
+    "source/LeanGoFsm/Migration.lean": "dc50aa7b9843141e00993d6932a87463490884ede1c3ab90da7de38a9bd00f5b",
+    "source/LeanGoFsm/OnChange.lean": "f3a857243ea6b633f08a7237843809ee6196c85b836034640b9d01b5b12b5d82",
+    "source/LeanGoFsm/ParallelCompletion.lean": "3299c2b51d7acef062fd78e9c0e2b7c29aad4c03397945a709cbcda800e4b21a",
+    "source/LeanGoFsm/Product.lean": "2bcdc87a00f969bfb0296d112a57b45b8a1448a11a84a751e5a0af006b29c541",
+    "source/LeanGoFsm/ProductTable.lean": "4c602a3ef1865b2803331f2b76eaeaf91af49efb019dd5ac43ffc5a431ae95ba",
+    "source/LeanGoFsm/Properties.lean": "c1c3ea1ff99b4215dff1e3e57d04da80ce07d01d247bfaa492d3bb4230291f00",
+    "source/LeanGoFsm/Raised.lean": "a2d7f8dfe8cebbbd6be64870b107a24a83683161d98ec40c8832581ef4a766d0",
+    "source/LeanGoFsm/Regions.lean": "1fc74afef9374dda85c71ae78f8c20463baf9032507dfe6d5ea5bc1ce43cd107",
+    "source/LeanGoFsm/Specialize.lean": "50531e2375e34ddff4dd267dfae133d5045a29f5c6e9f943454568f10d3a8894",
+    "source/LeanGoFsm/Statechart.lean": "40b7785d89628812fa4ccdec2a31cbee854a3ab990959c0a66335dde5a7434c0",
+    "source/LeanGoFsm/Subchart.lean": "dbf249672769d767174cfc031a99a2738f469e1f829582aef0c4c4c0e5ca35a6"
+  },
+  "roots": [
+    "DeployGate.enabled",
+    "DeployGate.initialState",
+    "DeployGate.stepResult"
+  ],
+  "schema": "lean-go-proof-evidence/v3",
+  "tool_inputs": {
+    "producer/LeanGo/Proofs/Check.lean": "18424adfd8114a2d3ded2f064a4be53199d3c3f2b06b2da3ab73d9394c3b3fbd",
+    "producer/lean-toolchain": "582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a",
+    "tool/lean-go/pipeline": "0ab58ea43c0002036916072da849b4880bc297598e8a2ce6fd23fa79e62cf335",
+    "tool/lean-go/proofcheck": "1028c76cec315fee431dec9519cfdca41e8cc8898ca2b1ccd4e7db57efed1ad7"
+  }
+}

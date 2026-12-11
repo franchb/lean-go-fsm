@@ -1,0 +1,14 @@
+{
+  "schema": "lean-go-proof-contract/v1",
+  "source_dir": "source",
+  "proof_dir": "proof",
+  "module": "DeployGate",
+  "roots": ["DeployGate.initialState", "DeployGate.stepResult", "DeployGate.enabled"],
+  "claims": [
+    {"theorem": "DeployGateProofs.ordered_guards", "expected": "DeployGateContract.orderedGuards"},
+    {"theorem": "DeployGateProofs.boolean_agreement", "expected": "DeployGateContract.booleanAgreement"},
+    {"theorem": "DeployGateProofs.parallel_fault", "expected": "DeployGateContract.parallelFault"},
+    {"theorem": "DeployGateProofs.public_step", "expected": "DeployGateContract.publicStep"},
+    {"theorem": "DeployGateProofs.ready_sibling_fault", "expected": "DeployGateContract.readySiblingFault"}
+  ]
+}

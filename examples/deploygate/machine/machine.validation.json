@@ -1,0 +1,242 @@
+{
+ "schema": "lean-go-validation/v3",
+ "module": "DeployGate",
+ "roots": [
+  "DeployGate.enabled",
+  "DeployGate.initialState",
+  "DeployGate.stepResult"
+ ],
+ "status": "completed",
+ "ir_file_matches": true,
+ "ir_sha256": "5e98ff277b9d98ebcc340958f830681a3e4cc3cc816619ee2e0c15ee09fce6fb",
+ "lean_version": "4.36.0",
+ "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+ "budget": {
+  "heartbeats": 200000,
+  "timeout_ms": 120000,
+  "memory_mb": 4096,
+  "process_timeout_ms": 3600000
+ },
+ "library": {
+  "producer/LeanGo/Validate.lean": "7830c3286b8a079fed88fe503cf01415e6be8a56750b22e71d1390a4ca9fe668",
+  "producer/LeanGo/Validate/Attr.lean": "921c765cd3d6b1d545b736cd6543b57835a3781fef49f6dc8c894268c42d0ccd",
+  "producer/LeanGo/Validate/Command.lean": "0d339efde8f8a40e9929b601773a163a2fe498e968aa08cc92f7ae7103707a74",
+  "producer/LeanGo/Validate/Meta.lean": "d48de3a6582762bd0b2c3d2c32a16eff0b0a7bc5427e0c947ee4d64d2f340a14",
+  "producer/LeanGo/Validate/Meta/Axioms.lean": "790d7bc6a6098f85e8910c31f708f65a1189afa5b06a7a753c9d5784e6171320",
+  "producer/LeanGo/Validate/Meta/Derive.lean": "dbf13a8a75c3e71d3c5c5bbbb06d9687bbb766699bdc0577d6fbf5720a0f65fd",
+  "producer/LeanGo/Validate/Meta/Load.lean": "0577ddf48ec969a97c6c5f0ffdb7f87d399a0cd46921778e9f193c8215707d86",
+  "producer/LeanGo/Validate/Meta/Tactic.lean": "c748899c721685aa7d3e4a693738e4617045afae8b9fff620efe3979e46652a4",
+  "producer/LeanGo/Validate/Prim.lean": "589a0dd044cb6f05880df329d048048dcacf7b0b8b976d24e9840646baa27ee6",
+  "producer/LeanGo/Validate/Semantics.lean": "931ca0afa704842954cf28127d917a68b0eb6b5902a813354180491fe3b7ba44",
+  "producer/LeanGo/Validate/Soundness.lean": "e77e6ebfce735dd1be5f935f8071417842ed1899025cb2fad2aa9188666da8b4",
+  "producer/LeanGo/Validate/Spec.lean": "d93b152c7319d94dd21a8c131c44cb9a5c5a9b8d87bae6fdec079faf602a846d",
+  "producer/LeanGo/Validate/Syntax.lean": "c648dce4dbd711439d6a0bfb600bbba47ecfd0d96a02d6555f3e08563f5974d3",
+  "producer/LeanGo/Validate/Value.lean": "988344d71b95ffbbb301a96acaa1ae337e0f7e5f9b19747a778e5e5c44c8d0f2",
+  "tool/lean-go/validate": "b537b2e2ae6d81287054a9bd46f172d56ff667de316e01f74fec7f487c95d0e6"
+ },
+ "program": "LeanGo.Validated.prog",
+ "specification_list": "LeanGo.Validated.spec",
+ "encodings": [
+  {
+   "type": "DeployGate.Action",
+   "status": "available"
+  },
+  {
+   "type": "DeployGate.Actions",
+   "status": "available"
+  },
+  {
+   "type": "DeployGate.Event",
+   "status": "available"
+  },
+  {
+   "type": "DeployGate.State",
+   "status": "available"
+  },
+  {
+   "type": "DeployGate.Result",
+   "status": "available"
+  }
+ ],
+ "functions": [
+  {
+   "name": "DeployGate.enabled",
+   "params": [
+    "DeployGate.State",
+    "DeployGate.Event"
+   ],
+   "result": "Bool",
+   "kind": "source",
+   "source_owner": "DeployGate.enabled",
+   "specification": "DeployGate.enabled",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_0",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec) LeanGo.Validated.prog.«DeployGate.enabled»)\n  DeployGate.enabled",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "DeployGate.initialState",
+   "params": [],
+   "result": "DeployGate.State",
+   "kind": "source",
+   "source_owner": "DeployGate.initialState",
+   "specification": "DeployGate.initialState",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_1",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec)\n    LeanGo.Validated.prog.«DeployGate.initialState»)\n  DeployGate.initialState",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "DeployGate.stepResult",
+   "params": [
+    "DeployGate.State",
+    "DeployGate.Event"
+   ],
+   "result": "DeployGate.Result",
+   "kind": "source",
+   "source_owner": "DeployGate.stepResult",
+   "specification": "DeployGate.stepResult",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_2",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec)\n    LeanGo.Validated.prog.«DeployGate.stepResult»)\n  DeployGate.stepResult",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  }
+ ],
+ "programs": [
+  {
+   "root": "DeployGate.enabled",
+   "closure": [
+    "DeployGate.enabled"
+   ],
+   "status": "proved",
+   "prefixed_theorem": "LeanGo.Validated.prefixed_0",
+   "theorem": "LeanGo.Validated.sound_0",
+   "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"DeployGate.enabled\")\n    DeployGate.enabled",
+   "explicit_theorem": "LeanGo.Validated.explicit_0",
+   "explicit_statement": "∀ (n : Nat) (state : DeployGate.State) (event : DeployGate.Event) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"DeployGate.enabled\"\n        [LeanGo.Validate.Encode.encode state, LeanGo.Validate.Encode.encode event] =\n      some v →\n    v = LeanGo.Validate.Encode.encode (DeployGate.enabled state event)",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "witnesses": {
+    "status": "checked",
+    "fuel": 64,
+    "cases": [
+     {
+      "theorem": "LeanGo.Validated.witness_0_0",
+      "statement": "LeanGo.Validated.prog.run 64 \"DeployGate.enabled\"\n    [LeanGo.Validate.Encode.encode DeployGate.State.Staged, LeanGo.Validate.Encode.encode DeployGate.Event.Allow] =\n  some (LeanGo.Validate.Encode.encode (DeployGate.enabled DeployGate.State.Staged DeployGate.Event.Allow))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_0_1",
+      "statement": "LeanGo.Validated.prog.run 64 \"DeployGate.enabled\"\n    [LeanGo.Validate.Encode.encode DeployGate.State.NotesReady, LeanGo.Validate.Encode.encode DeployGate.Event.Deny] =\n  some (LeanGo.Validate.Encode.encode (DeployGate.enabled DeployGate.State.NotesReady DeployGate.Event.Deny))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_0_2",
+      "statement": "LeanGo.Validated.prog.run 64 \"DeployGate.enabled\"\n    [LeanGo.Validate.Encode.encode DeployGate.State.Live, LeanGo.Validate.Encode.encode DeployGate.Event.Unavailable] =\n  some (LeanGo.Validate.Encode.encode (DeployGate.enabled DeployGate.State.Live DeployGate.Event.Unavailable))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_0_3",
+      "statement": "LeanGo.Validated.prog.run 64 \"DeployGate.enabled\"\n    [LeanGo.Validate.Encode.encode DeployGate.State.Review,\n      LeanGo.Validate.Encode.encode DeployGate.Event.PrepareNotes] =\n  some (LeanGo.Validate.Encode.encode (DeployGate.enabled DeployGate.State.Review DeployGate.Event.PrepareNotes))",
+      "status": "checked"
+     }
+    ]
+   }
+  },
+  {
+   "root": "DeployGate.initialState",
+   "closure": [
+    "DeployGate.initialState"
+   ],
+   "status": "proved",
+   "prefixed_theorem": "LeanGo.Validated.prefixed_1",
+   "theorem": "LeanGo.Validated.sound_1",
+   "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"DeployGate.initialState\")\n    DeployGate.initialState",
+   "explicit_theorem": "LeanGo.Validated.explicit_1",
+   "explicit_statement": "∀ (n : Nat) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"DeployGate.initialState\" [] = some v →\n    v = LeanGo.Validate.Encode.encode DeployGate.initialState",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "witnesses": {
+    "status": "checked",
+    "fuel": 64,
+    "cases": [
+     {
+      "theorem": "LeanGo.Validated.witness_1_0",
+      "statement": "LeanGo.Validated.prog.run 64 \"DeployGate.initialState\" [] = some (LeanGo.Validate.Encode.encode DeployGate.initialState)",
+      "status": "checked"
+     }
+    ]
+   }
+  },
+  {
+   "root": "DeployGate.stepResult",
+   "closure": [
+    "DeployGate.stepResult"
+   ],
+   "status": "proved",
+   "prefixed_theorem": "LeanGo.Validated.prefixed_2",
+   "theorem": "LeanGo.Validated.sound_2",
+   "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"DeployGate.stepResult\")\n    DeployGate.stepResult",
+   "explicit_theorem": "LeanGo.Validated.explicit_2",
+   "explicit_statement": "∀ (n : Nat) (state : DeployGate.State) (event : DeployGate.Event) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"DeployGate.stepResult\"\n        [LeanGo.Validate.Encode.encode state, LeanGo.Validate.Encode.encode event] =\n      some v →\n    v = LeanGo.Validate.Encode.encode (DeployGate.stepResult state event)",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "witnesses": {
+    "status": "checked",
+    "fuel": 64,
+    "cases": [
+     {
+      "theorem": "LeanGo.Validated.witness_2_0",
+      "statement": "LeanGo.Validated.prog.run 64 \"DeployGate.stepResult\"\n    [LeanGo.Validate.Encode.encode DeployGate.State.Staged, LeanGo.Validate.Encode.encode DeployGate.Event.Allow] =\n  some (LeanGo.Validate.Encode.encode (DeployGate.stepResult DeployGate.State.Staged DeployGate.Event.Allow))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_2_1",
+      "statement": "LeanGo.Validated.prog.run 64 \"DeployGate.stepResult\"\n    [LeanGo.Validate.Encode.encode DeployGate.State.NotesReady, LeanGo.Validate.Encode.encode DeployGate.Event.Deny] =\n  some (LeanGo.Validate.Encode.encode (DeployGate.stepResult DeployGate.State.NotesReady DeployGate.Event.Deny))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_2_2",
+      "statement": "LeanGo.Validated.prog.run 64 \"DeployGate.stepResult\"\n    [LeanGo.Validate.Encode.encode DeployGate.State.Live, LeanGo.Validate.Encode.encode DeployGate.Event.Unavailable] =\n  some (LeanGo.Validate.Encode.encode (DeployGate.stepResult DeployGate.State.Live DeployGate.Event.Unavailable))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_2_3",
+      "statement": "LeanGo.Validated.prog.run 64 \"DeployGate.stepResult\"\n    [LeanGo.Validate.Encode.encode DeployGate.State.Review,\n      LeanGo.Validate.Encode.encode DeployGate.Event.PrepareNotes] =\n  some (LeanGo.Validate.Encode.encode (DeployGate.stepResult DeployGate.State.Review DeployGate.Event.PrepareNotes))",
+      "status": "checked"
+     }
+    ]
+   }
+  }
+ ],
+ "summary": {
+  "functions": 3,
+  "proved": 3,
+  "failed": 0,
+  "not_attempted": 0,
+  "roots": 3,
+  "roots_proved": 3,
+  "roots_witnessed": 3
+ }
+}
