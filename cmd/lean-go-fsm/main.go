@@ -20,7 +20,7 @@ const usage = `usage: lean-go-fsm gen <machine.lean> -o <dir>
        lean-go-fsm import-looplab <file.go> <factory> -o <model-dir>
        lean-go-fsm import-stateless <file.go> <factory> -o <model-dir>
        lean-go-fsm export <machine.lean>
-       lean-go-fsm fixtures [--typed [--reasons]] <machine.lean>
+       lean-go-fsm fixtures [--complete | --typed [--reasons]] <machine.lean>
        lean-go-fsm graph <machine.lean|table.json>
        ` + diffUsage
 
@@ -45,7 +45,9 @@ func main() {
 	case len(args) > 0 && args[0] == "diff":
 		os.Exit(runDiff(args[1:], os.Stdout, os.Stderr))
 	case len(args) == 2 && args[0] == "fixtures":
-		err = writeFixtures(os.Stdout, args[1], fixtureDriver)
+		err = writeFixtures(os.Stdout, args[1], flatFixtureDriver(false))
+	case len(args) == 3 && args[0] == "fixtures" && args[1] == "--complete":
+		err = writeFixtures(os.Stdout, args[2], flatFixtureDriver(true))
 	case len(args) == 3 && args[0] == "fixtures" && args[1] == "--typed":
 		err = writeTypedFixtures(os.Stdout, args[2], false)
 	case len(args) == 4 && args[0] == "fixtures" && args[1] == "--typed" && args[2] == "--reasons":

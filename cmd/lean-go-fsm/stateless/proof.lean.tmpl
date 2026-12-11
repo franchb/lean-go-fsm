@@ -48,7 +48,7 @@ theorem enters_unique_leaf : entryAgreement := by
     exact ⟨leaf, found, path, unique_entry path⟩
   · intro s; cases s <;> decide +kernel
 
-theorem agrees_with_declarations : lookupAgreement := by
+{{if .Guarded}}{{template "guarded-proofs" .}}{{else}}theorem agrees_with_declarations : lookupAgreement := by
   refine ⟨?_, ?_, ?_⟩
   · decide +kernel
   · decide +kernel
@@ -71,5 +71,5 @@ theorem agrees_on_traces : traceAgreement := by
   refine ⟨same, quiet, ?_, ?_⟩
   · intro n; rw [← same]; exact active_membership _ n
   · intro e; rw [← same]; exact (agrees_with_declarations.2.2 _ e).1
-
+{{end}}
 end {{.Module}}Proofs

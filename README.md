@@ -102,9 +102,13 @@ func NewLink() *stateless.StateMachine {
 
 From `offline`, `connect` enters `connected → negotiating → hello`. The explicit `recover` target goes directly to `open`. The nearest declaration handles a trigger. On `disconnect`, `hello` inherits the transition to `offline` and `open` accepts the trigger and stays put. Both also inherit the ignored `heartbeat`, which keeps the current leaf and emits no actions. In `offline`, `heartbeat` is disabled.
 
-The importer reads a parameterless factory that creates and returns one machine. Its name starts with an ASCII letter and may contain letters, digits and underscores. Use literal UTF-8 string labels and declare at least one trigger with `Permit` or `Ignore`. Chain `Configure`, `SubstateOf`, `InitialTransition` and guard-free `Permit` or `Ignore` calls, or bind a configuration to a local with `:=`. Start the machine in a leaf. A composite used as a destination needs an `InitialTransition` to one immediate child, continuing to a leaf. A composite used only for grouping needs no default. An invalid child, an incomplete entry chain, guards, callbacks, dynamic destinations, conflicting declarations and cycles produce source-located errors.
+The importer reads a parameterless factory that creates and returns one machine. Its name starts with an ASCII letter and may contain letters, digits and underscores. Use literal UTF-8 string labels and declare at least one trigger with `Permit` or `Ignore`. Chain `Configure`, `SubstateOf`, `InitialTransition` and `Permit` or `Ignore` calls, or bind a configuration to a local with `:=`. Start the machine in a leaf. A composite used as a destination needs an `InitialTransition` to one immediate child, continuing to a leaf. A composite used only for grouping needs no default. An invalid child, an incomplete entry chain, entry or exit callbacks, dynamic destinations, conflicting declarations and cycles produce source-located errors.
 
 The proof contract retains the factory's original parents, initial children, permits and ignores. Lean checks that each destination enters a unique leaf, that explicit leaf targets enter themselves, and that dispatch agrees with those declarations for every event trace, including final state, ancestry membership, enabled triggers and emitted actions. Run `bash tests/stateless/verify.sh` to generate into a separate Go module, compare every leaf and trigger with Stateless v1.8.0 using `go test`, and exercise invalid imports. [Go fixture and comparison](tests/stateless)
+
+Dispatch each guarded factory trigger with one Go `uint8` argument. The guard syntax uses Go’s predeclared types. The importer checks package files, including build-tag variants, for shadowing declarations. Supply inline guards to `Permit` or `Ignore` with the signature `func(_ context.Context, args ...any) bool`. Compare `args[0].(uint8)` or `args[0].(byte)` with integer literals from 0 to 255 using `==`, `!=`, `<`, `<=`, `>` or `>=`. You can bind the argument to a local with `:=`, join comparisons with `&&`, or pass several guards to the same declaration. A failed child guard lets the parent handle the trigger. A matching child ignore accepts it and keeps the active leaf. The importer reports the first overlapping byte for conflicting declarations at one node.
+
+In the three-trigger example, `input := model.InputScore(3)` constructs a scored trigger. A factory with just one declared trigger exposes its byte as `input := model.Input{Field0: 3}`. Use `model.EnabledTrigger(state, input)` to check it and `model.StepTrigger(state, input)` to dispatch it. The low-level `Step` and `Enabled` operations work on synthetic route IDs. The guarded proof contract checks local uniqueness for every byte, selection of the nearest eligible declaration, and agreement on each acceptance bit, final leaf and ordered actions for every finite input sequence. The external Go test compares both dispatches and ancestor membership across all 256 arguments for every reachable leaf and trigger. [Guarded factory](tests/stateless/guarded.go) · [Go comparison](tests/stateless/guarded_test.go)
 
 ## Hierarchical machines
 
@@ -415,6 +419,15 @@ The versioned JSON object contains `schema` (`lean-go-fsm/fixtures/v1`), `machin
 The exporter builds a path from startup to each reachable state, extending it once for each handled event. Before publishing JSON, Lean's kernel checks that every step replays from its case's initial state and that every reachable pair with `enabled state event = true` occurs in a case. This includes explicitly handled silent self-loops. A machine with no reachable handlers exports an empty case list. The coverage claim applies to the finite control model. Use the typed exporter below to exercise payload guards and effect arguments.
 
 The [separate Go project](tests/consumer/go.mod) runs ten exported cases through its [checkout HTTP handler](tests/consumer/checkout/handler.go) and records delivered actions. The suite checks that shipping followed by delivery emits `Confirm` before `CloseOrder`. A regression test routes `POST /pay` to cancellation and verifies that the fixture catches the wrong state and action. [Consumer tests](tests/consumer/checkout/handler_test.go)
+
+To check refused commands too, export the complete suite.
+
+```sh
+lean-go-fsm fixtures --complete examples/order/source/Order.lean > tests/consumer/checkout/testdata/order-complete.json
+go -C tests/consumer test -v ./checkout
+```
+
+Each row in `lean-go-fsm/fixtures/v2` adds an `enabled` Boolean. Use it to check the dispatch outcome even when a handled self-loop and a refusal have the same state and effects. Lean checks that every reachable state and declared event occur together as the final step of a case, that its prefix contains only handled commands, and that every row agrees with the model. The order suite covers all 30 pairs. The checkout test checks HTTP 200 on its ten handled commands, HTTP 409 on its twenty refusals, the resulting state, and the effects delivered in order.
 
 ### Test payload guards and effect arguments
 

@@ -5,7 +5,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 export GOWORK=off
 (cd "$here/../.." && go build -o "$work/lean-go-fsm" ./cmd/lean-go-fsm)
-cp "$here"/{go.mod,go.sum,dynamic.go,link.go,link_test.go} "$work/"
+cp "$here"/{go.mod,go.sum,dynamic.go,link.go,link_test.go,guarded.go,guarded_test.go} "$work/"
 cd "$work"
 export PATH="$work:$PATH"
 go generate ./...
@@ -27,3 +27,13 @@ sed 's/InitialTransition("negotiating")/InitialTransition("hello")/' link.go > g
 reject grandchild.go NewLink 'initial target "hello" must be an immediate child of "connected"'
 sed 's/\.InitialTransition("hello")//' link.go > incomplete.go
 reject incomplete.go NewLink 'cannot enter "connected": "negotiating" is a composite without an initial child'
+
+# At byte 2 this added ignore conflicts with the child's score permit.
+sed '/return sm/i\  review.Ignore("score", func(_ context.Context, args ...any) bool { return args[0].(byte) <= 2 })' guarded.go > overlap.go
+reject overlap.go Routing 'duplicate declaration for "review" on "score" at byte 2'
+
+# A package type named byte changes interface equality with the literal 2.
+mkdir shadowed
+cp guarded.go shadowed/
+printf 'package link\ntype byte = interface{}\n' > shadowed/types.go
+reject shadowed/guarded.go Routing 'expected predeclared byte; shadowed by type at shadowed/types.go:'

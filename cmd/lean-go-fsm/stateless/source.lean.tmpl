@@ -4,13 +4,13 @@ open LeanGoFsm
 
 private def table : FlatTable where
   states := [{{range $i, $s := .Leaves}}{{if $i}}, {{end}}"{{ctor $s.Name}}"{{end}}]
-  events := [{{range $i, $e := .Events}}{{if $i}}, {{end}}"{{ctor $e}}"{{end}}]
+  events := [{{if .Guarded}}"Refused"{{range $i, $_ := .Declarations}}, "Route{{$i}}"{{end}}{{else}}{{range $i, $e := .Events}}{{if $i}}, {{end}}"{{ctor $e}}"{{end}}{{end}}]
   actions := ["NoAction"]
   initial := "{{ctor .Initial}}"
   startup := []
   rows := [
 {{- range $i, $r := .Rows}}{{if $i}},{{end}}
-    ⟨"{{ctor $r.Source}}", "{{ctor $r.Event}}", "{{ctor $r.Target}}", []⟩{{end}}]
+    ⟨"{{ctor $r.Source}}", "{{if $.Guarded}}{{$r.Event}}{{else}}{{ctor $r.Event}}{{end}}", "{{ctor $r.Target}}", []⟩{{end}}]
 
 private def membership : DSL.NodePaths where
   nodes := [{{range $i, $n := .Nodes}}{{if $i}}, {{end}}"{{ctor $n}}"{{end}}]
@@ -18,4 +18,25 @@ private def membership : DSL.NodePaths where
 {{- range $i, $s := .Leaves}}{{if $i}},{{end}}
     ("{{ctor $s.Name}}", [{{range $j, $n := $s.Path}}{{if $j}}, {{end}}"{{ctor $n}}"{{end}}]){{end}}]
 
-specialize_fsm {{.Module}} from table with_nodes membership
+specialize_fsm {{.Module}} from table with_nodes membership{{if .Guarded}}
+
+namespace {{.Module}}
+
+inductive Input where
+{{- range .Events}}
+  | {{ctor .}} (value : UInt8){{end}}
+  deriving DecidableEq, Repr
+
+/-- Route identities distinguish same-target declarations. The first eligible
+candidate is chosen along the active leaf's path toward the root. -/
+def classify : State → Input → Event
+{{- range $d := .Dispatch}}
+  | .{{ctor $d.Leaf}}, .{{ctor $d.Event}} {{if gt (len $d.Intervals) 1}}x{{else}}_{{end}} =>
+    {{range $d.Intervals}}{{if lt .Limit 256}}if x < {{.Limit}} then {{end}}{{if lt .Route 0}}.Refused{{else}}.Route{{.Route}}{{end}}{{if lt .Limit 256}} else
+    {{end}}{{end}}{{end}}
+
+def enabledTrigger (s : State) (i : Input) : Bool := enabled s (classify s i)
+
+def stepTrigger (s : State) (i : Input) : Result := stepResult s (classify s i)
+
+end {{.Module}}{{end}}
