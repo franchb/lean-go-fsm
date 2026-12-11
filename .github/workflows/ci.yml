@@ -3,24 +3,14 @@ on: [pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
-  verify:
+  model-tests:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
-        with:
-          go-version: '1.27.4'
-          cache: false
-      - name: Install Lean 4.36.0
-        run: |
-          curl --fail --location --retry 3 https://github.com/leanprover/lean4/releases/download/v4.36.0/lean-4.36.0-linux.tar.zst -o "$RUNNER_TEMP/lean.tar.zst"
-          echo "2b7ab1ed8b92d2e6abfaf41344823b510064dbc9c0260cac73eb496ab2dea6eb  $RUNNER_TEMP/lean.tar.zst" | sha256sum --check
-          mkdir "$RUNNER_TEMP/lean"
-          tar --zstd -xf "$RUNNER_TEMP/lean.tar.zst" -C "$RUNNER_TEMP/lean" --strip-components=1
-          echo "$RUNNER_TEMP/lean/bin" >> "$GITHUB_PATH"
+      - uses: ./.github/actions/setup-fsm
       - run: lake build
       - run: lake env lean tests/DSL.lean
       - run: lake env lean tests/GuardedChoice.lean
@@ -42,6 +32,9 @@ jobs:
         run: |
           go run ./cmd/lean-go-fsm fixtures examples/order/source/Order.lean > "$RUNNER_TEMP/order-fixtures.json"
           diff -u tests/consumer/checkout/testdata/order.json "$RUNNER_TEMP/order-fixtures.json"
+          go run ./cmd/lean-go-fsm fixtures --complete examples/order/source/Order.lean > "$RUNNER_TEMP/order-complete.json"
+          diff -u tests/consumer/checkout/testdata/order-complete.json "$RUNNER_TEMP/order-complete.json"
+          go test -tags fixturecheck -count=1 -run '^TestFlatFixture' ./cmd/lean-go-fsm
           bash tests/consumer/verify-typed-fixtures.sh
           go -C tests/consumer test -count=1 ./...
       - name: Import a looplab Go table and compare every state and event
@@ -56,6 +49,15 @@ jobs:
       - run: bash tests/consumer/verify-ctoridx.sh
       - name: Reject automatic and self-raising checkout cycles before generation
         run: bash tests/consumer/verify-completion-cycle.sh
+
+  upgrades:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-fsm
       - name: Migrate alpha.6 upload and connection snapshots with the same Go helper
         run: bash tests/upgrade/verify.sh
       - name: Recover effects from published alpha.14 and alpha.21 upload workers
@@ -64,6 +66,18 @@ jobs:
         run: bash tests/upgrade/typed.sh --effects
       - name: Restore a released typed snapshot and reject incompatible timer arguments
         run: bash tests/upgrade/typed-migration.sh
+      - name: Check public rejection codes across generated upload versions
+        run: bash tests/upgrade/reasons.sh
+
+  generated:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-fsm
+      - run: lake build
       - name: Regenerate graphs and compare all edges with the public Go machines
         run: |
           if ! command -v dot >/dev/null; then
@@ -100,3 +114,15 @@ jobs:
             diff -u "${input%.events}.txt" "$RUNNER_TEMP/upload.txt"
           done
           UPLOAD_ORACLE="$PWD/.lake/build/bin/uploadOracle" go test -count=1 -run '^$' -fuzz '^FuzzStep$' -fuzztime=10s ./examples/upload
+
+  verify:
+    needs: [model-tests, upgrades, generated]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require all verification jobs to pass
+        env:
+          MODEL_TESTS: ${{ needs['model-tests'].result }}
+          UPGRADES: ${{ needs.upgrades.result }}
+          GENERATED: ${{ needs.generated.result }}
+        run: test "$MODEL_TESTS" = success && test "$UPGRADES" = success && test "$GENERATED" = success

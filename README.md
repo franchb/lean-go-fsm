@@ -420,6 +420,15 @@ The exporter builds a path from startup to each reachable state, extending it on
 
 The [separate Go project](tests/consumer/go.mod) runs ten exported cases through its [checkout HTTP handler](tests/consumer/checkout/handler.go) and records delivered actions. The suite checks that shipping followed by delivery emits `Confirm` before `CloseOrder`. A regression test routes `POST /pay` to cancellation and verifies that the fixture catches the wrong state and action. [Consumer tests](tests/consumer/checkout/handler_test.go)
 
+To check refused commands too, export the complete suite.
+
+```sh
+lean-go-fsm fixtures --complete examples/order/source/Order.lean > tests/consumer/checkout/testdata/order-complete.json
+go -C tests/consumer test -v ./checkout
+```
+
+Each row in `lean-go-fsm/fixtures/v2` adds an `enabled` Boolean. Use it to check the dispatch outcome even when a handled self-loop and a refusal have the same state and effects. Lean checks that every reachable state and declared event occur together as the final step of a case, that its prefix contains only handled commands, and that every row agrees with the model. The order suite covers all 30 pairs. The checkout test checks HTTP 200 on its ten handled commands, HTTP 409 on its twenty refusals, the resulting state, and the effects delivered in order.
+
 ### Test payload guards and effect arguments
 
 ```sh
@@ -565,6 +574,10 @@ The first difference includes availability before dispatch and the state, data, 
 The upload upgrade fixture changes the accepted part range to 1–10,000. The finite tables are identical. Typed replay detects divergence at 0 and 10,001 and agreement at 1 and 10,000. From a waiting snapshot, both versions ignore a stale acknowledgement, then emit `CancelTimer` followed by `Commit` for the matching one. Run `bash tests/upgrade/typed.sh` to reproduce the comparison. [Go adapters and assertions](tests/upgrade/testdata/typed_test.go)
 
 For models emitting typed effects, use `replay.CompareEffects` with an `EffectAdapter` for each version. Supply equality functions for both the normalized data and the effects. Compare each effect’s kind and captured arguments in emission order. In the [timer upgrade test](tests/upgrade/testdata/effects_test.go), both packages enter the same state with attempt 7 and emit `ArmTimer`. Comparing arguments reveals that the candidate armed attempt 0. Run `bash tests/upgrade/typed.sh --effects` to check both examples.
+
+For handlers that expose rejection codes, use `replay.CompareExplained`. Each adapter calls its version's `ExplainInput`, maps its reason constructors to stable public IDs, and returns the successor session and ordered effects. A difference reports the first input index and both public observations. Run `bash tests/upgrade/reasons.sh` to compare independently generated upload machines. The same saved attempt accepts a constructor rename that maps to `stale-ack` and detects a change from `stale-ack` to `future-ack`.
+
+`LeanGoFsm.Migration.Explained.Contract` extends the ordinary migration contract with equality of those IDs on related sessions. Its `after_restore` theorem covers every finite continuation, including silent refusals. The `toContract` projection gives the ordinary contract and `erase_run` recovers its per-input observation trace. [Lean contract](Lean/LeanGoFsm/Migration.lean)
 
 ### Prove compatibility after a typed snapshot migration
 

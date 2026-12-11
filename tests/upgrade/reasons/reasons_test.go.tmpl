@@ -1,0 +1,40 @@
+package reasons_test
+
+import (
+	"encoding/json"
+	"reflect"
+	"testing"
+
+	"example.org/reasons/changed"
+	"example.org/reasons/original"
+	m "example.org/reasons/original/machine"
+	"example.org/reasons/renamed"
+	"example.org/reasons/shared"
+	"github.com/franchb/lean-go-fsm/replay"
+)
+
+func equal[T comparable](a, b T) bool { return a == b }
+
+func TestPublicReasonsAfterRestore(t *testing.T) {
+	s, _ := original.Start()
+	s, _ = s.Apply(m.InputBegin(42))
+	s, _ = s.Apply(m.InputSent(8))
+	b, err := json.Marshal(s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	inputs := []uint64{9, 7, 8}
+	renamedDiff, err := replay.CompareExplained(b, inputs, original.Adapter(), renamed.Adapter(), equal[shared.Data], equal[shared.Effect])
+	if err != nil || renamedDiff != nil {
+		t.Fatalf("rename: diff %+v, err %v", renamedDiff, err)
+	}
+	diff, err := replay.CompareExplained(b, inputs, original.Adapter(), changed.Adapter(), equal[shared.Data], equal[shared.Effect])
+	if err != nil || diff == nil {
+		t.Fatalf("changed reason: diff %+v, err %v", diff, err)
+	}
+	if diff.Index != 1 || diff.Input != 7 || diff.Old.Reason != "stale-ack" || diff.New.Reason != "future-ack" ||
+		!reflect.DeepEqual(diff.Old.EffectObservation, diff.New.EffectObservation) || diff.Old.Enabled {
+		t.Fatalf("unexpected replay difference: %+v", diff)
+	}
+	t.Logf("input %d, Ack(42,%d): %s -> %s", diff.Index, diff.Input, diff.Old.Reason, diff.New.Reason)
+}
