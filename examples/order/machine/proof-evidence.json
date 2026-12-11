@@ -111,6 +111,42 @@
     },
     {
       "axioms": [
+        "propext"
+      ],
+      "expected": "OrderOutcomes.Contract.failedSave",
+      "name": "OrderOutcomes.Proofs.failed_save",
+      "statement": "∀ (box : OrderOutcomes.Mailbox), Eq OrderOutcomes.Mailbox (OrderOutcomes.consume box Bool.false) box"
+    },
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "OrderOutcomes.Contract.firstDecision",
+      "name": "OrderOutcomes.Proofs.first_decision",
+      "statement": "∀ (box : OrderOutcomes.Mailbox) (id : String) (r : OrderOutcomes.Receipt), Eq (Option OrderOutcomes.Receipt) (OrderOutcomes.lookup box id) (Option.some OrderOutcomes.Receipt r) → ∀ (ops : List OrderOutcomes.Operation), let after : OrderOutcomes.Mailbox := OrderOutcomes.run box ops; And (Eq (Option OrderOutcomes.Receipt) (OrderOutcomes.lookup after id) (Option.some OrderOutcomes.Receipt r)) (Eq (Prod OrderOutcomes.Mailbox (Option OrderOutcomes.Receipt)) (OrderOutcomes.admit after id (OrderOutcomes.Command.event (OrderOutcomes.Receipt.command r))) (Prod.mk OrderOutcomes.Mailbox (Option OrderOutcomes.Receipt) after (Option.some OrderOutcomes.Receipt r)))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "OrderOutcomes.Contract.savedStep",
+      "name": "OrderOutcomes.Proofs.saved_step",
+      "statement": "∀ (box : OrderOutcomes.Mailbox) (c : OrderOutcomes.Command) (rest : List OrderOutcomes.Command), Eq (List OrderOutcomes.Command) (OrderOutcomes.Mailbox.pending box) (List.cons OrderOutcomes.Command c rest) → let after : OrderOutcomes.Mailbox := OrderOutcomes.consume box Bool.true; let expected : Prod Order.State (List Order.Action) := Order.step (OrderOutcomes.Mailbox.state box) (OrderOutcomes.Command.event c); And (Eq (List OrderOutcomes.Command) (OrderOutcomes.Mailbox.pending after) rest) (And (Eq Order.State (OrderOutcomes.Mailbox.state after) (Prod.fst Order.State (List Order.Action) expected)) (And (Eq (List OrderOutcomes.Receipt) (OrderOutcomes.Mailbox.receipts after) (HAppend.hAppend (List OrderOutcomes.Receipt) (List OrderOutcomes.Receipt) (List OrderOutcomes.Receipt) (instHAppendOfAppend (List OrderOutcomes.Receipt) (List.instAppend OrderOutcomes.Receipt)) (OrderOutcomes.Mailbox.receipts box) (List.cons OrderOutcomes.Receipt (OrderOutcomes.Receipt.mk c (HAdd.hAdd Nat Nat Nat (instHAdd Nat instAddNat) (OrderOutcomes.Mailbox.version box) (OfNat.ofNat Nat 1 (instOfNatNat 1))) (Order.enabled (OrderOutcomes.Mailbox.state box) (OrderOutcomes.Command.event c))) (List.nil OrderOutcomes.Receipt)))) (Eq (List (Prod Nat Order.Action)) (OrderOutcomes.Mailbox.intents after) (HAppend.hAppend (List (Prod Nat Order.Action)) (List (Prod Nat Order.Action)) (List (Prod Nat Order.Action)) (instHAppendOfAppend (List (Prod Nat Order.Action)) (List.instAppend (Prod Nat Order.Action))) (OrderOutcomes.Mailbox.intents box) (List.map Order.Action (Prod Nat Order.Action) (fun (x : Order.Action) => Prod.mk Nat Order.Action (HAdd.hAdd Nat Nat Nat (instHAdd Nat instAddNat) (OrderOutcomes.Mailbox.version box) (OfNat.ofNat Nat 1 (instOfNatNat 1))) x) (Prod.snd Order.State (List Order.Action) expected))))))"
+    },
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "OrderOutcomes.Contract.storedDecision",
+      "name": "OrderOutcomes.Proofs.stored_decision",
+      "statement": "∀ (box : OrderOutcomes.Mailbox) (c : OrderOutcomes.Command) (rest : List OrderOutcomes.Command), Eq (List OrderOutcomes.Command) (OrderOutcomes.Mailbox.pending box) (List.cons OrderOutcomes.Command c rest) → Eq (Option OrderOutcomes.Receipt) (OrderOutcomes.lookup box (OrderOutcomes.Command.id c)) (Option.none OrderOutcomes.Receipt) → let after : OrderOutcomes.Mailbox := OrderOutcomes.consume box Bool.true; And (Eq (Option OrderOutcomes.Receipt) (OrderOutcomes.lookup after (OrderOutcomes.Command.id c)) (Option.some OrderOutcomes.Receipt (OrderOutcomes.Receipt.mk c (HAdd.hAdd Nat Nat Nat (instHAdd Nat instAddNat) (OrderOutcomes.Mailbox.version box) (OfNat.ofNat Nat 1 (instOfNatNat 1))) (Order.enabled (OrderOutcomes.Mailbox.state box) (OrderOutcomes.Command.event c))))) (Eq Nat (OrderOutcomes.Mailbox.version after) (HAdd.hAdd Nat Nat Nat (instHAdd Nat instAddNat) (OrderOutcomes.Mailbox.version box) (OfNat.ofNat Nat 1 (instOfNatNat 1))))"
+    },
+    {
+      "axioms": [
         "Quot.sound",
         "propext"
       ],
@@ -180,7 +216,7 @@
       "statement": "∀ (s : Order.State) (e : Order.Event), Exists Order.State (fun (t : Order.State) => Exists (List Order.Action) (fun (as : List Order.Action) => Eq (Prod Order.State (List Order.Action)) (Order.step s e) (Prod.mk Order.State (List Order.Action) t as)))"
     }
   ],
-  "contract_sha256": "5c2c1084f3fe064347fe040a6ca973249df95c0fa96da471515a8047e75800d4",
+  "contract_sha256": "372b2a7767b817691df7b4aec0881baefd4d8eb2b3b4d9c84b83b78e070b0633",
   "generated_manifest_sha256": "f8210f48c4020913e99029212828f5864356b12a203e2294f8046b4c06d3c0c4",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
@@ -193,6 +229,8 @@
     "proof/DurableAdmission.lean": "c46fb88e0e6ab0e63237a1cca8d07008960c081292eed52f41d1f585d99b6bde",
     "proof/DurableAdmissionProofs.lean": "ea9495a06c3ee3de84ef453db2f058ba3c47ce74435701575a74345ec8ea8002",
     "proof/OrderContract.lean": "88f6d235596a498fba7da4642bcf4bdc5b6c7448e99dc21ed3bea07089d0d166",
+    "proof/OrderOutcomeProofs.lean": "28013937f4c498084bbd0e82df8984b48e95006aa9de0fe3dd5942121014d0a1",
+    "proof/OrderOutcomes.lean": "bd8b8ccab4e33e20a86c5184fcd61e6523839d147370beb1986dd1d74a513b55",
     "proof/OrderProofs.lean": "11961cfbf2e479b166f2cdf66e345fd484e6426ed2453b1c56a5501e6a56a96c",
     "source/LeanGoFsm.lean": "2ab7564e18572f509e709ab9b6bc91f571186dca49da9a0916fddfe9767b536c",
     "source/LeanGoFsm/Completion.lean": "b5153110d44acdd6e917aab0840c667c96c9bbc38ded18b861009db96e124bab",

@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Verify the generator from a Go project with no dependency on the source checkout.
+# Generate and exercise an independent Go machine, then bind the durable order adapter to it.
 set -euo pipefail
+repo=$PWD
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 go build -o "$work/lean-go-fsm" ./cmd/lean-go-fsm
 cp -R examples/order/{source,proof,proof-contract.json} "$work/"
-# The existing order theorems still apply to this reordered, observably identical model.
+# The existing order theorems still apply after reordering the states and enabling silent Ship.
 sed -i 's/states \[Created, Paid/states [Paid, Created/; /Created on Pay/i\    Created on Ship => Created emits [],' "$work/source/Order.lean"
 cat >> "$work/source/Order.lean" <<'LEAN'
 namespace Order
@@ -98,3 +99,11 @@ jq -e '
   ([.cases[][-1] | select(.source == "Order.State.Created" and .event == "Order.Event.Ship" and .target == .source and .actions == [])] | length == 1) and
   all(.cases[][]; .source != "Order.State.Unreachable" and (.source != "Order.State.Created" or .event != "Order.Event.Deliver"))
 ' fixtures.json >/dev/null
+
+# Exercise the stock durable adapter against the generated silent Ship transition.
+module=github.com/franchb/lean-go-fsm
+go mod edit -replace="$module=$repo"
+mkdir durable
+sed "s|$module/examples/order/machine|example.org/orders/machine|" "$repo/examples/order/durable/store.go" > durable/store.go
+cp "$repo/tests/consumer/testdata/silentorder/receipt_test.go" .
+go test -mod=mod -count=1 -run '^TestSilentCommandReceipt$' .
