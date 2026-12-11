@@ -308,6 +308,14 @@ Serialize calls per instance. Persist `next` as one snapshot containing the cont
 
 Lean proves the queue bound, silent deferral, FIFO release, and that each admitted ID occurs exactly once across pending commands and completed deliveries. Release depends on the machine leaving the holding state. The connection proof checks arbitrary configuration payloads against the extracted connection step. The separate Go test fills the queue, rejects a third input, writes JSON to disk, and starts a fresh process that finishes the handshake and applies the original two settings. Run `go -C tests/consumer test -count=1 -run TestDeferredHandshakeRestart .`. [Lean model](Lean/LeanGoFsm/Deferral.lean) · [Connection contract](examples/connection/proof/ConnectionContract.lean) · [Go restart test](tests/consumer/deferral_test.go)
 
+### Retire a child activation's deferred commands
+
+Use `deferqueue.ScopedPolicy` when the caller can also handle the child's deferred commands. Supply the ordinary deferral policy and an `Activation` function. Return the same key throughout one invocation, a fresh key on re-entry, and `false` in the caller. The reconnect example persists its workflow ID and generation in the machine state. Its `ScopedSnapshot` also records which activation owns the pending queue. [Go policy](deferqueue/scoped.go)
+
+Moving from the proof phase to the hello phase releases configuration commands to the same child in FIFO order. When cancellation exits to the caller, `Dispatch` returns the retired commands in `Disposition.Discarded` with their original IDs and payloads. It checks the activation again after each replayed command. Commit the new snapshot and any dispositions that your application needs to retain together, then execute the delivered actions.
+
+The handshake contract accounts for each admitted ID as pending, delivered or discarded, including across modeled restore. The Go acceptance test restarts with two configurations queued, exercises both release and cancellation, re-enters the child and checks a second workflow. Run `bash tests/subchart/verify.sh`. [Lean contract](examples/subchart/proof/QueueContract.lean) · [Go restart test](tests/subchart/scoped_test.go)
+
 ## Bind asynchronous work to a state
 
 Use `childwork` when entering a parent state starts a job whose result may arrive after cancellation. Create one session per child slot with a stable instance ID, and persist it alongside the parent. For a document scanner, bind it to the parent's `Scanning` state.
