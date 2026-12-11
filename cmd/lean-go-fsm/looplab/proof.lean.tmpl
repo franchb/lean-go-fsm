@@ -8,4 +8,13 @@ theorem agrees_with_rows : {{.Module}}Contract.lookupAgreement := by
   · intro s e
     cases s <;> cases e <;> decide +kernel
 
-end {{.Module}}Proofs
+{{if .Hooks}}open {{.Module}} {{.Module}}Contract in
+theorem agrees_on_traces : traceAgreement := by
+  intro s es
+  induction es generalizing s with
+  | nil => rfl
+  | cons e es ih =>
+    obtain ⟨_, target, actions⟩ := agrees_with_rows.2 s e
+    simp only [observed, expected, ih, target, actions]
+
+{{end}}end {{.Module}}Proofs

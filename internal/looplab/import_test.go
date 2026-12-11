@@ -41,6 +41,14 @@ func TestExpandEventDeclarations(t *testing.T) {
 	}
 }
 
+func TestCallbackFreeFactoryUsingSecondImportAlias(t *testing.T) {
+	src := strings.Replace(factory, "import lib", "import first \"github.com/looplab/fsm\"\nimport lib", 1)
+	src += "\nvar _ = first.NewFSM\n"
+	if _, err := parseSource(t, src); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestRejectUnsupportedInput(t *testing.T) {
 	for _, tc := range []struct{ name, old, new, message string }{
 		{"duplicate source", `"idle","ready"`, `"idle","idle"`, "duplicate transition"},
@@ -65,5 +73,42 @@ func TestRejectUnsupportedInput(t *testing.T) {
 				t.Fatalf("expected %q error, got %v", tc.message, err)
 			}
 		})
+	}
+}
+
+func TestNotificationSubset(t *testing.T) {
+	src := strings.Replace(factory, "import lib", "import ctx \"context\"\nimport lib", 1)
+	src = strings.Replace(src, "NewDoor()", "NewDoor(emit func(string))", 1)
+	src = strings.Replace(src, "lib.Callbacks{}", `lib.Callbacks{
+		"after_event": func(ctx.Context, *lib.Event) { emit("notify") },
+		"before_wait": func(_ ctx.Context, _ *lib.Event) { emit("notify") },
+	}`, 1)
+	table, err := parseSource(t, src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := table.RowEffects(Row{"done", "wait", "done"}); !reflect.DeepEqual(got, []string{"notify", "notify"}) {
+		t.Fatalf("one effect ID registered on two hooks: %v", got)
+	}
+	// Upstream registers named state hooks only for endpoints of event descriptors.
+	orphan := strings.Replace(src, `NewFSM("idle"`, `NewFSM("orphan"`, 1)
+	orphan = strings.Replace(orphan, "before_wait", "leave_orphan", 1)
+	if _, err := parseSource(t, orphan); err == nil || !strings.Contains(err.Error(), "unknown state") {
+		t.Fatalf("accepted a hook that looplab ignores: %v", err)
+	}
+	for _, tc := range []struct{ old, replacement string }{
+		{"after_event", "wait"},
+		{"after_event", "after_unknown"},
+		{"after_event", "before_wait"},
+		{"ctx.Context", "other.Context"},
+		{"*lib.Event", "*other.Event"},
+		{`emit("notify")`, `emit("notify"); emit("again")`},
+		{`emit("notify")`, `emit(variable)`},
+		{`emit("notify")`, `go emit("notify")`},
+	} {
+		_, err := parseSource(t, strings.Replace(src, tc.old, tc.replacement, 1))
+		if err == nil {
+			t.Errorf("accepted %q in place of %q", tc.replacement, tc.old)
+		}
 	}
 }
