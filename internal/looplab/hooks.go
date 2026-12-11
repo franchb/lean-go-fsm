@@ -10,7 +10,16 @@ import (
 )
 
 // Hook uses an empty target for a general hook. Effect is the sink's literal argument.
-type Hook struct{ Phase, Target, Effect string }
+type Hook struct {
+	Phase, Target, Effect string
+	Veto                  *Veto
+}
+
+// Veto identifies the Boolean argument value that cancels a callback.
+type Veto struct {
+	When   bool
+	Reason string
+}
 
 func notificationSink(params *ast.FieldList) (string, error) {
 	if params.NumFields() == 0 {
@@ -58,10 +67,8 @@ func notificationEffect(expr ast.Expr, sink, pkg, contextPkg string) (string, er
 	return literal(call.Args[0])
 }
 
-func (t *Table) readHooks(callbacks *ast.CompositeLit, sink, pkg, contextPkg string) error {
-	if sink == "" && len(callbacks.Elts) != 0 {
-		return fmt.Errorf("callback-free factory requires an empty callback map; declare a func(string) notification sink for hooks")
-	}
+func (t *Table) readHooks(callbacks *ast.CompositeLit, sink, pkg, contextPkg, errorsPkg string) error {
+
 	seen := make(map[string]bool)
 	for _, expr := range callbacks.Elts {
 		kv, ok := expr.(*ast.KeyValueExpr)
@@ -95,13 +102,37 @@ func (t *Table) readHooks(callbacks *ast.CompositeLit, sink, pkg, contextPkg str
 		default:
 			return fmt.Errorf("unsupported notification hook %q", key)
 		}
-		effect, err := notificationEffect(kv.Value, sink, pkg, contextPkg)
-		if err != nil {
-			return fmt.Errorf("hook %q: %w", key, err)
+		hook := Hook{Phase: phase, Target: target}
+		if fn, ok := kv.Value.(*ast.FuncLit); ok && len(fn.Body.List) > 0 {
+			if cond, ok := fn.Body.List[len(fn.Body.List)-1].(*ast.IfStmt); ok {
+				if phase != "before" && phase != "leave" {
+					return fmt.Errorf("hook %q: veto requires a before or leave callback", key)
+				}
+				veto, effect, err := readVeto(fn, cond, sink, pkg, contextPkg, errorsPkg)
+				if err != nil {
+					return fmt.Errorf("hook %q: %w", key, err)
+				}
+				hook.Effect, hook.Veto = effect, &veto
+				t.Reasons = append(t.Reasons, veto.Reason)
+			}
 		}
-		t.Hooks = append(t.Hooks, Hook{phase, target, effect})
-		t.Effects = append(t.Effects, effect)
+		if hook.Veto == nil {
+			if sink == "" {
+				return fmt.Errorf("callback-free factory requires an empty callback map; declare a func(string) notification sink for hooks")
+			}
+			effect, err := notificationEffect(kv.Value, sink, pkg, contextPkg)
+			if err != nil {
+				return fmt.Errorf("hook %q: %w", key, err)
+			}
+			hook.Effect = effect
+		}
+		t.Hooks = append(t.Hooks, hook)
+		if hook.Effect != "" {
+			t.Effects = append(t.Effects, hook.Effect)
+		}
 	}
+	slices.Sort(t.Reasons)
+	t.Reasons = slices.Compact(t.Reasons)
 	slices.Sort(t.Effects)
 	t.Effects = slices.Compact(t.Effects)
 	return nil
@@ -109,13 +140,13 @@ func (t *Table) readHooks(callbacks *ast.CompositeLit, sink, pkg, contextPkg str
 
 // RowEffects expands a handled row in looplab's callback order. The lookup
 // keeps the named target distinct from the general hook's empty target.
-func (t Table) RowEffects(r Row) []string {
-	var out []string
+func (t Table) rowHooks(r Row) []Hook {
+	var out []Hook
 	add := func(phase, target string) {
 		for _, key := range []string{target, ""} {
 			for _, h := range t.Hooks {
 				if h.Phase == phase && h.Target == key {
-					out = append(out, h.Effect)
+					out = append(out, h)
 				}
 			}
 		}
@@ -127,4 +158,57 @@ func (t Table) RowEffects(r Row) []string {
 	}
 	add("after", r.Event)
 	return out
+}
+
+// RowEffects returns the notifications for a dispatch that passes every callback.
+func (t Table) RowEffects(r Row) []string {
+	var effects []string
+	for _, h := range t.rowHooks(r) {
+		if h.Effect != "" {
+			effects = append(effects, h.Effect)
+		}
+	}
+	return effects
+}
+
+func (t Table) NotificationHooks() []Hook {
+	var result []Hook
+	for _, h := range t.Hooks {
+		if h.Effect != "" {
+			result = append(result, h)
+		}
+	}
+	return result
+}
+
+type VetoCase struct {
+	Row
+	Flag    bool
+	Reason  string
+	Effects []string
+}
+
+func (t Table) VetoCases() []VetoCase {
+	var cases []VetoCase
+	for _, r := range t.Rows {
+		for _, flag := range []bool{false, true} {
+			var effects []string
+			for _, h := range t.rowHooks(r) {
+				if h.Effect != "" {
+					effects = append(effects, h.Effect)
+				}
+				if h.Veto != nil && h.Veto.When == flag {
+					cases = append(cases, VetoCase{r, flag, h.Veto.Reason, effects})
+					break
+				}
+			}
+		}
+	}
+	return cases
+}
+
+// HasVetoFallback reports whether an uncanceled or unavailable combination
+// remains outside the explicitly specialized veto cases.
+func (t Table) HasVetoFallback() bool {
+	return len(t.VetoCases()) < 2*len(t.States)*len(t.Events)
 }

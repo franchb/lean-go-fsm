@@ -15,6 +15,12 @@ theorem agrees_on_traces : traceAgreement := by
   | nil => rfl
   | cons e es ih =>
     obtain ⟨_, target, actions⟩ := agrees_with_rows.2 s e
-    simp only [observed, expected, ih, target, actions]
+    have later := (ih (stepResult s e).state).trans (congrArg (fun n => expected n es) target)
+    have joined := congr (congrArg (fun (as : List Action) (p : String × List Action) => (p.1, as ++ p.2)) actions) later
+    exact joined
+
+{{end}}{{if .Reasons}}theorem veto_agreement : {{.Module}}Contract.vetoAgreement := by
+  intro s e held
+  cases s <;> cases e <;> cases held <;> decide +kernel
 
 {{end}}end {{.Module}}Proofs

@@ -77,6 +77,9 @@ func (c contract) operations() (map[string]bool, []string) {
 	if roots["explainInput"] {
 		extraTypes = append(extraTypes, "RejectionReason")
 	}
+	if roots["vetoDecision"] {
+		extraTypes = append(extraTypes, "VetoOutcome")
+	}
 	if roots["explainResult"] {
 		extraTypes = append(extraTypes, "Handler", "Phase")
 	}
@@ -117,8 +120,12 @@ func writeAPI(stage, dest string, c contract) error {
 	if err := snapshotTemplate.Execute(&api, states); err != nil {
 		return err
 	}
+	if roots["vetoDecision"] {
+		api.WriteString("\n// Step projects a structurally enabled row with all callbacks passing. Use Dispatch\n// for the reachable state, outcome and notification prefix for a Boolean argument.")
+	} else {
+		api.WriteString("\n// Step applies one event and returns its actions in emission order.")
+	}
 	api.WriteString(`
-// Step applies one event and returns its actions in emission order.
 func Step(state State, event Event) (State, []Action) {
 	return unpack(native.StepResult(state.stateValue, event))
 }
