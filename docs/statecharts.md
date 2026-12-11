@@ -29,7 +29,7 @@ The job chart starts by entering `Job`. A worker that has exited to `Idle` can r
 
 Direct external and internal transitions use the declared target to determine which initial edges they traverse. History targets retain the chart’s history-entry semantics. To resume work, decode the saved state and pass it to `Step`. Fresh startup would run the initial edge actions again.
 
-The job proof contract checks the order of the complete default walk, agreement with ordinary chart traces for empty edge actions, and the specialized job machine’s startup and traces for every finite event sequence. Run `bash tests/initialedges/verify.sh` to compare the generated Go machine with Stateforward v1.4.1 and resume a saved review state. [Job proof contract](../examples/initialedges/proof/JobContract.lean) · [Go comparison](../tests/initialedges/job_test.go)
+The proof contract checks the order of the complete default walk and agreement with ordinary chart traces when edge actions are empty. For any well-formed initial-edge chart with unique state and event names, its specialized table records the startup actions and exactly one row for each reachable handled pair. Looking up those rows with the default stay reconstructs the final state and ordered actions for every finite continuation. The contract also checks the concrete Lean roots used to generate the job package. Run `bash tests/initialedges/verify.sh` to compare the generated Go machine with Stateforward v1.4.1 and resume a saved review state. [Job proof contract](../examples/initialedges/proof/JobContract.lean) · [Go comparison](../tests/initialedges/job_test.go)
 
 ## Give cold resume a different entry from direct start
 

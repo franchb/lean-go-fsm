@@ -22,6 +22,35 @@ def emptyTrace : Prop := ∀ (L N E A : Type) [DecidableEq N] k (c : Statechart 
     (d : InitialEdges c), (∀ n next acts, d.child n = some (next, acts) → acts = []) →
     d.start = c.start ∧ ∀ s es, d.runFrom s es = c.runFrom s es
 
+def rowKey (source event : String) (row : FlatRow) : Bool :=
+  row.source == source && row.event == event
+
+/-- Execute the public table by its named rows, using the DSL's default stay on a miss. -/
+def runRows (table : FlatTable) (source : String) : List String → String × List String
+  | [] => (source, [])
+  | e :: es =>
+    let (target, emitted) := match table.rows.find? (rowKey source e) with
+      | none => (source, [])
+      | some row => (row.target, row.actions)
+    let (last, later) := runRows table target es
+    (last, emitted ++ later)
+
+def tableAgreement : Prop := ∀ (L N E A : Type) [DecidableEq L] [Fintype L] [DecidableEq N]
+    [Fintype N] [DecidableEq E] [Fintype E] [DecidableEq A] [Fintype A] k
+    (c : Statechart L N E A k) (d : InitialEdges c) (wf : c.WellFormed)
+    (stateName : Statechart.Config L N k → String) (eventName : E → String) (actionName : A → String),
+    Function.Injective stateName → Function.Injective eventName →
+    let t := d.table wf stateName eventName actionName
+    t.initial = stateName d.start.1 ∧ t.startup = d.start.2.map actionName ∧
+    ∀ s, c.flatten.Reachable s →
+      (∀ e, let (next, actions) := d.step s e
+        t.rows.filter (rowKey (stateName s) (eventName e)) =
+          if (c.selectHandler s.1 e).isSome then
+            [⟨stateName s, eventName e, stateName next, actions.map actionName⟩]
+          else []) ∧
+      (∀ es, let (last, actions) := d.runFrom s es
+        runRows t (stateName s) (es.map eventName) = (stateName last, actions.map actionName))
+
 def config : State → Statechart.Config JobChart.Leaf JobChart.Node 0
   | .Idle => (.Idle, ()) | .Review => (.Review, ())
 
