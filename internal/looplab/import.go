@@ -19,6 +19,7 @@ type Table struct {
 	Rows            []Row
 	Hooks           []Hook
 	Effects         []string
+	Reasons         []string
 }
 
 // Parse reads a literal factory with an optional func(string) notification sink.
@@ -27,14 +28,23 @@ func Parse(filename, factory string) (Table, error) {
 	if err != nil {
 		return Table{}, err
 	}
-	table, err := parseFactory(f.Decl, f.Package, f.ImportName("context", "context"))
+	table, err := parseFactory(f.Decl, f.Package, f.ImportName("context", "context"), f.ImportName("errors", "errors"))
 	if err != nil {
 		return Table{}, fmt.Errorf("%s: %s: %w", f.Files.Position(f.Decl.Pos()), factory, err)
+	}
+	if len(table.Reasons) > 0 {
+		uses := map[string]token.Pos{"bool": f.Decl.Pos()}
+		if f.Decl.Type.Params.NumFields() > 0 {
+			uses["string"] = f.Decl.Type.Params.Pos()
+		}
+		if err := f.CheckPredeclaredTypes(uses); err != nil {
+			return Table{}, err
+		}
 	}
 	return table, nil
 }
 
-func parseFactory(f *ast.FuncDecl, pkg, contextPkg string) (Table, error) {
+func parseFactory(f *ast.FuncDecl, pkg, contextPkg, errorsPkg string) (Table, error) {
 	sink, err := notificationSink(f.Type.Params)
 	if err != nil {
 		return Table{}, err
@@ -71,7 +81,7 @@ func parseFactory(f *ast.FuncDecl, pkg, contextPkg string) (Table, error) {
 	if err != nil {
 		return Table{}, err
 	}
-	if err := table.readHooks(callbacks, sink, pkg, contextPkg); err != nil {
+	if err := table.readHooks(callbacks, sink, pkg, contextPkg, errorsPkg); err != nil {
 		return Table{}, err
 	}
 	return table, nil

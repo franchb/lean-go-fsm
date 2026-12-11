@@ -162,3 +162,19 @@ func Explain(state State, event Event) Explanation {
 	return x
 }
 {{end}}
+{{if .vetoDecision}}
+// DispatchOutcome reports whether callbacks passed, the row was unavailable, or a
+// before/leave hook canceled with its stable public reason.
+type DispatchOutcome struct {
+    State State
+    Actions []Action
+    Outcome VetoOutcome
+}
+
+// Dispatch executes the synchronous callback protocol with its Boolean event argument.
+// Enabled reports structural availability independently of a callback veto.
+func Dispatch(state State, event Event, flag bool) DispatchOutcome {
+    next, actions := unpack(native.VetoStep(state.stateValue,event,flag))
+    return DispatchOutcome{State:next, Actions:actions, Outcome:native.VetoDecision(state.stateValue,event,flag)}
+}
+{{end}}

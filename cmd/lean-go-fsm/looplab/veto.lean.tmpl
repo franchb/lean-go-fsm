@@ -1,0 +1,69 @@
+{{define "veto-source"}}
+namespace {{.Module}}
+inductive VetoOutcome where
+  | Passed | Missing{{range .Reasons}} | Cancel_{{.}}{{end}}
+  deriving DecidableEq, Repr
+
+set_option backward.match.sparseCases false in
+def vetoDecision (s : State) (e : Event) (flag : Bool) : VetoOutcome :=
+  match s, e, flag with
+{{- range .VetoCases}}
+  | .{{ctor .Source}}, .{{ctor .Event}}, {{.Flag}} => .Cancel_{{.Reason}}
+{{- end}}
+{{- if .HasVetoFallback}}
+  | _, _, _ => if enabled s e then .Passed else .Missing
+{{- end}}
+
+set_option backward.match.sparseCases false in
+def vetoStep (s : State) (e : Event) (flag : Bool) : Result :=
+  match s, e, flag with
+{{- range .VetoCases}}
+  | .{{ctor .Source}}, .{{ctor .Event}}, {{.Flag}} => ⟨.{{ctor .Source}}, {{range .Effects}}.cons .{{ctor .}} ({{end}}.nil{{range .Effects}}){{end}}⟩
+{{- end}}
+{{- if .HasVetoFallback}}
+  | _, _, _ => stepResult s e
+{{- end}}
+end {{.Module}}
+{{end}}
+
+{{define "veto-contract"}}structure Callback where
+  notify : List Action
+  veto : Option (Bool × VetoOutcome)
+
+def callbacks : List ((String × String) × Callback) := [
+{{- range $i,$h := .Hooks}}{{if $i}},{{end}}
+  (("{{$h.Phase}}", "{{$h.Target}}"), ⟨[{{if $h.Effect}}.{{ctor $h.Effect}}{{end}}],
+    {{if $h.Veto}}some ({{$h.Veto.When}}, .Cancel_{{$h.Veto.Reason}}){{else}}none{{end}}⟩){{end}}]
+
+def orderedPhase (p key : String) :=
+  (callbacks.lookup (p, key)).toList ++ (callbacks.lookup (p, "")).toList
+
+-- Looplab checks cancellation immediately after each synchronous callback.
+def visit (flag : Bool) : List Callback → VetoOutcome × List Action
+  | [] => (.Passed, [])
+  | hook :: rest =>
+    match hook.veto with
+    | some (when, reason) =>
+      if flag == when then (reason, hook.notify) else
+        let (outcome, later) := visit flag rest
+        (outcome, hook.notify ++ later)
+    | none =>
+      let (outcome, later) := visit flag rest
+      (outcome, hook.notify ++ later)
+
+def expectedDispatch (s e : String) (flag : Bool) : VetoOutcome × String × List Action :=
+  match rows.lookup (s, e) with
+  | none => (.Missing, s, [])
+  | some target =>
+    let hooks := orderedPhase "before" e ++
+      (if target = s then [] else orderedPhase "leave" s ++ orderedPhase "enter" target) ++
+      orderedPhase "after" e
+    let (outcome, trace) := visit flag hooks
+    (outcome, if outcome = .Passed then target else s, trace)
+
+def vetoAgreement : Prop := ∀ s e flag,
+  let result := vetoStep s e flag
+  (vetoDecision s e flag, stateName result.state, result.actions.toList) =
+    expectedDispatch (stateName s) (eventName e) flag
+
+{{end}}

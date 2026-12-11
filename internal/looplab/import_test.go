@@ -112,3 +112,28 @@ func TestNotificationSubset(t *testing.T) {
 		}
 	}
 }
+
+func TestNegatedVetoKeepsItsOwnAudit(t *testing.T) {
+	src := strings.Replace(factory, "import lib", "import errlib \"errors\"\nimport ctx \"context\"\nimport lib", 1)
+	src = strings.Replace(src, "NewDoor()", "NewDoor(emit func(string))", 1)
+	src = strings.Replace(src, "lib.Callbacks{}", `lib.Callbacks{
+        "before_wait":func(_ ctx.Context,e *lib.Event){emit("attempted");if !e.Args[0].(bool){e.Cancel(errlib.New("blocked"))}},
+        "after_wait":func(ctx.Context,*lib.Event){emit("finished")},
+    }`, 1)
+	got, err := parseSource(t, src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []VetoCase{{Row: Row{"done", "wait", "done"}, Flag: false, Reason: "blocked", Effects: []string{"attempted"}}}
+	if !reflect.DeepEqual(got.VetoCases(), want) {
+		t.Fatalf("vetoes = %+v", got.VetoCases())
+	}
+	for _, tc := range []struct{ old, new string }{
+		{"before_wait", "enter_done"}, {"e.Args[0]", "e.Args[1]"}, {"errlib.New", "other.New"},
+		{"e.Cancel", "other.Cancel"}, {"!e.Args[0].(bool)", "dynamic()"},
+	} {
+		if _, err := parseSource(t, strings.Replace(src, tc.old, tc.new, 1)); err == nil {
+			t.Fatalf("accepted %s", tc.new)
+		}
+	}
+}

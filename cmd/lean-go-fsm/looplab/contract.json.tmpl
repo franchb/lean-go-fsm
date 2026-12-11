@@ -3,9 +3,10 @@
   "source_dir": "source",
   "proof_dir": "proof",
   "module": "{{.Module}}",
-  "roots": ["{{.Module}}.initialState", "{{.Module}}.enabled", "{{.Module}}.stepResult"],
+  "roots": ["{{.Module}}.initialState", "{{.Module}}.enabled", "{{.Module}}.stepResult"{{if .Reasons}}, "{{.Module}}.vetoStep", "{{.Module}}.vetoDecision"{{end}}],
   "claims": [
     {"theorem": "{{.Module}}Proofs.agrees_with_rows", "expected": "{{.Module}}Contract.lookupAgreement"}{{if .Hooks}},
-    {"theorem": "{{.Module}}Proofs.agrees_on_traces", "expected": "{{.Module}}Contract.traceAgreement"}{{end}}
+    {"theorem": "{{.Module}}Proofs.agrees_on_traces", "expected": "{{.Module}}Contract.traceAgreement"}{{end}}{{if .Reasons}},
+    {"theorem":"{{.Module}}Proofs.veto_agreement","expected":"{{.Module}}Contract.vetoAgreement"}{{end}}
   ]
 }

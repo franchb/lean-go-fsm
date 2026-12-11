@@ -18,7 +18,7 @@ def eventName : Event → String
 
 {{if .Hooks}}/-- The literal hook declarations, independent of the generated row effects. -/
 def hooks : List ((String × String) × Action) := [
-{{- range $i, $h := .Hooks}}{{if $i}},{{end}}
+{{- range $i, $h := .NotificationHooks}}{{if $i}},{{end}}
   (("{{$h.Phase}}", "{{$h.Target}}"), .{{ctor $h.Effect}}){{end}}]
 
 def phase (name key : String) : List Action :=
@@ -56,4 +56,4 @@ def expected (s : String) : List Event → String × List Action
 
 def traceAgreement : Prop := ∀ s es, observed s es = expected (stateName s) es
 
-{{end}}end {{.Module}}Contract
+{{end}}{{if .Reasons}}{{template "veto-contract" .}}{{end}}end {{.Module}}Contract

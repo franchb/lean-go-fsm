@@ -8,4 +8,5 @@ fsm {{.Module}} where
   transitions {
 {{- range $i, $r := .Rows}}{{if $i}},{{end}}
     {{ctor $r.Source}} on {{ctor $r.Event}} => {{ctor $r.Target}} emits [{{range $j, $a := $.RowEffects $r}}{{if $j}}, {{end}}{{ctor $a}}{{end}}]{{end}}
-  } default stay
+  } default stay{{if .Reasons}}
+{{template "veto-source" .}}{{end}}
