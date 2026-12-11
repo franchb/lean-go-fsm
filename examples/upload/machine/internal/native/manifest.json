@@ -4,7 +4,7 @@
   "generator": "lean-go-nativegen/v3",
   "generator_source_sha256": "01d95e0282ca7d3159197a708bb1b44b768e165194a61cd323ffc3de4f54a186",
   "validator_source_sha256": "aa4abf81bef5bc7bb1fe0b283fa1bf27caf0c19b202ec55d6b34f85a56d03907",
-  "ir_sha256": "dacee69606a26c75b23caed09145c20e88c371536ddc8b61a16cf7dfa198954a",
+  "ir_sha256": "743a3eac47122572a0e365d64c5b08a5a2b7aef495b2ac57494e2dcfa8e29353",
   "max_depth": 10000,
   "program": {
     "schema": "lean-go-ir/v25",
@@ -64,6 +64,7 @@
       "source/LeanGoFsm/Subchart.lean": "dbf249672769d767174cfc031a99a2738f469e1f829582aef0c4c4c0e5ca35a6",
       "source/Upload.lean": "17feeed6b40e8ad822556091207a7b680ca6d8c6be7ada5feaf643fcdef1885e",
       "source/Upload/Fixtures.lean": "892afd5dbd9f8412b58e50a6a7b3c9c72e051f054462efa46ec53a6d54206d10",
+      "source/Upload/Fixtures/Reasons.lean": "e0afbfe5123e739c4cf4d4779b3915c20c92be4094aff8aaa85303c0ebc83513",
       "source/UploadChart.lean": "94d6dab44bce9c956f8ee4194d5d4805cb508e8737097297dbfed04b335ac51b",
       "tool/lean-go/pipeline": "0ab58ea43c0002036916072da849b4880bc297598e8a2ce6fd23fa79e62cf335"
     },

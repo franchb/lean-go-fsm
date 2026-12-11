@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"text/template"
 
 	fsm "github.com/franchb/lean-go-fsm"
 	"github.com/franchb/lean-go-fsm/internal/modeltable"
@@ -22,7 +23,17 @@ var exportDriver string
 var fixtureDriver string
 
 //go:embed typed-fixtures.lean.tmpl
-var typedFixtureDriver string
+var typedFixtureTemplate string
+
+var typedFixtureDriver = template.Must(template.New("typed-fixtures").Parse(typedFixtureTemplate))
+
+func writeTypedFixtures(out io.Writer, machine string, reasons bool) error {
+	var driver strings.Builder
+	if err := typedFixtureDriver.Execute(&driver, reasons); err != nil {
+		return err
+	}
+	return writeFixtures(out, machine, driver.String())
+}
 
 const tableSchema = modeltable.Schema
 

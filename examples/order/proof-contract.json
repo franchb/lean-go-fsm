@@ -46,6 +46,26 @@
     {
       "theorem": "OrderProofs.failed_cancel_stays_open",
       "expected": "OrderContract.failedCancelStaysOpen"
+    },
+    {
+      "theorem": "CommandReceiptProofs.atomic_commit",
+      "expected": "CommandReceiptContract.atomicCommit"
+    },
+    {
+      "theorem": "CommandReceiptProofs.identical_retry",
+      "expected": "CommandReceiptContract.retry"
+    },
+    {
+      "theorem": "CommandReceiptProofs.different_input",
+      "expected": "CommandReceiptContract.collision"
+    },
+    {
+      "theorem": "CommandReceiptProofs.another_instance",
+      "expected": "CommandReceiptContract.independent"
+    },
+    {
+      "theorem": "CommandReceiptProofs.failed_save",
+      "expected": "CommandReceiptContract.failedRetryable"
     }
   ]
 }

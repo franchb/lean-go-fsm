@@ -35,3 +35,5 @@ go test -count=1 -run '^TestWriteOldOutbox$' .
 go test -count=1 -run '^TestDeliverAfterUpgrade$' .
 go test -count=1 -run '^TestParkBeforeUpgrade$' .
 go test -modfile=../candidate.mod -count=1 -v -run '^TestRequeueAfterUpgrade$' .
+go test -count=1 -run '^TestWriteLegacyCommandReceipt$' .
+go test -modfile=../candidate.mod -count=1 -v -run '^TestRecoverLegacyCommandReceipt$' .
