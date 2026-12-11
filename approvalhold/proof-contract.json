@@ -1,0 +1,14 @@
+{
+  "schema": "lean-go-proof-contract/v1",
+  "source_dir": "source",
+  "proof_dir": "proof",
+  "module": "ApprovalHold",
+  "roots": ["ApprovalHold.initialState", "ApprovalHold.stepResult", "ApprovalHold.stepInput"],
+  "claims": [
+    {"theorem": "ApprovalHoldProofs.prepare_spec", "expected": "ApprovalHoldContract.prepare"},
+    {"theorem": "ApprovalHoldProofs.decision_spec", "expected": "ApprovalHoldContract.resolve"},
+    {"theorem": "ApprovalHoldProofs.foreign_silent", "expected": "ApprovalHoldContract.foreignSilent"},
+    {"theorem": "ApprovalHoldProofs.decided_once", "expected": "ApprovalHoldContract.decidedOnce"},
+    {"theorem": "ApprovalHoldProofs.restore_preserves", "expected": "ApprovalHoldContract.restorePreserves"}
+  ]
+}

@@ -322,6 +322,23 @@ Restore the latest committed session before handling callbacks. An active sessio
 
 ## Hold a transition until an external decision
 
+Import `github.com/franchb/lean-go-fsm/approvalhold` and use `Hold[C]` to save a proposed command of type `C` until an external decision arrives. Allocate a stable, unique numeric owner ID for each independently persisted hold, including across workflow types. A token contains both that ID and its attempt number. On restart, restore the saved hold to retain its attempt counter.
+
+```go
+type Payment struct { Cents int }
+hold := approvalhold.New[Payment](orderID)
+held, token, err := hold.Prepare(Payment{Cents: 750})
+if err != nil { return err }
+// Save held with the order and enqueue the approval request carrying token.
+// Later, restore held and pass the token received from the decision maker.
+next, payment, accepted := held.Approve(receivedToken)
+if accepted {
+    // Commit next together with the order transition and its charge for payment.Cents.
+}
+```
+
+`Pending` recovers the current token. `Cancel(token)` discards the command on a match. A busy hold rejects another preparation, and an exhausted attempt counter returns `ErrExhausted`. Serialize decisions per owner and persist the updated hold with its workflow before delivering effects. Lean proves the token checks and retirement across arbitrary future inputs. The separate Go consumer exercises payload persistence and dispatch, including decisions sent to the wrong workflow with a matching attempt number. [Approval hold contract](approvalhold/proof/ApprovalHoldContract.lean) · [Two-workflow restart test](tests/consumer/approvalhold_test.go)
+
 Use the deploy pattern when a transition must wait for an approval while the workflow stays in its source state. Promoting a staged release issues a fresh hold token and emits only `RequestApproval`. The release stays in `Staged` with the hold recorded in its data. `Release` belongs to the destination and is emitted only when an approval carrying that token commits the transition. [Deploy model](examples/deploy/source/Deploy.lean) · [Go session](examples/deploy/session.go)
 
 ```go

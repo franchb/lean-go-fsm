@@ -1,0 +1,1917 @@
+{
+  "schema": "lean-go-native-manifest/v2",
+  "mode": "native",
+  "generator": "lean-go-nativegen/v3",
+  "generator_source_sha256": "01d95e0282ca7d3159197a708bb1b44b768e165194a61cd323ffc3de4f54a186",
+  "validator_source_sha256": "aa4abf81bef5bc7bb1fe0b283fa1bf27caf0c19b202ec55d6b34f85a56d03907",
+  "ir_sha256": "91e002779d910b99a163143eb2be601ec2923c55f0c9e2f920c963b2db1233d3",
+  "max_depth": 10000,
+  "program": {
+    "schema": "lean-go-ir/v25",
+    "profile": "pure-module/v22",
+    "stage": "pure-mono",
+    "lean_version": "4.36.0",
+    "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+    "module": "ApprovalHold",
+    "roots": [
+      "ApprovalHold.initialState",
+      "ApprovalHold.stepInput",
+      "ApprovalHold.stepResult"
+    ],
+    "features": [
+      "join",
+      "uint64"
+    ],
+    "inputs": {
+      "producer/LeanGo/Module/Audit.lean": "5f4fa0a55452f23d95e39cce0a9f3754969cc5af110b2b2b1ca6cb08e4e82191",
+      "producer/LeanGo/Module/Diagnostics.lean": "f0c088bc2d62384fcaaf89c371e15d36d2cb974c37b4f87415e9529a27e689e7",
+      "producer/LeanGo/Module/Export.lean": "be5ea7b232eb8dbbf5a0a6b7acab537bec601b6d6c7fefb257bcd18f369f1809",
+      "producer/LeanGo/Module/Local.lean": "d6627c4d0914845b1b0a0d4649dddae2a26de3a227a6191102fcd3fc238a5e41",
+      "producer/LeanGo/Module/LocalObserve.lean": "e4de5b26e9771e848eb1cd511b0a8b0ba649eb8caddee38b7f66e4a1c6ff193b",
+      "producer/LeanGo/Module/LocalSource.lean": "e9b972aefa251c13302cd57841f0eb8dc0c4a70b7d8b188b46cf6e9ebd78c092",
+      "producer/LeanGo/Module/Primitives.lean": "fc57dc3e82c4a90f2f390a67655eaac8e96891779bc31d99bc3b0afd2925e018",
+      "producer/LeanGo/Module/Records.lean": "773eb71197429cbbb401a06a6cce6957a4114b2823a0e8dc99f36821df6d3f6b",
+      "producer/LeanGo/Module/Reduced.lean": "59214d12ac71738687bb2009f50fadd6189cbbffffa723c3746f349d42a2dc6a",
+      "source/ApprovalHold.lean": "ed2710b1295689a9080499150b6f4d3f4544dda00b5fa8862c7b23916f172f70",
+      "source/LeanGoFsm.lean": "15c0ac43060321d2407b5eacb6f06086d675fac4ef8d4f321761b97efbf743fc",
+      "source/LeanGoFsm/Completion.lean": "b5153110d44acdd6e917aab0840c667c96c9bbc38ded18b861009db96e124bab",
+      "source/LeanGoFsm/Core.lean": "044f4b5ebd4a326630f66973611d71ef4a0059fe382582322148ec0325c3dfa6",
+      "source/LeanGoFsm/DSL.lean": "3746fe5d164b2d36a2a4cc16f5662d62b467b6c59eb4720e76363a91cf32dcdd",
+      "source/LeanGoFsm/Deferral.lean": "d0aa9b7eedb74696b72c109ed043d91faa97e37b4abf1f028c6d070405deb30e",
+      "source/LeanGoFsm/Effects.lean": "565ef63bf17cd123614994301c044cc846ce1fb88d34009f08b299a8905a8131",
+      "source/LeanGoFsm/Explanation.lean": "ee9c20c29ce5d39f62c78c4c9d4f7fd5e5d6c0c54fe51ee4f881e8b9895d6b6e",
+      "source/LeanGoFsm/GuardedChoice.lean": "f6411a95fc73ff1291fbe3ad1084a1237c81b21a7c2a377298cca06a75bf7d29",
+      "source/LeanGoFsm/Inputs.lean": "3f0ac5043508635832e586c0ef5c6788af5868b1ef851422ec886a2edfa4df60",
+      "source/LeanGoFsm/Mailbox.lean": "6c397dc3f1203de06bea22d624b8888560a29f8168f5385a7c1d39c0c58467a9",
+      "source/LeanGoFsm/Migration.lean": "dc50aa7b9843141e00993d6932a87463490884ede1c3ab90da7de38a9bd00f5b",
+      "source/LeanGoFsm/OnChange.lean": "f3a857243ea6b633f08a7237843809ee6196c85b836034640b9d01b5b12b5d82",
+      "source/LeanGoFsm/ParallelCompletion.lean": "3299c2b51d7acef062fd78e9c0e2b7c29aad4c03397945a709cbcda800e4b21a",
+      "source/LeanGoFsm/Product.lean": "2bcdc87a00f969bfb0296d112a57b45b8a1448a11a84a751e5a0af006b29c541",
+      "source/LeanGoFsm/ProductTable.lean": "4c602a3ef1865b2803331f2b76eaeaf91af49efb019dd5ac43ffc5a431ae95ba",
+      "source/LeanGoFsm/Properties.lean": "c1c3ea1ff99b4215dff1e3e57d04da80ce07d01d247bfaa492d3bb4230291f00",
+      "source/LeanGoFsm/Raised.lean": "a2d7f8dfe8cebbbd6be64870b107a24a83683161d98ec40c8832581ef4a766d0",
+      "source/LeanGoFsm/Regions.lean": "1fc74afef9374dda85c71ae78f8c20463baf9032507dfe6d5ea5bc1ce43cd107",
+      "source/LeanGoFsm/Specialize.lean": "50531e2375e34ddff4dd267dfae133d5045a29f5c6e9f943454568f10d3a8894",
+      "source/LeanGoFsm/Statechart.lean": "40b7785d89628812fa4ccdec2a31cbee854a3ab990959c0a66335dde5a7434c0",
+      "source/LeanGoFsm/Subchart.lean": "dbf249672769d767174cfc031a99a2738f469e1f829582aef0c4c4c0e5ca35a6",
+      "tool/lean-go/pipeline": "0ab58ea43c0002036916072da849b4880bc297598e8a2ce6fd23fa79e62cf335"
+    },
+    "types": [
+      {
+        "name": "ApprovalHold.Action",
+        "constructors": [
+          {
+            "name": "ApprovalHold.Action.Requested",
+            "tag": 0,
+            "fields": []
+          },
+          {
+            "name": "ApprovalHold.Action.Exhausted",
+            "tag": 1,
+            "fields": []
+          },
+          {
+            "name": "ApprovalHold.Action.Busy",
+            "tag": 2,
+            "fields": []
+          },
+          {
+            "name": "ApprovalHold.Action.Released",
+            "tag": 3,
+            "fields": []
+          },
+          {
+            "name": "ApprovalHold.Action.Withdrawn",
+            "tag": 4,
+            "fields": []
+          }
+        ]
+      },
+      {
+        "name": "ApprovalHold.Actions",
+        "constructors": [
+          {
+            "name": "ApprovalHold.Actions.nil",
+            "tag": 0,
+            "fields": []
+          },
+          {
+            "name": "ApprovalHold.Actions.cons",
+            "tag": 1,
+            "fields": [
+              "ApprovalHold.Action",
+              "ApprovalHold.Actions"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "ApprovalHold.Data",
+        "constructors": [
+          {
+            "name": "ApprovalHold.Data.mk",
+            "tag": 0,
+            "fields": [
+              "UInt64",
+              "UInt64"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "ApprovalHold.Event",
+        "constructors": [
+          {
+            "name": "ApprovalHold.Event.Begin",
+            "tag": 0,
+            "fields": []
+          },
+          {
+            "name": "ApprovalHold.Event.Limit",
+            "tag": 1,
+            "fields": []
+          },
+          {
+            "name": "ApprovalHold.Event.Approve",
+            "tag": 2,
+            "fields": []
+          },
+          {
+            "name": "ApprovalHold.Event.Cancel",
+            "tag": 3,
+            "fields": []
+          },
+          {
+            "name": "ApprovalHold.Event.Ignore",
+            "tag": 4,
+            "fields": []
+          }
+        ]
+      },
+      {
+        "name": "ApprovalHold.Input",
+        "constructors": [
+          {
+            "name": "ApprovalHold.Input.Prepare",
+            "tag": 0,
+            "fields": []
+          },
+          {
+            "name": "ApprovalHold.Input.Approve",
+            "tag": 1,
+            "fields": [
+              "UInt64",
+              "UInt64"
+            ]
+          },
+          {
+            "name": "ApprovalHold.Input.Cancel",
+            "tag": 2,
+            "fields": [
+              "UInt64",
+              "UInt64"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "ApprovalHold.InputResult",
+        "constructors": [
+          {
+            "name": "ApprovalHold.InputResult.mk",
+            "tag": 0,
+            "fields": [
+              "ApprovalHold.State",
+              "ApprovalHold.Data",
+              "ApprovalHold.Actions"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "ApprovalHold.Result",
+        "constructors": [
+          {
+            "name": "ApprovalHold.Result.mk",
+            "tag": 0,
+            "fields": [
+              "ApprovalHold.State",
+              "ApprovalHold.Actions"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "ApprovalHold.State",
+        "constructors": [
+          {
+            "name": "ApprovalHold.State.Idle",
+            "tag": 0,
+            "fields": []
+          },
+          {
+            "name": "ApprovalHold.State.Pending",
+            "tag": 1,
+            "fields": []
+          }
+        ]
+      },
+      {
+        "name": "Bool",
+        "constructors": [
+          {
+            "name": "Bool.false",
+            "tag": 0,
+            "fields": []
+          },
+          {
+            "name": "Bool.true",
+            "tag": 1,
+            "fields": []
+          }
+        ]
+      }
+    ],
+    "claims": [],
+    "rewrites": [],
+    "provenance": [
+      {
+        "name": "ApprovalHold.Data",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "ApprovalHold.Data.attempt",
+        "dependencies": [
+          "ApprovalHold.Data"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "ApprovalHold.Data.owner",
+        "dependencies": [
+          "ApprovalHold.Data"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "ApprovalHold.Event",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "ApprovalHold.Event.casesOn",
+        "dependencies": [
+          "ApprovalHold.Event",
+          "ApprovalHold.Event.Approve",
+          "ApprovalHold.Event.Begin",
+          "ApprovalHold.Event.Cancel",
+          "ApprovalHold.Event.Ignore",
+          "ApprovalHold.Event.Limit",
+          "ApprovalHold.Event.rec"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "ApprovalHold.Input",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "ApprovalHold.Input.casesOn",
+        "dependencies": [
+          "ApprovalHold.Input",
+          "ApprovalHold.Input.Approve",
+          "ApprovalHold.Input.Cancel",
+          "ApprovalHold.Input.Prepare",
+          "ApprovalHold.Input.rec",
+          "UInt64"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "ApprovalHold.Result",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "ApprovalHold.Result.actions",
+        "dependencies": [
+          "ApprovalHold.Result"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "ApprovalHold.Result.state",
+        "dependencies": [
+          "ApprovalHold.Result"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "ApprovalHold.State",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "ApprovalHold.State.casesOn",
+        "dependencies": [
+          "ApprovalHold.State",
+          "ApprovalHold.State.Idle",
+          "ApprovalHold.State.Pending",
+          "ApprovalHold.State.rec"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "ApprovalHold.classify",
+        "dependencies": [
+          "ApprovalHold.Data",
+          "ApprovalHold.Data.attempt",
+          "ApprovalHold.Event",
+          "ApprovalHold.Event.Approve",
+          "ApprovalHold.Event.Begin",
+          "ApprovalHold.Event.Cancel",
+          "ApprovalHold.Event.Limit",
+          "ApprovalHold.Input",
+          "ApprovalHold.decision",
+          "ApprovalHold.instReprInput.repr.match_1",
+          "LT.lt",
+          "OfNat.ofNat",
+          "UInt64",
+          "UInt64.decLt",
+          "UInt64.instOfNat",
+          "Unit",
+          "instLTUInt64",
+          "ite"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "ApprovalHold.decision",
+        "dependencies": [
+          "ApprovalHold.Data",
+          "ApprovalHold.Data.attempt",
+          "ApprovalHold.Data.owner",
+          "ApprovalHold.Event",
+          "ApprovalHold.Event.Ignore",
+          "Eq",
+          "UInt64",
+          "instDecidableEqUInt64",
+          "ite"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "ApprovalHold.initialState",
+        "dependencies": [
+          "ApprovalHold.State.Idle"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "ApprovalHold.instReprEvent.repr.match_1",
+        "dependencies": [
+          "ApprovalHold.Event",
+          "ApprovalHold.Event.Approve",
+          "ApprovalHold.Event.Begin",
+          "ApprovalHold.Event.Cancel",
+          "ApprovalHold.Event.Ignore",
+          "ApprovalHold.Event.Limit",
+          "ApprovalHold.Event.casesOn",
+          "Unit",
+          "Unit.unit"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "ApprovalHold.instReprInput.repr.match_1",
+        "dependencies": [
+          "ApprovalHold.Input",
+          "ApprovalHold.Input.Approve",
+          "ApprovalHold.Input.Cancel",
+          "ApprovalHold.Input.Prepare",
+          "ApprovalHold.Input.casesOn",
+          "UInt64",
+          "Unit",
+          "Unit.unit"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "ApprovalHold.instReprState.repr.match_1",
+        "dependencies": [
+          "ApprovalHold.State",
+          "ApprovalHold.State.Idle",
+          "ApprovalHold.State.Pending",
+          "ApprovalHold.State.casesOn",
+          "Unit",
+          "Unit.unit"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "ApprovalHold.stepInput",
+        "dependencies": [
+          "ApprovalHold.Data",
+          "ApprovalHold.Event",
+          "ApprovalHold.Input",
+          "ApprovalHold.InputResult.mk",
+          "ApprovalHold.Result",
+          "ApprovalHold.Result.actions",
+          "ApprovalHold.Result.state",
+          "ApprovalHold.State",
+          "ApprovalHold.classify",
+          "ApprovalHold.stepResult",
+          "ApprovalHold.update"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "ApprovalHold.stepResult",
+        "dependencies": [
+          "ApprovalHold.Action.Busy",
+          "ApprovalHold.Action.Exhausted",
+          "ApprovalHold.Action.Released",
+          "ApprovalHold.Action.Requested",
+          "ApprovalHold.Action.Withdrawn",
+          "ApprovalHold.Actions.cons",
+          "ApprovalHold.Actions.nil",
+          "ApprovalHold.Event",
+          "ApprovalHold.Result",
+          "ApprovalHold.Result.mk",
+          "ApprovalHold.State",
+          "ApprovalHold.State.Idle",
+          "ApprovalHold.State.Pending",
+          "ApprovalHold.instReprEvent.repr.match_1",
+          "ApprovalHold.instReprState.repr.match_1",
+          "Unit"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "ApprovalHold.update",
+        "dependencies": [
+          "ApprovalHold.Data",
+          "ApprovalHold.Data.attempt",
+          "ApprovalHold.Data.mk",
+          "ApprovalHold.Data.owner",
+          "ApprovalHold.Event",
+          "ApprovalHold.State",
+          "ApprovalHold.update.match_1",
+          "HAdd.hAdd",
+          "OfNat.ofNat",
+          "UInt64",
+          "UInt64.instOfNat",
+          "Unit",
+          "instAddUInt64",
+          "instHAdd"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "ApprovalHold.update.match_1",
+        "dependencies": [
+          "ApprovalHold.Event",
+          "ApprovalHold.Event.Approve",
+          "ApprovalHold.Event.Begin",
+          "ApprovalHold.Event.Cancel",
+          "ApprovalHold.Event.Ignore",
+          "ApprovalHold.Event.Limit",
+          "ApprovalHold.Event.casesOn",
+          "ApprovalHold.State",
+          "ApprovalHold.State.Idle",
+          "ApprovalHold.State.Pending",
+          "ApprovalHold.State.casesOn",
+          "Unit",
+          "Unit.unit"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "HAdd.hAdd",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "LT.lt",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "OfNat.ofNat",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "UInt64.decLt",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "UInt64.instOfNat",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "instAddUInt64",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "instDecidableEqUInt64",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "instHAdd",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "instLTUInt64",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "ite",
+        "dependencies": [],
+        "rewrites": []
+      }
+    ],
+    "functions": [
+      {
+        "name": "ApprovalHold.classify",
+        "params": [
+          {
+            "id": 1,
+            "type": "ApprovalHold.Data"
+          },
+          {
+            "id": 2,
+            "type": "ApprovalHold.Input"
+          }
+        ],
+        "result": "ApprovalHold.Event",
+        "body": {
+          "op": "cases",
+          "var": 2,
+          "type": "ApprovalHold.Input",
+          "result": "ApprovalHold.Event",
+          "alts": [
+            {
+              "constructor": "ApprovalHold.Input.Prepare",
+              "params": [],
+              "body": {
+                "op": "cases",
+                "var": 1,
+                "type": "ApprovalHold.Data",
+                "result": "ApprovalHold.Event",
+                "alts": [
+                  {
+                    "constructor": "ApprovalHold.Data.mk",
+                    "params": [
+                      {
+                        "id": 3,
+                        "type": "UInt64"
+                      },
+                      {
+                        "id": 4,
+                        "type": "UInt64"
+                      }
+                    ],
+                    "body": {
+                      "op": "let",
+                      "bind": {
+                        "id": 5,
+                        "type": "UInt64"
+                      },
+                      "value": {
+                        "kind": "uint64",
+                        "name": "18446744073709551615",
+                        "args": []
+                      },
+                      "next": {
+                        "op": "let",
+                        "bind": {
+                          "id": 6,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "primitive",
+                          "name": "UInt64.decLt",
+                          "args": [
+                            4,
+                            5
+                          ]
+                        },
+                        "next": {
+                          "op": "cases",
+                          "var": 6,
+                          "type": "Bool",
+                          "result": "ApprovalHold.Event",
+                          "alts": [
+                            {
+                              "constructor": "Bool.false",
+                              "params": [],
+                              "body": {
+                                "op": "let",
+                                "bind": {
+                                  "id": 7,
+                                  "type": "ApprovalHold.Event"
+                                },
+                                "value": {
+                                  "kind": "constructor",
+                                  "name": "ApprovalHold.Event.Limit",
+                                  "args": []
+                                },
+                                "next": {
+                                  "op": "return",
+                                  "var": 7
+                                }
+                              }
+                            },
+                            {
+                              "constructor": "Bool.true",
+                              "params": [],
+                              "body": {
+                                "op": "let",
+                                "bind": {
+                                  "id": 8,
+                                  "type": "ApprovalHold.Event"
+                                },
+                                "value": {
+                                  "kind": "constructor",
+                                  "name": "ApprovalHold.Event.Begin",
+                                  "args": []
+                                },
+                                "next": {
+                                  "op": "return",
+                                  "var": 8
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "constructor": "ApprovalHold.Input.Approve",
+              "params": [
+                {
+                  "id": 9,
+                  "type": "UInt64"
+                },
+                {
+                  "id": 10,
+                  "type": "UInt64"
+                }
+              ],
+              "body": {
+                "op": "let",
+                "bind": {
+                  "id": 11,
+                  "type": "ApprovalHold.Event"
+                },
+                "value": {
+                  "kind": "constructor",
+                  "name": "ApprovalHold.Event.Approve",
+                  "args": []
+                },
+                "next": {
+                  "op": "let",
+                  "bind": {
+                    "id": 12,
+                    "type": "ApprovalHold.Event"
+                  },
+                  "value": {
+                    "kind": "call",
+                    "name": "ApprovalHold.decision",
+                    "args": [
+                      1,
+                      9,
+                      10,
+                      11
+                    ]
+                  },
+                  "next": {
+                    "op": "return",
+                    "var": 12
+                  }
+                }
+              }
+            },
+            {
+              "constructor": "ApprovalHold.Input.Cancel",
+              "params": [
+                {
+                  "id": 13,
+                  "type": "UInt64"
+                },
+                {
+                  "id": 14,
+                  "type": "UInt64"
+                }
+              ],
+              "body": {
+                "op": "let",
+                "bind": {
+                  "id": 15,
+                  "type": "ApprovalHold.Event"
+                },
+                "value": {
+                  "kind": "constructor",
+                  "name": "ApprovalHold.Event.Cancel",
+                  "args": []
+                },
+                "next": {
+                  "op": "let",
+                  "bind": {
+                    "id": 16,
+                    "type": "ApprovalHold.Event"
+                  },
+                  "value": {
+                    "kind": "call",
+                    "name": "ApprovalHold.decision",
+                    "args": [
+                      1,
+                      13,
+                      14,
+                      15
+                    ]
+                  },
+                  "next": {
+                    "op": "return",
+                    "var": 16
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "ApprovalHold.decision",
+        "params": [
+          {
+            "id": 1,
+            "type": "ApprovalHold.Data"
+          },
+          {
+            "id": 2,
+            "type": "UInt64"
+          },
+          {
+            "id": 3,
+            "type": "UInt64"
+          },
+          {
+            "id": 4,
+            "type": "ApprovalHold.Event"
+          }
+        ],
+        "result": "ApprovalHold.Event",
+        "body": {
+          "op": "cases",
+          "var": 1,
+          "type": "ApprovalHold.Data",
+          "result": "ApprovalHold.Event",
+          "alts": [
+            {
+              "constructor": "ApprovalHold.Data.mk",
+              "params": [
+                {
+                  "id": 5,
+                  "type": "UInt64"
+                },
+                {
+                  "id": 6,
+                  "type": "UInt64"
+                }
+              ],
+              "body": {
+                "op": "let",
+                "bind": {
+                  "id": 7,
+                  "type": "Bool"
+                },
+                "value": {
+                  "kind": "primitive",
+                  "name": "UInt64.decEq",
+                  "args": [
+                    2,
+                    5
+                  ]
+                },
+                "next": {
+                  "op": "cases",
+                  "var": 7,
+                  "type": "Bool",
+                  "result": "ApprovalHold.Event",
+                  "alts": [
+                    {
+                      "constructor": "Bool.false",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 8,
+                          "type": "ApprovalHold.Event"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "ApprovalHold.Event.Ignore",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 8
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "Bool.true",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 9,
+                          "type": "Bool"
+                        },
+                        "value": {
+                          "kind": "primitive",
+                          "name": "UInt64.decEq",
+                          "args": [
+                            3,
+                            6
+                          ]
+                        },
+                        "next": {
+                          "op": "cases",
+                          "var": 9,
+                          "type": "Bool",
+                          "result": "ApprovalHold.Event",
+                          "alts": [
+                            {
+                              "constructor": "Bool.false",
+                              "params": [],
+                              "body": {
+                                "op": "let",
+                                "bind": {
+                                  "id": 10,
+                                  "type": "ApprovalHold.Event"
+                                },
+                                "value": {
+                                  "kind": "constructor",
+                                  "name": "ApprovalHold.Event.Ignore",
+                                  "args": []
+                                },
+                                "next": {
+                                  "op": "return",
+                                  "var": 10
+                                }
+                              }
+                            },
+                            {
+                              "constructor": "Bool.true",
+                              "params": [],
+                              "body": {
+                                "op": "return",
+                                "var": 4
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "ApprovalHold.initialState",
+        "params": [],
+        "result": "ApprovalHold.State",
+        "body": {
+          "op": "let",
+          "bind": {
+            "id": 1,
+            "type": "ApprovalHold.State"
+          },
+          "value": {
+            "kind": "constructor",
+            "name": "ApprovalHold.State.Idle",
+            "args": []
+          },
+          "next": {
+            "op": "return",
+            "var": 1
+          }
+        }
+      },
+      {
+        "name": "ApprovalHold.stepInput",
+        "params": [
+          {
+            "id": 1,
+            "type": "ApprovalHold.State"
+          },
+          {
+            "id": 2,
+            "type": "ApprovalHold.Data"
+          },
+          {
+            "id": 3,
+            "type": "ApprovalHold.Input"
+          }
+        ],
+        "result": "ApprovalHold.InputResult",
+        "body": {
+          "op": "let",
+          "bind": {
+            "id": 4,
+            "type": "ApprovalHold.Event"
+          },
+          "value": {
+            "kind": "call",
+            "name": "ApprovalHold.classify",
+            "args": [
+              2,
+              3
+            ]
+          },
+          "next": {
+            "op": "let",
+            "bind": {
+              "id": 5,
+              "type": "ApprovalHold.Result"
+            },
+            "value": {
+              "kind": "call",
+              "name": "ApprovalHold.stepResult",
+              "args": [
+                1,
+                4
+              ]
+            },
+            "next": {
+              "op": "cases",
+              "var": 5,
+              "type": "ApprovalHold.Result",
+              "result": "ApprovalHold.InputResult",
+              "alts": [
+                {
+                  "constructor": "ApprovalHold.Result.mk",
+                  "params": [
+                    {
+                      "id": 6,
+                      "type": "ApprovalHold.State"
+                    },
+                    {
+                      "id": 7,
+                      "type": "ApprovalHold.Actions"
+                    }
+                  ],
+                  "body": {
+                    "op": "let",
+                    "bind": {
+                      "id": 8,
+                      "type": "ApprovalHold.Data"
+                    },
+                    "value": {
+                      "kind": "call",
+                      "name": "ApprovalHold.update",
+                      "args": [
+                        2,
+                        1,
+                        4
+                      ]
+                    },
+                    "next": {
+                      "op": "let",
+                      "bind": {
+                        "id": 9,
+                        "type": "ApprovalHold.InputResult"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "ApprovalHold.InputResult.mk",
+                        "args": [
+                          6,
+                          8,
+                          7
+                        ]
+                      },
+                      "next": {
+                        "op": "return",
+                        "var": 9
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "name": "ApprovalHold.stepResult",
+        "params": [
+          {
+            "id": 1,
+            "type": "ApprovalHold.State"
+          },
+          {
+            "id": 2,
+            "type": "ApprovalHold.Event"
+          }
+        ],
+        "result": "ApprovalHold.Result",
+        "body": {
+          "op": "join",
+          "next": {
+            "op": "cases",
+            "var": 1,
+            "type": "ApprovalHold.State",
+            "result": "ApprovalHold.Result",
+            "alts": [
+              {
+                "constructor": "ApprovalHold.State.Idle",
+                "params": [],
+                "body": {
+                  "op": "cases",
+                  "var": 2,
+                  "type": "ApprovalHold.Event",
+                  "result": "ApprovalHold.Result",
+                  "alts": [
+                    {
+                      "constructor": "ApprovalHold.Event.Begin",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 6,
+                          "type": "ApprovalHold.State"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "ApprovalHold.State.Pending",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "let",
+                          "bind": {
+                            "id": 7,
+                            "type": "ApprovalHold.Action"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "ApprovalHold.Action.Requested",
+                            "args": []
+                          },
+                          "next": {
+                            "op": "let",
+                            "bind": {
+                              "id": 8,
+                              "type": "ApprovalHold.Actions"
+                            },
+                            "value": {
+                              "kind": "constructor",
+                              "name": "ApprovalHold.Actions.nil",
+                              "args": []
+                            },
+                            "next": {
+                              "op": "let",
+                              "bind": {
+                                "id": 9,
+                                "type": "ApprovalHold.Actions"
+                              },
+                              "value": {
+                                "kind": "constructor",
+                                "name": "ApprovalHold.Actions.cons",
+                                "args": [
+                                  7,
+                                  8
+                                ]
+                              },
+                              "next": {
+                                "op": "let",
+                                "bind": {
+                                  "id": 10,
+                                  "type": "ApprovalHold.Result"
+                                },
+                                "value": {
+                                  "kind": "constructor",
+                                  "name": "ApprovalHold.Result.mk",
+                                  "args": [
+                                    6,
+                                    9
+                                  ]
+                                },
+                                "next": {
+                                  "op": "return",
+                                  "var": 10
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "ApprovalHold.Event.Limit",
+                      "params": [],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 11,
+                          "type": "ApprovalHold.Action"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "ApprovalHold.Action.Exhausted",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "let",
+                          "bind": {
+                            "id": 12,
+                            "type": "ApprovalHold.Actions"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "ApprovalHold.Actions.nil",
+                            "args": []
+                          },
+                          "next": {
+                            "op": "let",
+                            "bind": {
+                              "id": 13,
+                              "type": "ApprovalHold.Actions"
+                            },
+                            "value": {
+                              "kind": "constructor",
+                              "name": "ApprovalHold.Actions.cons",
+                              "args": [
+                                11,
+                                12
+                              ]
+                            },
+                            "next": {
+                              "op": "let",
+                              "bind": {
+                                "id": 14,
+                                "type": "ApprovalHold.Result"
+                              },
+                              "value": {
+                                "kind": "constructor",
+                                "name": "ApprovalHold.Result.mk",
+                                "args": [
+                                  1,
+                                  13
+                                ]
+                              },
+                              "next": {
+                                "op": "return",
+                                "var": 14
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "constructor": "ApprovalHold.Event.Approve",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 3,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "ApprovalHold.Event.Cancel",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 3,
+                        "args": []
+                      }
+                    },
+                    {
+                      "constructor": "ApprovalHold.Event.Ignore",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 3,
+                        "args": []
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "constructor": "ApprovalHold.State.Pending",
+                "params": [],
+                "body": {
+                  "op": "join",
+                  "next": {
+                    "op": "cases",
+                    "var": 2,
+                    "type": "ApprovalHold.Event",
+                    "result": "ApprovalHold.Result",
+                    "alts": [
+                      {
+                        "constructor": "ApprovalHold.Event.Approve",
+                        "params": [],
+                        "body": {
+                          "op": "let",
+                          "bind": {
+                            "id": 20,
+                            "type": "ApprovalHold.State"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "ApprovalHold.State.Idle",
+                            "args": []
+                          },
+                          "next": {
+                            "op": "let",
+                            "bind": {
+                              "id": 21,
+                              "type": "ApprovalHold.Action"
+                            },
+                            "value": {
+                              "kind": "constructor",
+                              "name": "ApprovalHold.Action.Released",
+                              "args": []
+                            },
+                            "next": {
+                              "op": "let",
+                              "bind": {
+                                "id": 22,
+                                "type": "ApprovalHold.Actions"
+                              },
+                              "value": {
+                                "kind": "constructor",
+                                "name": "ApprovalHold.Actions.nil",
+                                "args": []
+                              },
+                              "next": {
+                                "op": "let",
+                                "bind": {
+                                  "id": 23,
+                                  "type": "ApprovalHold.Actions"
+                                },
+                                "value": {
+                                  "kind": "constructor",
+                                  "name": "ApprovalHold.Actions.cons",
+                                  "args": [
+                                    21,
+                                    22
+                                  ]
+                                },
+                                "next": {
+                                  "op": "let",
+                                  "bind": {
+                                    "id": 24,
+                                    "type": "ApprovalHold.Result"
+                                  },
+                                  "value": {
+                                    "kind": "constructor",
+                                    "name": "ApprovalHold.Result.mk",
+                                    "args": [
+                                      20,
+                                      23
+                                    ]
+                                  },
+                                  "next": {
+                                    "op": "return",
+                                    "var": 24
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "constructor": "ApprovalHold.Event.Cancel",
+                        "params": [],
+                        "body": {
+                          "op": "let",
+                          "bind": {
+                            "id": 25,
+                            "type": "ApprovalHold.State"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "ApprovalHold.State.Idle",
+                            "args": []
+                          },
+                          "next": {
+                            "op": "let",
+                            "bind": {
+                              "id": 26,
+                              "type": "ApprovalHold.Action"
+                            },
+                            "value": {
+                              "kind": "constructor",
+                              "name": "ApprovalHold.Action.Withdrawn",
+                              "args": []
+                            },
+                            "next": {
+                              "op": "let",
+                              "bind": {
+                                "id": 27,
+                                "type": "ApprovalHold.Actions"
+                              },
+                              "value": {
+                                "kind": "constructor",
+                                "name": "ApprovalHold.Actions.nil",
+                                "args": []
+                              },
+                              "next": {
+                                "op": "let",
+                                "bind": {
+                                  "id": 28,
+                                  "type": "ApprovalHold.Actions"
+                                },
+                                "value": {
+                                  "kind": "constructor",
+                                  "name": "ApprovalHold.Actions.cons",
+                                  "args": [
+                                    26,
+                                    27
+                                  ]
+                                },
+                                "next": {
+                                  "op": "let",
+                                  "bind": {
+                                    "id": 29,
+                                    "type": "ApprovalHold.Result"
+                                  },
+                                  "value": {
+                                    "kind": "constructor",
+                                    "name": "ApprovalHold.Result.mk",
+                                    "args": [
+                                      25,
+                                      28
+                                    ]
+                                  },
+                                  "next": {
+                                    "op": "return",
+                                    "var": 29
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "constructor": "ApprovalHold.Event.Ignore",
+                        "params": [],
+                        "body": {
+                          "op": "let",
+                          "bind": {
+                            "id": 30,
+                            "type": "ApprovalHold.Actions"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "ApprovalHold.Actions.nil",
+                            "args": []
+                          },
+                          "next": {
+                            "op": "let",
+                            "bind": {
+                              "id": 31,
+                              "type": "ApprovalHold.Result"
+                            },
+                            "value": {
+                              "kind": "constructor",
+                              "name": "ApprovalHold.Result.mk",
+                              "args": [
+                                1,
+                                30
+                              ]
+                            },
+                            "next": {
+                              "op": "return",
+                              "var": 31
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "constructor": "ApprovalHold.Event.Begin",
+                        "params": [],
+                        "body": {
+                          "op": "jump",
+                          "target": 15,
+                          "args": []
+                        }
+                      },
+                      {
+                        "constructor": "ApprovalHold.Event.Limit",
+                        "params": [],
+                        "body": {
+                          "op": "jump",
+                          "target": 15,
+                          "args": []
+                        }
+                      }
+                    ]
+                  },
+                  "join": {
+                    "id": 15,
+                    "params": [],
+                    "body": {
+                      "op": "let",
+                      "bind": {
+                        "id": 16,
+                        "type": "ApprovalHold.Action"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "ApprovalHold.Action.Busy",
+                        "args": []
+                      },
+                      "next": {
+                        "op": "let",
+                        "bind": {
+                          "id": 17,
+                          "type": "ApprovalHold.Actions"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "ApprovalHold.Actions.nil",
+                          "args": []
+                        },
+                        "next": {
+                          "op": "let",
+                          "bind": {
+                            "id": 18,
+                            "type": "ApprovalHold.Actions"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "ApprovalHold.Actions.cons",
+                            "args": [
+                              16,
+                              17
+                            ]
+                          },
+                          "next": {
+                            "op": "let",
+                            "bind": {
+                              "id": 19,
+                              "type": "ApprovalHold.Result"
+                            },
+                            "value": {
+                              "kind": "constructor",
+                              "name": "ApprovalHold.Result.mk",
+                              "args": [
+                                1,
+                                18
+                              ]
+                            },
+                            "next": {
+                              "op": "return",
+                              "var": 19
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "join": {
+            "id": 3,
+            "params": [],
+            "body": {
+              "op": "let",
+              "bind": {
+                "id": 4,
+                "type": "ApprovalHold.Actions"
+              },
+              "value": {
+                "kind": "constructor",
+                "name": "ApprovalHold.Actions.nil",
+                "args": []
+              },
+              "next": {
+                "op": "let",
+                "bind": {
+                  "id": 5,
+                  "type": "ApprovalHold.Result"
+                },
+                "value": {
+                  "kind": "constructor",
+                  "name": "ApprovalHold.Result.mk",
+                  "args": [
+                    1,
+                    4
+                  ]
+                },
+                "next": {
+                  "op": "return",
+                  "var": 5
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "name": "ApprovalHold.update",
+        "params": [
+          {
+            "id": 1,
+            "type": "ApprovalHold.Data"
+          },
+          {
+            "id": 2,
+            "type": "ApprovalHold.State"
+          },
+          {
+            "id": 3,
+            "type": "ApprovalHold.Event"
+          }
+        ],
+        "result": "ApprovalHold.Data",
+        "body": {
+          "op": "cases",
+          "var": 2,
+          "type": "ApprovalHold.State",
+          "result": "ApprovalHold.Data",
+          "alts": [
+            {
+              "constructor": "ApprovalHold.State.Idle",
+              "params": [],
+              "body": {
+                "op": "cases",
+                "var": 3,
+                "type": "ApprovalHold.Event",
+                "result": "ApprovalHold.Data",
+                "alts": [
+                  {
+                    "constructor": "ApprovalHold.Event.Begin",
+                    "params": [],
+                    "body": {
+                      "op": "cases",
+                      "var": 1,
+                      "type": "ApprovalHold.Data",
+                      "result": "ApprovalHold.Data",
+                      "alts": [
+                        {
+                          "constructor": "ApprovalHold.Data.mk",
+                          "params": [
+                            {
+                              "id": 4,
+                              "type": "UInt64"
+                            },
+                            {
+                              "id": 5,
+                              "type": "UInt64"
+                            }
+                          ],
+                          "body": {
+                            "op": "let",
+                            "bind": {
+                              "id": 6,
+                              "type": "UInt64"
+                            },
+                            "value": {
+                              "kind": "uint64",
+                              "name": "1",
+                              "args": []
+                            },
+                            "next": {
+                              "op": "let",
+                              "bind": {
+                                "id": 7,
+                                "type": "UInt64"
+                              },
+                              "value": {
+                                "kind": "primitive",
+                                "name": "UInt64.add",
+                                "args": [
+                                  5,
+                                  6
+                                ]
+                              },
+                              "next": {
+                                "op": "let",
+                                "bind": {
+                                  "id": 8,
+                                  "type": "ApprovalHold.Data"
+                                },
+                                "value": {
+                                  "kind": "constructor",
+                                  "name": "ApprovalHold.Data.mk",
+                                  "args": [
+                                    4,
+                                    7
+                                  ]
+                                },
+                                "next": {
+                                  "op": "return",
+                                  "var": 8
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "constructor": "ApprovalHold.Event.Limit",
+                    "params": [],
+                    "body": {
+                      "op": "return",
+                      "var": 1
+                    }
+                  },
+                  {
+                    "constructor": "ApprovalHold.Event.Approve",
+                    "params": [],
+                    "body": {
+                      "op": "return",
+                      "var": 1
+                    }
+                  },
+                  {
+                    "constructor": "ApprovalHold.Event.Cancel",
+                    "params": [],
+                    "body": {
+                      "op": "return",
+                      "var": 1
+                    }
+                  },
+                  {
+                    "constructor": "ApprovalHold.Event.Ignore",
+                    "params": [],
+                    "body": {
+                      "op": "return",
+                      "var": 1
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "constructor": "ApprovalHold.State.Pending",
+              "params": [],
+              "body": {
+                "op": "return",
+                "var": 1
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "api": {
+      "parameters": {
+        "ApprovalHold.initialState": [],
+        "ApprovalHold.stepInput": [
+          "s",
+          "d",
+          "i"
+        ],
+        "ApprovalHold.stepResult": [
+          "state",
+          "event"
+        ]
+      },
+      "records": {
+        "ApprovalHold.Data": [
+          "owner",
+          "attempt"
+        ],
+        "ApprovalHold.InputResult": [
+          "state",
+          "data",
+          "actions"
+        ],
+        "ApprovalHold.Result": [
+          "state",
+          "actions"
+        ]
+      }
+    }
+  },
+  "generated_files": {
+    "functions.go": "e432fd30ce770f4e7de4e29fe577365876631293f46407acb76887af51790f3a",
+    "native.go": "4b89f014aa0755020b95955fba5712d8382c52f0a27db61e11df49ea3afad137",
+    "types.go": "dfe9470b6cdaf96cad09166d0df102203f4e99593e186ff73e948372310fdc1a"
+  },
+  "evidence": "Tested/trusted extraction; not an end-to-end proof of Go correctness. Native mode enforces no resource budgets other than MaxDepth.",
+  "primitives": [
+    {
+      "name": "UInt64.add",
+      "params": [
+        "UInt64",
+        "UInt64"
+      ],
+      "result": "UInt64",
+      "semantics": "(a + b) modulo 2^64"
+    },
+    {
+      "name": "UInt64.decEq",
+      "params": [
+        "UInt64",
+        "UInt64"
+      ],
+      "result": "Bool",
+      "semantics": "unsigned a == b"
+    },
+    {
+      "name": "UInt64.decLt",
+      "params": [
+        "UInt64",
+        "UInt64"
+      ],
+      "result": "Bool",
+      "semantics": "unsigned a \u003c b"
+    }
+  ],
+  "go_api": {
+    "types": {
+      "ApprovalHold.Action": {
+        "go": "Action",
+        "kind": "sum",
+        "zero": "ApprovalHold.Action.Requested",
+        "constructors": {
+          "ApprovalHold.Action.Busy": "ActionBusy",
+          "ApprovalHold.Action.Exhausted": "ActionExhausted",
+          "ApprovalHold.Action.Released": "ActionReleased",
+          "ApprovalHold.Action.Requested": "ActionRequested",
+          "ApprovalHold.Action.Withdrawn": "ActionWithdrawn"
+        },
+        "is": {
+          "ApprovalHold.Action.Busy": "IsBusy",
+          "ApprovalHold.Action.Exhausted": "IsExhausted",
+          "ApprovalHold.Action.Released": "IsReleased",
+          "ApprovalHold.Action.Requested": "IsRequested",
+          "ApprovalHold.Action.Withdrawn": "IsWithdrawn"
+        },
+        "string": "String"
+      },
+      "ApprovalHold.Actions": {
+        "go": "Actions",
+        "kind": "boxed",
+        "zero": "ApprovalHold.Actions.nil",
+        "constructors": {
+          "ApprovalHold.Actions.cons": "ActionsCons",
+          "ApprovalHold.Actions.nil": "ActionsNil"
+        },
+        "is": {
+          "ApprovalHold.Actions.cons": "IsCons",
+          "ApprovalHold.Actions.nil": "IsNil"
+        },
+        "as": {
+          "ApprovalHold.Actions.cons": "AsCons"
+        }
+      },
+      "ApprovalHold.Data": {
+        "go": "Data",
+        "kind": "record",
+        "zero": "ApprovalHold.Data.mk",
+        "fields": [
+          "Owner",
+          "Attempt"
+        ]
+      },
+      "ApprovalHold.Event": {
+        "go": "Event",
+        "kind": "sum",
+        "zero": "ApprovalHold.Event.Begin",
+        "constructors": {
+          "ApprovalHold.Event.Approve": "EventApprove",
+          "ApprovalHold.Event.Begin": "EventBegin",
+          "ApprovalHold.Event.Cancel": "EventCancel",
+          "ApprovalHold.Event.Ignore": "EventIgnore",
+          "ApprovalHold.Event.Limit": "EventLimit"
+        },
+        "is": {
+          "ApprovalHold.Event.Approve": "IsApprove",
+          "ApprovalHold.Event.Begin": "IsBegin",
+          "ApprovalHold.Event.Cancel": "IsCancel",
+          "ApprovalHold.Event.Ignore": "IsIgnore",
+          "ApprovalHold.Event.Limit": "IsLimit"
+        },
+        "string": "String"
+      },
+      "ApprovalHold.Input": {
+        "go": "Input",
+        "kind": "sum",
+        "zero": "ApprovalHold.Input.Prepare",
+        "constructors": {
+          "ApprovalHold.Input.Approve": "InputApprove",
+          "ApprovalHold.Input.Cancel": "InputCancel",
+          "ApprovalHold.Input.Prepare": "InputPrepare"
+        },
+        "is": {
+          "ApprovalHold.Input.Approve": "IsApprove",
+          "ApprovalHold.Input.Cancel": "IsCancel",
+          "ApprovalHold.Input.Prepare": "IsPrepare"
+        },
+        "as": {
+          "ApprovalHold.Input.Approve": "AsApprove",
+          "ApprovalHold.Input.Cancel": "AsCancel"
+        }
+      },
+      "ApprovalHold.InputResult": {
+        "go": "InputResult",
+        "kind": "record",
+        "zero": "ApprovalHold.InputResult.mk",
+        "fields": [
+          "State",
+          "Data",
+          "Actions"
+        ]
+      },
+      "ApprovalHold.Result": {
+        "go": "Result",
+        "kind": "record",
+        "zero": "ApprovalHold.Result.mk",
+        "fields": [
+          "State",
+          "Actions"
+        ]
+      },
+      "ApprovalHold.State": {
+        "go": "State",
+        "kind": "sum",
+        "zero": "ApprovalHold.State.Idle",
+        "constructors": {
+          "ApprovalHold.State.Idle": "StateIdle",
+          "ApprovalHold.State.Pending": "StatePending"
+        },
+        "is": {
+          "ApprovalHold.State.Idle": "IsIdle",
+          "ApprovalHold.State.Pending": "IsPending"
+        },
+        "string": "String"
+      },
+      "Bool": {
+        "go": "bool",
+        "kind": "bool"
+      },
+      "UInt16": {
+        "go": "uint16",
+        "kind": "scalar"
+      },
+      "UInt32": {
+        "go": "uint32",
+        "kind": "scalar"
+      },
+      "UInt64": {
+        "go": "uint64",
+        "kind": "scalar"
+      },
+      "UInt8": {
+        "go": "uint8",
+        "kind": "scalar"
+      }
+    },
+    "functions": {
+      "ApprovalHold.initialState": {
+        "go": "InitialState",
+        "params": [],
+        "error": false
+      },
+      "ApprovalHold.stepInput": {
+        "go": "StepInput",
+        "params": [
+          "s",
+          "d",
+          "i"
+        ],
+        "error": false
+      },
+      "ApprovalHold.stepResult": {
+        "go": "StepResult",
+        "params": [
+          "state",
+          "event"
+        ],
+        "error": false
+      }
+    }
+  }
+}
