@@ -1,0 +1,31 @@
+{
+  "schema": "lean-go-proof-contract/v1",
+  "source_dir": "source",
+  "proof_dir": "proof",
+  "module": "Transfer",
+  "roots": [
+    "Transfer.stepResult",
+    "Transfer.initialState",
+    "Transfer.enabled",
+    "Transfer.enabledEvents",
+    "Transfer.inState"
+  ],
+  "claims": [
+    {
+      "theorem": "TransferProofs.entry_modes",
+      "expected": "TransferContract.entryModes"
+    },
+    {
+      "theorem": "TransferProofs.trace_agreement",
+      "expected": "TransferContract.traceAgreement"
+    },
+    {
+      "theorem": "TransferProofs.shallow_trace_agreement",
+      "expected": "TransferContract.shallowTraceAgreement"
+    },
+    {
+      "theorem": "TransferProofs.slot_resolution",
+      "expected": "TransferContract.slotResolution"
+    }
+  ]
+}

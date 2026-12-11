@@ -4,7 +4,7 @@
   "generator": "lean-go-nativegen/v3",
   "generator_source_sha256": "01d95e0282ca7d3159197a708bb1b44b768e165194a61cd323ffc3de4f54a186",
   "validator_source_sha256": "aa4abf81bef5bc7bb1fe0b283fa1bf27caf0c19b202ec55d6b34f85a56d03907",
-  "ir_sha256": "5548e71b239a4a62cfc7473d6797adadee29816ff78f68bdb4278f4bf148629d",
+  "ir_sha256": "b78928f97a8a2d7027a34e1971695b2b93bc8158feef0cd75ba850e262a607ee",
   "max_depth": 10000,
   "program": {
     "schema": "lean-go-ir/v25",
@@ -53,7 +53,7 @@
       "source/LeanGoFsm/Raised.lean": "a2d7f8dfe8cebbbd6be64870b107a24a83683161d98ec40c8832581ef4a766d0",
       "source/LeanGoFsm/Regions.lean": "1fc74afef9374dda85c71ae78f8c20463baf9032507dfe6d5ea5bc1ce43cd107",
       "source/LeanGoFsm/Specialize.lean": "50531e2375e34ddff4dd267dfae133d5045a29f5c6e9f943454568f10d3a8894",
-      "source/LeanGoFsm/Statechart.lean": "40b7785d89628812fa4ccdec2a31cbee854a3ab990959c0a66335dde5a7434c0",
+      "source/LeanGoFsm/Statechart.lean": "c439469e24334803884e38159ba28feef05bb14bd1384fbafa612dd1b535b392",
       "source/LeanGoFsm/Subchart.lean": "dbf249672769d767174cfc031a99a2738f469e1f829582aef0c4c4c0e5ca35a6",
       "source/Rollout.lean": "98de8c34eb42d1b990f42d0496b72a15d8959204e822966c6041441fb61271dc",
       "source/RolloutProduct.lean": "82d7ff0ce2a6e971300eecd51a04bf4cc6d835ca4ec5761a837dab2449f51100",

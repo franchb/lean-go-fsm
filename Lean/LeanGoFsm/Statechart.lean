@@ -80,6 +80,8 @@ structure Statechart (L N E A : Type) (slots : Nat) where
   handle : N → E → Option (Transition N A)
   /-- Shallow slots save a direct child. Deep slots save the active leaf node. -/
   historyDepth : Fin slots → HistoryDepth := fun _ => .shallow
+  /-- On cold history entry, a slot owner may select a leaf on its own subtree. -/
+  historyDefault : (owner : N) → Option { leaf : L // owner ∈ path leaf } := fun _ => none
 
 namespace Statechart
 variable {L N E A : Type} {k : Nat} [DecidableEq N]
@@ -125,6 +127,16 @@ def recordExit (c : Statechart L N E A k) (exited : List N) (memory : History N 
 def selectHandler (c : Statechart L N E A k) (leaf : L) (e : E) : Option (N × Transition N A) :=
   (c.path leaf).reverse.findSome? (fun n => (c.handle n e).map (n, ·))
 
+/-- Resolve a history slot after exits have updated memory. Only an empty slot
+uses the declared fallback. A node without a slot takes its ordinary entry. -/
+def historyLeaf (c : Statechart L N E A k) (owner : N) (memory : History N k) : L :=
+  match c.slot owner with
+  | none => c.initialLeaf owner
+  | some i =>
+    match memory.get i with
+    | some saved => c.initialLeaf saved
+    | none => ((c.historyDefault owner).map Subtype.val).getD (c.initialLeaf owner)
+
 private def move (c : Statechart L N E A k) (s : Config L N k) (source : N)
     (target : Destination N) (actions : List A) (internal : Bool) : Config L N k × List A :=
   let old := c.path s.1
@@ -137,7 +149,7 @@ private def move (c : Statechart L N E A k) (s : Config L N k) (source : N)
   let memory := c.recordExit exited s.2
   let leaf := match target with
     | .direct n => c.initialLeaf n
-    | .history n => c.initialLeaf (((c.slot n).bind (fun i => memory.get i)).getD n)
+    | .history n => c.historyLeaf n memory
   let entered := (c.path leaf).drop keep
   ((leaf, memory), exited.reverse.flatMap c.exitActions ++ actions ++ entered.flatMap c.entry)
 
@@ -206,22 +218,25 @@ theorem recordExit_preserves (c : Statechart L N E A k) (i : Fin k) (exited : Li
   · rfl
   · exact remember_preserves c _ i exited memory away
 
-/-- A history transition reads the slot *after* recording exits on this step. An
-empty slot selects the composite's initial leaf. A populated slot descends from
-the stored node, which for deep history is the previously active leaf node. -/
+/-- Slot resolution reads the memory from this step, including newly recorded exits. -/
 theorem history_target (c : Statechart L N E A k) (s : Config L N k) (e : E)
-    (selected : c.selectHandler s.1 e = some (source, .external (.history target) actions))
-    (slot : c.slot target = some i) :
-    let result := (c.step s e).1
-    result.1 = c.initialLeaf ((result.2.get i).getD target) := by
-  simp [step, selected, applyRule, move, slot]
+    (selected : c.selectHandler s.1 e = some (source, .external (.history target) actions)) :
+    (c.step s e).1.1 = c.historyLeaf target (c.step s e).1.2 := by
+  simp [step, selected, applyRule, move]
 
 theorem history_target_first_use (c : Statechart L N E A k) (s : Config L N k) (e : E)
     (selected : c.selectHandler s.1 e = some (source, .external (.history target) actions))
     (slot : c.slot target = some i) (empty : (c.step s e).1.2.get i = none) :
-    (c.step s e).1.1 = c.initialLeaf target := by
-  rw [c.history_target s e selected slot, empty]
-  rfl
+    (c.step s e).1.1 = ((c.historyDefault target).map Subtype.val).getD (c.initialLeaf target) := by
+  rw [c.history_target s e selected]
+  simp only [historyLeaf, slot, empty]
+
+theorem history_target_populated (c : Statechart L N E A k) (s : Config L N k) (e : E)
+    (selected : c.selectHandler s.1 e = some (source, .external (.history target) actions))
+    (slot : c.slot target = some i) (saved : (c.step s e).1.2.get i = some child) :
+    (c.step s e).1.1 = c.initialLeaf child := by
+  rw [c.history_target s e selected]
+  simp only [historyLeaf, slot, saved]
 
 theorem history_target_saved_leaf (c : Statechart L N E A k) (wf : c.WellFormed)
     (s : Config L N k) (e : E) (leaf : L)
@@ -229,7 +244,7 @@ theorem history_target_saved_leaf (c : Statechart L N E A k) (wf : c.WellFormed)
     (slot : c.slot target = some i) (last : (c.path leaf).getLast? = some tip)
     (saved : (c.step s e).1.2.get i = some tip) :
     (c.step s e).1.1 = leaf := by
-  rw [c.history_target s e selected slot, saved]
+  rw [c.history_target_populated s e selected slot saved]
   exact wf.2.2.2.1 leaf tip last
 
 private theorem path_through {n : N} {path : List N} (active : n ∈ path) :
