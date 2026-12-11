@@ -41,7 +41,7 @@ func TestLocalConfigurationKeepsOriginalLabels(t *testing.T) {
 		{"start", "reset", "start"},
 		{"start", "say\"hi\n", ""},
 	}
-	if !reflect.DeepEqual(got.Declarations, []Declaration{{"start", "say\"hi\n", new("")}, {"start", "connect", new("ready/着")}, {"ready/着", "reset", new("start")}}) {
+	if !reflect.DeepEqual(got.Declarations, []Declaration{{"start", "say\"hi\n", new(""), nil}, {"start", "connect", new("ready/着"), nil}, {"ready/着", "reset", new("start"), nil}}) {
 		t.Errorf("original declarations = %#v", got.Declarations)
 	}
 	if !reflect.DeepEqual(got.Rows, want) {
@@ -71,15 +71,15 @@ func TestRejectsUnsupportedDeclarationsAtSource(t *testing.T) {
 	for _, tc := range []struct{ name, body, message string }{
 		{"dynamic", `sm.Configure("start").^PermitDynamic("go", target)`, "unsupported configuration method PermitDynamic"},
 		{"callback", `sm.Configure("start").^OnEntry(action)`, "unsupported configuration method OnEntry"},
-		{"guard", `sm.Configure("start").^Permit("go", "end", guard)`, "expected guard-free Permit"},
+		{"guard", `sm.Configure("start").Permit("go", "end", ^guard)`, "expected an inline guard"},
 		{"computed label", `sm.Configure("start").Permit("go", ^end)`, "expected a literal UTF-8 string label"},
 		{"invalid UTF-8", `sm.Configure(^"\xff")`, "expected a literal UTF-8 string label"},
 		{"ambiguous permits", `sm.Configure("start").Permit("go", "end").^Permit("go", "elsewhere")`, "duplicate declaration"},
 		{"ignore after permit", `sm.Configure("start").Permit("go", "end").^Ignore("go")`, "duplicate declaration"},
 		{"permit after ignore", `sm.Configure("start").Ignore("go").^Permit("go", "end")`, "duplicate declaration"},
 		{"ambiguous ignores", `sm.Configure("start").Ignore("go").^Ignore("go")`, "duplicate declaration"},
-		{"guarded ignore", `sm.Configure("start").^Ignore("go", guard)`, "expected guard-free Ignore"},
-		{"variadic ignore", `sm.Configure("start").^Ignore(guards...)`, "expected guard-free Ignore"},
+		{"guarded ignore", `sm.Configure("start").Ignore("go", ^guard)`, "expected an inline guard"},
+		{"variadic ignore", `sm.Configure("start").^Ignore(guards...)`, "expected Ignore"},
 		{"computed ignore", `sm.Configure("start").Ignore(^event)`, "expected a literal UTF-8 string label"},
 		{"reparented", `sm.Configure("start").SubstateOf("parent").^SubstateOf("other")`, "duplicate parent"},
 		{"self permit", `sm.Configure("start").Permit("go", ^"start")`, "cannot target its declaring state"},
@@ -121,5 +121,43 @@ func TestInitialMustBeALeaf(t *testing.T) {
 	_, err := Parse(path, "NewLink")
 	if err == nil || !strings.Contains(err.Error(), path+":4:28:") || !strings.Contains(err.Error(), `"start" is a composite`) {
 		t.Fatalf("expected a diagnostic at the composite initial, got %v", err)
+	}
+}
+
+func TestByteGuardSubset(t *testing.T) {
+	const byteGuard = "func(_ ctx.Context, args ...any) bool {"
+	writeGuard := func(t *testing.T, guards string) string {
+		t.Helper()
+		path := writeFactory(t, "sm.Configure(\"start\").Ignore(\"go\", "+guards+")")
+		src, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		src = []byte(strings.Replace(string(src), "import fsm", "import ctx \"context\"\nimport fsm", 1))
+		if err := os.WriteFile(path, src, 0644); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	path := writeGuard(t, byteGuard+"x := args[0].(byte); return 0x1 < x && x <= 0b101 && 3 != x },"+
+		byteGuard+"return args[0].(uint8) != 4 }")
+	model, err := Parse(path, "NewLink")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []Interval{{2, -1}, {3, 0}, {5, -1}, {6, 0}, {256, -1}}
+	if !model.Guarded || !reflect.DeepEqual(model.Dispatch[0].Intervals, want) {
+		t.Fatalf("guard partition = %v, want %v", model.Dispatch, want)
+	}
+	for _, body := range []string{
+		"return args[1].(uint8) == 1", "return args[0].(uint16) == 1", "return args[0].(byte) < 256",
+		"return args[0].(byte) < dynamic", "return args[0].(byte) < 3 || args[0].(byte) > 9",
+		"x := args[0].(byte); audit(x); return x < 3", "return check(args[0])",
+	} {
+		t.Run(body, func(t *testing.T) {
+			if _, err := Parse(writeGuard(t, byteGuard+body+"}"), "NewLink"); err == nil {
+				t.Fatalf("accepted %s", body)
+			}
+		})
 	}
 }

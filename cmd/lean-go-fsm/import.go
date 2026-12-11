@@ -5,6 +5,7 @@ import (
 	"embed"
 	"encoding/hex"
 	"fmt"
+	"go/token"
 	"os"
 	"path/filepath"
 	"strings"
@@ -60,8 +61,20 @@ func leanString(label string) string {
 	return b.String()
 }
 
+func leanGuard(g stateless.Guard) string {
+	if len(g) == 0 {
+		return "true"
+	}
+	ops := map[token.Token]string{token.EQL: "==", token.NEQ: "!=", token.GTR: ">", token.GEQ: "≥", token.LSS: "<", token.LEQ: "≤"}
+	parts := make([]string, len(g))
+	for i, c := range g {
+		parts[i] = fmt.Sprintf("(x %s %d)", ops[c.Op], c.Value)
+	}
+	return strings.Join(parts, " && ")
+}
+
 var statelessTemplates = template.Must(template.New("stateless").Funcs(template.FuncMap{
-	"ctor": statelessConstructor, "quote": leanString,
+	"ctor": statelessConstructor, "quote": leanString, "guard": leanGuard,
 }).ParseFS(importFiles, "stateless/*.tmpl"))
 
 func importStateless(filename, factory, dest string) error {

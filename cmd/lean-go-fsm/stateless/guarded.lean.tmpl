@@ -1,0 +1,78 @@
+{{define "guarded-contract"}}def localMatches (key : String × String) (x : UInt8) :=
+  guardedRows.filter fun row => row.key == key && row.eligible x
+
+/-- Each original declaration's node and trigger have at most one eligible
+declaration, including when two declarations have identical destinations. -/
+def localUniqueness : Prop :=
+  ∀ row ∈ guardedRows, ∀ x : UInt8, (localMatches row.key x).length ≤ 1
+
+def nearest (s : String) (i : Input) : Option GuardedRow :=
+  let (trigger, x) := inputKey i
+  (ancestors s).findSome? fun owner => (localMatches (owner, trigger) x).head?
+
+def destination (s : String) : Option GuardedRow → String
+  | some row => match row.handler with
+    | .permit target => (entry target).getD s
+    | .ignore => s
+  | none => s
+
+def inputsAt (x : UInt8) : List Input := [{{range $i, $e := .Events}}{{if $i}}, {{end}}.{{ctor $e}} x{{end}}]
+
+def lookupAgreement : Prop :=
+  stateName initialState = {{quote .Initial}} ∧
+  (∀ x (row : GuardedRow), row ∈ guardedRows → (row.key.2, x) ∈ (inputsAt x).map inputKey) ∧
+  ∀ (s : State) (i : Input),
+    let found := nearest (stateName s) i
+    classify s i = (found.map GuardedRow.route).getD .Refused ∧
+    enabledTrigger s i = found.isSome ∧
+    stateName (stepTrigger s i).state = destination (stateName s) found ∧
+    (stepTrigger s i).actions.toList = []
+
+/-- Record acceptance at each position, even when an ignore or refusal
+leaves the active leaf unchanged. -/
+def actualRun (s : State) : List Input → String × List Bool × List Action
+  | [] => (stateName s, [], [])
+  | i :: rest =>
+    let r := stepTrigger s i
+    let (leaf, accepts, acts) := actualRun r.state rest
+    (leaf, enabledTrigger s i :: accepts, r.actions.toList ++ acts)
+
+def referenceRun (s : String) : List Input → String × List Bool × List Action
+  | [] => (s, [], [])
+  | i :: rest =>
+    let found := nearest s i
+    let (leaf, accepts, acts) := referenceRun (destination s found) rest
+    (leaf, found.isSome :: accepts, acts)
+
+def traceAgreement : Prop := ∀ s inputs, actualRun s inputs = referenceRun (stateName s) inputs
+{{end}}
+
+{{define "guarded-proofs"}}
+private def bytes := (List.range 256).map UInt8.ofNat
+
+private theorem byByte (p : UInt8 → Prop) (all : ∀ x ∈ bytes, p x) (x : UInt8) : p x :=
+  all x (List.mem_map.mpr ⟨x.toNat, List.mem_range.mpr x.toNat_lt_size, UInt8.ofNat_toNat⟩)
+
+set_option maxRecDepth 4096 in
+theorem locally_unique : localUniqueness := by
+  have checked : ∀ row ∈ guardedRows, ∀ x ∈ bytes, (localMatches row.key x).length ≤ 1 := by
+    decide +kernel
+  exact fun row hr => byByte _ (checked row hr)
+
+set_option maxRecDepth 4096 in
+theorem agrees_with_declarations : lookupAgreement := by
+  refine ⟨rfl, ?_, ?_⟩
+  · intro x row hr
+    simp only [guardedRows, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with {{range $i, $_ := .Declarations}}{{if $i}} | {{end}}rfl{{end}} <;> simp [inputsAt, inputKey]
+  intro s i
+  cases s <;> cases i <;> rename_i x <;> revert x <;> apply byByte <;> decide +kernel
+
+theorem agrees_on_traces : traceAgreement := by
+  intro s inputs
+  induction inputs generalizing s with
+  | nil => rfl
+  | cons i rest ih =>
+    obtain ⟨_, acceptance, target, silent⟩ := agrees_with_declarations.2.2 s i
+    simp only [actualRun, referenceRun, ih, acceptance, target, silent, List.nil_append]
+{{end}}

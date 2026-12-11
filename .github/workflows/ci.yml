@@ -46,7 +46,7 @@ jobs:
           go -C tests/consumer test -count=1 ./...
       - name: Import a looplab Go table and compare every state and event
         run: bash tests/looplab/verify.sh
-      - name: Compare an imported hierarchy with qmuntal/stateless
+      - name: Compare plain and byte-guarded hierarchies with qmuntal/stateless
         run: bash tests/stateless/verify.sh
       - name: Reject ambiguous and incomplete guard tables and test the repaired Go handler
         run: bash tests/approval/verify.sh
