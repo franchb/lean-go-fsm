@@ -46,7 +46,9 @@ func (f *Factory) ImportName(path, defaultName string) string {
 }
 
 func importName(imports []*ast.ImportSpec, importPath, defaultName string) string {
-	for _, spec := range imports {
+	// Preserve the importer’s choice when a file imports a package under multiple names.
+	for i := len(imports) - 1; i >= 0; i-- {
+		spec := imports[i]
 		path, _ := strconv.Unquote(spec.Path.Value)
 		if path == importPath {
 			if spec.Name != nil {

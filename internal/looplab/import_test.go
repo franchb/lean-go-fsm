@@ -41,6 +41,14 @@ func TestExpandEventDeclarations(t *testing.T) {
 	}
 }
 
+func TestCallbackFreeFactoryUsingSecondImportAlias(t *testing.T) {
+	src := strings.Replace(factory, "import lib", "import first \"github.com/looplab/fsm\"\nimport lib", 1)
+	src += "\nvar _ = first.NewFSM\n"
+	if _, err := parseSource(t, src); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestRejectUnsupportedInput(t *testing.T) {
 	for _, tc := range []struct{ name, old, new, message string }{
 		{"duplicate source", `"idle","ready"`, `"idle","idle"`, "duplicate transition"},
