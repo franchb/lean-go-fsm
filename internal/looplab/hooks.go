@@ -87,7 +87,9 @@ func (t *Table) readHooks(callbacks *ast.CompositeLit, sink, pkg, contextPkg str
 		case "leave", "enter":
 			if target == "state" {
 				target = ""
-			} else if !slices.Contains(t.States, target) {
+			} else if !slices.ContainsFunc(t.Rows, func(row Row) bool {
+				return target == row.Source || target == row.Target
+			}) {
 				return fmt.Errorf("unknown state in hook %q", key)
 			}
 		default:

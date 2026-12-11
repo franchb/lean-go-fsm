@@ -82,6 +82,12 @@ func TestNotificationSubset(t *testing.T) {
 	if got := table.RowEffects(Row{"done", "wait", "done"}); !reflect.DeepEqual(got, []string{"notify", "notify"}) {
 		t.Fatalf("one effect ID registered on two hooks: %v", got)
 	}
+	// Upstream registers named state hooks only for endpoints of event descriptors.
+	orphan := strings.Replace(src, `NewFSM("idle"`, `NewFSM("orphan"`, 1)
+	orphan = strings.Replace(orphan, "before_wait", "leave_orphan", 1)
+	if _, err := parseSource(t, orphan); err == nil || !strings.Contains(err.Error(), "unknown state") {
+		t.Fatalf("accepted a hook that looplab ignores: %v", err)
+	}
 	for _, tc := range []struct{ old, replacement string }{
 		{"after_event", "wait"},
 		{"after_event", "after_unknown"},
