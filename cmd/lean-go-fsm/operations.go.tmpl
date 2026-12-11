@@ -7,6 +7,24 @@ func InState(s State, node Node) bool { return native.InState(s.stateValue, node
 // EnabledTrigger reports whether a byte-valued trigger has an eligible handler.
 func EnabledTrigger(s State, input Input) bool { return native.EnabledTrigger(s.stateValue, input) }
 {{end}}
+{{if .permittedTriggers}}
+// PermittedTriggers returns the original names enabled for value, in ascending UTF-8 byte order.
+func PermittedTriggers(s State, value uint8) []string {
+    var names []string
+    for rest := native.PermittedTriggers(s.stateValue, value); !rest.IsNil(); {
+        label, tail, _ := rest.AsCons()
+        var bytes []byte
+        for !label.IsNil() {
+            b, next, _ := label.AsCons()
+            bytes = append(bytes, b)
+            label = next
+        }
+        names = append(names, string(bytes))
+        rest = tail
+    }
+    return names
+}
+{{end}}
 {{if .stepTrigger}}
 // StepTrigger dispatches a byte-valued trigger from the active leaf.
 func StepTrigger(s State, input Input) (State, []Action) {

@@ -45,7 +45,8 @@ def referenceRun (s : String) : List Input → String × List Bool × List Actio
     (leaf, found.isSome :: accepts, acts)
 
 def traceAgreement : Prop := ∀ s inputs, actualRun s inputs = referenceRun (stateName s) inputs
-{{end}}
+
+{{template "permitted-contract" .}}{{end}}
 
 {{define "guarded-proofs"}}
 private def bytes := (List.range 256).map UInt8.ofNat
@@ -74,5 +75,8 @@ theorem agrees_on_traces : traceAgreement := by
   | nil => rfl
   | cons i rest ih =>
     obtain ⟨_, acceptance, target, silent⟩ := agrees_with_declarations.2.2 s i
-    simp only [actualRun, referenceRun, ih, acceptance, target, silent, List.nil_append]
-{{end}}
+    have tail := (ih (stepTrigger s i).state).trans
+      (congrArg (fun leaf => referenceRun leaf rest) target)
+    simp only [actualRun, referenceRun, tail, acceptance, silent, List.nil_append]
+
+{{template "permitted-proofs" .}}{{end}}

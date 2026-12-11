@@ -17,9 +17,13 @@ func Routing() *stateless.StateMachine {
 	sm.Configure("open").Permit("score", "ordinary", func(_ context.Context, args ...any) bool {
 		x := args[0].(uint8)
 		return 2 <= x && x <= 3
-	}).Permit("hold", "ordinary")
-	review.Ignore("hold", func(_ context.Context, args ...any) bool {
+	}).Permit("hold", "ordinary", func(_ context.Context, args ...any) bool {
+		return args[0].(uint8) < 254
+	}).Ignore("hold", func(_ context.Context, args ...any) bool {
 		return args[0].(uint8) >= 254
+	})
+	review.Ignore("hold", func(_ context.Context, args ...any) bool {
+		return args[0].(uint8) == 254
 	}).Permit("hold", "fast", func(_ context.Context, args ...any) bool {
 		return args[0].(uint8) == 1
 	})

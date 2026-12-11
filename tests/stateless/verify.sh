@@ -3,6 +3,7 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
+cp "$here"/labels{,_test}.go "$work/"
 export GOWORK=off
 (cd "$here/../.." && go build -o "$work/lean-go-fsm" ./cmd/lean-go-fsm)
 cp "$here"/{go.mod,go.sum,dynamic.go,link.go,link_test.go,guarded.go,guarded_test.go} "$work/"

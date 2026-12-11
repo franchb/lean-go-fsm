@@ -3,8 +3,12 @@
   "source_dir": "source",
   "proof_dir": "proof",
   "module": "{{.Module}}",
-  "roots": ["{{.Module}}.initialState", "{{.Module}}.inState", "{{.Module}}.enabled", "{{.Module}}.stepResult"{{if .Guarded}}, "{{.Module}}.stepTrigger", "{{.Module}}.enabledTrigger"{{end}}],
+  "roots": ["{{.Module}}.initialState", "{{.Module}}.inState", "{{.Module}}.enabled", "{{.Module}}.stepResult"{{if .Guarded}}, "{{.Module}}.stepTrigger", "{{.Module}}.enabledTrigger", "{{.Module}}.permittedTriggers"{{end}}],
   "claims": [{{if .Guarded}}
+    {"theorem": "{{.Module}}Proofs.permitted_sound", "expected": "{{.Module}}Contract.permittedSound"},
+    {"theorem": "{{.Module}}Proofs.permitted_complete", "expected": "{{.Module}}Contract.permittedComplete"},
+    {"theorem": "{{.Module}}Proofs.permitted_unique", "expected": "{{.Module}}Contract.permittedUnique"},
+    {"theorem": "{{.Module}}Proofs.permitted_sorted", "expected": "{{.Module}}Contract.permittedSorted"},
     {"theorem": "{{.Module}}Proofs.locally_unique", "expected": "{{.Module}}Contract.localUniqueness"},{{end}}
     {"theorem": "{{.Module}}Proofs.acyclic_parents", "expected": "{{.Module}}Contract.acyclic"},
     {"theorem": "{{.Module}}Proofs.active_membership", "expected": "{{.Module}}Contract.membershipAgreement"},
