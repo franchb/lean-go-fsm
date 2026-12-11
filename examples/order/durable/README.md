@@ -13,3 +13,5 @@ A historical receipt retains its version and has `OutcomeUnknown`. Synchronous r
 Pass the complete delivery key to the processor, scoped to this order database. The key consists of `ID.InstanceID`, `ID.Version`, and `ID.Index`. A worker that exits after the processor accepts a charge leaves the charge at the head of the queue. At lease expiry another worker can retry it with the same key and captured amount. Acknowledging the charge makes the refund eligible. The processor must apply a given key idempotently. [Restart test](checkout_test.go)
 
 The Lean proofs cover the model's transition and action order. Go integration tests cover SQLite persistence, rollback, delivery and the example payment processor. [Order proofs](../proof/OrderProofs.lean) · [Rollback test](rollback_test.go)
+
+Workers can also resume incoming commands using only the database path. Call `Store.ConsumeAny(ctx)` until it returns an empty result. Each transaction discovers an order and consumes its oldest pending command. If the transaction fails, its command remains pending. After dispatch, `Outbox.DeliverAny` processes the committed effect intents.
