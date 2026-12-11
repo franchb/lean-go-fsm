@@ -3,7 +3,8 @@ import Lean
 
 open Lean LeanGoFsm @MODULE@
 
-private def includeRefused : Bool := @COMPLETE@
+private def includeRefused : Bool := {{.IncludeRefused}}
+private def testedCommands : Nat := {{if .TwoCommands}}2{{else}}1{{end}}
 
 private structure Row where
   source : State
@@ -11,6 +12,10 @@ private structure Row where
   target : State
   actions : List Action
   enabled : Bool
+
+private def observe (source : State) (event : Event) : Row :=
+  let (target, actions) := step source event
+  ⟨source, event, target, actions, enabled source event⟩
 
 -- A frontier stores one reversed path per newly discovered state. Extend each
 -- path once per selected event. Only handled events extend the frontier.
@@ -24,16 +29,27 @@ private def exploreCases (seen : List State) (frontier : List (State × List Row
     let mut cases := #[]
     for (source, path) in frontier do
       for event in Fintype.elems do
-        let accepted := enabled source event
-        if includeRefused || accepted then
-          let (target, actions) := step source event
-          let extended := ⟨source, event, target, actions, accepted⟩ :: path
+        let row := observe source event
+        if includeRefused || row.enabled then
+          let extended := row :: path
+          {{- if .TwoCommands}}
+          for second in Fintype.elems do
+            cases := cases.push ((observe row.target second :: extended).reverse)
+          {{- else}}
           cases := cases.push extended.reverse
-          if accepted && !visited.contains target then
-            visited := target :: visited
-            next := next.push (target, extended)
+          {{- end}}
+          if row.enabled && !visited.contains row.target then
+            visited := row.target :: visited
+            next := next.push (row.target, extended)
     return cases.toList ++ exploreCases visited next.toList fuel
 
+{{if .TwoCommands -}}
+private def finalPair (rows : List Row) : Option (State × Event × Event) :=
+  match rows.reverse with
+  | second :: first :: _ => some (first.source, first.event, second.event)
+  | _ => none
+
+{{end -}}
 private def fixtures :=
   exploreCases [initialState] [(initialState, [])] (Fintype.elems (α := State)).length
 
@@ -41,13 +57,25 @@ private def validFrom (s : State) : List Row → Bool
   | [] => true
   | row :: rest =>
     row.source == s && row.enabled == enabled s row.event &&
-      (includeRefused || row.enabled) && (rest.isEmpty || row.enabled) && decide (step s row.event = (row.target, row.actions)) &&
+      (row.enabled || (includeRefused && rest.length < testedCommands)) &&
+      decide (step s row.event = (row.target, row.actions)) &&
       validFrom row.target rest
 
 -- These checks reduce in the kernel on this model and the very cases written
 -- below. Reachability comes from Machine's independent inductive definition.
-private theorem fixtures_replay : fixtures.all (validFrom initialState) = true := by decide +kernel
+private theorem fixtures_replay :
+    fixtures.all (fun rows => testedCommands ≤ rows.length && validFrom initialState rows) = true := by
+  decide +kernel
 
+{{if .TwoCommands -}}
+private def witnesses := fixtures.filterMap finalPair
+
+private theorem fixtures_cover (s : State) (reachable : machine.Reachable s)
+    (first second : Event) : (s, first, second) ∈ witnesses := by
+  have complete : machine.AllReachable (fun t => ∀ e₁ ∈ Fintype.elems,
+      ∀ e₂ ∈ Fintype.elems, (t, e₁, e₂) ∈ witnesses) := by decide +kernel
+  exact complete s reachable first (Fintype.complete first) second (Fintype.complete second)
+{{else -}}
 private def covered (s : State) (e : Event) : Bool :=
   fixtures.any fun rows => rows.getLast?.any fun row => row.source == s && row.event == e
 
@@ -56,7 +84,7 @@ private theorem fixtures_cover (s : State) (reachable : machine.Reachable s)
   have complete : machine.AllReachable (fun t =>
       ∀ event ∈ Fintype.elems, (includeRefused || enabled t event) = true → covered t event = true) := by decide +kernel
   exact complete s reachable e (Fintype.complete e) selected
-
+{{end}}
 private def rowJson (row : Row) : Json := Json.mkObj <|
   (if includeRefused then [("enabled", toJson row.enabled)] else []) ++ [
   ("source", toJson (reprStr row.source)), ("event", toJson (reprStr row.event)),
@@ -65,6 +93,6 @@ private def rowJson (row : Row) : Json := Json.mkObj <|
 #eval show IO Unit from do
   let some output ← IO.getEnv "LEAN_GO_FSM_TABLE" | throw (IO.userError "missing export path")
   let suite := Json.mkObj [
-    ("schema", toJson "@SCHEMA@"), ("machine", toJson (`@MODULE@.machine).getPrefix.toString),
+    ("schema", toJson "lean-go-fsm/fixtures/{{.Version}}"), ("machine", toJson (`@MODULE@.machine).getPrefix.toString),
     ("initial", toJson (reprStr initialState)), ("cases", toJson (fixtures.map (List.map rowJson)))]
   IO.FS.writeFile output (suite.pretty ++ "\n")
