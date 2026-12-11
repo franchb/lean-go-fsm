@@ -1,0 +1,12 @@
+{
+  "schema": "lean-go-proof-contract/v1",
+  "source_dir": "source",
+  "proof_dir": "proof",
+  "module": "Job",
+  "roots": ["Job.stepResult", "Job.initialState", "Job.startResult", "Job.enabled", "Job.enabledEvents", "Job.inState"],
+  "claims": [
+    {"theorem": "JobProofs.entry_order", "expected": "JobContract.entryOrder"},
+    {"theorem": "JobProofs.empty_trace", "expected": "JobContract.emptyTrace"},
+    {"theorem": "JobProofs.specialized_trace", "expected": "JobContract.specializedTrace"}
+  ]
+}
