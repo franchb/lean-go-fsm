@@ -9,7 +9,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"text/template"
 
@@ -23,22 +22,27 @@ var exportDriver string
 //go:embed fixtures.lean.tmpl
 var flatFixtureTemplate string
 
-func flatFixtureDriver(complete bool) string {
-	version := "v1"
-	if complete {
-		version = "v2"
-	}
-	return strings.NewReplacer("@COMPLETE@", strconv.FormatBool(complete), "@SCHEMA@", "lean-go-fsm/fixtures/"+version).Replace(flatFixtureTemplate)
+type flatFixtureMode struct {
+	Version        string
+	IncludeRefused bool
+	TwoCommands    bool
 }
+
+var (
+	handledFixtures    = flatFixtureMode{Version: "v1"}
+	completeFixtures   = flatFixtureMode{Version: "v2", IncludeRefused: true}
+	twoCommandFixtures = flatFixtureMode{Version: "v3", IncludeRefused: true, TwoCommands: true}
+	flatFixtureDriver  = template.Must(template.New("flat-fixtures").Parse(flatFixtureTemplate))
+)
 
 //go:embed typed-fixtures.lean.tmpl
 var typedFixtureTemplate string
 
 var typedFixtureDriver = template.Must(template.New("typed-fixtures").Parse(typedFixtureTemplate))
 
-func writeTypedFixtures(out io.Writer, machine string, reasons bool) error {
+func writeFixtureTemplate(out io.Writer, machine string, tmpl *template.Template, options any) error {
 	var driver strings.Builder
-	if err := typedFixtureDriver.Execute(&driver, reasons); err != nil {
+	if err := tmpl.Execute(&driver, options); err != nil {
 		return err
 	}
 	return writeFixtures(out, machine, driver.String())

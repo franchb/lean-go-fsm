@@ -11,9 +11,19 @@ import (
 	"testing"
 )
 
+func renderFlatFixtures(t *testing.T, mode flatFixtureMode) string {
+	t.Helper()
+	var driver strings.Builder
+	if err := flatFixtureDriver.Execute(&driver, mode); err != nil {
+		t.Fatal(err)
+	}
+	return driver.String()
+}
+
+const orderModel = "../../examples/order/source/Order.lean"
+
 func TestFlatFixtureOrderCoverage(t *testing.T) {
-	path := "../../examples/order/source/Order.lean"
-	driver := flatFixtureDriver(true)
+	driver := renderFlatFixtures(t, completeFixtures)
 	// Count checked final witnesses, excluding the replayed setup steps.
 	assertions := `
 private def lastRows := fixtures.filterMap List.getLast?
@@ -25,31 +35,41 @@ example (s : State) (e : Event) : covered s e = true := by
   exact (machine.reachableStates.property s).mp (all s (Fintype.complete s))
 `
 	var out bytes.Buffer
-	if err := writeFixtures(&out, path, driver+assertions); err != nil {
+	if err := writeFixtures(&out, orderModel, driver+assertions); err != nil {
 		t.Fatal(err)
 	}
 
-	// Drop exactly one refused final witness. All surviving prefixes still replay.
-	incomplete := strings.Replace(driver, "private def fixtures :=", "private def unfiltered :=", 1)
-	incomplete = strings.Replace(incomplete, "private def validFrom", `private def fixtures := unfiltered.filter fun rows =>
-  !rows.getLast?.any (fun row => row.source == .Created && row.event == .Ship)
+	checkMissingWitness(t, driver,
+		"!rows.getLast?.any (fun row => row.source == .Created && row.event == .Ship)",
+		"example : covered .Created .Ship = false := by decide +kernel")
+}
 
-private def validFrom`, 1)
-	// Check the mutation in isolation: it still replays and precisely this pair
-	// has no witness. Restoring the universal coverage theorem must then fail.
+func TestFlatFixtureTwoCommandCoverage(t *testing.T) {
+	checkMissingWitness(t, renderFlatFixtures(t, twoCommandFixtures),
+		"finalPair rows != some (.Created, .Ship, .Pay)",
+		`example : unfiltered.length = 150 ∧ fixtures.length = 149 ∧
+    (.Created, .Ship, .Pay) ∉ witnesses := by decide +kernel`)
+}
+
+// After filtering the cases, the remaining rows must still replay, and the
+// control must confirm the missing witness. Restoring coverage must fail.
+func checkMissingWitness(t *testing.T, driver, keep, control string) {
+	t.Helper()
+	incomplete := strings.Replace(driver, "private def fixtures :=", "private def unfiltered :=", 1)
+	incomplete = strings.Replace(incomplete, "private def validFrom",
+		"private def fixtures := unfiltered.filter fun rows => "+keep+"\n\nprivate def validFrom", 1)
 	begin := strings.Index(incomplete, "private theorem fixtures_cover")
 	end := strings.Index(incomplete, "private def rowJson")
 	if begin < 0 || end <= begin {
 		t.Fatal("missing coverage theorem in fixture driver")
 	}
-	control := incomplete[:begin] + "example : covered .Created .Ship = false := by decide +kernel\n" + incomplete[end:]
-	out.Reset()
-	if err := writeFixtures(&out, path, control); err != nil {
+	var out bytes.Buffer
+	if err := writeFixtures(&out, orderModel, incomplete[:begin]+control+"\n"+incomplete[end:]); err != nil {
 		t.Fatal(err)
 	}
 	out.Reset()
-	if err := writeFixtures(&out, path, incomplete); err == nil || out.Len() != 0 {
-		t.Fatalf("export with missing Created/Ship witness returned %v and %d bytes", err, out.Len())
+	if err := writeFixtures(&out, orderModel, incomplete); err == nil || out.Len() != 0 {
+		t.Fatalf("export with a missing witness returned %v and %d bytes", err, out.Len())
 	}
 }
 
@@ -73,7 +93,7 @@ fsm Silent where
 			t.Fatal(err)
 		}
 	}
-	driver := flatFixtureDriver(true) + `
+	driver := renderFlatFixtures(t, completeFixtures) + `
 example : fixtures.map (List.map fun r => (r.event, r.enabled, r.target, r.actions)) =
     [[(.Wait, true, .Ready, [])], [(.Stop, false, .Ready, [])]] := by decide +kernel
 `

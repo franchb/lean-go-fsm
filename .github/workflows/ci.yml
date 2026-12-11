@@ -38,6 +38,8 @@ jobs:
           diff -u tests/consumer/checkout/testdata/order.json "$RUNNER_TEMP/order-fixtures.json"
           go run ./cmd/lean-go-fsm fixtures --complete examples/order/source/Order.lean > "$RUNNER_TEMP/order-complete.json"
           diff -u tests/consumer/checkout/testdata/order-complete.json "$RUNNER_TEMP/order-complete.json"
+          go run ./cmd/lean-go-fsm fixtures --two-commands examples/order/source/Order.lean > "$RUNNER_TEMP/order-two-commands.json"
+          diff -u tests/consumer/checkout/testdata/order-two-commands.json "$RUNNER_TEMP/order-two-commands.json"
           go test -tags fixturecheck -count=1 -run '^TestFlatFixture' ./cmd/lean-go-fsm
           bash tests/consumer/verify-typed-fixtures.sh
           go -C tests/consumer test -count=1 ./...
