@@ -41,7 +41,7 @@
     }
   ],
   "contract_sha256": "c8159e1f1acec12c3c942945e10f1bdcfc19785cd827aa198957b1a191bb925f",
-  "generated_manifest_sha256": "4a23a615003859d3909f6f4f60df53cdde78fc4bbced678dfeae460b57720208",
+  "generated_manifest_sha256": "da855624cb151f96aa3681820fc90fc12d87040b0a225a06a736959805855ab4",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
   "lean_version": "4.36.0",
@@ -49,7 +49,7 @@
   "project_inputs": {
     "proof/ReleaseContract.lean": "2be0619ed3a131533a5f4f8bf54d809acac2434b76a4a64f67521e691b1b2461",
     "proof/ReleaseProofs.lean": "e105fdbf41a5ea2321460542cdb37e16ca7829fe2a2930b5b9953fd0002d628d",
-    "source/LeanGoFsm.lean": "15c0ac43060321d2407b5eacb6f06086d675fac4ef8d4f321761b97efbf743fc",
+    "source/LeanGoFsm.lean": "2ab7564e18572f509e709ab9b6bc91f571186dca49da9a0916fddfe9767b536c",
     "source/LeanGoFsm/Completion.lean": "b5153110d44acdd6e917aab0840c667c96c9bbc38ded18b861009db96e124bab",
     "source/LeanGoFsm/Core.lean": "044f4b5ebd4a326630f66973611d71ef4a0059fe382582322148ec0325c3dfa6",
     "source/LeanGoFsm/DSL.lean": "3746fe5d164b2d36a2a4cc16f5662d62b467b6c59eb4720e76363a91cf32dcdd",
@@ -57,6 +57,7 @@
     "source/LeanGoFsm/Effects.lean": "565ef63bf17cd123614994301c044cc846ce1fb88d34009f08b299a8905a8131",
     "source/LeanGoFsm/Explanation.lean": "ee9c20c29ce5d39f62c78c4c9d4f7fd5e5d6c0c54fe51ee4f881e8b9895d6b6e",
     "source/LeanGoFsm/GuardedChoice.lean": "f6411a95fc73ff1291fbe3ad1084a1237c81b21a7c2a377298cca06a75bf7d29",
+    "source/LeanGoFsm/InitialEdges.lean": "681e5c72db2b7f574b5978d74212a9a66926ad210475b97eb2d7495f21dd00f3",
     "source/LeanGoFsm/Inputs.lean": "3f0ac5043508635832e586c0ef5c6788af5868b1ef851422ec886a2edfa4df60",
     "source/LeanGoFsm/Mailbox.lean": "6c397dc3f1203de06bea22d624b8888560a29f8168f5385a7c1d39c0c58467a9",
     "source/LeanGoFsm/Migration.lean": "95d34aacd162460326cfc73c7c5fa092e6becc314746e22046fd8c5f79f294da",
@@ -68,8 +69,8 @@
     "source/LeanGoFsm/Raised.lean": "a2d7f8dfe8cebbbd6be64870b107a24a83683161d98ec40c8832581ef4a766d0",
     "source/LeanGoFsm/Regions.lean": "1fc74afef9374dda85c71ae78f8c20463baf9032507dfe6d5ea5bc1ce43cd107",
     "source/LeanGoFsm/Specialize.lean": "50531e2375e34ddff4dd267dfae133d5045a29f5c6e9f943454568f10d3a8894",
-    "source/LeanGoFsm/Statechart.lean": "c439469e24334803884e38159ba28feef05bb14bd1384fbafa612dd1b535b392",
-    "source/LeanGoFsm/Subchart.lean": "dbf249672769d767174cfc031a99a2738f469e1f829582aef0c4c4c0e5ca35a6",
+    "source/LeanGoFsm/Statechart.lean": "a9daa3969dbfbd2cc6c5b02ee30de617d7a22f278dac2d1afa4cef8d8aa0b1ea",
+    "source/LeanGoFsm/Subchart.lean": "ac9609d1e4966960c0bb0c5a5fc2600ff56bcb444708d48d14731e4cb2603526",
     "source/Release.lean": "f9858678596b0f1bfb701caed388dcb91e149053c9031cb1b33b48876dae178b",
     "source/ReleaseModel.lean": "c8736260e28ac95e71303e65da7855217ba3866aa517d940f87c83ff2164626f"
   },
