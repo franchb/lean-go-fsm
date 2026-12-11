@@ -1,0 +1,71 @@
+//go:build fixturecheck
+
+package main
+
+import (
+	"bytes"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestFlatFixtureOrderCoverage(t *testing.T) {
+	path := "../../examples/order/source/Order.lean"
+	driver := flatFixtureDriver(true)
+	// Count checked final witnesses, excluding the replayed setup steps.
+	assertions := `
+private def lastRows := fixtures.filterMap List.getLast?
+example : lastRows.length = 30 ∧ (lastRows.filter Row.enabled).length = 10 ∧
+    (lastRows.filter (fun r => !r.enabled)).length = 20 := by decide +kernel
+example (s : State) (e : Event) : covered s e = true := by
+  apply fixtures_cover s _ e rfl
+  have all : ∀ t ∈ Fintype.elems, t ∈ machine.reachableStates.val :=  by decide +kernel
+  exact (machine.reachableStates.property s).mp (all s (Fintype.complete s))
+`
+	var out bytes.Buffer
+	if err := writeFixtures(&out, path, driver+assertions); err != nil {
+		t.Fatal(err)
+	}
+
+	// Drop exactly one refused final witness. All surviving prefixes still replay.
+	incomplete := strings.Replace(driver, "private def fixtures :=", "private def unfiltered :=", 1)
+	incomplete = strings.Replace(incomplete, "private def validFrom", `private def fixtures := unfiltered.filter fun rows =>
+  !rows.getLast?.any (fun row => row.source == .Created && row.event == .Ship)
+
+private def validFrom`, 1)
+	out.Reset()
+	if err := writeFixtures(&out, path, incomplete); err == nil || out.Len() != 0 {
+		t.Fatalf("export with missing Created/Ship witness returned %v and %d bytes", err, out.Len())
+	}
+}
+
+func TestFlatFixtureSilentStay(t *testing.T) {
+	root := t.TempDir()
+	for _, sub := range []string{"source", "proof"} {
+		if err := os.Mkdir(filepath.Join(root, sub), 0755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	path := filepath.Join(root, "source", "Silent.lean")
+	for file, data := range map[string]string{
+		path: `import LeanGoFsm.DSL
+fsm Silent where
+  states [Ready] events [Wait, Stop] actions [Notify] initial Ready
+  transitions { Ready on Wait => Ready emits [] } default stay
+`,
+		filepath.Join(root, "proof-contract.json"): `{"module":"Silent","roots":["Silent.stepResult"],"source_dir":"source","proof_dir":"proof"}`,
+	} {
+		if err := os.WriteFile(file, []byte(data), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	driver := flatFixtureDriver(true) + `
+example : fixtures.map (List.map fun r => (r.event, r.enabled, r.target, r.actions)) =
+    [[(.Wait, true, .Ready, [])], [(.Stop, false, .Ready, [])]] := by decide +kernel
+`
+	var out bytes.Buffer
+	if err := writeFixtures(&out, path, driver); err != nil {
+		t.Fatal(err)
+	}
+}

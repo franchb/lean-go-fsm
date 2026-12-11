@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"text/template"
 
@@ -20,7 +21,15 @@ import (
 var exportDriver string
 
 //go:embed fixtures.lean.tmpl
-var fixtureDriver string
+var flatFixtureTemplate string
+
+func flatFixtureDriver(complete bool) string {
+	version := "v1"
+	if complete {
+		version = "v2"
+	}
+	return strings.NewReplacer("@COMPLETE@", strconv.FormatBool(complete), "@SCHEMA@", "lean-go-fsm/fixtures/"+version).Replace(flatFixtureTemplate)
+}
 
 //go:embed typed-fixtures.lean.tmpl
 var typedFixtureTemplate string
