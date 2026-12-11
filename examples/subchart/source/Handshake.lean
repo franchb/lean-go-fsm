@@ -67,7 +67,7 @@ def workflows : Subchart.Caller Phase Site Signal Effect Port Outcome where
   ownerExit _ := [.CloseSocket]
   handle
     | .Ready, .Provision => some (.inl .Provisioning, [])
-    | .Ready, .Reconnect => some (.inl .Reconnecting, [])
+    | .Ready, .Reconnect | .Offline, .Reconnect => some (.inl .Reconnecting, [])
     | .Provisioning, .Fresh => some (.inr (.Provision, .fresh), [.BeginCall])
     | .Provisioning, .Resume => some (.inr (.Provision, .resume), [.BeginCall])
     | .Reconnecting, .Fresh => some (.inr (.Reconnect, .fresh), [.BeginCall])

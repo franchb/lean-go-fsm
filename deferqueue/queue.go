@@ -74,6 +74,11 @@ func (p Policy[S, E, A]) Dispatch(s Snapshot[S, E], event E) (Snapshot[S, E], []
 	if err := p.Validate(s); err != nil {
 		return s, nil, err
 	}
+	return p.dispatch(s, event)
+}
+
+// dispatch starts with a validated snapshot and applies this replay predicate.
+func (p Policy[S, E, A]) dispatch(s Snapshot[S, E], event E) (Snapshot[S, E], []Delivery[E, A], error) {
 	hold := p.Holding(s.State) && p.Deferrable(event)
 	if hold && len(s.Pending) == p.Capacity {
 		return s, nil, ErrFull
