@@ -6,6 +6,51 @@
         "Quot.sound",
         "propext"
       ],
+      "expected": "AdmissionDiscovery.Contract.decreases",
+      "name": "AdmissionDiscovery.Proofs.decreases",
+      "statement": "∀ (step : DurableAdmission.Dispatch) (rows : List AdmissionDiscovery.Instance) (hit : AdmissionDiscovery.Selection), Eq (Option AdmissionDiscovery.Selection) (AdmissionDiscovery.discover rows) (Option.some AdmissionDiscovery.Selection hit) → Eq Nat (HAdd.hAdd Nat Nat Nat (instHAdd Nat instAddNat) (AdmissionDiscovery.backlog (AdmissionDiscovery.advance step rows Bool.true)) (OfNat.ofNat Nat 1 (instOfNatNat 1))) (AdmissionDiscovery.backlog rows)"
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "AdmissionDiscovery.Contract.finiteDrain",
+      "name": "AdmissionDiscovery.Proofs.finite_drain",
+      "statement": "∀ (step : DurableAdmission.Dispatch) (rows : List AdmissionDiscovery.Instance), Eq (Option AdmissionDiscovery.Selection) (AdmissionDiscovery.discover (AdmissionDiscovery.runWorker step rows (AdmissionDiscovery.backlog rows))) (Option.none AdmissionDiscovery.Selection)"
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "AdmissionDiscovery.Contract.idle",
+      "name": "AdmissionDiscovery.Proofs.idle",
+      "statement": "∀ (rows : List AdmissionDiscovery.Instance), Iff (Eq (Option AdmissionDiscovery.Selection) (AdmissionDiscovery.discover rows) (Option.none AdmissionDiscovery.Selection)) (∀ (row : AdmissionDiscovery.Instance), Membership.mem AdmissionDiscovery.Instance (List AdmissionDiscovery.Instance) (List.instMembership AdmissionDiscovery.Instance) rows row → Eq (List DurableAdmission.Command) (DurableAdmission.Mailbox.pending (AdmissionDiscovery.Instance.mailbox row)) (List.nil DurableAdmission.Command))"
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "AdmissionDiscovery.Contract.rollback",
+      "name": "AdmissionDiscovery.Proofs.rollback",
+      "statement": "∀ (step : DurableAdmission.Dispatch) (rows : List AdmissionDiscovery.Instance), Eq (List AdmissionDiscovery.Instance) (AdmissionDiscovery.advance step rows Bool.false) rows"
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "AdmissionDiscovery.Contract.selectedHead",
+      "name": "AdmissionDiscovery.Proofs.selected_head",
+      "statement": "∀ (step : DurableAdmission.Dispatch) (rows : List AdmissionDiscovery.Instance) (hit : AdmissionDiscovery.Selection), Eq (Option AdmissionDiscovery.Selection) (AdmissionDiscovery.discover rows) (Option.some AdmissionDiscovery.Selection hit) → Exists DurableAdmission.Command (fun (command : DurableAdmission.Command) => Exists (List DurableAdmission.Command) (fun (tail : List DurableAdmission.Command) => And (Eq (List DurableAdmission.Command) (DurableAdmission.Mailbox.pending (AdmissionDiscovery.Instance.mailbox (AdmissionDiscovery.Selection.selected hit))) (List.cons DurableAdmission.Command command tail)) (And (Eq (List AdmissionDiscovery.Instance) rows (HAppend.hAppend (List AdmissionDiscovery.Instance) (List AdmissionDiscovery.Instance) (List AdmissionDiscovery.Instance) (instHAppendOfAppend (List AdmissionDiscovery.Instance) (List.instAppend AdmissionDiscovery.Instance)) (AdmissionDiscovery.Selection.skipped hit) (List.cons AdmissionDiscovery.Instance (AdmissionDiscovery.Selection.selected hit) (AdmissionDiscovery.Selection.remaining hit)))) (And (∀ (row : AdmissionDiscovery.Instance), Membership.mem AdmissionDiscovery.Instance (List AdmissionDiscovery.Instance) (List.instMembership AdmissionDiscovery.Instance) (AdmissionDiscovery.Selection.skipped hit) row → Eq (List DurableAdmission.Command) (DurableAdmission.Mailbox.pending (AdmissionDiscovery.Instance.mailbox row)) (List.nil DurableAdmission.Command)) (And (Eq (List DurableAdmission.Command) (DurableAdmission.Mailbox.pending (DurableAdmission.consume (AdmissionDiscovery.Instance.mailbox (AdmissionDiscovery.Selection.selected hit)) step Bool.true)) tail) (Eq (List AdmissionDiscovery.Instance) (AdmissionDiscovery.advance step rows Bool.true) (HAppend.hAppend (List AdmissionDiscovery.Instance) (List AdmissionDiscovery.Instance) (List AdmissionDiscovery.Instance) (instHAppendOfAppend (List AdmissionDiscovery.Instance) (List.instAppend AdmissionDiscovery.Instance)) (AdmissionDiscovery.Selection.skipped hit) (List.cons AdmissionDiscovery.Instance (let x : AdmissionDiscovery.Instance := AdmissionDiscovery.Selection.selected hit; AdmissionDiscovery.Instance.mk (AdmissionDiscovery.Instance.owner x) (DurableAdmission.consume (AdmissionDiscovery.Instance.mailbox (AdmissionDiscovery.Selection.selected hit)) step Bool.true)) (AdmissionDiscovery.Selection.remaining hit)))))))))"
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
       "expected": "CommandReceiptContract.independent",
       "name": "CommandReceiptProofs.another_instance",
       "statement": "∀ (step : CommandReceipts.Step) (db : CommandReceipts.Store) (a : CommandReceipts.Request) (b : CommandReceipts.Request), Ne String (CommandReceipts.Request.owner a) (CommandReceipts.Request.owner b) → Eq String (CommandReceipts.Request.id a) (CommandReceipts.Request.id b) → Eq (Option (Prod String Nat)) (CommandReceipts.Store.receipt db (CommandReceipts.Request.owner b) (CommandReceipts.Request.id b)) (Option.none (Prod String Nat)) → Eq Nat (Prod.fst Nat String (CommandReceipts.Store.snapshot db (CommandReceipts.Request.owner b))) (CommandReceipts.Request.expected b) → ∀ (saveOK : Bool), let first : CommandReceipts.Store := Prod.fst CommandReceipts.Store CommandReceipts.Outcome (CommandReceipts.submit step db a saveOK); CommandReceiptContract.atomicCommit.match_3 (fun (x : Prod CommandReceipts.Store CommandReceipts.Outcome) => Prop) (CommandReceipts.submit step first b Bool.true) (fun (second : CommandReceipts.Store) => fun (outcome : CommandReceipts.Outcome) => And (Eq CommandReceipts.Outcome outcome (CommandReceipts.Outcome.committed (HAdd.hAdd Nat Nat Nat (instHAdd Nat instAddNat) (CommandReceipts.Request.expected b) (OfNat.ofNat Nat 1 (instOfNatNat 1))))) (And (Eq (Option (Prod String Nat)) (CommandReceipts.Store.receipt second (CommandReceipts.Request.owner b) (CommandReceipts.Request.id b)) (Option.some (Prod String Nat) (Prod.mk String Nat (CommandReceipts.Request.input b) (HAdd.hAdd Nat Nat Nat (instHAdd Nat instAddNat) (CommandReceipts.Request.expected b) (OfNat.ofNat Nat 1 (instOfNatNat 1)))))) (And (Eq (Option (Prod String Nat)) (CommandReceipts.Store.receipt second (CommandReceipts.Request.owner a) (CommandReceipts.Request.id a)) (CommandReceipts.Store.receipt first (CommandReceipts.Request.owner a) (CommandReceipts.Request.id a))) (And (Eq (Prod Nat String) (CommandReceipts.Store.snapshot second (CommandReceipts.Request.owner a)) (CommandReceipts.Store.snapshot first (CommandReceipts.Request.owner a))) (Eq (List (Prod Nat String)) (CommandReceipts.Store.intents second (CommandReceipts.Request.owner a)) (CommandReceipts.Store.intents first (CommandReceipts.Request.owner a)))))))"
@@ -216,13 +261,15 @@
       "statement": "∀ (s : Order.State) (e : Order.Event), Exists Order.State (fun (t : Order.State) => Exists (List Order.Action) (fun (as : List Order.Action) => Eq (Prod Order.State (List Order.Action)) (Order.step s e) (Prod.mk Order.State (List Order.Action) t as)))"
     }
   ],
-  "contract_sha256": "372b2a7767b817691df7b4aec0881baefd4d8eb2b3b4d9c84b83b78e070b0633",
+  "contract_sha256": "df9ea999b83730df7add45e7abb0b54e0e4134cc445a9153fdc8334685fcdb18",
   "generated_manifest_sha256": "f8210f48c4020913e99029212828f5864356b12a203e2294f8046b4c06d3c0c4",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
   "lean_version": "4.36.0",
   "module": "Order",
   "project_inputs": {
+    "proof/AdmissionDiscovery.lean": "1fe256af917bba03bc17b7bf13f12f2b0b4f80525a288f11d7ab9d0a4e97a6e8",
+    "proof/AdmissionDiscoveryProofs.lean": "bd3dcb91a6155eb7d59aaab2411a38377c81a2f37551c5631af14b077535c189",
     "proof/CommandReceiptContract.lean": "36c78c62bfab6f9caf62ac093cda50c3bb0361c005b5a2e0fd5a47af561479ce",
     "proof/CommandReceiptProofs.lean": "b19ab0e15f49eec3e0de52281a2c06c504e8e7a5913851c16cb2d51d56e18e0f",
     "proof/CommandReceipts.lean": "e37999f949fc7442deed2c4f034eedc86914294bac4584ea138681870d104c6d",
