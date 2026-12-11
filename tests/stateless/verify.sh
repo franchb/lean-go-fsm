@@ -6,11 +6,21 @@ trap 'rm -rf "$work"' EXIT
 cp "$here"/labels{,_test}.go "$work/"
 export GOWORK=off
 (cd "$here/../.." && go build -o "$work/lean-go-fsm" ./cmd/lean-go-fsm)
-cp "$here"/{go.mod,go.sum,dynamic.go,link.go,link_test.go,guarded.go,guarded_test.go} "$work/"
+cp "$here"/{go.mod,go.sum,dynamic.go,dynamic_test.go,link.go,link_test.go,guarded.go,guarded_test.go} "$work/"
 cd "$work"
 export PATH="$work:$PATH"
 go generate ./...
 go test -count=1 -v ./...
+
+# Change just the generated classifier's 200 boundary. The independent Go
+# factory keeps its original selector, so the first differing score is 199.
+generated=triage/internal/native/functions.go
+sed -i 's/uint8(200)/uint8(199)/g' "$generated"
+if go test -count=1 -run '^TestDynamicTriage$/^triage$/^score$' . >mutation.log 2>&1; then
+  echo 'dynamic selector boundary mutation went undetected' >&2
+  exit 1
+fi
+grep -F 'byte 199: upstream leaf=queued' mutation.log
 
 # Exercise the CLI failure path, including its source location and unpublished output.
 reject() {
@@ -23,7 +33,10 @@ reject() {
   test ! -e rejected-model
 }
 
-reject dynamic.go DynamicLink 'unsupported configuration method PermitDynamic'
+sed 's/return "escalated", nil/return "escalated", context.Canceled/' dynamic.go > errored.go
+reject errored.go Triage 'selector error result must be nil'
+sed 's/return "pipe", nil/return "absent", nil/' dynamic.go > absent.go
+reject absent.go Triage 'unknown selector destination "absent"'
 sed 's/InitialTransition("negotiating")/InitialTransition("hello")/' link.go > grandchild.go
 reject grandchild.go NewLink 'initial target "hello" must be an immediate child of "connected"'
 sed 's/\.InitialTransition("hello")//' link.go > incomplete.go

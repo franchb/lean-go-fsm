@@ -1,0 +1,25 @@
+{{define "selector-expr"}}{{if .Yes}}.branch (fun x => {{guard .Condition}})
+      ({{template "selector-expr" .Yes}})
+      ({{template "selector-expr" .No}}){{else}}.result .Route{{.Route}} (some {{quote .Target}}){{end}}{{end}}
+
+{{define "selector-contract"}}/-- Source-level decision tree. Each return site has a distinct route identity.
+A fixed permit or ignore has a single result and no branches. -/
+inductive Selector where
+  | result (route : Event) (target : Option String)
+  | branch (test : UInt8 → Bool) (yes no : Selector)
+
+def Selector.eval (x : UInt8) : Selector → Event × Option String
+  | .result route target => (route, target)
+  | .branch test yes no => if test x then yes.eval x else no.eval x
+
+def Selector.targets : Selector → List String
+  | .result _ target => target.toList
+  | .branch _ yes no => yes.targets ++ no.targets
+{{if .Dynamic}}
+/-- Enumerate return sites whose entire source path holds for x. -/
+def Selector.matches (x : UInt8) : Selector → List (Event × Option String)
+  | .result route target => [(route, target)]
+  | .branch test yes no =>
+    ((yes.matches x).filter fun _ => test x) ++
+    ((no.matches x).filter fun _ => !(test x))
+{{end}}{{end}}

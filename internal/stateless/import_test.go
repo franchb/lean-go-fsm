@@ -41,7 +41,7 @@ func TestLocalConfigurationKeepsOriginalLabels(t *testing.T) {
 		{"start", "reset", "start"},
 		{"start", "say\"hi\n", ""},
 	}
-	if !reflect.DeepEqual(got.Declarations, []Declaration{{"start", "say\"hi\n", new(""), nil}, {"start", "connect", new("ready/着"), nil}, {"ready/着", "reset", new("start"), nil}}) {
+	if !reflect.DeepEqual(got.Declarations, []Declaration{{Source: "start", Event: "say\"hi\n", Routes: []Route{{0, new("")}}}, {Source: "start", Event: "connect", Routes: []Route{{1, new("ready/着")}}}, {Source: "ready/着", Event: "reset", Routes: []Route{{2, new("start")}}}}) {
 		t.Errorf("original declarations = %#v", got.Declarations)
 	}
 	if !reflect.DeepEqual(got.Rows, want) {
@@ -69,7 +69,7 @@ func TestOnlyIgnoresDefineAlphabet(t *testing.T) {
 func TestRejectsUnsupportedDeclarationsAtSource(t *testing.T) {
 	// The caret marks the exact start of the expected diagnostic.
 	for _, tc := range []struct{ name, body, message string }{
-		{"dynamic", `sm.Configure("start").^PermitDynamic("go", target)`, "unsupported configuration method PermitDynamic"},
+		{"dynamic", `sm.Configure("start").PermitDynamic("go", ^target)`, "expected an inline selector"},
 		{"callback", `sm.Configure("start").^OnEntry(action)`, "unsupported configuration method OnEntry"},
 		{"guard", `sm.Configure("start").Permit("go", "end", ^guard)`, "expected an inline guard"},
 		{"computed label", `sm.Configure("start").Permit("go", ^end)`, "expected a literal UTF-8 string label"},
@@ -199,4 +199,95 @@ return args[0].(`+tc.asserted+`) == 2 })`)
 			}
 		})
 	}
+}
+
+func TestSelectorSubset(t *testing.T) {
+	const selector = "func(_ ctx.Context, args ...any) (fsm.State, error)"
+	for _, tc := range []struct{ name, callback, extra, wantError string }{
+		{"constant", "func(ctx.Context, ...any) (fsm.State, error) { return \"end\", nil }", "", ""},
+		{"nested and reversed", selector + ` {
+            x := args[0].(uint8)
+            if 0x20 > x {
+                if x != 0 && 1 <= x { return "end", nil }
+                return "start", nil
+            } else if x == 32 { return "start", nil } else { return "end", nil }
+        }`, "", ""},
+		{"unknown destination", selector + ` { return "typo", nil }`, "", "unknown selector destination"},
+		{"fallthrough", selector + ` { if args[0].(byte) == 0 {return "end", nil} }`, "", "final destination return"},
+		{"arbitrary call", selector + ` { audit(); return "end", nil }`, "", "selector comparison or literal destination"},
+		{"call in condition", selector + ` { if decide(args) { return "end", nil }; return "start", nil }`, "", "comparison of the first byte"},
+		{"computed target", selector + ` {return choose(), nil}`, "", "literal UTF-8 string label"},
+		{"non nil", selector + ` { if args[0].(byte) == 0 { return "end", ctx.Canceled }; return "start", nil }`, "", "selector error result must be nil"},
+		{"wrong State package", strings.Replace(selector, "fsm.State", "other.State", 1) + ` { return "end", nil }`, "", "inline selector"},
+		{"shadowed package nil", selector + ` {return "end", nil}`, "var nil error = ctx.Canceled", "expected predeclared nil; shadowed by var"},
+		{"shadowed error", selector + ` {return "end", nil}`, "type error = any", "expected predeclared error"},
+		{"shadowed byte", selector + ` {if args[0].(byte) == 7 {return "end", nil};return "start",nil}`, "type byte = any", "expected predeclared byte"},
+		{"shadowed nil parameter", strings.Replace(selector, "_ ctx", "nil ctx", 1) + ` { return "end", nil }`, "", "expected predeclared nil"},
+		{"shadowed nil local", selector + ` {nil := args[0].(byte); if nil==1{return "end",nil}; return "start",nil}`, "", "expected predeclared nil"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			path := writeFactory(t, `sm.Configure("start").PermitDynamic("go", `+tc.callback+`)
+                sm.Configure("end")`)
+			body, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			src := strings.Replace(string(body), "import fsm", "import ctx \"context\"\nimport fsm", 1) + "\n" + tc.extra
+			if err := os.WriteFile(path, []byte(src), 0644); err != nil {
+				t.Fatal(err)
+			}
+			model, err := Parse(path, "NewLink")
+			if tc.wantError != "" {
+				if err == nil || !strings.Contains(err.Error(), tc.wantError) || !strings.HasPrefix(err.Error(), path+":") {
+					t.Fatalf("expected source diagnostic %q, got %v", tc.wantError, err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !model.Guarded || !model.Dynamic {
+				t.Fatal("selector missing from model")
+			}
+			if tc.name == "nested and reversed" {
+				got := model.Declarations[0]
+				want := []int{1, 0, 0, 2, 3, 3}
+				for i, x := range []uint8{0, 1, 31, 32, 33, 255} {
+					if actual := got.Selector.eval(x); actual != want[i] {
+						t.Fatalf("byte %d reached return site %d, want %d", x, actual, want[i])
+					}
+				}
+			}
+		})
+	}
+}
+
+func TestDynamicGuardKeepsAncestorFallback(t *testing.T) {
+	path := writeFactory(t, `sm.Configure("start").SubstateOf("parent").PermitDynamic("go",
+        func(ctx.Context, ...any) (fsm.State,error) { return "end", nil },
+        func(_ ctx.Context,args ...any) bool { return args[0].(byte)==7 })
+        sm.Configure("parent").Ignore("go")
+        sm.Configure("end")`)
+	body, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := strings.Replace(string(body), "import fsm", "import ctx \"context\"\nimport fsm", 1)
+	if err := os.WriteFile(path, []byte(src), 0644); err != nil {
+		t.Fatal(err)
+	}
+	model, err := Parse(path, "NewLink")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range model.Dispatch {
+		if d.Leaf == "start" && d.Event == "go" {
+			want := []Interval{{7, 1}, {8, 0}, {256, 1}}
+			if !reflect.DeepEqual(d.Intervals, want) {
+				t.Fatalf("got %v, want %v", d.Intervals, want)
+			}
+			return
+		}
+	}
+	t.Fatal("missing start/go dispatch")
 }

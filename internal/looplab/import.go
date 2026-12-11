@@ -37,7 +37,7 @@ func Parse(filename, factory string) (Table, error) {
 		if f.Decl.Type.Params.NumFields() > 0 {
 			uses["string"] = f.Decl.Type.Params.Pos()
 		}
-		if err := f.CheckPredeclaredTypes(uses); err != nil {
+		if err := f.CheckPredeclaredNames(uses); err != nil {
 			return Table{}, err
 		}
 	}
