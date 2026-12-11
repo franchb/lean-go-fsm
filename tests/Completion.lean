@@ -65,4 +65,30 @@ example : Instruction.events (lifecycle.start rank lifecycle_decreases).2 = [.A]
 example : Instruction.events (lifecycle.step rank lifecycle_decreases (.CheckingPayment, ())
     (.inl .VerifyAndAudit)).2 = [.A, .B, .C, .B] := by decide +kernel
 
+-- Deliberately return a wildcard for every trigger. Only a public delivery may select it.
+private def withWildcard : CompletionChart Leaf Node Signal Op 0 :=
+  {workflow with chart := {chart with wildcard := some fun _ _ => some (.stay [.emit .AuditA])}}
+
+private theorem wildcard_decreases : withWildcard.Decreases rank := by
+  rintro ⟨⟨leaf, memory⟩, pending⟩
+  cases memory; cases leaf <;> cases pending <;> decide +kernel
+
+private def wildcardQueue : RaisedChart Leaf Node Input Audit Effect 0 :=
+  ⟨withWildcard, rank, wildcard_decreases⟩
+
+-- An unhandled public input takes the wildcard, an unhandled raised event is consumed,
+-- and an eligible raised rule still runs. None of these stable leaves has an automatic rule.
+example : (wildcardQueue.burst (.CheckingAddress, ()) (.inl .Cancel)).2 = [.emit .AuditA] := by decide +kernel
+example : (wildcardQueue.burst (.CheckingAddress, ()) (.inr .A)).2 = [] := by decide +kernel
+example : (wildcardQueue.burst (.ReadyToCharge, ()) (.inr .B)).2 = [.emit .AuditB] := by decide +kernel
+
+-- A pending notification without a parent handler clears even with a wildcard in scope.
+private def noDone : CompletionChart Leaf Node Signal Op 0 :=
+  {withWildcard with chart := {withWildcard.chart with handle := fun n t => match t with
+    | .done => none
+    | _ => chart.handle n t}}
+
+example : noDone.micro ⟨(.ValidationDone, ()), true⟩ = some (⟨(.ValidationDone, ()), false⟩, []) := rfl
+example : withWildcard.micro ⟨(.CheckingAddress, ()), false⟩ = none := rfl
+
 end CompletionTests

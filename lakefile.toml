@@ -1,6 +1,6 @@
 name = "lean-go-fsm"
 version = "0.1.0"
-defaultTargets = ["LeanGoFsm", "OrderProofs", "CheckoutProofs", "ChildWorkProofs", "OneShotProofs", "RecurringProofs", "ApprovalProofs", "ConnectionProofs", "UploadProofs", "RolloutProofs", "DeviceProofs", "ReleaseProofs", "DeployProofs", "DeployGateProofs", "ApprovalHoldProofs", "TransferProofs", "JobProofs", "uploadOracle"]
+defaultTargets = ["LeanGoFsm", "OrderProofs", "CheckoutProofs", "ChildWorkProofs", "OneShotProofs", "RecurringProofs", "ApprovalProofs", "ConnectionProofs", "UploadProofs", "RolloutProofs", "DeviceProofs", "ReleaseProofs", "DeployProofs", "DeployGateProofs", "ApprovalHoldProofs", "TransferProofs", "JobProofs", "ProtocolProofs", "uploadOracle"]
 
 [[lean_lib]]
 name = "LeanGoFsm"
@@ -163,3 +163,13 @@ roots = ["JobChart", "Job"]
 name = "JobProofs"
 srcDir = "examples/initialedges/proof"
 roots = ["JobContract", "JobProofs"]
+
+[[lean_lib]]
+name = "Protocol"
+srcDir = "examples/wildcard/source"
+roots = ["ProtocolChart", "Protocol"]
+
+[[lean_lib]]
+name = "ProtocolProofs"
+srcDir = "examples/wildcard/proof"
+roots = ["ProtocolContract", "ProtocolProofs"]

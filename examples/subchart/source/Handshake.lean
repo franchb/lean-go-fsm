@@ -45,6 +45,10 @@ def child : Subchart Leaf Node Signal Effect Port Outcome 0 where
       | .Hello, .Cancel => some (.stay [])
       | .Hello, .Advance => some (.external (.direct .Proof) [])
       | .Proof, .Accept => some (.external (.direct .Passed) [.RecordSuccess])
+      | _, _ => none
+    wildcard := some fun n e => match n, e with
+      | .Proof, .Fresh | .Proof, .Cancel | .Hello, .Cancel =>
+        some (.external (.direct .Hello) [.ResetHandshake])
       | _, _ => none }
   entryLeaf | .fresh => .Hello | .resume => .Proof
   exitPort | .Passed => some .success | .Failed => some .failure | _ => none

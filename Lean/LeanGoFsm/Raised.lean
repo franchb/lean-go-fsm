@@ -31,10 +31,18 @@ variable {L N E I A : Type} {k : Nat} [DecidableEq N] (c : RaisedChart L N E I A
 local notation "Config" => Statechart.Config L N k
 local notation "Ops" => List (Instruction I A)
 
+/-- Wildcards are public input handlers. Internally raised deliveries use exact handlers only. -/
+def dispatch (s : Config) (event : Sum E I) : CompletionChart.Internal L N k × Ops :=
+  match event with
+  | .inl e => c.completion.dispatch s (.inl e)
+  | .inr i =>
+    let chart := c.completion.chart
+    c.completion.dispatchRule s (chart.nearestRule s.1 (.input (.inr i)) chart.handle)
+
 /-- A burst includes the selected rule, all pending completions, and automatic rules.
 Raises from any of these steps retain their emission order in the FIFO. -/
 def burst (s : Config) (event : Sum E I) : Config × Ops :=
-  c.completion.step c.completionRank c.completionDecreases s event
+  c.completion.finish c.completionRank c.completionDecreases (c.dispatch s event)
 
 def Stable (s : Config) : Prop := c.completion.micro ⟨s, false⟩ = none
 
@@ -46,12 +54,12 @@ private theorem finish_stable (first) :
 /-- Independent reference for one delivery: apply the selected rule, then follow
 the completion/eventless small-step relation to its stable boundary. -/
 def Burst (s : Config) (event : Sum E I) (next : Config) (ops : Ops) : Prop :=
-  let first := c.completion.dispatch s event
+  let first := c.dispatch s event
   ∃ tail, c.completion.Settles first.1 ⟨next, false⟩ tail ∧ ops = first.2 ++ tail
 
 theorem burst_iff (s : Config) (event : Sum E I) (next : Config) (ops : Ops) :
     c.burst s event = (next, ops) ↔ c.Burst s event next ops := by
-  let first := c.completion.dispatch s event
+  let first := c.dispatch s event
   let result := c.completion.finish c.completionRank c.completionDecreases first
   obtain ⟨tail, trace, _, output, unique⟩ :=
     c.completion.finish_spec c.completionRank c.completionDecreases first

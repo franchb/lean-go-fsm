@@ -1,0 +1,16 @@
+{
+  "schema": "lean-go-proof-contract/v1",
+  "source_dir": "source",
+  "proof_dir": "proof",
+  "module": "Protocol",
+  "roots": ["Protocol.stepResult", "Protocol.initialState", "Protocol.startResult", "Protocol.enabled", "Protocol.enabledEvents", "Protocol.inState"],
+  "claims": [
+    {"theorem": "ProtocolProofs.exact_precedence", "expected": "ProtocolContract.exactPrecedence"},
+    {"theorem": "ProtocolProofs.silent_exact", "expected": "ProtocolContract.silentExact"},
+    {"theorem": "ProtocolProofs.nearest_wildcard", "expected": "ProtocolContract.nearestWildcard"},
+    {"theorem": "ProtocolProofs.complete_refusal", "expected": "ProtocolContract.completeRefusal"},
+    {"theorem": "ProtocolProofs.conservative_trace", "expected": "ProtocolContract.conservative"},
+    {"theorem": "ProtocolProofs.specialized_step", "expected": "ProtocolContract.specializedStep"},
+    {"theorem": "ProtocolProofs.specialized_trace", "expected": "ProtocolContract.specializedTrace"}
+  ]
+}

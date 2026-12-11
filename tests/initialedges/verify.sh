@@ -5,8 +5,9 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 export GOWORK=off
 (cd "$root" && go build -o "$work/lean-go-fsm" ./cmd/lean-go-fsm)
-cp "$root"/tests/initialedges/{go.mod,job_test.go} "$work"
+cp "$root"/tests/initialedges/{go.mod,job_test.go,wildcard_test.go} "$work"
 cp -R "$root/examples/initialedges" "$work/model"
+cp -R "$root/examples/wildcard" "$work/wildcard"
 cd "$work"
 # Use the companion modules from the same upstream tag as the reference interpreter.
 upstream=${STATEFORWARD_CHECKOUT:-$work/upstream}
@@ -18,4 +19,5 @@ go mod edit -replace "github.com/stateforward/hsm.go=$upstream" \
   -replace "github.com/stateforward/hsm.go/kind=$upstream/kind" \
   -replace "github.com/stateforward/hsm.go/muid=$upstream/muid"
 ./lean-go-fsm gen model/source/Job.lean -o machine
+./lean-go-fsm gen wildcard/source/Protocol.lean -o protocol
 go test -count=1 -v .

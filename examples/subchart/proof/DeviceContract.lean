@@ -79,4 +79,27 @@ def helloConsumesCancel : Prop := ∀ site : Site,
   let s : State := match site with | .Provision => .ProvisionHello | .Reconnect => .ReconnectHello
   enabled s .Cancel = true ∧ step s .Cancel = (s, [])
 
+/-- Without a wildcard, every active call retains the original child-first, then owner selection. -/
+def exactOnlyCalls : Prop := ∀ (L N E A Entry Exit P Site : Type) k
+    (c : LeanGoFsm.Subchart L N E A Entry Exit k) (p : LeanGoFsm.Subchart.Caller P Site E A Entry Exit),
+    c.chart.wildcard = none → ∀ site leaf e,
+    c.activeRule p site leaf e = match c.chart.selectHandler leaf e with
+      | some childRule => some (.inl childRule)
+      | none => (p.ownerFallback site e).map Sum.inr
+
+/-- A named owner route unwinds the active child even if a child wildcard can handle the event. -/
+def ownerBeforeWildcard : Prop := ∀ (L N E A Entry Exit P Site : Type) [DecidableEq N] k
+    (c : LeanGoFsm.Subchart L N E A Entry Exit k) (p : LeanGoFsm.Subchart.Caller P Site E A Entry Exit)
+    site (s : LeanGoFsm.Statechart.Config L N k) e dest actions,
+    (∀ n ∈ c.chart.path s.1, c.chart.handle n e = none) →
+    p.ownerFallback site e = some (dest, actions) →
+    c.dispatch p (.inr (site, s)) e = (.inl dest, (c.chart.path s.1).reverse.flatMap c.chart.exitActions ++
+      (p.ownerExit site ++ actions ++ p.enter dest))
+
+/-- With neither a named child nor an owner route, the wildcard resets Proof at either call site. -/
+def wildcardRestart : Prop := ∀ site : Site,
+  let proof : State := match site with | .Provision => .ProvisionProof | .Reconnect => .ReconnectProof
+  let hello : State := match site with | .Provision => .ProvisionHello | .Reconnect => .ReconnectHello
+  enabled proof .Fresh = true ∧ step proof .Fresh = (hello, [.CancelProof, .ResetHandshake, .SendHello])
+
 end DeviceContract

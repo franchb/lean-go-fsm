@@ -29,4 +29,18 @@ theorem proof_phase_cancellation : cancelProofPhase := ⟨rfl, rfl⟩
 
 theorem hello_consumes_cancel : helloConsumesCancel := by intro site; cases site <;> exact ⟨rfl, rfl⟩
 
+theorem exact_only_calls : exactOnlyCalls := by
+  intro L N E A Entry Exit P Site k c p absent site leaf e
+  cases h : c.chart.nearestRule leaf e c.chart.handle <;>
+    cases owner : p.ownerFallback site e <;> simp [Subchart.activeRule, Statechart.selectHandler, h, owner, absent]
+
+theorem owner_before_wildcard : ownerBeforeWildcard := by
+  intro L N E A Entry Exit P Site inst k c p site s e dest actions noExact route
+  apply c.dispatch_owner_fallback p site s e _ route
+  apply List.findSome?_eq_none_iff.mpr
+  intro n hn
+  simp [noExact n (List.mem_reverse.mp hn)]
+
+theorem wildcard_restart : wildcardRestart := by intro site; cases site <;> exact ⟨rfl, rfl⟩
+
 end DeviceProofs
