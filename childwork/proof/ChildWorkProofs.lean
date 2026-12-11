@@ -24,6 +24,9 @@ theorem exit_retires : exitRetires := by
   cases i with
   | Begin =>
     by_cases h : d.attempt < 0xffffffffffffffff <;> simp [stepInput, classify, h, stepResult] at exits
+  | Progress own id seq units =>
+    cases own <;> by_cases key : id = d.attempt <;> by_cases newer : d.sequence < seq <;>
+      simp [stepInput, classify, key, newer, stepResult] at exits
   | Cancel => exact ⟨Or.inr ⟨rfl, by intro h; cases h⟩, rfl⟩
   | Success id | Failure id =>
     by_cases h : id = d.attempt <;>
@@ -39,8 +42,11 @@ private theorem preserved (id : UInt64) (s : State) (d : Data) (i : Input) (old 
       · cases s <;> simp [stepInput, classify, fresh, stepResult, enabled, Retired,
           older, UInt64.lt_trans older higher]
       · cases s <;> simp_all [stepInput, classify, stepResult, enabled, Retired]
-    · cases s <;> simpa [stepInput, classify, fresh, stepResult] using old
-  | Cancel => cases s <;> simp_all [Retired, stepInput, classify, stepResult]
+    · cases s <;> simpa [stepInput, classify, fresh, stepResult, enabled] using old
+  | Progress own token seq units =>
+    cases own <;> by_cases key : token = d.attempt <;> by_cases newer : d.sequence < seq <;> cases s <;>
+      simpa [Retired, stepInput, classify, key, newer, stepResult, enabled] using old
+  | Cancel => cases s <;> simp_all [Retired, stepInput, classify, stepResult, enabled]
   | Success token | Failure token =>
     by_cases equality : token = d.attempt <;> cases s <;> simp_all [stepInput, classify, stepResult, Retired]
 
@@ -55,5 +61,42 @@ theorem retired_reports_silent : retiredReportsSilent := by
       · exact fun h => idle h.1
     simpa [runFrom, disabled] using owned_report s d success id
   | cons i rest ih => exact ih _ _ (preserved id s d i old)
+
+theorem progress_agreement : progressAgreement := by
+  intro s d owner sender id seq units
+  by_cases own : owner = sender <;> by_cases key : id = d.attempt <;>
+    by_cases newer : d.sequence < seq <;> cases s <;>
+    simp [progressInput, observe, enabledInput, stepInput, classify, own, key, newer,
+      enabled, stepResult, Actions.toList]
+
+theorem restore_save (s : Session) : restore (save s) = s := rfl
+
+theorem persistence_round_trip : persistenceRoundTrip := restore_save
+
+theorem progress_after_restore : progressAfterRestore := by
+  intro s d inputs owner sender id seq units
+  rw [restore_save]
+  obtain ⟨control, after⟩ := runFrom s d inputs
+  have h := progress_agreement control after owner sender id seq units
+  by_cases good : control = .Running ∧ owner = sender ∧ id = after.attempt ∧ after.sequence < seq
+  · simp only [good] at h ⊢
+    exact h.2
+  · simp only [good, ↓reduceIte] at h ⊢
+    exact h.2
+
+theorem retired_progress_silent : retiredProgressSilent := by
+  intro id s d retired inputs
+  induction inputs generalizing s d with
+  | cons i rest ih => exact ih _ _ (preserved id s d i retired)
+  | nil =>
+    intro owner sender seq units
+    have impossible : ¬ (s = .Running ∧ owner = sender ∧ id = d.attempt ∧ d.sequence < seq) := by
+      rintro ⟨active, _, key, _⟩
+      rcases retired with older | ⟨_, idle⟩
+      · exact (UInt64.ne_of_lt older) key
+      · exact idle active
+    have h := progress_agreement s d owner sender id seq units
+    simp only [impossible, ↓reduceIte] at h
+    exact h.2
 
 end ChildWorkProofs

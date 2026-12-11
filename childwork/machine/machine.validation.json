@@ -10,7 +10,7 @@
  ],
  "status": "completed",
  "ir_file_matches": true,
- "ir_sha256": "9e17ba129fe7025856b853820a48a9c3fba9b0a98012d7ab95adb624bf5fa392",
+ "ir_sha256": "b256d0a492409d795e075d71b1704736b0345324bd63e18ec65fc03ff09c34ab",
  "lean_version": "4.36.0",
  "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
  "budget": {
@@ -258,22 +258,22 @@
     "cases": [
      {
       "theorem": "LeanGo.Validated.witness_0_0",
-      "statement": "LeanGo.Validated.prog.run 64 \"ChildWork.bindEffect\"\n    [LeanGo.Validate.Encode.encode ChildWork.State.Idle, LeanGo.Validate.Encode.encode { attempt := 1 },\n      LeanGo.Validate.Encode.encode (ChildWork.Input.Success 0), LeanGo.Validate.Encode.encode ChildWork.State.Failed,\n      LeanGo.Validate.Encode.encode { attempt := 0 }, LeanGo.Validate.Encode.encode ChildWork.Action.CancelChild] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (ChildWork.bindEffect ChildWork.State.Idle { attempt := 1 } (ChildWork.Input.Success 0) ChildWork.State.Failed\n        { attempt := 0 } ChildWork.Action.CancelChild))",
+      "statement": "LeanGo.Validated.prog.run 64 \"ChildWork.bindEffect\"\n    [LeanGo.Validate.Encode.encode ChildWork.State.Idle,\n      LeanGo.Validate.Encode.encode\n        { attempt := 1, sequence := 18446744073709551615, completed := 11944489850714860875 },\n      LeanGo.Validate.Encode.encode (ChildWork.Input.Success 0), LeanGo.Validate.Encode.encode ChildWork.State.Failed,\n      LeanGo.Validate.Encode.encode { attempt := 0, sequence := 1, completed := 18446744073709551615 },\n      LeanGo.Validate.Encode.encode ChildWork.Action.CancelChild] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (ChildWork.bindEffect ChildWork.State.Idle\n        { attempt := 1, sequence := 18446744073709551615, completed := 11944489850714860875 }\n        (ChildWork.Input.Success 0) ChildWork.State.Failed\n        { attempt := 0, sequence := 1, completed := 18446744073709551615 } ChildWork.Action.CancelChild))",
       "status": "checked"
      },
      {
       "theorem": "LeanGo.Validated.witness_0_1",
-      "statement": "LeanGo.Validated.prog.run 64 \"ChildWork.bindEffect\"\n    [LeanGo.Validate.Encode.encode ChildWork.State.Running,\n      LeanGo.Validate.Encode.encode { attempt := 18446744073709551615 },\n      LeanGo.Validate.Encode.encode (ChildWork.Input.Failure 0), LeanGo.Validate.Encode.encode ChildWork.State.Idle,\n      LeanGo.Validate.Encode.encode { attempt := 1 }, LeanGo.Validate.Encode.encode ChildWork.Action.ParentSucceeded] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (ChildWork.bindEffect ChildWork.State.Running { attempt := 18446744073709551615 } (ChildWork.Input.Failure 0)\n        ChildWork.State.Idle { attempt := 1 } ChildWork.Action.ParentSucceeded))",
+      "statement": "LeanGo.Validated.prog.run 64 \"ChildWork.bindEffect\"\n    [LeanGo.Validate.Encode.encode ChildWork.State.Running,\n      LeanGo.Validate.Encode.encode\n        { attempt := 18446744073709551615, sequence := 11944489850714860875, completed := 0 },\n      LeanGo.Validate.Encode.encode (ChildWork.Input.Failure 0), LeanGo.Validate.Encode.encode ChildWork.State.Idle,\n      LeanGo.Validate.Encode.encode\n        { attempt := 1, sequence := 18446744073709551615, completed := 11944489850714860875 },\n      LeanGo.Validate.Encode.encode ChildWork.Action.ParentSucceeded] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (ChildWork.bindEffect ChildWork.State.Running\n        { attempt := 18446744073709551615, sequence := 11944489850714860875, completed := 0 }\n        (ChildWork.Input.Failure 0) ChildWork.State.Idle\n        { attempt := 1, sequence := 18446744073709551615, completed := 11944489850714860875 }\n        ChildWork.Action.ParentSucceeded))",
       "status": "checked"
      },
      {
       "theorem": "LeanGo.Validated.witness_0_2",
-      "statement": "LeanGo.Validated.prog.run 64 \"ChildWork.bindEffect\"\n    [LeanGo.Validate.Encode.encode ChildWork.State.Succeeded,\n      LeanGo.Validate.Encode.encode { attempt := 11944489850714860875 },\n      LeanGo.Validate.Encode.encode ChildWork.Input.Begin, LeanGo.Validate.Encode.encode ChildWork.State.Running,\n      LeanGo.Validate.Encode.encode { attempt := 18446744073709551615 },\n      LeanGo.Validate.Encode.encode ChildWork.Action.ParentFailed] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (ChildWork.bindEffect ChildWork.State.Succeeded { attempt := 11944489850714860875 } ChildWork.Input.Begin\n        ChildWork.State.Running { attempt := 18446744073709551615 } ChildWork.Action.ParentFailed))",
+      "statement": "LeanGo.Validated.prog.run 64 \"ChildWork.bindEffect\"\n    [LeanGo.Validate.Encode.encode ChildWork.State.Succeeded,\n      LeanGo.Validate.Encode.encode { attempt := 11944489850714860875, sequence := 0, completed := 1 },\n      LeanGo.Validate.Encode.encode ChildWork.Input.Begin, LeanGo.Validate.Encode.encode ChildWork.State.Running,\n      LeanGo.Validate.Encode.encode\n        { attempt := 18446744073709551615, sequence := 11944489850714860875, completed := 0 },\n      LeanGo.Validate.Encode.encode ChildWork.Action.ParentFailed] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (ChildWork.bindEffect ChildWork.State.Succeeded { attempt := 11944489850714860875, sequence := 0, completed := 1 }\n        ChildWork.Input.Begin ChildWork.State.Running\n        { attempt := 18446744073709551615, sequence := 11944489850714860875, completed := 0 }\n        ChildWork.Action.ParentFailed))",
       "status": "checked"
      },
      {
       "theorem": "LeanGo.Validated.witness_0_3",
-      "statement": "LeanGo.Validated.prog.run 64 \"ChildWork.bindEffect\"\n    [LeanGo.Validate.Encode.encode ChildWork.State.Failed, LeanGo.Validate.Encode.encode { attempt := 0 },\n      LeanGo.Validate.Encode.encode ChildWork.Input.Cancel, LeanGo.Validate.Encode.encode ChildWork.State.Succeeded,\n      LeanGo.Validate.Encode.encode { attempt := 11944489850714860875 },\n      LeanGo.Validate.Encode.encode ChildWork.Action.StartChild] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (ChildWork.bindEffect ChildWork.State.Failed { attempt := 0 } ChildWork.Input.Cancel ChildWork.State.Succeeded\n        { attempt := 11944489850714860875 } ChildWork.Action.StartChild))",
+      "statement": "LeanGo.Validated.prog.run 64 \"ChildWork.bindEffect\"\n    [LeanGo.Validate.Encode.encode ChildWork.State.Failed,\n      LeanGo.Validate.Encode.encode { attempt := 0, sequence := 1, completed := 18446744073709551615 },\n      LeanGo.Validate.Encode.encode ChildWork.Input.Cancel, LeanGo.Validate.Encode.encode ChildWork.State.Succeeded,\n      LeanGo.Validate.Encode.encode { attempt := 11944489850714860875, sequence := 0, completed := 1 },\n      LeanGo.Validate.Encode.encode ChildWork.Action.StartChild] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (ChildWork.bindEffect ChildWork.State.Failed { attempt := 0, sequence := 1, completed := 18446744073709551615 }\n        ChildWork.Input.Cancel ChildWork.State.Succeeded\n        { attempt := 11944489850714860875, sequence := 0, completed := 1 } ChildWork.Action.StartChild))",
       "status": "checked"
      }
     ]
@@ -303,22 +303,22 @@
     "cases": [
      {
       "theorem": "LeanGo.Validated.witness_1_0",
-      "statement": "LeanGo.Validated.prog.run 64 \"ChildWork.enabledInput\"\n    [LeanGo.Validate.Encode.encode ChildWork.State.Idle, LeanGo.Validate.Encode.encode { attempt := 1 },\n      LeanGo.Validate.Encode.encode (ChildWork.Input.Success 0)] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (ChildWork.enabledInput ChildWork.State.Idle { attempt := 1 } (ChildWork.Input.Success 0)))",
+      "statement": "LeanGo.Validated.prog.run 64 \"ChildWork.enabledInput\"\n    [LeanGo.Validate.Encode.encode ChildWork.State.Idle,\n      LeanGo.Validate.Encode.encode\n        { attempt := 1, sequence := 18446744073709551615, completed := 11944489850714860875 },\n      LeanGo.Validate.Encode.encode (ChildWork.Input.Success 0)] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (ChildWork.enabledInput ChildWork.State.Idle\n        { attempt := 1, sequence := 18446744073709551615, completed := 11944489850714860875 }\n        (ChildWork.Input.Success 0)))",
       "status": "checked"
      },
      {
       "theorem": "LeanGo.Validated.witness_1_1",
-      "statement": "LeanGo.Validated.prog.run 64 \"ChildWork.enabledInput\"\n    [LeanGo.Validate.Encode.encode ChildWork.State.Running,\n      LeanGo.Validate.Encode.encode { attempt := 18446744073709551615 },\n      LeanGo.Validate.Encode.encode (ChildWork.Input.Failure 0)] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (ChildWork.enabledInput ChildWork.State.Running { attempt := 18446744073709551615 } (ChildWork.Input.Failure 0)))",
+      "statement": "LeanGo.Validated.prog.run 64 \"ChildWork.enabledInput\"\n    [LeanGo.Validate.Encode.encode ChildWork.State.Running,\n      LeanGo.Validate.Encode.encode\n        { attempt := 18446744073709551615, sequence := 11944489850714860875, completed := 0 },\n      LeanGo.Validate.Encode.encode (ChildWork.Input.Failure 0)] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (ChildWork.enabledInput ChildWork.State.Running\n        { attempt := 18446744073709551615, sequence := 11944489850714860875, completed := 0 }\n        (ChildWork.Input.Failure 0)))",
       "status": "checked"
      },
      {
       "theorem": "LeanGo.Validated.witness_1_2",
-      "statement": "LeanGo.Validated.prog.run 64 \"ChildWork.enabledInput\"\n    [LeanGo.Validate.Encode.encode ChildWork.State.Succeeded,\n      LeanGo.Validate.Encode.encode { attempt := 11944489850714860875 },\n      LeanGo.Validate.Encode.encode ChildWork.Input.Begin] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (ChildWork.enabledInput ChildWork.State.Succeeded { attempt := 11944489850714860875 } ChildWork.Input.Begin))",
+      "statement": "LeanGo.Validated.prog.run 64 \"ChildWork.enabledInput\"\n    [LeanGo.Validate.Encode.encode ChildWork.State.Succeeded,\n      LeanGo.Validate.Encode.encode { attempt := 11944489850714860875, sequence := 0, completed := 1 },\n      LeanGo.Validate.Encode.encode ChildWork.Input.Begin] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (ChildWork.enabledInput ChildWork.State.Succeeded\n        { attempt := 11944489850714860875, sequence := 0, completed := 1 } ChildWork.Input.Begin))",
       "status": "checked"
      },
      {
       "theorem": "LeanGo.Validated.witness_1_3",
-      "statement": "LeanGo.Validated.prog.run 64 \"ChildWork.enabledInput\"\n    [LeanGo.Validate.Encode.encode ChildWork.State.Failed, LeanGo.Validate.Encode.encode { attempt := 0 },\n      LeanGo.Validate.Encode.encode ChildWork.Input.Cancel] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (ChildWork.enabledInput ChildWork.State.Failed { attempt := 0 } ChildWork.Input.Cancel))",
+      "statement": "LeanGo.Validated.prog.run 64 \"ChildWork.enabledInput\"\n    [LeanGo.Validate.Encode.encode ChildWork.State.Failed,\n      LeanGo.Validate.Encode.encode { attempt := 0, sequence := 1, completed := 18446744073709551615 },\n      LeanGo.Validate.Encode.encode ChildWork.Input.Cancel] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (ChildWork.enabledInput ChildWork.State.Failed { attempt := 0, sequence := 1, completed := 18446744073709551615 }\n        ChildWork.Input.Cancel))",
       "status": "checked"
      }
     ]
@@ -377,22 +377,22 @@
     "cases": [
      {
       "theorem": "LeanGo.Validated.witness_3_0",
-      "statement": "LeanGo.Validated.prog.run 64 \"ChildWork.stepInput\"\n    [LeanGo.Validate.Encode.encode ChildWork.State.Idle, LeanGo.Validate.Encode.encode { attempt := 1 },\n      LeanGo.Validate.Encode.encode (ChildWork.Input.Success 0)] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (ChildWork.stepInput ChildWork.State.Idle { attempt := 1 } (ChildWork.Input.Success 0)))",
+      "statement": "LeanGo.Validated.prog.run 64 \"ChildWork.stepInput\"\n    [LeanGo.Validate.Encode.encode ChildWork.State.Idle,\n      LeanGo.Validate.Encode.encode\n        { attempt := 1, sequence := 18446744073709551615, completed := 11944489850714860875 },\n      LeanGo.Validate.Encode.encode (ChildWork.Input.Success 0)] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (ChildWork.stepInput ChildWork.State.Idle\n        { attempt := 1, sequence := 18446744073709551615, completed := 11944489850714860875 }\n        (ChildWork.Input.Success 0)))",
       "status": "checked"
      },
      {
       "theorem": "LeanGo.Validated.witness_3_1",
-      "statement": "LeanGo.Validated.prog.run 64 \"ChildWork.stepInput\"\n    [LeanGo.Validate.Encode.encode ChildWork.State.Running,\n      LeanGo.Validate.Encode.encode { attempt := 18446744073709551615 },\n      LeanGo.Validate.Encode.encode (ChildWork.Input.Failure 0)] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (ChildWork.stepInput ChildWork.State.Running { attempt := 18446744073709551615 } (ChildWork.Input.Failure 0)))",
+      "statement": "LeanGo.Validated.prog.run 64 \"ChildWork.stepInput\"\n    [LeanGo.Validate.Encode.encode ChildWork.State.Running,\n      LeanGo.Validate.Encode.encode\n        { attempt := 18446744073709551615, sequence := 11944489850714860875, completed := 0 },\n      LeanGo.Validate.Encode.encode (ChildWork.Input.Failure 0)] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (ChildWork.stepInput ChildWork.State.Running\n        { attempt := 18446744073709551615, sequence := 11944489850714860875, completed := 0 }\n        (ChildWork.Input.Failure 0)))",
       "status": "checked"
      },
      {
       "theorem": "LeanGo.Validated.witness_3_2",
-      "statement": "LeanGo.Validated.prog.run 64 \"ChildWork.stepInput\"\n    [LeanGo.Validate.Encode.encode ChildWork.State.Succeeded,\n      LeanGo.Validate.Encode.encode { attempt := 11944489850714860875 },\n      LeanGo.Validate.Encode.encode ChildWork.Input.Begin] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (ChildWork.stepInput ChildWork.State.Succeeded { attempt := 11944489850714860875 } ChildWork.Input.Begin))",
+      "statement": "LeanGo.Validated.prog.run 64 \"ChildWork.stepInput\"\n    [LeanGo.Validate.Encode.encode ChildWork.State.Succeeded,\n      LeanGo.Validate.Encode.encode { attempt := 11944489850714860875, sequence := 0, completed := 1 },\n      LeanGo.Validate.Encode.encode ChildWork.Input.Begin] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (ChildWork.stepInput ChildWork.State.Succeeded { attempt := 11944489850714860875, sequence := 0, completed := 1 }\n        ChildWork.Input.Begin))",
       "status": "checked"
      },
      {
       "theorem": "LeanGo.Validated.witness_3_3",
-      "statement": "LeanGo.Validated.prog.run 64 \"ChildWork.stepInput\"\n    [LeanGo.Validate.Encode.encode ChildWork.State.Failed, LeanGo.Validate.Encode.encode { attempt := 0 },\n      LeanGo.Validate.Encode.encode ChildWork.Input.Cancel] =\n  some\n    (LeanGo.Validate.Encode.encode (ChildWork.stepInput ChildWork.State.Failed { attempt := 0 } ChildWork.Input.Cancel))",
+      "statement": "LeanGo.Validated.prog.run 64 \"ChildWork.stepInput\"\n    [LeanGo.Validate.Encode.encode ChildWork.State.Failed,\n      LeanGo.Validate.Encode.encode { attempt := 0, sequence := 1, completed := 18446744073709551615 },\n      LeanGo.Validate.Encode.encode ChildWork.Input.Cancel] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (ChildWork.stepInput ChildWork.State.Failed { attempt := 0, sequence := 1, completed := 18446744073709551615 }\n        ChildWork.Input.Cancel))",
       "status": "checked"
      }
     ]

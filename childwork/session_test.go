@@ -53,3 +53,33 @@ func TestRestoreRequiresControlStateAndCounter(t *testing.T) {
 		t.Fatalf("exhausted attempt counter = %+v, %v", next, effects)
 	}
 }
+
+func TestRestoreLegacyScanAndValidateProgress(t *testing.T) {
+	legacy := `{"instance":"scan","state":{"version":1,"machine":"ChildWork","state":"ChildWork.State.Running"},"attempt":8}`
+	var s Session
+	if err := json.Unmarshal([]byte(legacy), &s); err != nil || s.Progress != (Progress{}) {
+		t.Fatalf("legacy session: %+v, %v", s, err)
+	}
+	for _, raw := range []string{`{"sequence":1}`, `{"completed":50}`, `{"sequence":0,"completed":50}`} {
+		wire := legacy[:len(legacy)-1] + `,"progress":` + raw + "}"
+		prior := s
+		if err := json.Unmarshal([]byte(wire), &s); err == nil || s != prior {
+			t.Fatalf("accepted partial progress %s: %+v, %v", raw, s, err)
+		}
+	}
+}
+
+func TestPersistedOwnerRetainsIdentity(t *testing.T) {
+	if _, err := json.Marshal(New(string([]byte{0xff}))); err == nil {
+		t.Fatal("accepted a lossy owner ID")
+	}
+	s := New("scan/文")
+	b, err := json.Marshal(s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var next Session
+	if err := json.Unmarshal(b, &next); err != nil || next != s {
+		t.Fatal(next, err)
+	}
+}
