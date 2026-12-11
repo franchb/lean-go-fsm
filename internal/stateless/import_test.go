@@ -161,3 +161,42 @@ func TestByteGuardSubset(t *testing.T) {
 		})
 	}
 }
+
+func TestRefusesShadowedGuardTypes(t *testing.T) {
+	// An interface-valued argument and an untyped constant compare as
+	// interface{} and int. A dispatched uint8(2) would not equal that int.
+	for _, tc := range []struct {
+		name, asserted, declared string
+		sibling                  bool
+	}{
+		{"same-file byte", "byte", "byte", false},
+		{"sibling uint8", "uint8", "uint8", true},
+		{"sibling bool", "uint8", "bool", true},
+		{"same-file any", "byte", "any", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			path := writeFactory(t, `sm.Configure("start").Ignore("go", func(_ context.Context, args ...any) bool {
+return args[0].(`+tc.asserted+`) == 2 })`)
+			src, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			body := strings.Replace(string(src), "import fsm", "import \"context\"\nimport fsm", 1)
+			shadow := "\ntype " + tc.declared + " = interface{}\n"
+			if tc.sibling {
+				if err := os.WriteFile(filepath.Join(filepath.Dir(path), "types.go"), []byte("package service\n"+shadow), 0644); err != nil {
+					t.Fatal(err)
+				}
+			} else {
+				body += shadow
+			}
+			if err := os.WriteFile(path, []byte(body), 0644); err != nil {
+				t.Fatal(err)
+			}
+			_, err = Parse(path, "NewLink")
+			if err == nil || !strings.Contains(err.Error(), "expected predeclared "+tc.declared+"; shadowed by type at ") {
+				t.Fatalf("got %v", err)
+			}
+		})
+	}
+}

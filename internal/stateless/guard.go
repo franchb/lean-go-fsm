@@ -108,7 +108,19 @@ func (r *reader) guard(e ast.Expr) (Guard, error) {
 	if !ok || len(ret.Results) != 1 {
 		return nil, r.fail(stmts[0].Pos(), "expected a guard returning a conjunction of byte comparisons")
 	}
-	return r.comparisons(ret.Results[0], args, local)
+	guard, err := r.comparisons(ret.Results[0], args, local)
+	if err != nil {
+		return nil, err
+	}
+	r.guardTypes["any"] = variadic.Elt.Pos()
+	r.guardTypes["bool"] = result.Type.Pos()
+	ast.Inspect(f.Body, func(node ast.Node) bool {
+		if a, ok := node.(*ast.TypeAssertExpr); ok {
+			r.guardTypes[identName(a.Type)] = a.Type.Pos()
+		}
+		return true
+	})
+	return guard, nil
 }
 
 var reverseComparison = map[token.Token]token.Token{

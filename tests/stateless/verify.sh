@@ -31,3 +31,9 @@ reject incomplete.go NewLink 'cannot enter "connected": "negotiating" is a compo
 # At byte 2 this added ignore conflicts with the child's score permit.
 sed '/return sm/i\  review.Ignore("score", func(_ context.Context, args ...any) bool { return args[0].(byte) <= 2 })' guarded.go > overlap.go
 reject overlap.go Routing 'duplicate declaration for "review" on "score" at byte 2'
+
+# A package type named byte changes interface equality with the literal 2.
+mkdir shadowed
+cp guarded.go shadowed/
+printf 'package link\ntype byte = interface{}\n' > shadowed/types.go
+reject shadowed/guarded.go Routing 'expected predeclared byte; shadowed by type at shadowed/types.go:'

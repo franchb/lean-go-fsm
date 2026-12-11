@@ -60,6 +60,7 @@ type reader struct {
 	events       map[string]bool
 	parent       map[string]string
 	local        map[key][]int
+	guardTypes   map[string]token.Pos
 	startup      label
 	initialChild map[string]label
 	targets      []label
@@ -77,8 +78,11 @@ func Parse(filename, factory string) (Hierarchy, error) {
 		return Hierarchy{}, err
 	}
 	r := reader{Factory: f, configs: map[string]string{}, nodes: map[string]bool{}, events: map[string]bool{},
-		parent: map[string]string{}, initialChild: map[string]label{}, local: map[key][]int{}}
+		parent: map[string]string{}, initialChild: map[string]label{}, local: map[key][]int{}, guardTypes: map[string]token.Pos{}}
 	if err := r.readFactory(); err != nil {
+		return Hierarchy{}, err
+	}
+	if err := f.CheckPredeclaredTypes(r.guardTypes); err != nil {
 		return Hierarchy{}, err
 	}
 	if err := r.flatten(); err != nil {
