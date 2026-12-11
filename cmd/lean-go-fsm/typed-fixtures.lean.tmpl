@@ -1,6 +1,6 @@
-import @MODULE@.Fixtures
+import @MODULE@.Fixtures{{if .}}.Reasons{{end}}
 
-open Lean LeanGoFsm @MODULE@ @MODULE@.Fixtures
+open Lean LeanGoFsm @MODULE@ @MODULE@.Fixtures{{if .}} @MODULE@.Fixtures.Reasons{{end}}
 
 private structure Row where
   source : State
@@ -9,14 +9,18 @@ private structure Row where
   enabled : Bool
   target : State
   data : Data
-  effects : List Effect
+  effects : List Effect{{if .}}
+  reason : RejectionReason{{end}}
 
 /-- Use the same monomorphic roots as the public Go StepEffects. -/
 private def observe (s : State) (d : Data) (i : Input) : Row :=
-  let r := stepInput s d i
-  let effects := r.actions.toList.map (bindEffect s d i r.state r.data)
-  ⟨s, i, classifyCase s d i, enabledInput s d i,
-    r.state, r.data, effects⟩
+{{if .}}  let report := explainInput s d i
+  let r := report.result
+  let accepted := decide (report.reason = RejectionReason.None)
+{{else}}  let r := stepInput s d i
+  let accepted := enabledInput s d i
+{{end}}  let effects := r.actions.toList.map (bindEffect s d i r.state r.data)
+  ⟨s, i, classifyCase s d i, accepted, r.state, r.data, effects{{if .}}, report.reason{{end}}⟩
 
 private def traceFrom (s : State) (d : Data) : List Input → List Row
   | [] => []
@@ -24,7 +28,7 @@ private def traceFrom (s : State) (d : Data) : List Input → List Row
     let row := observe s d i
     row :: traceFrom row.target row.data rest
 
-private def cases := witnesses.map (traceFrom initialState initialData)
+private def cases := {{if .}}reasonWitnesses{{else}}witnesses{{end}}.map (traceFrom initialState initialData)
 private def classes := Fintype.elems (α := Class)
 
 private def validFrom (s : State) (d : Data) : List Row → Bool
@@ -32,7 +36,8 @@ private def validFrom (s : State) (d : Data) : List Row → Bool
   | row :: rest =>
     let i := row.input
     let r := stepInput s d i
-    decide (row.source = s ∧ row.class = classifyCase s d i ∧ row.enabled = enabledInput s d i ∧
+    decide ({{if .}}row.reason = (explainInput s d i).reason ∧
+      {{end}}row.source = s ∧ row.class = classifyCase s d i ∧ row.enabled = enabledInput s d i ∧
       row.target = r.state ∧ row.data = r.data ∧
       row.effects = r.actions.toList.map (bindEffect s d i r.state r.data)) &&
       validFrom r.state r.data rest
@@ -52,9 +57,25 @@ private theorem coverage_certificate :
 private theorem every_class_has_witness (k : Class) : covered k = true :=
   List.all_eq_true.mp coverage_certificate.2 k (Fintype.complete k)
 
--- Apply the extractor's standard axiom policy to the model-supplied partition proof as well.
+{{if .}}private def reasonCovered (code : RejectionReason) :=
+  cases.any fun rows => rows.any fun row => !row.enabled && decide (row.reason = code)
+
+private theorem reason_coverage :
+    RejectionReason.None ∉ observableReasons ∧ observableReasons.Nodup ∧
+      observableReasons.all reasonCovered = true := by decide +kernel
+
+-- Check the model's exhaustiveness claim at every reachable typed snapshot,
+-- independently of its concrete witnesses and classifier.
+private theorem reachable_rejections (inputs : List Input) (i : Input) :
+    let (s, d) := inputs.foldl
+      (fun (s, d) j => let r := stepInput s d j; (r.state, r.data)) (initialState, initialData)
+    enabledInput s d i = false → (explainInput s d i).reason ∈ observableReasons :=
+  rejection_covered inputs i
+
+{{end}}-- Include model-supplied claims in the same axiom policy as extraction.
 run_cmd
-  for claim in [``class_partition, ``fixture_replay, ``every_class_has_witness] do
+  for claim in [``class_partition, ``fixture_replay, ``every_class_has_witness{{if .}},
+      ``reason_coverage, ``reachable_rejections{{end}}] do
     let axioms ← Lean.Elab.Command.liftCoreM (Lean.collectAxioms claim)
     let extra := axioms.filter fun a => ![``propext, ``Classical.choice, ``Quot.sound].contains a
     unless extra.isEmpty do throwError "typed fixture proof {claim} uses nonstandard axioms {extra}"
@@ -70,18 +91,24 @@ private def rowJson (r : Row) : IO Json := do
     ("source", toJson (reprStr r.source)), ("input", ← checkedJson r.input),
     ("class", toJson (reprStr r.class)), ("enabled", toJson r.enabled),
     ("target", toJson (reprStr r.target)), ("data", ← checkedJson r.data),
-    ("effects", ← checkedJson r.effects)]
+    ("effects", ← checkedJson r.effects){{if .}}, ("reason", toJson (reprStr r.reason)){{end}}]
 
 #eval show IO Unit from do
   let some output ← IO.getEnv "LEAN_GO_FSM_TABLE" | throw (IO.userError "missing export path")
-  let missing := classes.filter fun k => !covered k
+{{if .}}  let missingReasons := observableReasons.filter fun k => !reasonCovered k
+  unless missingReasons.isEmpty do
+    throw (IO.userError s!"missing reachable rejection reason witnesses: {missingReasons.map reprStr}")
+  unless ((RejectionReason.None :: observableReasons).map reprStr).Nodup do
+    throw (IO.userError "duplicate typed fixture reason name")
+{{end}}  let missing := classes.filter fun k => !covered k
   unless missing.isEmpty do
     throw (IO.userError s!"missing reachable typed fixture witnesses: {missing.map reprStr}")
   unless (classes.map reprStr).Nodup && ((Fintype.elems (α := State)).eraseDups.map reprStr).Nodup do
     throw (IO.userError "duplicate typed fixture class or state name")
   let declared := classes.map fun k => Json.mkObj [("name", toJson (reprStr k)), ("enabled", toJson (accepts k))]
   let suite := Json.mkObj [
-    ("schema", toJson "lean-go-fsm/typed-fixtures/v1"), ("machine", toJson (`@MODULE@.machine).getPrefix.toString),
+    ("schema", toJson "lean-go-fsm/typed-fixtures/{{if .}}v2{{else}}v1{{end}}"), ("machine", toJson (`@MODULE@.machine).getPrefix.toString),
     ("initial", Json.mkObj [("state", toJson (reprStr initialState)), ("data", ← checkedJson initialData)]),
-    ("classes", toJson declared), ("cases", toJson (← cases.mapM (List.mapM rowJson)))]
+{{if .}}    ("reasons", toJson (observableReasons.map reprStr)),
+{{end}}    ("classes", toJson declared), ("cases", toJson (← cases.mapM (List.mapM rowJson)))]
   IO.FS.writeFile output (suite.pretty ++ "\n")
