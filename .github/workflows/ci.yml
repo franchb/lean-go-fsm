@@ -29,7 +29,7 @@ jobs:
           go -C tests/consumer test -race -count=1 -run '^TestCheckoutDrainsRaisedEventsBeforeQueuedCancel$' .
           go -C tests/consumer test -race -count=1 -run '^TestOrderMailbox' .
       - name: Recover acknowledged commands in order with two SQLite workers
-        run: go -C tests/consumer test -race -count=1 -run '^TestDurableMailboxAdmission$' .
+        run: go -C tests/consumer test -race -count=1 -run '^(TestDurableMailboxAdmission|TestIncomingDiscovery)$' .
       - name: Race incoming command receipts and recover a committed deployment after worker exit
         run: go -C tests/consumer test -race -count=1 -run '^TestCommandReceipt' .
       - name: Regenerate checked conformance cases and test the Go consumer
@@ -38,6 +38,8 @@ jobs:
           diff -u tests/consumer/checkout/testdata/order.json "$RUNNER_TEMP/order-fixtures.json"
           go run ./cmd/lean-go-fsm fixtures --complete examples/order/source/Order.lean > "$RUNNER_TEMP/order-complete.json"
           diff -u tests/consumer/checkout/testdata/order-complete.json "$RUNNER_TEMP/order-complete.json"
+          go run ./cmd/lean-go-fsm fixtures --two-commands examples/order/source/Order.lean > "$RUNNER_TEMP/order-two-commands.json"
+          diff -u tests/consumer/checkout/testdata/order-two-commands.json "$RUNNER_TEMP/order-two-commands.json"
           go test -tags fixturecheck -count=1 -run '^TestFlatFixture' ./cmd/lean-go-fsm
           bash tests/consumer/verify-typed-fixtures.sh
           go -C tests/consumer test -count=1 ./...

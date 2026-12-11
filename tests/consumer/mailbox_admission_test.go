@@ -126,6 +126,9 @@ func TestDurableMailboxAdmission(t *testing.T) {
 	if _, _, err := a.ConsumeNext(ctx, "order"); err == nil {
 		t.Fatal("injected failure committed")
 	}
+	if got, found, err := b.LookupCommand(ctx, "order", "pay"); err != nil || !found || got != status || got.Outcome != sqliteoutbox.OutcomePending {
+		t.Fatal(got, found, err)
+	}
 	var pending, intents, receipts int
 	if err = db.QueryRow("SELECT (SELECT count(*) FROM command_admissions WHERE pending=1),(SELECT count(*) FROM outbox),(SELECT count(*) FROM command_receipts)").Scan(&pending, &intents, &receipts); err != nil {
 		t.Fatal(err)

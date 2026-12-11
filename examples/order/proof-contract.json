@@ -94,6 +94,42 @@
     {
       "theorem": "DurableAdmission.Proofs.instance_isolation",
       "expected": "DurableAdmission.Contract.instanceIsolation"
+    },
+    {
+      "theorem": "OrderOutcomes.Proofs.stored_decision",
+      "expected": "OrderOutcomes.Contract.storedDecision"
+    },
+    {
+      "theorem": "OrderOutcomes.Proofs.saved_step",
+      "expected": "OrderOutcomes.Contract.savedStep"
+    },
+    {
+      "theorem": "OrderOutcomes.Proofs.first_decision",
+      "expected": "OrderOutcomes.Contract.firstDecision"
+    },
+    {
+      "theorem": "OrderOutcomes.Proofs.failed_save",
+      "expected": "OrderOutcomes.Contract.failedSave"
+    },
+    {
+      "theorem": "AdmissionDiscovery.Proofs.idle",
+      "expected": "AdmissionDiscovery.Contract.idle"
+    },
+    {
+      "theorem": "AdmissionDiscovery.Proofs.selected_head",
+      "expected": "AdmissionDiscovery.Contract.selectedHead"
+    },
+    {
+      "theorem": "AdmissionDiscovery.Proofs.decreases",
+      "expected": "AdmissionDiscovery.Contract.decreases"
+    },
+    {
+      "theorem": "AdmissionDiscovery.Proofs.rollback",
+      "expected": "AdmissionDiscovery.Contract.rollback"
+    },
+    {
+      "theorem": "AdmissionDiscovery.Proofs.finite_drain",
+      "expected": "AdmissionDiscovery.Contract.finiteDrain"
     }
   ]
 }

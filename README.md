@@ -240,7 +240,7 @@ For a flat event loop, pass an initial or restored state, the generated `Step`, 
 
 For a service that must recover pending effects, open one SQLite database per model with `sqliteoutbox.Open`. In the transaction that saves the next snapshot, call `Enqueue` with the instance ID, transition version, and encoded effects in emission order. Workers can call `DeliverAny` after restart and pass the stable action ID to an idempotent destination. [Shared SQLite outbox](sqliteoutbox)
 
-For commands that clients can retry, call `queue.ApplyOnce(ctx, instanceID, commandID, inputIdentity, apply)`. Encode the command name and all arguments in a stable identity. The callback checks the expected version, writes the snapshot and enqueues its effects using the supplied transaction, then returns the new version. A matching retry returns the original committed version even after later commands. Different input under the same key returns `sqliteoutbox.ErrCommandReuse`. A failed transaction leaves the key available. Order payments and approval-gated deployments both use this API. [Order store](examples/order/durable/store.go) · [Deployment store](examples/deploy/durable/store.go) · [External Go consumer tests](tests/consumer/command_receipts_test.go)
+For commands that clients can retry, call `queue.ApplyOnce(ctx, instanceID, commandID, inputIdentity, apply)`. Encode the command name and all arguments in a stable identity. The callback checks the expected version, writes the snapshot and enqueues its effects using the supplied transaction, then returns the new version. A matching retry returns the original committed version even after later commands. Different input under the same key returns `sqliteoutbox.ErrCommandReuse`. A failed transaction leaves the key available. Order payments and approval-gated deployments both use per-command receipts. [Order store](examples/order/durable/store.go) · [Deployment store](examples/deploy/durable/store.go) · [External Go consumer tests](tests/consumer/command_receipts_test.go)
 
 The order example retries a charge after the processor accepted it and the worker exited before acknowledgement. The refund waits for that charge. The upload example uses the same queue and recovers acknowledgement deadlines alongside its snapshot. [Order worker and crash test](examples/order/durable) · [Upload worker](examples/upload/durable/README.md)
 
@@ -250,6 +250,8 @@ Use `effectpayload.Encode` to write JSON arguments with a wire version and `effe
 ### Durable mailbox admission
 
 For an HTTP endpoint that acknowledges work before dispatch, call `Admit(ctx, instanceID, commandID, input)` and return HTTP 202 after it succeeds. Use a stable encoding of the complete input. A matching retry returns its original per-instance sequence and indicates whether a receipt has committed. Reusing the ID for different input returns `ErrCommandReuse`.
+
+Call `LookupCommand(ctx, instanceID, commandID)` to poll that ID. The returned admission reports `OutcomePending`, `OutcomeAccepted`, `OutcomeRefused` or `OutcomeUnknown`. A missing ID returns `found == false`. The decision-aware callbacks for `ConsumeNextWithDecision` and `ApplyOnceWithDecision` return `CommandDecision{Version: version, Accepted: accepted}`. Version-only callbacks and historical receipts report `OutcomeUnknown` on commit. A synchronous receipt has sequence zero until admitted. [Durable order example](examples/order/durable/README.md)
 
 A worker calls `ConsumeNext` for the instance. Its callback writes the snapshot and ordered outbox intents using the supplied transaction and returns the new version. SQLite commits the receipt with those writes. Failed work remains at the head. Competing workers serialize their commits, and new direct order dispatches return `ErrCommandPending` until the queue drains. A retry of an already committed ID still returns its receipt. Admission history and receipts live for the instance’s lifetime. Outbox delivery happens after dispatch and can retry. [Order adapter](examples/order/durable/store.go) · [Crash and concurrency test](tests/consumer/mailbox_admission_test.go) · [Lean contract](examples/order/proof/DurableAdmission.lean)
 
@@ -443,6 +445,15 @@ go -C tests/consumer test -v ./checkout
 ```
 
 Each row in `lean-go-fsm/fixtures/v2` adds an `enabled` Boolean. Use it to check the dispatch outcome even when a handled self-loop and a refusal have the same state and effects. Lean checks that every reachable state and declared event occur together as the final step of a case, that its prefix contains only handled commands, and that every row agrees with the model. The order suite covers all 30 pairs. The checkout test checks HTTP 200 on its ten handled commands, HTTP 409 on its twenty refusals, the resulting state, and the effects delivered in order.
+
+To test what the handler does immediately after each command, export the two-command suite.
+
+```sh
+lean-go-fsm fixtures --two-commands examples/order/source/Order.lean > tests/consumer/checkout/testdata/order-two-commands.json
+go -C tests/consumer test -count=1 ./checkout
+```
+
+Each case in `lean-go-fsm/fixtures/v3` uses the same row fields as v2. Its final two rows exercise an ordered pair of commands. Either can be refused. Lean checks that the setup starts at the initial state and uses only handled commands, that every row matches the model's acceptance, successor and ordered actions, and that every reachable state has a case for every ordered pair of declared events. The order export has 150 cases (6 states × 5 first commands × 5 second commands). From `Created`, the checkout handler must return HTTP 409 for `Ship`, then accept `Pay`, enter `Paid` and deliver `Charge`. [Checkout replay and mutation test](tests/consumer/checkout/handler_test.go)
 
 ### Test payload guards and effect arguments
 

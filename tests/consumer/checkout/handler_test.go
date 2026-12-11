@@ -20,13 +20,20 @@ type step struct {
 	Enabled               *bool
 }
 
-func readCases(t *testing.T, complete bool) [][]step {
+type fixtureSuite struct {
+	file, version string
+}
+
+var (
+	handled     = fixtureSuite{"testdata/order.json", "v1"}
+	complete    = fixtureSuite{"testdata/order-complete.json", "v2"}
+	twoCommands = fixtureSuite{"testdata/order-two-commands.json", "v3"}
+)
+
+func readCases(t *testing.T, fixture fixtureSuite) [][]step {
 	t.Helper()
-	file, schema := "testdata/order.json", "lean-go-fsm/fixtures/v1"
-	if complete {
-		file, schema = "testdata/order-complete.json", "lean-go-fsm/fixtures/v2"
-	}
-	data, err := os.ReadFile(file)
+	schema := "lean-go-fsm/fixtures/" + fixture.version
+	data, err := os.ReadFile(fixture.file)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -43,7 +50,7 @@ func readCases(t *testing.T, complete bool) [][]step {
 	}
 	for i, trace := range suite.Cases {
 		for _, row := range trace {
-			if (row.Enabled != nil) != complete {
+			if (row.Enabled != nil) != (fixture != handled) {
 				t.Fatalf("unexpected enabled field in %s, case %d", schema, i)
 			}
 		}
@@ -84,14 +91,23 @@ func replayCase(steps []step, newHandler func(func(order.Action)) http.Handler) 
 }
 
 func TestOrderConformance(t *testing.T) {
-	for _, tc := range []struct {
-		schema   string
-		complete bool
-	}{{"v1", false}, {"v2", true}} {
-		t.Run(tc.schema, func(t *testing.T) {
-			for _, trace := range readCases(t, tc.complete) {
+	for _, fixture := range []fixtureSuite{handled, complete, twoCommands} {
+		t.Run(fixture.version, func(t *testing.T) {
+			traces := readCases(t, fixture)
+			if fixture == twoCommands && len(traces) != 150 {
+				t.Fatalf("got %d two-command cases, want 150", len(traces))
+			}
+			for _, trace := range traces {
 				last := trace[len(trace)-1]
-				t.Run(last.Source+"/"+last.Event, func(t *testing.T) {
+				name := last.Source + "/" + last.Event
+				if fixture == twoCommands {
+					if len(trace) < 2 {
+						t.Fatal("missing the two tested commands")
+					}
+					first := trace[len(trace)-2]
+					name = first.Source + "/" + first.Event + "/" + last.Event
+				}
+				t.Run(name, func(t *testing.T) {
 					if err := replayCase(trace, checkout.NewHandler); err != nil {
 						t.Fatal(err)
 					}
@@ -111,7 +127,7 @@ func TestFixturesDetectMisroutedPayment(t *testing.T) {
 			handler.ServeHTTP(w, r)
 		})
 	}
-	for _, trace := range readCases(t, false) {
+	for _, trace := range readCases(t, handled) {
 		if trace[0].Event != "Order.Event.Pay" {
 			continue
 		}
@@ -135,7 +151,7 @@ func TestRefusedShippingCannotReturnOK(t *testing.T) {
 			handler.ServeHTTP(w, r)
 		})
 	}
-	for _, trace := range readCases(t, true) {
+	for _, trace := range readCases(t, complete) {
 		last := trace[len(trace)-1]
 		if last.Source == "Order.State.Created" && last.Event == "Order.Event.Ship" {
 			if err := replayCase(trace, brokenStatus); err == nil {
@@ -147,4 +163,48 @@ func TestRefusedShippingCannotReturnOK(t *testing.T) {
 		}
 	}
 	t.Fatal("missing Created/Ship witness")
+}
+
+type latchOnConflict struct {
+	http.ResponseWriter
+	refused *bool
+}
+
+func (w latchOnConflict) WriteHeader(code int) {
+	if code == http.StatusConflict {
+		*w.refused = true
+	}
+	w.ResponseWriter.WriteHeader(code)
+}
+
+func TestTwoCommandsDetectLatchedRefusal(t *testing.T) {
+	latched := func(deliver func(order.Action)) http.Handler {
+		handler := checkout.NewHandler(deliver)
+		refused := false
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if refused && r.Method == http.MethodPost {
+				http.Error(w, "command unavailable", http.StatusConflict)
+				return
+			}
+			handler.ServeHTTP(latchOnConflict{w, &refused}, r)
+		})
+	}
+	for _, trace := range readCases(t, complete) {
+		if err := replayCase(trace, latched); err != nil {
+			t.Fatalf("the single-command suite exposed the mutation: %v", err)
+		}
+	}
+	for _, trace := range readCases(t, twoCommands) {
+		if len(trace) == 2 && trace[0].Source == "Order.State.Created" &&
+			trace[0].Event == "Order.Event.Ship" && trace[1].Event == "Order.Event.Pay" {
+			err := replayCase(trace, latched)
+			const mismatch = "step 2 from Order.State.Created: POST /pay returned 409 and delivered [], want 200 and [Order.Action.Charge]"
+			if err == nil || err.Error() != mismatch {
+				t.Fatalf("latched refusal after shipping: got %v, want %s", err, mismatch)
+			}
+			t.Log(err)
+			return
+		}
+	}
+	t.Fatal("missing Created/Ship/Pay witness")
 }
