@@ -116,7 +116,9 @@ func (v Actions) AsCons() (Action, Actions, bool) {
 // Data is the Lean structure ChildWork.Data, built by ChildWork.Data.mk.
 // Every value, including the zero value, is a valid Lean value.
 type Data struct {
-	Attempt uint64
+	Attempt   uint64
+	Sequence  uint64
+	Completed uint64
 }
 
 // Effect is the Lean structure ChildWork.Effect, built by ChildWork.Effect.mk.
@@ -182,6 +184,16 @@ func (v Event) IsIgnore() bool {
 	return v.tag == 4
 }
 
+// EventProgress returns the Lean value ChildWork.Event.Progress.
+func EventProgress() Event {
+	return Event{tag: 5}
+}
+
+// IsProgress reports whether v was built by ChildWork.Event.Progress.
+func (v Event) IsProgress() bool {
+	return v.tag == 5
+}
+
 // String returns the full Lean constructor name.
 func (v Event) String() string {
 	switch v.tag {
@@ -193,8 +205,10 @@ func (v Event) String() string {
 		return "ChildWork.Event.Success"
 	case 3:
 		return "ChildWork.Event.Failure"
-	default:
+	case 4:
 		return "ChildWork.Event.Ignore"
+	default:
+		return "ChildWork.Event.Progress"
 	}
 }
 
@@ -204,6 +218,10 @@ type Input struct {
 	tag  uint8
 	f2_0 uint64
 	f3_0 uint64
+	f4_0 bool
+	f4_1 uint64
+	f4_2 uint64
+	f4_3 uint64
 }
 
 // InputBegin returns the Lean value ChildWork.Input.Begin.
@@ -260,6 +278,24 @@ func (v Input) AsFailure() (uint64, bool) {
 		return 0, false
 	}
 	return v.f3_0, true
+}
+
+// InputProgress returns the Lean value ChildWork.Input.Progress a0 a1 a2 a3.
+func InputProgress(a0 bool, a1 uint64, a2 uint64, a3 uint64) Input {
+	return Input{tag: 4, f4_0: a0, f4_1: a1, f4_2: a2, f4_3: a3}
+}
+
+// IsProgress reports whether v was built by ChildWork.Input.Progress.
+func (v Input) IsProgress() bool {
+	return v.tag == 4
+}
+
+// AsProgress returns the fields of a ChildWork.Input.Progress value and true, or zero values and false.
+func (v Input) AsProgress() (bool, uint64, uint64, uint64, bool) {
+	if v.tag != 4 {
+		return false, 0, 0, 0, false
+	}
+	return v.f4_0, v.f4_1, v.f4_2, v.f4_3, true
 }
 
 // InputResult is the Lean structure ChildWork.InputResult, built by ChildWork.InputResult.mk.

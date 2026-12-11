@@ -3,27 +3,31 @@
 package extracted
 
 // BindEffect is the Lean function ChildWork.bindEffect.
-func BindEffect(v1 State, before Data, v4 Input, v5 State, after Data, a Action) Effect {
-	return x_redArg(Data{Attempt: before.Attempt}, Data{Attempt: after.Attempt}, a)
+func BindEffect(v1 State, before Data, v3 Input, v4 State, after Data, a Action) Effect {
+	return x_redArg(before, after, a)
 }
 
 // x_redArg implements the Lean function ChildWork.bindEffect._redArg.
-func x_redArg(v1 Data, v3 Data, v5 Action) Effect {
-	switch v5.tag {
-	case 0: // ChildWork.Action.StartChild
-		return Effect{Kind: v5, Attempt: v3.Attempt}
-	case 1: // ChildWork.Action.CancelChild
-		return Effect{Kind: v5, Attempt: v1.Attempt}
-	case 2: // ChildWork.Action.ParentSucceeded
-		return Effect{Kind: v5, Attempt: v1.Attempt}
-	default: // ChildWork.Action.ParentFailed
-		return Effect{Kind: v5, Attempt: v1.Attempt}
+func x_redArg(v1 Data, v2 Data, v3 Action) Effect {
+	{
+		switch v3.tag {
+		case 0: // ChildWork.Action.StartChild
+			return Effect{Kind: v3, Attempt: v2.Attempt}
+		case 1: // ChildWork.Action.CancelChild
+			goto j4
+		case 2: // ChildWork.Action.ParentSucceeded
+			goto j4
+		default: // ChildWork.Action.ParentFailed
+			goto j4
+		}
 	}
+j4:
+	return Effect{Kind: v3, Attempt: v1.Attempt}
 }
 
 // classify implements the Lean function ChildWork.classify.
-func classify(v1 Data, v3 Input) Event {
-	switch v3.tag {
+func classify(v1 Data, v2 Input) Event {
+	switch v2.tag {
 	case 0: // ChildWork.Input.Begin
 		if v1.Attempt < uint64(18446744073709551615) {
 			return Event{}
@@ -32,13 +36,24 @@ func classify(v1 Data, v3 Input) Event {
 	case 1: // ChildWork.Input.Cancel
 		return Event{tag: 1}
 	case 2: // ChildWork.Input.Success
-		if v3.f2_0 == v1.Attempt {
+		if v2.f2_0 == v1.Attempt {
 			return Event{tag: 2}
 		}
 		return Event{tag: 4}
-	default: // ChildWork.Input.Failure
-		if v3.f3_0 == v1.Attempt {
+	case 3: // ChildWork.Input.Failure
+		if v2.f3_0 == v1.Attempt {
 			return Event{tag: 3}
+		}
+		return Event{tag: 4}
+	default: // ChildWork.Input.Progress
+		if v2.f4_0 {
+			if v2.f4_1 == v1.Attempt {
+				if v1.Sequence < v2.f4_2 {
+					return Event{tag: 5}
+				}
+				return Event{tag: 4}
+			}
+			return Event{tag: 4}
 		}
 		return Event{tag: 4}
 	}
@@ -57,13 +72,15 @@ func enabled(v1 State, v2 Event) bool {
 					return true
 				case 3: // ChildWork.Event.Failure
 					return true
+				case 5: // ChildWork.Event.Progress
+					return true
 				case 0: // ChildWork.Event.Begin
-					goto j9
+					goto j10
 				default: // ChildWork.Event.Ignore
-					goto j9
+					goto j10
 				}
 			}
-		j9:
+		j10:
 			return false
 		case 0: // ChildWork.State.Idle
 			goto j3
@@ -83,14 +100,16 @@ j3:
 		return false
 	case 3: // ChildWork.Event.Failure
 		return false
-	default: // ChildWork.Event.Ignore
+	case 4: // ChildWork.Event.Ignore
+		return false
+	default: // ChildWork.Event.Progress
 		return false
 	}
 }
 
 // EnabledInput is the Lean function ChildWork.enabledInput.
 func EnabledInput(s State, d Data, i Input) bool {
-	return enabled(s, classify(Data{Attempt: d.Attempt}, i))
+	return enabled(s, classify(d, i))
 }
 
 // InitialState is the Lean function ChildWork.initialState.
@@ -100,34 +119,34 @@ func InitialState() State {
 
 // StepInput is the Lean function ChildWork.stepInput.
 func StepInput(s State, d Data, i Input) InputResult {
-	v6 := classify(Data{Attempt: d.Attempt}, i)
-	v7 := StepResult(s, v6)
-	var v9 uint64
+	v4 := classify(d, i)
+	v5 := StepResult(s, v4)
+	var v7 Data
 	{
-		switch v6.tag {
-		case 0: // ChildWork.Event.Begin
-			if enabled(s, v6) {
-				v9 = d.Attempt + uint64(1)
-				goto j8
+		if enabled(s, v4) {
+			switch i.tag {
+			case 0: // ChildWork.Input.Begin
+				v7 = Data{Attempt: d.Attempt + uint64(1), Sequence: uint64(0), Completed: uint64(0)}
+				goto j6
+			case 1: // ChildWork.Input.Cancel
+				v7 = d
+				goto j6
+			case 2: // ChildWork.Input.Success
+				v7 = d
+				goto j6
+			case 3: // ChildWork.Input.Failure
+				v7 = d
+				goto j6
+			default: // ChildWork.Input.Progress
+				v7 = Data{Attempt: d.Attempt, Sequence: i.f4_2, Completed: i.f4_3}
+				goto j6
 			}
-			v9 = d.Attempt
-			goto j8
-		case 1: // ChildWork.Event.Cancel
-			v9 = d.Attempt
-			goto j8
-		case 2: // ChildWork.Event.Success
-			v9 = d.Attempt
-			goto j8
-		case 3: // ChildWork.Event.Failure
-			v9 = d.Attempt
-			goto j8
-		default: // ChildWork.Event.Ignore
-			v9 = d.Attempt
-			goto j8
 		}
+		v7 = d
+		goto j6
 	}
-j8:
-	return InputResult{State: v7.State, Data: Data{Attempt: v9}, Actions: v7.Actions}
+j6:
+	return InputResult{State: v5.State, Data: v7, Actions: v5.Actions}
 }
 
 // StepResult is the Lean function ChildWork.stepResult.
@@ -146,7 +165,9 @@ func StepResult(state State, event Event) Result {
 						return Result{State: State{tag: 3}, Actions: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 1}, f1_1: Actions{p: &actionsNode{tag: 1, f1_0: Action{tag: 3}, f1_1: Actions{}}}}}}
 					case 0: // ChildWork.Event.Begin
 						goto j12
-					default: // ChildWork.Event.Ignore
+					case 4: // ChildWork.Event.Ignore
+						goto j12
+					default: // ChildWork.Event.Progress
 						goto j12
 					}
 				}
@@ -170,7 +191,9 @@ func StepResult(state State, event Event) Result {
 			goto j3
 		case 3: // ChildWork.Event.Failure
 			goto j3
-		default: // ChildWork.Event.Ignore
+		case 4: // ChildWork.Event.Ignore
+			goto j3
+		default: // ChildWork.Event.Progress
 			goto j3
 		}
 	}

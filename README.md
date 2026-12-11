@@ -334,13 +334,15 @@ The handshake contract accounts for each admitted ID as pending, delivered or di
 
 ## Bind asynchronous work to a state
 
-Use `childwork` when entering a parent state starts a job whose result may arrive after cancellation. Create one session per child slot with a stable instance ID, and persist it alongside the parent. For a document scanner, bind it to the parent's `Scanning` state.
+Use `childwork` when entering a parent state starts a job whose result may arrive after cancellation. Create one session per child slot with a stable UTF-8 instance ID, and persist it alongside the parent. For a document scanner, bind it to the parent's `Scanning` state.
 
 ```go
 next, intents := saved.OnTransition(before == Scanning, after == Scanning)
 ```
 
 On a worker callback, pass its original key to `saved.Report(childwork.Result{Key: job.Key, Success: job.Succeeded})`. Serialize callbacks with parent transitions and commit the updated parent, session, and any durable intents together. Deliver committed intents in order with `adapter.Deliver(ctx, intent)`. The adapter calls the worker's `Start` and `Cancel` methods with the captured instance and attempt. Its `Notify` callback receives the accepted outcome. Workers and notification handlers that retry delivery can use the instance, attempt, and action as their idempotency key. For an explicit exit and re-entry of the same state, apply `Cancel` then `Begin` and retain both calls' intents in order. [Go session and transition API](childwork/session.go) · [Worker adapter](childwork/adapter.go)
+
+A worker can call `ReportProgress` with its execution key, a strictly increasing sequence starting at one, and completed units. Persist the returned session. Progress emits no effects, keeps the attempt active and survives restore. Starting the next attempt resets its progress. Repeated and reordered messages, a foreign instance, and messages for a canceled or completed attempt leave the saved value unchanged. Snapshots from earlier versions restore with zero progress. [Fresh-process scan test](tests/consumer/scan_progress_test.go)
 
 Restore the latest committed session before handling callbacks. An active session resumes with its existing attempt. Every new start increases the counter, and a start at the maximum `uint64` is disabled. Lean proves that only the owned attempt can succeed or fail, that exiting retires it and emits its cancellation, and that its later reports stay silent across any future input sequence. The Go consumer cancels scan 7, restores scan 8 in a fresh process, and receives one parent completion after the worker reports success for 7, 8, and 8. Run `go -C tests/consumer test -count=1 -run TestScanIgnoresRetiredResultsAfterRestart .`. [Lean proof contract](childwork/proof/ChildWorkContract.lean) · [Go restart test](tests/consumer/childwork_test.go)
 

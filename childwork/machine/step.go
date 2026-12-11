@@ -26,6 +26,7 @@ func EventCancel() Event            { return native.EventCancel() }
 func EventSuccess() Event           { return native.EventSuccess() }
 func EventFailure() Event           { return native.EventFailure() }
 func EventIgnore() Event            { return native.EventIgnore() }
+func EventProgress() Event          { return native.EventProgress() }
 func ActionStartChild() Action      { return native.ActionStartChild() }
 func ActionCancelChild() Action     { return native.ActionCancelChild() }
 func ActionParentSucceeded() Action { return native.ActionParentSucceeded() }
@@ -34,6 +35,9 @@ func InputBegin() Input             { return native.InputBegin() }
 func InputCancel() Input            { return native.InputCancel() }
 func InputSuccess(a0 uint64) Input  { return native.InputSuccess(a0) }
 func InputFailure(a0 uint64) Input  { return native.InputFailure(a0) }
+func InputProgress(a0 bool, a1 uint64, a2 uint64, a3 uint64) Input {
+	return native.InputProgress(a0, a1, a2, a3)
+}
 
 // EnabledInput checks the classified input for an explicit handler.
 func EnabledInput(s State, d Data, input Input) bool {

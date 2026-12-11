@@ -4,7 +4,7 @@
   "generator": "lean-go-nativegen/v3",
   "generator_source_sha256": "01d95e0282ca7d3159197a708bb1b44b768e165194a61cd323ffc3de4f54a186",
   "validator_source_sha256": "aa4abf81bef5bc7bb1fe0b283fa1bf27caf0c19b202ec55d6b34f85a56d03907",
-  "ir_sha256": "e0b9b9c2110eb8187f82bdc54157501dfcd19a60acd3fdb36aab5669587a4d6e",
+  "ir_sha256": "4e50b7f3fab7bd24b8555a8d40a912a6d3ffb1979ebd5a5bea441784535ab4fc",
   "max_depth": 10000,
   "program": {
     "schema": "lean-go-ir/v25",
@@ -34,7 +34,7 @@
       "producer/LeanGo/Module/Primitives.lean": "fc57dc3e82c4a90f2f390a67655eaac8e96891779bc31d99bc3b0afd2925e018",
       "producer/LeanGo/Module/Records.lean": "773eb71197429cbbb401a06a6cce6957a4114b2823a0e8dc99f36821df6d3f6b",
       "producer/LeanGo/Module/Reduced.lean": "59214d12ac71738687bb2009f50fadd6189cbbffffa723c3746f349d42a2dc6a",
-      "source/ChildWork.lean": "fecb8288650d5943b72765cb2564749fb6f318eca2ba1321875e13dd5152333d",
+      "source/ChildWork.lean": "1043f113203f8d9d13769617c6a60c6934fd0e270698e71dfb8fc09ec90b7093",
       "source/LeanGoFsm.lean": "2ab7564e18572f509e709ab9b6bc91f571186dca49da9a0916fddfe9767b536c",
       "source/LeanGoFsm/Completion.lean": "b5153110d44acdd6e917aab0840c667c96c9bbc38ded18b861009db96e124bab",
       "source/LeanGoFsm/Core.lean": "044f4b5ebd4a326630f66973611d71ef4a0059fe382582322148ec0325c3dfa6",
@@ -125,6 +125,8 @@
             "name": "ChildWork.Data.mk",
             "tag": 0,
             "fields": [
+              "UInt64",
+              "UInt64",
               "UInt64"
             ]
           }
@@ -170,6 +172,11 @@
             "name": "ChildWork.Event.Ignore",
             "tag": 4,
             "fields": []
+          },
+          {
+            "name": "ChildWork.Event.Progress",
+            "tag": 5,
+            "fields": []
           }
         ]
       },
@@ -197,6 +204,16 @@
             "name": "ChildWork.Input.Failure",
             "tag": 3,
             "fields": [
+              "UInt64"
+            ]
+          },
+          {
+            "name": "ChildWork.Input.Progress",
+            "tag": 4,
+            "fields": [
+              "Bool",
+              "UInt64",
+              "UInt64",
               "UInt64"
             ]
           }
@@ -288,6 +305,13 @@
         "rewrites": []
       },
       {
+        "name": "ChildWork.Data.sequence",
+        "dependencies": [
+          "ChildWork.Data"
+        ],
+        "rewrites": []
+      },
+      {
         "name": "ChildWork.Effect",
         "dependencies": [],
         "rewrites": []
@@ -305,6 +329,7 @@
           "ChildWork.Event.Cancel",
           "ChildWork.Event.Failure",
           "ChildWork.Event.Ignore",
+          "ChildWork.Event.Progress",
           "ChildWork.Event.Success",
           "ChildWork.Event.rec"
         ],
@@ -318,10 +343,12 @@
       {
         "name": "ChildWork.Input.casesOn",
         "dependencies": [
+          "Bool",
           "ChildWork.Input",
           "ChildWork.Input.Begin",
           "ChildWork.Input.Cancel",
           "ChildWork.Input.Failure",
+          "ChildWork.Input.Progress",
           "ChildWork.Input.Success",
           "ChildWork.Input.rec",
           "UInt64"
@@ -403,13 +430,17 @@
       {
         "name": "ChildWork.classify",
         "dependencies": [
+          "Bool",
+          "Bool.true",
           "ChildWork.Data",
           "ChildWork.Data.attempt",
+          "ChildWork.Data.sequence",
           "ChildWork.Event",
           "ChildWork.Event.Begin",
           "ChildWork.Event.Cancel",
           "ChildWork.Event.Failure",
           "ChildWork.Event.Ignore",
+          "ChildWork.Event.Progress",
           "ChildWork.Event.Success",
           "ChildWork.Input",
           "ChildWork.instReprInput.repr.match_1",
@@ -420,6 +451,7 @@
           "UInt64.decLt",
           "UInt64.instOfNat",
           "Unit",
+          "instDecidableEqBool",
           "instDecidableEqUInt64",
           "instLTUInt64",
           "ite"
@@ -466,6 +498,7 @@
           "ChildWork.Event.Cancel",
           "ChildWork.Event.Failure",
           "ChildWork.Event.Ignore",
+          "ChildWork.Event.Progress",
           "ChildWork.Event.Success",
           "ChildWork.Event.casesOn",
           "Unit",
@@ -476,10 +509,12 @@
       {
         "name": "ChildWork.instReprInput.repr.match_1",
         "dependencies": [
+          "Bool",
           "ChildWork.Input",
           "ChildWork.Input.Begin",
           "ChildWork.Input.Cancel",
           "ChildWork.Input.Failure",
+          "ChildWork.Input.Progress",
           "ChildWork.Input.Success",
           "ChildWork.Input.casesOn",
           "UInt64",
@@ -537,13 +572,15 @@
       {
         "name": "ChildWork.stepInput.match_1",
         "dependencies": [
-          "ChildWork.Event",
-          "ChildWork.Event.Begin",
-          "ChildWork.Event.Cancel",
-          "ChildWork.Event.Failure",
-          "ChildWork.Event.Ignore",
-          "ChildWork.Event.Success",
-          "ChildWork.Event.casesOn",
+          "Bool",
+          "ChildWork.Input",
+          "ChildWork.Input.Begin",
+          "ChildWork.Input.Cancel",
+          "ChildWork.Input.Failure",
+          "ChildWork.Input.Progress",
+          "ChildWork.Input.Success",
+          "ChildWork.Input.casesOn",
+          "UInt64",
           "Unit",
           "Unit.unit"
         ],
@@ -641,104 +678,42 @@
             "type": "ChildWork.Data"
           },
           {
-            "id": 4,
+            "id": 3,
             "type": "ChildWork.Input"
           },
           {
-            "id": 5,
+            "id": 4,
             "type": "ChildWork.State"
           },
           {
-            "id": 6,
+            "id": 5,
             "type": "ChildWork.Data"
           },
           {
-            "id": 8,
+            "id": 6,
             "type": "ChildWork.Action"
           }
         ],
         "result": "ChildWork.Effect",
         "body": {
-          "op": "cases",
-          "var": 2,
-          "type": "ChildWork.Data",
-          "result": "ChildWork.Effect",
-          "alts": [
-            {
-              "constructor": "ChildWork.Data.mk",
-              "params": [
-                {
-                  "id": 3,
-                  "type": "UInt64"
-                }
-              ],
-              "body": {
-                "op": "cases",
-                "var": 6,
-                "type": "ChildWork.Data",
-                "result": "ChildWork.Effect",
-                "alts": [
-                  {
-                    "constructor": "ChildWork.Data.mk",
-                    "params": [
-                      {
-                        "id": 7,
-                        "type": "UInt64"
-                      }
-                    ],
-                    "body": {
-                      "op": "let",
-                      "bind": {
-                        "id": 9,
-                        "type": "ChildWork.Data"
-                      },
-                      "value": {
-                        "kind": "constructor",
-                        "name": "ChildWork.Data.mk",
-                        "args": [
-                          3
-                        ]
-                      },
-                      "next": {
-                        "op": "let",
-                        "bind": {
-                          "id": 10,
-                          "type": "ChildWork.Data"
-                        },
-                        "value": {
-                          "kind": "constructor",
-                          "name": "ChildWork.Data.mk",
-                          "args": [
-                            7
-                          ]
-                        },
-                        "next": {
-                          "op": "let",
-                          "bind": {
-                            "id": 11,
-                            "type": "ChildWork.Effect"
-                          },
-                          "value": {
-                            "kind": "call",
-                            "name": "ChildWork.bindEffect._redArg",
-                            "args": [
-                              9,
-                              10,
-                              8
-                            ]
-                          },
-                          "next": {
-                            "op": "return",
-                            "var": 11
-                          }
-                        }
-                      }
-                    }
-                  }
-                ]
-              }
-            }
-          ]
+          "op": "let",
+          "bind": {
+            "id": 7,
+            "type": "ChildWork.Effect"
+          },
+          "value": {
+            "kind": "call",
+            "name": "ChildWork.bindEffect._redArg",
+            "args": [
+              2,
+              5,
+              6
+            ]
+          },
+          "next": {
+            "op": "return",
+            "var": 7
+          }
         }
       },
       {
@@ -749,148 +724,148 @@
             "type": "ChildWork.Data"
           },
           {
-            "id": 3,
+            "id": 2,
             "type": "ChildWork.Data"
           },
           {
-            "id": 5,
+            "id": 3,
             "type": "ChildWork.Action"
           }
         ],
         "result": "ChildWork.Effect",
         "body": {
-          "op": "cases",
-          "var": 1,
-          "type": "ChildWork.Data",
-          "result": "ChildWork.Effect",
-          "alts": [
-            {
-              "constructor": "ChildWork.Data.mk",
-              "params": [
-                {
-                  "id": 2,
-                  "type": "UInt64"
-                }
-              ],
-              "body": {
-                "op": "cases",
-                "var": 3,
-                "type": "ChildWork.Data",
-                "result": "ChildWork.Effect",
-                "alts": [
-                  {
-                    "constructor": "ChildWork.Data.mk",
-                    "params": [
-                      {
-                        "id": 4,
-                        "type": "UInt64"
-                      }
-                    ],
-                    "body": {
-                      "op": "cases",
-                      "var": 5,
-                      "type": "ChildWork.Action",
-                      "result": "ChildWork.Effect",
-                      "alts": [
+          "op": "join",
+          "next": {
+            "op": "cases",
+            "var": 3,
+            "type": "ChildWork.Action",
+            "result": "ChildWork.Effect",
+            "alts": [
+              {
+                "constructor": "ChildWork.Action.StartChild",
+                "params": [],
+                "body": {
+                  "op": "cases",
+                  "var": 2,
+                  "type": "ChildWork.Data",
+                  "result": "ChildWork.Effect",
+                  "alts": [
+                    {
+                      "constructor": "ChildWork.Data.mk",
+                      "params": [
                         {
-                          "constructor": "ChildWork.Action.StartChild",
-                          "params": [],
-                          "body": {
-                            "op": "let",
-                            "bind": {
-                              "id": 6,
-                              "type": "ChildWork.Effect"
-                            },
-                            "value": {
-                              "kind": "constructor",
-                              "name": "ChildWork.Effect.mk",
-                              "args": [
-                                5,
-                                4
-                              ]
-                            },
-                            "next": {
-                              "op": "return",
-                              "var": 6
-                            }
-                          }
+                          "id": 9,
+                          "type": "UInt64"
                         },
                         {
-                          "constructor": "ChildWork.Action.CancelChild",
-                          "params": [],
-                          "body": {
-                            "op": "let",
-                            "bind": {
-                              "id": 7,
-                              "type": "ChildWork.Effect"
-                            },
-                            "value": {
-                              "kind": "constructor",
-                              "name": "ChildWork.Effect.mk",
-                              "args": [
-                                5,
-                                2
-                              ]
-                            },
-                            "next": {
-                              "op": "return",
-                              "var": 7
-                            }
-                          }
+                          "id": 10,
+                          "type": "UInt64"
                         },
                         {
-                          "constructor": "ChildWork.Action.ParentSucceeded",
-                          "params": [],
-                          "body": {
-                            "op": "let",
-                            "bind": {
-                              "id": 8,
-                              "type": "ChildWork.Effect"
-                            },
-                            "value": {
-                              "kind": "constructor",
-                              "name": "ChildWork.Effect.mk",
-                              "args": [
-                                5,
-                                2
-                              ]
-                            },
-                            "next": {
-                              "op": "return",
-                              "var": 8
-                            }
-                          }
-                        },
-                        {
-                          "constructor": "ChildWork.Action.ParentFailed",
-                          "params": [],
-                          "body": {
-                            "op": "let",
-                            "bind": {
-                              "id": 9,
-                              "type": "ChildWork.Effect"
-                            },
-                            "value": {
-                              "kind": "constructor",
-                              "name": "ChildWork.Effect.mk",
-                              "args": [
-                                5,
-                                2
-                              ]
-                            },
-                            "next": {
-                              "op": "return",
-                              "var": 9
-                            }
-                          }
+                          "id": 11,
+                          "type": "UInt64"
                         }
+                      ],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 12,
+                          "type": "ChildWork.Effect"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "ChildWork.Effect.mk",
+                          "args": [
+                            3,
+                            9
+                          ]
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 12
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "constructor": "ChildWork.Action.CancelChild",
+                "params": [],
+                "body": {
+                  "op": "jump",
+                  "target": 4,
+                  "args": []
+                }
+              },
+              {
+                "constructor": "ChildWork.Action.ParentSucceeded",
+                "params": [],
+                "body": {
+                  "op": "jump",
+                  "target": 4,
+                  "args": []
+                }
+              },
+              {
+                "constructor": "ChildWork.Action.ParentFailed",
+                "params": [],
+                "body": {
+                  "op": "jump",
+                  "target": 4,
+                  "args": []
+                }
+              }
+            ]
+          },
+          "join": {
+            "id": 4,
+            "params": [],
+            "body": {
+              "op": "cases",
+              "var": 1,
+              "type": "ChildWork.Data",
+              "result": "ChildWork.Effect",
+              "alts": [
+                {
+                  "constructor": "ChildWork.Data.mk",
+                  "params": [
+                    {
+                      "id": 5,
+                      "type": "UInt64"
+                    },
+                    {
+                      "id": 6,
+                      "type": "UInt64"
+                    },
+                    {
+                      "id": 7,
+                      "type": "UInt64"
+                    }
+                  ],
+                  "body": {
+                    "op": "let",
+                    "bind": {
+                      "id": 8,
+                      "type": "ChildWork.Effect"
+                    },
+                    "value": {
+                      "kind": "constructor",
+                      "name": "ChildWork.Effect.mk",
+                      "args": [
+                        3,
+                        5
                       ]
+                    },
+                    "next": {
+                      "op": "return",
+                      "var": 8
                     }
                   }
-                ]
-              }
+                }
+              ]
             }
-          ]
+          }
         }
       },
       {
@@ -901,38 +876,46 @@
             "type": "ChildWork.Data"
           },
           {
-            "id": 3,
+            "id": 2,
             "type": "ChildWork.Input"
           }
         ],
         "result": "ChildWork.Event",
         "body": {
           "op": "cases",
-          "var": 1,
-          "type": "ChildWork.Data",
+          "var": 2,
+          "type": "ChildWork.Input",
           "result": "ChildWork.Event",
           "alts": [
             {
-              "constructor": "ChildWork.Data.mk",
-              "params": [
-                {
-                  "id": 2,
-                  "type": "UInt64"
-                }
-              ],
+              "constructor": "ChildWork.Input.Begin",
+              "params": [],
               "body": {
                 "op": "cases",
-                "var": 3,
-                "type": "ChildWork.Input",
+                "var": 1,
+                "type": "ChildWork.Data",
                 "result": "ChildWork.Event",
                 "alts": [
                   {
-                    "constructor": "ChildWork.Input.Begin",
-                    "params": [],
+                    "constructor": "ChildWork.Data.mk",
+                    "params": [
+                      {
+                        "id": 3,
+                        "type": "UInt64"
+                      },
+                      {
+                        "id": 4,
+                        "type": "UInt64"
+                      },
+                      {
+                        "id": 5,
+                        "type": "UInt64"
+                      }
+                    ],
                     "body": {
                       "op": "let",
                       "bind": {
-                        "id": 4,
+                        "id": 6,
                         "type": "UInt64"
                       },
                       "value": {
@@ -943,20 +926,20 @@
                       "next": {
                         "op": "let",
                         "bind": {
-                          "id": 5,
+                          "id": 7,
                           "type": "Bool"
                         },
                         "value": {
                           "kind": "primitive",
                           "name": "UInt64.decLt",
                           "args": [
-                            2,
-                            4
+                            3,
+                            6
                           ]
                         },
                         "next": {
                           "op": "cases",
-                          "var": 5,
+                          "var": 7,
                           "type": "Bool",
                           "result": "ChildWork.Event",
                           "alts": [
@@ -966,7 +949,7 @@
                               "body": {
                                 "op": "let",
                                 "bind": {
-                                  "id": 6,
+                                  "id": 8,
                                   "type": "ChildWork.Event"
                                 },
                                 "value": {
@@ -976,7 +959,7 @@
                                 },
                                 "next": {
                                   "op": "return",
-                                  "var": 6
+                                  "var": 8
                                 }
                               }
                             },
@@ -986,7 +969,7 @@
                               "body": {
                                 "op": "let",
                                 "bind": {
-                                  "id": 7,
+                                  "id": 9,
                                   "type": "ChildWork.Event"
                                 },
                                 "value": {
@@ -996,7 +979,7 @@
                                 },
                                 "next": {
                                   "op": "return",
-                                  "var": 7
+                                  "var": 9
                                 }
                               }
                             }
@@ -1004,149 +987,82 @@
                         }
                       }
                     }
-                  },
+                  }
+                ]
+              }
+            },
+            {
+              "constructor": "ChildWork.Input.Cancel",
+              "params": [],
+              "body": {
+                "op": "let",
+                "bind": {
+                  "id": 10,
+                  "type": "ChildWork.Event"
+                },
+                "value": {
+                  "kind": "constructor",
+                  "name": "ChildWork.Event.Cancel",
+                  "args": []
+                },
+                "next": {
+                  "op": "return",
+                  "var": 10
+                }
+              }
+            },
+            {
+              "constructor": "ChildWork.Input.Success",
+              "params": [
+                {
+                  "id": 11,
+                  "type": "UInt64"
+                }
+              ],
+              "body": {
+                "op": "cases",
+                "var": 1,
+                "type": "ChildWork.Data",
+                "result": "ChildWork.Event",
+                "alts": [
                   {
-                    "constructor": "ChildWork.Input.Cancel",
-                    "params": [],
-                    "body": {
-                      "op": "let",
-                      "bind": {
-                        "id": 8,
-                        "type": "ChildWork.Event"
-                      },
-                      "value": {
-                        "kind": "constructor",
-                        "name": "ChildWork.Event.Cancel",
-                        "args": []
-                      },
-                      "next": {
-                        "op": "return",
-                        "var": 8
-                      }
-                    }
-                  },
-                  {
-                    "constructor": "ChildWork.Input.Success",
+                    "constructor": "ChildWork.Data.mk",
                     "params": [
                       {
-                        "id": 9,
+                        "id": 12,
                         "type": "UInt64"
-                      }
-                    ],
-                    "body": {
-                      "op": "let",
-                      "bind": {
-                        "id": 10,
-                        "type": "Bool"
                       },
-                      "value": {
-                        "kind": "primitive",
-                        "name": "UInt64.decEq",
-                        "args": [
-                          9,
-                          2
-                        ]
-                      },
-                      "next": {
-                        "op": "cases",
-                        "var": 10,
-                        "type": "Bool",
-                        "result": "ChildWork.Event",
-                        "alts": [
-                          {
-                            "constructor": "Bool.false",
-                            "params": [],
-                            "body": {
-                              "op": "let",
-                              "bind": {
-                                "id": 11,
-                                "type": "ChildWork.Event"
-                              },
-                              "value": {
-                                "kind": "constructor",
-                                "name": "ChildWork.Event.Ignore",
-                                "args": []
-                              },
-                              "next": {
-                                "op": "return",
-                                "var": 11
-                              }
-                            }
-                          },
-                          {
-                            "constructor": "Bool.true",
-                            "params": [],
-                            "body": {
-                              "op": "let",
-                              "bind": {
-                                "id": 12,
-                                "type": "ChildWork.Event"
-                              },
-                              "value": {
-                                "kind": "constructor",
-                                "name": "ChildWork.Event.Success",
-                                "args": []
-                              },
-                              "next": {
-                                "op": "return",
-                                "var": 12
-                              }
-                            }
-                          }
-                        ]
-                      }
-                    }
-                  },
-                  {
-                    "constructor": "ChildWork.Input.Failure",
-                    "params": [
                       {
                         "id": 13,
                         "type": "UInt64"
+                      },
+                      {
+                        "id": 14,
+                        "type": "UInt64"
                       }
                     ],
                     "body": {
                       "op": "let",
                       "bind": {
-                        "id": 14,
+                        "id": 15,
                         "type": "Bool"
                       },
                       "value": {
                         "kind": "primitive",
                         "name": "UInt64.decEq",
                         "args": [
-                          13,
-                          2
+                          11,
+                          12
                         ]
                       },
                       "next": {
                         "op": "cases",
-                        "var": 14,
+                        "var": 15,
                         "type": "Bool",
                         "result": "ChildWork.Event",
                         "alts": [
                           {
                             "constructor": "Bool.false",
-                            "params": [],
-                            "body": {
-                              "op": "let",
-                              "bind": {
-                                "id": 15,
-                                "type": "ChildWork.Event"
-                              },
-                              "value": {
-                                "kind": "constructor",
-                                "name": "ChildWork.Event.Ignore",
-                                "args": []
-                              },
-                              "next": {
-                                "op": "return",
-                                "var": 15
-                              }
-                            }
-                          },
-                          {
-                            "constructor": "Bool.true",
                             "params": [],
                             "body": {
                               "op": "let",
@@ -1156,7 +1072,7 @@
                               },
                               "value": {
                                 "kind": "constructor",
-                                "name": "ChildWork.Event.Failure",
+                                "name": "ChildWork.Event.Ignore",
                                 "args": []
                               },
                               "next": {
@@ -1164,9 +1080,314 @@
                                 "var": 16
                               }
                             }
+                          },
+                          {
+                            "constructor": "Bool.true",
+                            "params": [],
+                            "body": {
+                              "op": "let",
+                              "bind": {
+                                "id": 17,
+                                "type": "ChildWork.Event"
+                              },
+                              "value": {
+                                "kind": "constructor",
+                                "name": "ChildWork.Event.Success",
+                                "args": []
+                              },
+                              "next": {
+                                "op": "return",
+                                "var": 17
+                              }
+                            }
                           }
                         ]
                       }
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "constructor": "ChildWork.Input.Failure",
+              "params": [
+                {
+                  "id": 18,
+                  "type": "UInt64"
+                }
+              ],
+              "body": {
+                "op": "cases",
+                "var": 1,
+                "type": "ChildWork.Data",
+                "result": "ChildWork.Event",
+                "alts": [
+                  {
+                    "constructor": "ChildWork.Data.mk",
+                    "params": [
+                      {
+                        "id": 19,
+                        "type": "UInt64"
+                      },
+                      {
+                        "id": 20,
+                        "type": "UInt64"
+                      },
+                      {
+                        "id": 21,
+                        "type": "UInt64"
+                      }
+                    ],
+                    "body": {
+                      "op": "let",
+                      "bind": {
+                        "id": 22,
+                        "type": "Bool"
+                      },
+                      "value": {
+                        "kind": "primitive",
+                        "name": "UInt64.decEq",
+                        "args": [
+                          18,
+                          19
+                        ]
+                      },
+                      "next": {
+                        "op": "cases",
+                        "var": 22,
+                        "type": "Bool",
+                        "result": "ChildWork.Event",
+                        "alts": [
+                          {
+                            "constructor": "Bool.false",
+                            "params": [],
+                            "body": {
+                              "op": "let",
+                              "bind": {
+                                "id": 23,
+                                "type": "ChildWork.Event"
+                              },
+                              "value": {
+                                "kind": "constructor",
+                                "name": "ChildWork.Event.Ignore",
+                                "args": []
+                              },
+                              "next": {
+                                "op": "return",
+                                "var": 23
+                              }
+                            }
+                          },
+                          {
+                            "constructor": "Bool.true",
+                            "params": [],
+                            "body": {
+                              "op": "let",
+                              "bind": {
+                                "id": 24,
+                                "type": "ChildWork.Event"
+                              },
+                              "value": {
+                                "kind": "constructor",
+                                "name": "ChildWork.Event.Failure",
+                                "args": []
+                              },
+                              "next": {
+                                "op": "return",
+                                "var": 24
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "constructor": "ChildWork.Input.Progress",
+              "params": [
+                {
+                  "id": 25,
+                  "type": "Bool"
+                },
+                {
+                  "id": 26,
+                  "type": "UInt64"
+                },
+                {
+                  "id": 27,
+                  "type": "UInt64"
+                },
+                {
+                  "id": 28,
+                  "type": "UInt64"
+                }
+              ],
+              "body": {
+                "op": "cases",
+                "var": 25,
+                "type": "Bool",
+                "result": "ChildWork.Event",
+                "alts": [
+                  {
+                    "constructor": "Bool.false",
+                    "params": [],
+                    "body": {
+                      "op": "let",
+                      "bind": {
+                        "id": 29,
+                        "type": "ChildWork.Event"
+                      },
+                      "value": {
+                        "kind": "constructor",
+                        "name": "ChildWork.Event.Ignore",
+                        "args": []
+                      },
+                      "next": {
+                        "op": "return",
+                        "var": 29
+                      }
+                    }
+                  },
+                  {
+                    "constructor": "Bool.true",
+                    "params": [],
+                    "body": {
+                      "op": "cases",
+                      "var": 1,
+                      "type": "ChildWork.Data",
+                      "result": "ChildWork.Event",
+                      "alts": [
+                        {
+                          "constructor": "ChildWork.Data.mk",
+                          "params": [
+                            {
+                              "id": 30,
+                              "type": "UInt64"
+                            },
+                            {
+                              "id": 31,
+                              "type": "UInt64"
+                            },
+                            {
+                              "id": 32,
+                              "type": "UInt64"
+                            }
+                          ],
+                          "body": {
+                            "op": "let",
+                            "bind": {
+                              "id": 33,
+                              "type": "Bool"
+                            },
+                            "value": {
+                              "kind": "primitive",
+                              "name": "UInt64.decEq",
+                              "args": [
+                                26,
+                                30
+                              ]
+                            },
+                            "next": {
+                              "op": "cases",
+                              "var": 33,
+                              "type": "Bool",
+                              "result": "ChildWork.Event",
+                              "alts": [
+                                {
+                                  "constructor": "Bool.false",
+                                  "params": [],
+                                  "body": {
+                                    "op": "let",
+                                    "bind": {
+                                      "id": 34,
+                                      "type": "ChildWork.Event"
+                                    },
+                                    "value": {
+                                      "kind": "constructor",
+                                      "name": "ChildWork.Event.Ignore",
+                                      "args": []
+                                    },
+                                    "next": {
+                                      "op": "return",
+                                      "var": 34
+                                    }
+                                  }
+                                },
+                                {
+                                  "constructor": "Bool.true",
+                                  "params": [],
+                                  "body": {
+                                    "op": "let",
+                                    "bind": {
+                                      "id": 35,
+                                      "type": "Bool"
+                                    },
+                                    "value": {
+                                      "kind": "primitive",
+                                      "name": "UInt64.decLt",
+                                      "args": [
+                                        31,
+                                        27
+                                      ]
+                                    },
+                                    "next": {
+                                      "op": "cases",
+                                      "var": 35,
+                                      "type": "Bool",
+                                      "result": "ChildWork.Event",
+                                      "alts": [
+                                        {
+                                          "constructor": "Bool.false",
+                                          "params": [],
+                                          "body": {
+                                            "op": "let",
+                                            "bind": {
+                                              "id": 36,
+                                              "type": "ChildWork.Event"
+                                            },
+                                            "value": {
+                                              "kind": "constructor",
+                                              "name": "ChildWork.Event.Ignore",
+                                              "args": []
+                                            },
+                                            "next": {
+                                              "op": "return",
+                                              "var": 36
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "constructor": "Bool.true",
+                                          "params": [],
+                                          "body": {
+                                            "op": "let",
+                                            "bind": {
+                                              "id": 37,
+                                              "type": "ChildWork.Event"
+                                            },
+                                            "value": {
+                                              "kind": "constructor",
+                                              "name": "ChildWork.Event.Progress",
+                                              "args": []
+                                            },
+                                            "next": {
+                                              "op": "return",
+                                              "var": 37
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        }
+                      ]
                     }
                   }
                 ]
@@ -1213,26 +1434,6 @@
                         "body": {
                           "op": "let",
                           "bind": {
-                            "id": 11,
-                            "type": "Bool"
-                          },
-                          "value": {
-                            "kind": "constructor",
-                            "name": "Bool.true",
-                            "args": []
-                          },
-                          "next": {
-                            "op": "return",
-                            "var": 11
-                          }
-                        }
-                      },
-                      {
-                        "constructor": "ChildWork.Event.Success",
-                        "params": [],
-                        "body": {
-                          "op": "let",
-                          "bind": {
                             "id": 12,
                             "type": "Bool"
                           },
@@ -1248,7 +1449,7 @@
                         }
                       },
                       {
-                        "constructor": "ChildWork.Event.Failure",
+                        "constructor": "ChildWork.Event.Success",
                         "params": [],
                         "body": {
                           "op": "let",
@@ -1268,11 +1469,51 @@
                         }
                       },
                       {
+                        "constructor": "ChildWork.Event.Failure",
+                        "params": [],
+                        "body": {
+                          "op": "let",
+                          "bind": {
+                            "id": 14,
+                            "type": "Bool"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "Bool.true",
+                            "args": []
+                          },
+                          "next": {
+                            "op": "return",
+                            "var": 14
+                          }
+                        }
+                      },
+                      {
+                        "constructor": "ChildWork.Event.Progress",
+                        "params": [],
+                        "body": {
+                          "op": "let",
+                          "bind": {
+                            "id": 15,
+                            "type": "Bool"
+                          },
+                          "value": {
+                            "kind": "constructor",
+                            "name": "Bool.true",
+                            "args": []
+                          },
+                          "next": {
+                            "op": "return",
+                            "var": 15
+                          }
+                        }
+                      },
+                      {
                         "constructor": "ChildWork.Event.Begin",
                         "params": [],
                         "body": {
                           "op": "jump",
-                          "target": 9,
+                          "target": 10,
                           "args": []
                         }
                       },
@@ -1281,19 +1522,19 @@
                         "params": [],
                         "body": {
                           "op": "jump",
-                          "target": 9,
+                          "target": 10,
                           "args": []
                         }
                       }
                     ]
                   },
                   "join": {
-                    "id": 9,
+                    "id": 10,
                     "params": [],
                     "body": {
                       "op": "let",
                       "bind": {
-                        "id": 10,
+                        "id": 11,
                         "type": "Bool"
                       },
                       "value": {
@@ -1303,7 +1544,7 @@
                       },
                       "next": {
                         "op": "return",
-                        "var": 10
+                        "var": 11
                       }
                     }
                   }
@@ -1446,6 +1687,26 @@
                       "var": 8
                     }
                   }
+                },
+                {
+                  "constructor": "ChildWork.Event.Progress",
+                  "params": [],
+                  "body": {
+                    "op": "let",
+                    "bind": {
+                      "id": 9,
+                      "type": "Bool"
+                    },
+                    "value": {
+                      "kind": "constructor",
+                      "name": "Bool.false",
+                      "args": []
+                    },
+                    "next": {
+                      "op": "return",
+                      "var": 9
+                    }
+                  }
                 }
               ]
             }
@@ -1464,75 +1725,44 @@
             "type": "ChildWork.Data"
           },
           {
-            "id": 4,
+            "id": 3,
             "type": "ChildWork.Input"
           }
         ],
         "result": "Bool",
         "body": {
-          "op": "cases",
-          "var": 2,
-          "type": "ChildWork.Data",
-          "result": "Bool",
-          "alts": [
-            {
-              "constructor": "ChildWork.Data.mk",
-              "params": [
-                {
-                  "id": 3,
-                  "type": "UInt64"
-                }
-              ],
-              "body": {
-                "op": "let",
-                "bind": {
-                  "id": 5,
-                  "type": "ChildWork.Data"
-                },
-                "value": {
-                  "kind": "constructor",
-                  "name": "ChildWork.Data.mk",
-                  "args": [
-                    3
-                  ]
-                },
-                "next": {
-                  "op": "let",
-                  "bind": {
-                    "id": 6,
-                    "type": "ChildWork.Event"
-                  },
-                  "value": {
-                    "kind": "call",
-                    "name": "ChildWork.classify",
-                    "args": [
-                      5,
-                      4
-                    ]
-                  },
-                  "next": {
-                    "op": "let",
-                    "bind": {
-                      "id": 7,
-                      "type": "Bool"
-                    },
-                    "value": {
-                      "kind": "call",
-                      "name": "ChildWork.enabled",
-                      "args": [
-                        1,
-                        6
-                      ]
-                    },
-                    "next": {
-                      "op": "return",
-                      "var": 7
-                    }
-                  }
-                }
-              }
+          "op": "let",
+          "bind": {
+            "id": 4,
+            "type": "ChildWork.Event"
+          },
+          "value": {
+            "kind": "call",
+            "name": "ChildWork.classify",
+            "args": [
+              2,
+              3
+            ]
+          },
+          "next": {
+            "op": "let",
+            "bind": {
+              "id": 5,
+              "type": "Bool"
+            },
+            "value": {
+              "kind": "call",
+              "name": "ChildWork.enabled",
+              "args": [
+                1,
+                4
+              ]
+            },
+            "next": {
+              "op": "return",
+              "var": 5
             }
-          ]
+          }
         }
       },
       {
@@ -1568,266 +1798,342 @@
             "type": "ChildWork.Data"
           },
           {
-            "id": 4,
+            "id": 3,
             "type": "ChildWork.Input"
           }
         ],
         "result": "ChildWork.InputResult",
         "body": {
-          "op": "cases",
-          "var": 2,
-          "type": "ChildWork.Data",
-          "result": "ChildWork.InputResult",
-          "alts": [
-            {
-              "constructor": "ChildWork.Data.mk",
-              "params": [
-                {
-                  "id": 3,
-                  "type": "UInt64"
-                }
-              ],
-              "body": {
+          "op": "let",
+          "bind": {
+            "id": 4,
+            "type": "ChildWork.Event"
+          },
+          "value": {
+            "kind": "call",
+            "name": "ChildWork.classify",
+            "args": [
+              2,
+              3
+            ]
+          },
+          "next": {
+            "op": "let",
+            "bind": {
+              "id": 5,
+              "type": "ChildWork.Result"
+            },
+            "value": {
+              "kind": "call",
+              "name": "ChildWork.stepResult",
+              "args": [
+                1,
+                4
+              ]
+            },
+            "next": {
+              "op": "join",
+              "next": {
                 "op": "let",
                 "bind": {
-                  "id": 5,
-                  "type": "ChildWork.Data"
+                  "id": 11,
+                  "type": "Bool"
                 },
                 "value": {
-                  "kind": "constructor",
-                  "name": "ChildWork.Data.mk",
+                  "kind": "call",
+                  "name": "ChildWork.enabled",
                   "args": [
-                    3
+                    1,
+                    4
                   ]
                 },
                 "next": {
-                  "op": "let",
-                  "bind": {
-                    "id": 6,
-                    "type": "ChildWork.Event"
-                  },
-                  "value": {
-                    "kind": "call",
-                    "name": "ChildWork.classify",
-                    "args": [
-                      5,
-                      4
-                    ]
-                  },
-                  "next": {
-                    "op": "let",
-                    "bind": {
-                      "id": 7,
-                      "type": "ChildWork.Result"
+                  "op": "cases",
+                  "var": 11,
+                  "type": "Bool",
+                  "result": "ChildWork.InputResult",
+                  "alts": [
+                    {
+                      "constructor": "Bool.false",
+                      "params": [],
+                      "body": {
+                        "op": "jump",
+                        "target": 6,
+                        "args": [
+                          2
+                        ]
+                      }
                     },
-                    "value": {
-                      "kind": "call",
-                      "name": "ChildWork.stepResult",
-                      "args": [
-                        1,
-                        6
-                      ]
-                    },
-                    "next": {
-                      "op": "join",
-                      "next": {
+                    {
+                      "constructor": "Bool.true",
+                      "params": [],
+                      "body": {
                         "op": "cases",
-                        "var": 6,
-                        "type": "ChildWork.Event",
+                        "var": 3,
+                        "type": "ChildWork.Input",
                         "result": "ChildWork.InputResult",
                         "alts": [
                           {
-                            "constructor": "ChildWork.Event.Begin",
+                            "constructor": "ChildWork.Input.Begin",
                             "params": [],
                             "body": {
-                              "op": "let",
-                              "bind": {
-                                "id": 14,
-                                "type": "Bool"
-                              },
-                              "value": {
-                                "kind": "call",
-                                "name": "ChildWork.enabled",
-                                "args": [
-                                  1,
-                                  6
-                                ]
-                              },
-                              "next": {
-                                "op": "cases",
-                                "var": 14,
-                                "type": "Bool",
-                                "result": "ChildWork.InputResult",
-                                "alts": [
-                                  {
-                                    "constructor": "Bool.false",
-                                    "params": [],
-                                    "body": {
-                                      "op": "jump",
-                                      "target": 8,
-                                      "args": [
-                                        3
-                                      ]
+                              "op": "cases",
+                              "var": 2,
+                              "type": "ChildWork.Data",
+                              "result": "ChildWork.InputResult",
+                              "alts": [
+                                {
+                                  "constructor": "ChildWork.Data.mk",
+                                  "params": [
+                                    {
+                                      "id": 12,
+                                      "type": "UInt64"
+                                    },
+                                    {
+                                      "id": 13,
+                                      "type": "UInt64"
+                                    },
+                                    {
+                                      "id": 14,
+                                      "type": "UInt64"
                                     }
-                                  },
-                                  {
-                                    "constructor": "Bool.true",
-                                    "params": [],
-                                    "body": {
+                                  ],
+                                  "body": {
+                                    "op": "let",
+                                    "bind": {
+                                      "id": 15,
+                                      "type": "UInt64"
+                                    },
+                                    "value": {
+                                      "kind": "uint64",
+                                      "name": "1",
+                                      "args": []
+                                    },
+                                    "next": {
                                       "op": "let",
                                       "bind": {
-                                        "id": 15,
+                                        "id": 16,
                                         "type": "UInt64"
                                       },
                                       "value": {
-                                        "kind": "uint64",
-                                        "name": "1",
-                                        "args": []
+                                        "kind": "primitive",
+                                        "name": "UInt64.add",
+                                        "args": [
+                                          12,
+                                          15
+                                        ]
                                       },
                                       "next": {
                                         "op": "let",
                                         "bind": {
-                                          "id": 16,
+                                          "id": 17,
                                           "type": "UInt64"
                                         },
                                         "value": {
-                                          "kind": "primitive",
-                                          "name": "UInt64.add",
-                                          "args": [
-                                            3,
-                                            15
-                                          ]
+                                          "kind": "uint64",
+                                          "name": "0",
+                                          "args": []
                                         },
                                         "next": {
-                                          "op": "jump",
-                                          "target": 8,
-                                          "args": [
-                                            16
-                                          ]
+                                          "op": "let",
+                                          "bind": {
+                                            "id": 18,
+                                            "type": "ChildWork.Data"
+                                          },
+                                          "value": {
+                                            "kind": "constructor",
+                                            "name": "ChildWork.Data.mk",
+                                            "args": [
+                                              16,
+                                              17,
+                                              17
+                                            ]
+                                          },
+                                          "next": {
+                                            "op": "jump",
+                                            "target": 6,
+                                            "args": [
+                                              18
+                                            ]
+                                          }
                                         }
                                       }
                                     }
                                   }
-                                ]
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "constructor": "ChildWork.Input.Cancel",
+                            "params": [],
+                            "body": {
+                              "op": "jump",
+                              "target": 6,
+                              "args": [
+                                2
+                              ]
+                            }
+                          },
+                          {
+                            "constructor": "ChildWork.Input.Success",
+                            "params": [
+                              {
+                                "id": 19,
+                                "type": "UInt64"
                               }
-                            }
-                          },
-                          {
-                            "constructor": "ChildWork.Event.Cancel",
-                            "params": [],
+                            ],
                             "body": {
                               "op": "jump",
-                              "target": 8,
+                              "target": 6,
                               "args": [
-                                3
+                                2
                               ]
                             }
                           },
                           {
-                            "constructor": "ChildWork.Event.Success",
-                            "params": [],
+                            "constructor": "ChildWork.Input.Failure",
+                            "params": [
+                              {
+                                "id": 20,
+                                "type": "UInt64"
+                              }
+                            ],
                             "body": {
                               "op": "jump",
-                              "target": 8,
+                              "target": 6,
                               "args": [
-                                3
+                                2
                               ]
                             }
                           },
                           {
-                            "constructor": "ChildWork.Event.Failure",
-                            "params": [],
+                            "constructor": "ChildWork.Input.Progress",
+                            "params": [
+                              {
+                                "id": 21,
+                                "type": "Bool"
+                              },
+                              {
+                                "id": 22,
+                                "type": "UInt64"
+                              },
+                              {
+                                "id": 23,
+                                "type": "UInt64"
+                              },
+                              {
+                                "id": 24,
+                                "type": "UInt64"
+                              }
+                            ],
                             "body": {
-                              "op": "jump",
-                              "target": 8,
-                              "args": [
-                                3
-                              ]
-                            }
-                          },
-                          {
-                            "constructor": "ChildWork.Event.Ignore",
-                            "params": [],
-                            "body": {
-                              "op": "jump",
-                              "target": 8,
-                              "args": [
-                                3
+                              "op": "cases",
+                              "var": 2,
+                              "type": "ChildWork.Data",
+                              "result": "ChildWork.InputResult",
+                              "alts": [
+                                {
+                                  "constructor": "ChildWork.Data.mk",
+                                  "params": [
+                                    {
+                                      "id": 25,
+                                      "type": "UInt64"
+                                    },
+                                    {
+                                      "id": 26,
+                                      "type": "UInt64"
+                                    },
+                                    {
+                                      "id": 27,
+                                      "type": "UInt64"
+                                    }
+                                  ],
+                                  "body": {
+                                    "op": "let",
+                                    "bind": {
+                                      "id": 28,
+                                      "type": "ChildWork.Data"
+                                    },
+                                    "value": {
+                                      "kind": "constructor",
+                                      "name": "ChildWork.Data.mk",
+                                      "args": [
+                                        25,
+                                        23,
+                                        24
+                                      ]
+                                    },
+                                    "next": {
+                                      "op": "jump",
+                                      "target": 6,
+                                      "args": [
+                                        28
+                                      ]
+                                    }
+                                  }
+                                }
                               ]
                             }
                           }
                         ]
-                      },
-                      "join": {
-                        "id": 8,
-                        "params": [
-                          {
-                            "id": 9,
-                            "type": "UInt64"
-                          }
-                        ],
-                        "body": {
-                          "op": "cases",
-                          "var": 7,
-                          "type": "ChildWork.Result",
-                          "result": "ChildWork.InputResult",
-                          "alts": [
-                            {
-                              "constructor": "ChildWork.Result.mk",
-                              "params": [
-                                {
-                                  "id": 10,
-                                  "type": "ChildWork.State"
-                                },
-                                {
-                                  "id": 11,
-                                  "type": "ChildWork.Actions"
-                                }
-                              ],
-                              "body": {
-                                "op": "let",
-                                "bind": {
-                                  "id": 12,
-                                  "type": "ChildWork.Data"
-                                },
-                                "value": {
-                                  "kind": "constructor",
-                                  "name": "ChildWork.Data.mk",
-                                  "args": [
-                                    9
-                                  ]
-                                },
-                                "next": {
-                                  "op": "let",
-                                  "bind": {
-                                    "id": 13,
-                                    "type": "ChildWork.InputResult"
-                                  },
-                                  "value": {
-                                    "kind": "constructor",
-                                    "name": "ChildWork.InputResult.mk",
-                                    "args": [
-                                      10,
-                                      12,
-                                      11
-                                    ]
-                                  },
-                                  "next": {
-                                    "op": "return",
-                                    "var": 13
-                                  }
-                                }
-                              }
-                            }
+                      }
+                    }
+                  ]
+                }
+              },
+              "join": {
+                "id": 6,
+                "params": [
+                  {
+                    "id": 7,
+                    "type": "ChildWork.Data"
+                  }
+                ],
+                "body": {
+                  "op": "cases",
+                  "var": 5,
+                  "type": "ChildWork.Result",
+                  "result": "ChildWork.InputResult",
+                  "alts": [
+                    {
+                      "constructor": "ChildWork.Result.mk",
+                      "params": [
+                        {
+                          "id": 8,
+                          "type": "ChildWork.State"
+                        },
+                        {
+                          "id": 9,
+                          "type": "ChildWork.Actions"
+                        }
+                      ],
+                      "body": {
+                        "op": "let",
+                        "bind": {
+                          "id": 10,
+                          "type": "ChildWork.InputResult"
+                        },
+                        "value": {
+                          "kind": "constructor",
+                          "name": "ChildWork.InputResult.mk",
+                          "args": [
+                            8,
+                            7,
+                            9
                           ]
+                        },
+                        "next": {
+                          "op": "return",
+                          "var": 10
                         }
                       }
                     }
-                  }
+                  ]
                 }
               }
             }
-          ]
+          }
         }
       },
       {
@@ -2157,6 +2463,15 @@
                             "target": 12,
                             "args": []
                           }
+                        },
+                        {
+                          "constructor": "ChildWork.Event.Progress",
+                          "params": [],
+                          "body": {
+                            "op": "jump",
+                            "target": 12,
+                            "args": []
+                          }
                         }
                       ]
                     },
@@ -2344,6 +2659,15 @@
                       "target": 3,
                       "args": []
                     }
+                  },
+                  {
+                    "constructor": "ChildWork.Event.Progress",
+                    "params": [],
+                    "body": {
+                      "op": "jump",
+                      "target": 3,
+                      "args": []
+                    }
                   }
                 ]
               }
@@ -2415,7 +2739,9 @@
       },
       "records": {
         "ChildWork.Data": [
-          "attempt"
+          "attempt",
+          "sequence",
+          "completed"
         ],
         "ChildWork.Effect": [
           "kind",
@@ -2434,9 +2760,9 @@
     }
   },
   "generated_files": {
-    "functions.go": "f7930a1178bf6404c96a4aba05e29de2ab6f749bedffbba24a180bba798274c6",
+    "functions.go": "97824bbbbee31003a812c61931b038a45f35d05cdbc3ef5fbb909cc9bd6ef786",
     "native.go": "c4e489e4879cab8adcad9ad4fbfb1e9e12b52f1c0e9a8dd2b36695e92aa438cf",
-    "types.go": "12b441532abfeca31a14402fc45f2369c4b058084b8246548f17cff9efdc1d02"
+    "types.go": "8c09ba29adbf21908fe2cb79c0a54b15e894a40d27dd57a428986532e8c1ca6d"
   },
   "evidence": "Tested/trusted extraction; not an end-to-end proof of Go correctness. Native mode enforces no resource budgets other than MaxDepth.",
   "primitives": [
@@ -2513,7 +2839,9 @@
         "kind": "record",
         "zero": "ChildWork.Data.mk",
         "fields": [
-          "Attempt"
+          "Attempt",
+          "Sequence",
+          "Completed"
         ]
       },
       "ChildWork.Effect": {
@@ -2534,6 +2862,7 @@
           "ChildWork.Event.Cancel": "EventCancel",
           "ChildWork.Event.Failure": "EventFailure",
           "ChildWork.Event.Ignore": "EventIgnore",
+          "ChildWork.Event.Progress": "EventProgress",
           "ChildWork.Event.Success": "EventSuccess"
         },
         "is": {
@@ -2541,6 +2870,7 @@
           "ChildWork.Event.Cancel": "IsCancel",
           "ChildWork.Event.Failure": "IsFailure",
           "ChildWork.Event.Ignore": "IsIgnore",
+          "ChildWork.Event.Progress": "IsProgress",
           "ChildWork.Event.Success": "IsSuccess"
         },
         "string": "String"
@@ -2553,16 +2883,19 @@
           "ChildWork.Input.Begin": "InputBegin",
           "ChildWork.Input.Cancel": "InputCancel",
           "ChildWork.Input.Failure": "InputFailure",
+          "ChildWork.Input.Progress": "InputProgress",
           "ChildWork.Input.Success": "InputSuccess"
         },
         "is": {
           "ChildWork.Input.Begin": "IsBegin",
           "ChildWork.Input.Cancel": "IsCancel",
           "ChildWork.Input.Failure": "IsFailure",
+          "ChildWork.Input.Progress": "IsProgress",
           "ChildWork.Input.Success": "IsSuccess"
         },
         "as": {
           "ChildWork.Input.Failure": "AsFailure",
+          "ChildWork.Input.Progress": "AsProgress",
           "ChildWork.Input.Success": "AsSuccess"
         }
       },
@@ -2626,8 +2959,8 @@
         "params": [
           "v1",
           "before",
+          "v3",
           "v4",
-          "v5",
           "after",
           "a"
         ],

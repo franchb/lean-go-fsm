@@ -9,6 +9,10 @@
     {"theorem": "ChildWorkProofs.owned_report", "expected": "ChildWorkContract.ownedReport"},
     {"theorem": "ChildWorkProofs.cancel_exit", "expected": "ChildWorkContract.cancelExit"},
     {"theorem": "ChildWorkProofs.exit_retires", "expected": "ChildWorkContract.exitRetires"},
-    {"theorem": "ChildWorkProofs.retired_reports_silent", "expected": "ChildWorkContract.retiredReportsSilent"}
+    {"theorem": "ChildWorkProofs.retired_reports_silent", "expected": "ChildWorkContract.retiredReportsSilent"},
+    {"theorem": "ChildWorkProofs.progress_agreement", "expected": "ChildWorkContract.progressAgreement"},
+    {"theorem": "ChildWorkProofs.persistence_round_trip", "expected": "ChildWorkContract.persistenceRoundTrip"},
+    {"theorem": "ChildWorkProofs.progress_after_restore", "expected": "ChildWorkContract.progressAfterRestore"},
+    {"theorem": "ChildWorkProofs.retired_progress_silent", "expected": "ChildWorkContract.retiredProgressSilent"}
   ]
 }

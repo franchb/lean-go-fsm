@@ -22,7 +22,7 @@
       ],
       "expected": "ChildWorkContract.freshEntry",
       "name": "ChildWorkProofs.fresh_entry",
-      "statement": "∀ (s : ChildWork.State) (d : ChildWork.Data), ite Prop (And (Ne ChildWork.State s ChildWork.State.Running) (LT.lt UInt64 instLTUInt64 (ChildWork.Data.attempt d) (OfNat.ofNat UInt64 18446744073709551615 (UInt64.instOfNat 18446744073709551615)))) (instDecidableAnd (Ne ChildWork.State s ChildWork.State.Running) (LT.lt UInt64 instLTUInt64 (ChildWork.Data.attempt d) (OfNat.ofNat UInt64 18446744073709551615 (UInt64.instOfNat 18446744073709551615))) (instDecidableNot (Eq ChildWork.State s ChildWork.State.Running) (ChildWork.instDecidableEqState s ChildWork.State.Running)) (UInt64.decLt (ChildWork.Data.attempt d) (OfNat.ofNat UInt64 18446744073709551615 (UInt64.instOfNat 18446744073709551615)))) (And (Eq Bool (ChildWork.enabledInput s d ChildWork.Input.Begin) Bool.true) (And (LT.lt UInt64 instLTUInt64 (ChildWork.Data.attempt d) (HAdd.hAdd UInt64 UInt64 UInt64 (instHAdd UInt64 instAddUInt64) (ChildWork.Data.attempt d) (OfNat.ofNat UInt64 1 (UInt64.instOfNat 1)))) (Eq (Prod ChildWorkContract.Session (List ChildWork.Effect)) (ChildWorkContract.observe s d ChildWork.Input.Begin) (Prod.mk (Prod ChildWork.State ChildWork.Data) (List ChildWork.Effect) (Prod.mk ChildWork.State ChildWork.Data ChildWork.State.Running (ChildWork.Data.mk (HAdd.hAdd UInt64 UInt64 UInt64 (instHAdd UInt64 instAddUInt64) (ChildWork.Data.attempt d) (OfNat.ofNat UInt64 1 (UInt64.instOfNat 1))))) (List.cons ChildWork.Effect (ChildWork.Effect.mk ChildWork.Action.StartChild (HAdd.hAdd UInt64 UInt64 UInt64 (instHAdd UInt64 instAddUInt64) (ChildWork.Data.attempt d) (OfNat.ofNat UInt64 1 (UInt64.instOfNat 1)))) (List.nil ChildWork.Effect)))))) (And (Eq Bool (ChildWork.enabledInput s d ChildWork.Input.Begin) Bool.false) (Eq (Prod ChildWorkContract.Session (List ChildWork.Effect)) (ChildWorkContract.observe s d ChildWork.Input.Begin) (Prod.mk (Prod ChildWork.State ChildWork.Data) (List ChildWork.Effect) (Prod.mk ChildWork.State ChildWork.Data s d) (List.nil ChildWork.Effect))))"
+      "statement": "∀ (s : ChildWork.State) (d : ChildWork.Data), ite Prop (And (Ne ChildWork.State s ChildWork.State.Running) (LT.lt UInt64 instLTUInt64 (ChildWork.Data.attempt d) (OfNat.ofNat UInt64 18446744073709551615 (UInt64.instOfNat 18446744073709551615)))) (instDecidableAnd (Ne ChildWork.State s ChildWork.State.Running) (LT.lt UInt64 instLTUInt64 (ChildWork.Data.attempt d) (OfNat.ofNat UInt64 18446744073709551615 (UInt64.instOfNat 18446744073709551615))) (instDecidableNot (Eq ChildWork.State s ChildWork.State.Running) (ChildWork.instDecidableEqState s ChildWork.State.Running)) (UInt64.decLt (ChildWork.Data.attempt d) (OfNat.ofNat UInt64 18446744073709551615 (UInt64.instOfNat 18446744073709551615)))) (And (Eq Bool (ChildWork.enabledInput s d ChildWork.Input.Begin) Bool.true) (And (LT.lt UInt64 instLTUInt64 (ChildWork.Data.attempt d) (HAdd.hAdd UInt64 UInt64 UInt64 (instHAdd UInt64 instAddUInt64) (ChildWork.Data.attempt d) (OfNat.ofNat UInt64 1 (UInt64.instOfNat 1)))) (Eq (Prod ChildWorkContract.Session (List ChildWork.Effect)) (ChildWorkContract.observe s d ChildWork.Input.Begin) (Prod.mk (Prod ChildWork.State ChildWork.Data) (List ChildWork.Effect) (Prod.mk ChildWork.State ChildWork.Data ChildWork.State.Running (ChildWork.Data.mk (HAdd.hAdd UInt64 UInt64 UInt64 (instHAdd UInt64 instAddUInt64) (ChildWork.Data.attempt d) (OfNat.ofNat UInt64 1 (UInt64.instOfNat 1))) (OfNat.ofNat UInt64 0 (UInt64.instOfNat 0)) (OfNat.ofNat UInt64 0 (UInt64.instOfNat 0)))) (List.cons ChildWork.Effect (ChildWork.Effect.mk ChildWork.Action.StartChild (HAdd.hAdd UInt64 UInt64 UInt64 (instHAdd UInt64 instAddUInt64) (ChildWork.Data.attempt d) (OfNat.ofNat UInt64 1 (UInt64.instOfNat 1)))) (List.nil ChildWork.Effect)))))) (And (Eq Bool (ChildWork.enabledInput s d ChildWork.Input.Begin) Bool.false) (Eq (Prod ChildWorkContract.Session (List ChildWork.Effect)) (ChildWorkContract.observe s d ChildWork.Input.Begin) (Prod.mk (Prod ChildWork.State ChildWork.Data) (List ChildWork.Effect) (Prod.mk ChildWork.State ChildWork.Data s d) (List.nil ChildWork.Effect))))"
     },
     {
       "axioms": [
@@ -31,6 +31,42 @@
       "expected": "ChildWorkContract.ownedReport",
       "name": "ChildWorkProofs.owned_report",
       "statement": "∀ (s : ChildWork.State) (d : ChildWork.Data) (success : Bool) (id : UInt64), ite Prop (And (Eq ChildWork.State s ChildWork.State.Running) (Eq UInt64 id (ChildWork.Data.attempt d))) (instDecidableAnd (Eq ChildWork.State s ChildWork.State.Running) (Eq UInt64 id (ChildWork.Data.attempt d)) (ChildWork.instDecidableEqState s ChildWork.State.Running) (instDecidableEqUInt64 id (ChildWork.Data.attempt d))) (And (Eq Bool (ChildWork.enabledInput s d (ChildWorkContract.report success id)) Bool.true) (Eq (Prod ChildWorkContract.Session (List ChildWork.Effect)) (ChildWorkContract.observe s d (ChildWorkContract.report success id)) (Prod.mk (Prod ChildWork.State ChildWork.Data) (List ChildWork.Effect) (Prod.mk ChildWork.State ChildWork.Data (ChildWorkContract.terminal success) d) (List.cons ChildWork.Effect (ChildWork.Effect.mk ChildWork.Action.CancelChild id) (List.cons ChildWork.Effect (ChildWork.Effect.mk (ChildWorkContract.notify success) id) (List.nil ChildWork.Effect)))))) (And (Eq Bool (ChildWork.enabledInput s d (ChildWorkContract.report success id)) Bool.false) (Eq (Prod ChildWorkContract.Session (List ChildWork.Effect)) (ChildWorkContract.observe s d (ChildWorkContract.report success id)) (Prod.mk (Prod ChildWork.State ChildWork.Data) (List ChildWork.Effect) (Prod.mk ChildWork.State ChildWork.Data s d) (List.nil ChildWork.Effect))))"
+    },
+    {
+      "axioms": [],
+      "expected": "ChildWorkContract.persistenceRoundTrip",
+      "name": "ChildWorkProofs.persistence_round_trip",
+      "statement": "∀ (s : ChildWorkContract.Session), Eq ChildWorkContract.Session (ChildWorkContract.restore (ChildWorkContract.save s)) s"
+    },
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "ChildWorkContract.progressAfterRestore",
+      "name": "ChildWorkProofs.progress_after_restore",
+      "statement": "∀ (s : ChildWork.State) (d : ChildWork.Data) (inputs : List ChildWork.Input) (owner : String) (sender : String) (id : UInt64) (seq : UInt64) (units : UInt64), ChildWorkContract.retiredReportsSilent.match_1 (fun (x : ChildWorkContract.Session) => Prop) (ChildWorkContract.restore (ChildWorkContract.save (ChildWorkContract.runFrom s d inputs))) (fun (control : ChildWork.State) => fun (data : ChildWork.Data) => let msg : ChildWork.Input := ChildWorkContract.progressInput owner sender id seq units; Eq (Prod ChildWorkContract.Session (List ChildWork.Effect)) (ChildWorkContract.observe control data msg) (ite (Prod (Prod ChildWork.State ChildWork.Data) (List ChildWork.Effect)) (And (Eq ChildWork.State control ChildWork.State.Running) (And (Eq String owner sender) (And (Eq UInt64 id (ChildWork.Data.attempt data)) (LT.lt UInt64 instLTUInt64 (ChildWork.Data.sequence data) seq)))) (instDecidableAnd (Eq ChildWork.State control ChildWork.State.Running) (And (Eq String owner sender) (And (Eq UInt64 id (ChildWork.Data.attempt data)) (LT.lt UInt64 instLTUInt64 (ChildWork.Data.sequence data) seq))) (ChildWork.instDecidableEqState control ChildWork.State.Running) (instDecidableAnd (Eq String owner sender) (And (Eq UInt64 id (ChildWork.Data.attempt data)) (LT.lt UInt64 instLTUInt64 (ChildWork.Data.sequence data) seq)) (instDecidableEqString owner sender) (instDecidableAnd (Eq UInt64 id (ChildWork.Data.attempt data)) (LT.lt UInt64 instLTUInt64 (ChildWork.Data.sequence data) seq) (instDecidableEqUInt64 id (ChildWork.Data.attempt data)) (UInt64.decLt (ChildWork.Data.sequence data) seq)))) (Prod.mk (Prod ChildWork.State ChildWork.Data) (List ChildWork.Effect) (Prod.mk ChildWork.State ChildWork.Data ChildWork.State.Running (ChildWork.Data.mk id seq units)) (List.nil ChildWork.Effect)) (Prod.mk (Prod ChildWork.State ChildWork.Data) (List ChildWork.Effect) (Prod.mk ChildWork.State ChildWork.Data control data) (List.nil ChildWork.Effect))))"
+    },
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "ChildWorkContract.progressAgreement",
+      "name": "ChildWorkProofs.progress_agreement",
+      "statement": "∀ (s : ChildWork.State) (d : ChildWork.Data) (owner : String) (sender : String) (id : UInt64) (seq : UInt64) (units : UInt64), let msg : ChildWork.Input := ChildWorkContract.progressInput owner sender id seq units; ite Prop (And (Eq ChildWork.State s ChildWork.State.Running) (And (Eq String owner sender) (And (Eq UInt64 id (ChildWork.Data.attempt d)) (LT.lt UInt64 instLTUInt64 (ChildWork.Data.sequence d) seq)))) (instDecidableAnd (Eq ChildWork.State s ChildWork.State.Running) (And (Eq String owner sender) (And (Eq UInt64 id (ChildWork.Data.attempt d)) (LT.lt UInt64 instLTUInt64 (ChildWork.Data.sequence d) seq))) (ChildWork.instDecidableEqState s ChildWork.State.Running) (instDecidableAnd (Eq String owner sender) (And (Eq UInt64 id (ChildWork.Data.attempt d)) (LT.lt UInt64 instLTUInt64 (ChildWork.Data.sequence d) seq)) (instDecidableEqString owner sender) (instDecidableAnd (Eq UInt64 id (ChildWork.Data.attempt d)) (LT.lt UInt64 instLTUInt64 (ChildWork.Data.sequence d) seq) (instDecidableEqUInt64 id (ChildWork.Data.attempt d)) (UInt64.decLt (ChildWork.Data.sequence d) seq)))) (And (Eq Bool (ChildWork.enabledInput s d msg) Bool.true) (Eq (Prod ChildWorkContract.Session (List ChildWork.Effect)) (ChildWorkContract.observe s d msg) (Prod.mk (Prod ChildWork.State ChildWork.Data) (List ChildWork.Effect) (Prod.mk ChildWork.State ChildWork.Data ChildWork.State.Running (ChildWork.Data.mk id seq units)) (List.nil ChildWork.Effect)))) (And (Eq Bool (ChildWork.enabledInput s d msg) Bool.false) (Eq (Prod ChildWorkContract.Session (List ChildWork.Effect)) (ChildWorkContract.observe s d msg) (Prod.mk (Prod ChildWork.State ChildWork.Data) (List ChildWork.Effect) (Prod.mk ChildWork.State ChildWork.Data s d) (List.nil ChildWork.Effect))))"
+    },
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "ChildWorkContract.retiredProgressSilent",
+      "name": "ChildWorkProofs.retired_progress_silent",
+      "statement": "∀ (id : UInt64) (s : ChildWork.State) (d : ChildWork.Data), ChildWorkContract.Retired id s d → ∀ (inputs : List ChildWork.Input) (owner : String) (sender : String) (seq : UInt64) (units : UInt64), ChildWorkContract.retiredReportsSilent.match_1 (fun (x : ChildWorkContract.Session) => Prop) (ChildWorkContract.restore (ChildWorkContract.save (ChildWorkContract.runFrom s d inputs))) (fun (control : ChildWork.State) => fun (data : ChildWork.Data) => Eq (Prod ChildWorkContract.Session (List ChildWork.Effect)) (ChildWorkContract.observe control data (ChildWorkContract.progressInput owner sender id seq units)) (Prod.mk (Prod ChildWork.State ChildWork.Data) (List ChildWork.Effect) (Prod.mk ChildWork.State ChildWork.Data control data) (List.nil ChildWork.Effect)))"
     },
     {
       "axioms": [
@@ -42,16 +78,16 @@
       "statement": "∀ (id : UInt64) (s : ChildWork.State) (d : ChildWork.Data), ChildWorkContract.Retired id s d → ∀ (inputs : List ChildWork.Input) (success : Bool), ChildWorkContract.retiredReportsSilent.match_1 (fun (x : ChildWorkContract.Session) => Prop) (ChildWorkContract.runFrom s d inputs) (fun (next : ChildWork.State) => fun (after : ChildWork.Data) => And (Eq Bool (ChildWork.enabledInput next after (ChildWorkContract.report success id)) Bool.false) (Eq (Prod ChildWorkContract.Session (List ChildWork.Effect)) (ChildWorkContract.observe next after (ChildWorkContract.report success id)) (Prod.mk (Prod ChildWork.State ChildWork.Data) (List ChildWork.Effect) (Prod.mk ChildWork.State ChildWork.Data next after) (List.nil ChildWork.Effect))))"
     }
   ],
-  "contract_sha256": "9cd9427bdcf6143c1e9ba2daf9051b4d451b5f955bcb19dbc0dc3b82a7cc59cf",
-  "generated_manifest_sha256": "2554bfbb092293e05944644b1a56167808b95aea1c4ca492943ed13c67d0aa0e",
+  "contract_sha256": "ddcea3f79d094c100b663532cada82fab75f8c084b90c7908f9e1120ad8edbfb",
+  "generated_manifest_sha256": "1c88cbcfa382c97709addd2754f4f17ed8f31cb63f5388ec3581125adb091989",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
   "lean_version": "4.36.0",
   "module": "ChildWork",
   "project_inputs": {
-    "proof/ChildWorkContract.lean": "f0619b581699190b06198e9d57d970eb450ece6156d3b78e6884b3ca93a7c4ce",
-    "proof/ChildWorkProofs.lean": "debedcb7b0fbba1fb7f06f9730d2ae63634b333306de56a9be08c9bc7fb2bcce",
-    "source/ChildWork.lean": "fecb8288650d5943b72765cb2564749fb6f318eca2ba1321875e13dd5152333d",
+    "proof/ChildWorkContract.lean": "53b0fc4497a3b16a08509a50f4165e9828bec361aca3ae6a53ab2438a943fe7e",
+    "proof/ChildWorkProofs.lean": "bd2e646201ddb681c18f4c61ed9f164d99403767cab67587908f8e0c3433c27f",
+    "source/ChildWork.lean": "1043f113203f8d9d13769617c6a60c6934fd0e270698e71dfb8fc09ec90b7093",
     "source/LeanGoFsm.lean": "2ab7564e18572f509e709ab9b6bc91f571186dca49da9a0916fddfe9767b536c",
     "source/LeanGoFsm/Completion.lean": "b5153110d44acdd6e917aab0840c667c96c9bbc38ded18b861009db96e124bab",
     "source/LeanGoFsm/Core.lean": "044f4b5ebd4a326630f66973611d71ef4a0059fe382582322148ec0325c3dfa6",

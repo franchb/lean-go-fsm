@@ -18,7 +18,7 @@ def notify (success : Bool) : Action := if success then .ParentSucceeded else .P
 def freshEntry : Prop := ∀ s d,
   if s ≠ .Running ∧ d.attempt < 0xffffffffffffffff then
     enabledInput s d .Begin = true ∧ d.attempt < d.attempt + 1 ∧
-    observe s d .Begin = ((.Running, ⟨d.attempt + 1⟩), [⟨.StartChild, d.attempt + 1⟩])
+    observe s d .Begin = ((.Running, ⟨d.attempt + 1, 0, 0⟩), [⟨.StartChild, d.attempt + 1⟩])
   else
     enabledInput s d .Begin = false ∧ observe s d .Begin = ((s, d), [])
 
@@ -51,5 +51,38 @@ def retiredReportsSilent : Prop := ∀ id s d, Retired id s d → ∀ inputs suc
   let (next, after) := runFrom s d inputs
   enabledInput next after (report success id) = false ∧
     observe next after (report success id) = ((next, after), [])
+
+/-- Identity is compared before dispatch. The Go owner string is opaque to the worker. -/
+def progressInput (owner sender : String) (id seq units : UInt64) : Input :=
+  .Progress (owner == sender) id seq units
+
+def progressAgreement : Prop := ∀ (s : State) (d : Data) owner sender id seq units,
+  let msg := progressInput owner sender id seq units
+  if s = .Running ∧ owner = sender ∧ id = d.attempt ∧ d.sequence < seq then
+    enabledInput s d msg = true ∧ observe s d msg = ((.Running, ⟨id, seq, units⟩), [])
+  else enabledInput s d msg = false ∧ observe s d msg = ((s, d), [])
+
+/-- Persistence records control, attempt and both progress fields. -/
+structure Saved where
+  control : State
+  attempt : UInt64
+  sequence : UInt64
+  completed : UInt64
+
+def save (s : Session) : Saved := ⟨s.1, s.2.attempt, s.2.sequence, s.2.completed⟩
+def restore (b : Saved) : Session := (b.control, ⟨b.attempt, b.sequence, b.completed⟩)
+
+def persistenceRoundTrip : Prop := ∀ s, restore (save s) = s
+
+def progressAfterRestore : Prop := ∀ (s : State) (d : Data) (inputs : List Input) owner sender id seq units,
+  let (control, data) := restore (save (runFrom s d inputs))
+  let msg := progressInput owner sender id seq units
+  observe control data msg =
+    (if control = .Running ∧ owner = sender ∧ id = data.attempt ∧ data.sequence < seq
+      then ((.Running, ⟨id, seq, units⟩), []) else ((control, data), []))
+
+def retiredProgressSilent : Prop := ∀ id s d, Retired id s d → ∀ inputs owner sender seq units,
+  let (control, data) := restore (save (runFrom s d inputs))
+  observe control data (progressInput owner sender id seq units) = ((control, data), [])
 
 end ChildWorkContract
