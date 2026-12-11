@@ -137,8 +137,10 @@ def historyLeaf (c : Statechart L N E A k) (owner : N) (memory : History N k) : 
     | some saved => c.initialLeaf saved
     | none => ((c.historyDefault owner).map Subtype.val).getD (c.initialLeaf owner)
 
-private def move (c : Statechart L N E A k) (s : Config L N k) (source : N)
-    (target : Destination N) (actions : List A) (internal : Bool) : Config L N k × List A :=
+/-- Execute an external or internal move with a destination-specific entry function. -/
+def moveWithEntry (c : Statechart L N E A k) (s : Config L N k) (source : N)
+    (target : Destination N) (actions : List A) (internal : Bool)
+    (enter : Destination N → L → Nat → List A) : Config L N k × List A :=
   let old := c.path s.1
   let node := match target with | .direct n | .history n => n
   let sourceAncestors := old.takeWhile (· != source)
@@ -150,15 +152,20 @@ private def move (c : Statechart L N E A k) (s : Config L N k) (source : N)
   let leaf := match target with
     | .direct n => c.initialLeaf n
     | .history n => c.historyLeaf n memory
-  let entered := (c.path leaf).drop keep
-  ((leaf, memory), exited.reverse.flatMap c.exitActions ++ actions ++ entered.flatMap c.entry)
+  ((leaf, memory), exited.reverse.flatMap c.exitActions ++ actions ++ enter target leaf keep)
 
-/-- Apply a selected rule at its declaring source, including lifecycle and history. -/
-def applyRule (c : Statechart L N E A k) (s : Config L N k) (source : N) :
+/-- Apply the selected rule using the entry semantics for its destination, resolved leaf and
+number of retained ancestors. Exit order, transition actions and history are shared. -/
+def applyRuleWithEntry (c : Statechart L N E A k) (enter : Destination N → L → Nat → List A)
+    (s : Config L N k) (source : N) :
     Transition N A → Config L N k × List A
   | .stay actions => (s, actions)
-  | .external target actions => c.move s source target actions false
-  | .internal target actions => c.move s source (.direct target) actions true
+  | .external target actions => c.moveWithEntry s source target actions false enter
+  | .internal target actions => c.moveWithEntry s source (.direct target) actions true enter
+
+/-- Apply a selected rule at its declaring source, including lifecycle and history. -/
+def applyRule (c : Statechart L N E A k) :=
+  c.applyRuleWithEntry (fun _ leaf keep => ((c.path leaf).drop keep).flatMap c.entry)
 
 /-- Dispatch at the innermost handler, taking at most one transition. -/
 def step (c : Statechart L N E A k) (s : Config L N k) (e : E) : Config L N k × List A :=
@@ -222,7 +229,7 @@ theorem recordExit_preserves (c : Statechart L N E A k) (i : Fin k) (exited : Li
 theorem history_target (c : Statechart L N E A k) (s : Config L N k) (e : E)
     (selected : c.selectHandler s.1 e = some (source, .external (.history target) actions)) :
     (c.step s e).1.1 = c.historyLeaf target (c.step s e).1.2 := by
-  simp [step, selected, applyRule, move]
+  simp [step, selected, applyRule, applyRuleWithEntry, moveWithEntry]
 
 theorem history_target_first_use (c : Statechart L N E A k) (s : Config L N k) (e : E)
     (selected : c.selectHandler s.1 e = some (source, .external (.history target) actions))
@@ -285,7 +292,7 @@ theorem internal_descendant (c : Statechart L N E A k) (wf : c.WellFormed)
       p.drop (above.length + 1) = tail := by rw [h, List.drop_length_add_append]; rfl
   have result : c.step s e = ((c.initialLeaf target, c.recordExit exited s.2),
       exited.reverse.flatMap c.exitActions ++ actions ++ entered.flatMap c.entry) := by
-    simp [step, selected, applyRule, move, proper, above] at suffix ⊢
+    simp [step, selected, applyRule, applyRuleWithEntry, moveWithEntry, proper, above] at suffix ⊢
     simp [suffix old, suffix new]
   refine ⟨above, exited, entered, old, new, ?_, ?_, ?_⟩
   · rw [result]

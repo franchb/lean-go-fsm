@@ -15,6 +15,22 @@ For an observation shared by parallel regions, `LeanGoFsm.Regions.resolve` takes
 
 The connection model declares `RestartHandshake` once on `Connected`. From `Open`, the generated Go step emits `ResetHandshake, ArmHandshakeTimer`. From `Handshaking`, it first emits `CancelHandshakeTimer`. Both paths end in `Handshaking` with the same socket. The Go test restores a JSON control snapshot while the application still owns its transport. [Connection chart](../examples/connection/source/ConnectionChart.lean) · [Go consumer](../tests/consumer/handshake_test.go)
 
+## Attach actions to an initial-child transition
+
+Use `LeanGoFsm.InitialEdges` to attach a list of actions to each selected initial child. Give the wrapper an `initialTarget` for fresh startup. For each node, `path_eq` checks that the declared child begins the remainder of the chart’s default path. Every step down that path decreases its length, so the walk ends at a leaf. Pass `defaults.table wellFormed stateName eventName actionName` to `specialize_fsm`. Include `startResult` among the extraction roots to expose fresh entry through Go’s `Start`. [Initial-edge interpreter](../Lean/LeanGoFsm/InitialEdges.lean) · [Job chart](../examples/initialedges/source/JobChart.lean)
+
+The job chart starts by entering `Job`. A worker that has exited to `Idle` can return to `Review` through any of three targets.
+
+| Target | Ordered actions |
+| --- | --- |
+| `Job` | EnterJob, Allocate, EnterInner, Prepare, EnterReview |
+| `Inner` | EnterJob, EnterInner, Prepare, EnterReview |
+| `Review` | EnterJob, EnterInner, EnterReview |
+
+Direct external and internal transitions use the declared target to determine which initial edges they traverse. History targets retain the chart’s history-entry semantics. To resume work, decode the saved state and pass it to `Step`. Fresh startup would run the initial edge actions again.
+
+The proof contract checks the order of the complete default walk and agreement with ordinary chart traces when edge actions are empty. For any well-formed initial-edge chart with unique state and event names, its specialized table records the startup actions and exactly one row for each reachable handled pair. Looking up those rows with the default stay reconstructs the final state and ordered actions for every finite continuation. The contract also checks the concrete Lean roots used to generate the job package. Run `bash tests/initialedges/verify.sh` to compare the generated Go machine with Stateforward v1.4.1 and resume a saved review state. [Job proof contract](../examples/initialedges/proof/JobContract.lean) · [Go comparison](../tests/initialedges/job_test.go)
+
 ## Give cold resume a different entry from direct start
 
 Declare a history default on the slot owner. The second component proves the owner occurs on the selected leaf's path. An outside leaf fails during generation.

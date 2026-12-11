@@ -87,7 +87,7 @@ theorem child_precedence (site : Site) (s : Statechart.Config L N k) (e : E)
 theorem dispatch_silent_stay (site : Site) (s : Statechart.Config L N k) (e : E)
     (selected : child.chart.selectHandler s.1 e = some (src, .stay [])) (live : child.exitPort s.1 = none) :
     child.dispatch parent (.inr (site, s)) e = (.inr (site, s), []) := by
-  simp [dispatch, Statechart.step, selected, Statechart.applyRule, live]
+  simp [dispatch, Statechart.step, selected, Statechart.applyRule, Statechart.applyRuleWithEntry, live]
 
 /-- An owner transition unwinds the current child path, exits this owner once,
 runs this site's route actions, and enters the parent destination. -/

@@ -1,6 +1,7 @@
 import LeanGoFsm.Properties
 import LeanGoFsm.DSL
 import LeanGoFsm.Statechart
+import LeanGoFsm.InitialEdges
 import LeanGoFsm.Specialize
 import LeanGoFsm.Inputs
 import LeanGoFsm.Effects

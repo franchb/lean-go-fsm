@@ -42,7 +42,7 @@
     }
   ],
   "contract_sha256": "0ee9bdc44cf2e91cf0fbd19c20de1a53f6469aff9ba48913cf8acd044b977cad",
-  "generated_manifest_sha256": "8667c8a55816a6923f43a216afbfbc0d3f48fad97e7e4a15a939797081ba16ad",
+  "generated_manifest_sha256": "28ea2a32ec8c142400248e9358f673547c2eb686594c014b893ac47c8a01331c",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
   "lean_version": "4.36.0",
@@ -53,7 +53,7 @@
     "source/DeployGate.lean": "e9988c0f89f0a9951b942fc63d7bbb1f066e9fafd8b704ce02e53e84581764ad",
     "source/DeployGateModel.lean": "0bac50dad73214b3227027e0f41ca130cb1a6ed6904344efd2d808c5b2d873e7",
     "source/FaultChoice.lean": "eacca202a56b3f44e499d1f5a7d3cf5f4064a51dfa55ab5475a13490d0a2ea87",
-    "source/LeanGoFsm.lean": "15c0ac43060321d2407b5eacb6f06086d675fac4ef8d4f321761b97efbf743fc",
+    "source/LeanGoFsm.lean": "2ab7564e18572f509e709ab9b6bc91f571186dca49da9a0916fddfe9767b536c",
     "source/LeanGoFsm/Completion.lean": "b5153110d44acdd6e917aab0840c667c96c9bbc38ded18b861009db96e124bab",
     "source/LeanGoFsm/Core.lean": "044f4b5ebd4a326630f66973611d71ef4a0059fe382582322148ec0325c3dfa6",
     "source/LeanGoFsm/DSL.lean": "3746fe5d164b2d36a2a4cc16f5662d62b467b6c59eb4720e76363a91cf32dcdd",
@@ -61,6 +61,7 @@
     "source/LeanGoFsm/Effects.lean": "565ef63bf17cd123614994301c044cc846ce1fb88d34009f08b299a8905a8131",
     "source/LeanGoFsm/Explanation.lean": "ee9c20c29ce5d39f62c78c4c9d4f7fd5e5d6c0c54fe51ee4f881e8b9895d6b6e",
     "source/LeanGoFsm/GuardedChoice.lean": "f6411a95fc73ff1291fbe3ad1084a1237c81b21a7c2a377298cca06a75bf7d29",
+    "source/LeanGoFsm/InitialEdges.lean": "681e5c72db2b7f574b5978d74212a9a66926ad210475b97eb2d7495f21dd00f3",
     "source/LeanGoFsm/Inputs.lean": "3f0ac5043508635832e586c0ef5c6788af5868b1ef851422ec886a2edfa4df60",
     "source/LeanGoFsm/Mailbox.lean": "6c397dc3f1203de06bea22d624b8888560a29f8168f5385a7c1d39c0c58467a9",
     "source/LeanGoFsm/Migration.lean": "95d34aacd162460326cfc73c7c5fa092e6becc314746e22046fd8c5f79f294da",
@@ -72,8 +73,8 @@
     "source/LeanGoFsm/Raised.lean": "a2d7f8dfe8cebbbd6be64870b107a24a83683161d98ec40c8832581ef4a766d0",
     "source/LeanGoFsm/Regions.lean": "1fc74afef9374dda85c71ae78f8c20463baf9032507dfe6d5ea5bc1ce43cd107",
     "source/LeanGoFsm/Specialize.lean": "50531e2375e34ddff4dd267dfae133d5045a29f5c6e9f943454568f10d3a8894",
-    "source/LeanGoFsm/Statechart.lean": "c439469e24334803884e38159ba28feef05bb14bd1384fbafa612dd1b535b392",
-    "source/LeanGoFsm/Subchart.lean": "dbf249672769d767174cfc031a99a2738f469e1f829582aef0c4c4c0e5ca35a6"
+    "source/LeanGoFsm/Statechart.lean": "a9daa3969dbfbd2cc6c5b02ee30de617d7a22f278dac2d1afa4cef8d8aa0b1ea",
+    "source/LeanGoFsm/Subchart.lean": "ac9609d1e4966960c0bb0c5a5fc2600ff56bcb444708d48d14731e4cb2603526"
   },
   "roots": [
     "DeployGate.enabled",
