@@ -305,6 +305,31 @@ Serialize `rule.Deliver` with chart dispatch. An accepted token returns the time
 
 Lean proves the due and ownership check, retirement after consumption across arbitrary future inputs, and preservation of the remaining time and future responses across a modeled restore. Go exercises the JSON codec and worker restart. Run `go -C tests/consumer test -count=1 -run '^TestHandshakeDeadlineAfterRestart$' .` to check delivery just before, exactly at, and after the saved deadline. [Lean contract](deadline/proof/OneShotContract.lean) · [Fake-clock restart test](tests/consumer/deadline_test.go)
 
+### Restore several named deadlines from SQLite
+
+An upload can have a 30-second lifetime and a 10-second retry for the current ACK wait. Use `sqlitedeadline.Install(ctx, tx)` when opening the database. Its two tables can share a database with the existing upload ACK adapter and the SQLite outbox. The application chooses which adapter owns each timer.
+
+On state entry, allocate an owner in the same transaction as the workflow transition. Save the owner with the workflow snapshot and publish a token to the timer service only after commit. Pass an absolute `uint64` clock tick to `Arm`. It accepts the entire unsigned range. Use the same epoch and tick unit on every worker.
+
+```go
+waiting, err := sqlitedeadline.Enter(ctx, tx, uploadID, "AwaitingAck")
+if err != nil { return err }
+retry, err := sqlitedeadline.Arm(ctx, tx, waiting, "retry", dueTick)
+if err != nil { return err }
+```
+
+Arming the same name again gives it a fresh generation. `Cancel(ctx, tx, waiting, "retry")` removes that name. `Exit(ctx, tx, waiting)` retires every name in the activation. A later entry gets a fresh owner. SQLite allocates positive signed 64-bit identities and reports exhaustion when it cannot allocate another.
+
+On startup, `Next(ctx, tx, uploadID)` returns the original due tick of the earliest pending timer. For equal ticks, the earliest committed arm goes first. Consume the selected token, dispatch its workflow input and record its effects in one transaction. A callback for a future, obsolete, consumed or later-ordered timer returns false. Run `Next` again after a successful delivery to drain timers that became overdue during downtime.
+
+```go
+fired, err := sqlitedeadline.Consume(ctx, tx, retry, now)
+if err != nil || !fired { return err }
+return advance(ctx, tx, session, upload.InputTimeout(session.Data.Attempt))
+```
+
+Lean proves key isolation, activation-scoped exit, due ordering, silence after consumption and preservation of the logical trace across restore. The Go consumer runs the generated upload workflow through SQLite restart, a lost commit reply, an outbox write failure and concurrent callbacks. [Named deadline contract](deadline/proof/NamedDeadlineContract.lean) · [SQLite API](sqlitedeadline/deadlines.go) · [External Go consumer](tests/consumer/named_deadlines_test.go)
+
 ### Restore a recurring deadline
 
 Use a `RecurringRule` for work such as sending a heartbeat while a device is online. The period is captured on entry. A missed interval coalesces with any later missed intervals into one event.

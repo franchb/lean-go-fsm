@@ -5,6 +5,71 @@
       "axioms": [
         "propext"
       ],
+      "expected": "NamedDeadlineContract.delivery",
+      "name": "NamedDeadlineProofs.delivery_exact",
+      "statement": "∀ (s : NamedDeadlines.Timers) (key : NamedDeadlines.Key) (gen : UInt64) (now : UInt64), NamedDeadlineContract.delivery.match_1 (fun (x : Option NamedDeadlines.Row) => Prop) (NamedDeadlines.first (NamedDeadlines.Timers.rows s)) (fun (r : NamedDeadlines.Row) => ite Prop (And (Eq NamedDeadlines.Key (NamedDeadlines.Row.key r) key) (And (Eq UInt64 (NamedDeadlines.Row.generation r) gen) (LE.le UInt64 instLEUInt64 (NamedDeadlines.Row.due r) now))) (instDecidableAnd (Eq NamedDeadlines.Key (NamedDeadlines.Row.key r) key) (And (Eq UInt64 (NamedDeadlines.Row.generation r) gen) (LE.le UInt64 instLEUInt64 (NamedDeadlines.Row.due r) now)) (NamedDeadlines.instDecidableEqKey (NamedDeadlines.Row.key r) key) (instDecidableAnd (Eq UInt64 (NamedDeadlines.Row.generation r) gen) (LE.le UInt64 instLEUInt64 (NamedDeadlines.Row.due r) now) (instDecidableEqUInt64 (NamedDeadlines.Row.generation r) gen) (UInt64.decLe (NamedDeadlines.Row.due r) now))) (Eq (Prod NamedDeadlines.Timers (List NamedDeadlines.Row)) (NamedDeadlines.consume s key gen now) (Prod.mk NamedDeadlines.Timers (List NamedDeadlines.Row) (NamedDeadlines.without s key) (List.cons NamedDeadlines.Row r (List.nil NamedDeadlines.Row)))) (Eq (Prod NamedDeadlines.Timers (List NamedDeadlines.Row)) (NamedDeadlines.consume s key gen now) (Prod.mk NamedDeadlines.Timers (List NamedDeadlines.Row) s (List.nil NamedDeadlines.Row)))) (fun (x : Unit) => Eq (Prod NamedDeadlines.Timers (List NamedDeadlines.Row)) (NamedDeadlines.consume s key gen now) (Prod.mk NamedDeadlines.Timers (List NamedDeadlines.Row) s (List.nil NamedDeadlines.Row)))"
+    },
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "NamedDeadlineContract.earliest",
+      "name": "NamedDeadlineProofs.earliest_due",
+      "statement": "∀ (rows : List NamedDeadlines.Row), And (Iff (Eq (Option NamedDeadlines.Row) (NamedDeadlines.first rows) (Option.none NamedDeadlines.Row)) (Eq (List NamedDeadlines.Row) rows (List.nil NamedDeadlines.Row))) (∀ (selected : NamedDeadlines.Row), Eq (Option NamedDeadlines.Row) (NamedDeadlines.first rows) (Option.some NamedDeadlines.Row selected) → And (Membership.mem NamedDeadlines.Row (List NamedDeadlines.Row) (List.instMembership NamedDeadlines.Row) rows selected) (∀ (r : NamedDeadlines.Row), Membership.mem NamedDeadlines.Row (List NamedDeadlines.Row) (List.instMembership NamedDeadlines.Row) rows r → And (LE.le UInt64 instLEUInt64 (NamedDeadlines.Row.due selected) (NamedDeadlines.Row.due r)) (Eq UInt64 (NamedDeadlines.Row.due selected) (NamedDeadlines.Row.due r) → LE.le UInt64 instLEUInt64 (NamedDeadlines.Row.generation selected) (NamedDeadlines.Row.generation r))))"
+    },
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "NamedDeadlineContract.exitScope",
+      "name": "NamedDeadlineProofs.exit_scope",
+      "statement": "∀ (s : NamedDeadlines.Timers) (o : Nat) (row : NamedDeadlines.Row), Iff (Membership.mem NamedDeadlines.Row (List NamedDeadlines.Row) (List.instMembership NamedDeadlines.Row) (NamedDeadlines.Timers.rows (NamedDeadlines.leave s o)) row) (And (Membership.mem NamedDeadlines.Row (List NamedDeadlines.Row) (List.instMembership NamedDeadlines.Row) (NamedDeadlines.Timers.rows s) row) (Ne Nat (NamedDeadlines.Key.owner (NamedDeadlines.Row.key row)) o))"
+    },
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "NamedDeadlineContract.retired",
+      "name": "NamedDeadlineProofs.obsolete_after_firing",
+      "statement": "∀ (s : NamedDeadlines.Timers) (key : NamedDeadlines.Key) (gen : UInt64) (now : UInt64), (∀ (r : NamedDeadlines.Row), Membership.mem NamedDeadlines.Row (List NamedDeadlines.Row) (List.instMembership NamedDeadlines.Row) (NamedDeadlines.Timers.rows s) r → LE.le UInt64 instLEUInt64 (NamedDeadlines.Row.generation r) (NamedDeadlines.Timers.high s)) → Ne (List NamedDeadlines.Row) (Prod.snd NamedDeadlines.Timers (List NamedDeadlines.Row) (NamedDeadlines.consume s key gen now)) (List.nil NamedDeadlines.Row) → ∀ (commands : List NamedDeadlines.Command) (later : UInt64), let last : NamedDeadlines.Timers := Prod.fst NamedDeadlines.Timers (List NamedDeadlines.Row) (NamedDeadlines.run (Prod.fst NamedDeadlines.Timers (List NamedDeadlines.Row) (NamedDeadlines.consume s key gen now)) commands); Eq (Prod NamedDeadlines.Timers (List NamedDeadlines.Row)) (NamedDeadlines.consume last key gen later) (Prod.mk NamedDeadlines.Timers (List NamedDeadlines.Row) last (List.nil NamedDeadlines.Row))"
+    },
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "NamedDeadlineContract.replaceKey",
+      "name": "NamedDeadlineProofs.replace_key",
+      "statement": "∀ (s : NamedDeadlines.Timers) (new : NamedDeadlines.Row), LT.lt UInt64 instLTUInt64 (NamedDeadlines.Timers.high s) (NamedDeadlines.Row.generation new) → And (Eq (List NamedDeadlines.Row) (List.filter NamedDeadlines.Row (fun (r : NamedDeadlines.Row) => BEq.beq NamedDeadlines.Key (instBEqOfDecidableEq NamedDeadlines.Key NamedDeadlines.instDecidableEqKey) (NamedDeadlines.Row.key r) (NamedDeadlines.Row.key new)) (NamedDeadlines.Timers.rows (NamedDeadlines.arm s new))) (List.cons NamedDeadlines.Row new (List.nil NamedDeadlines.Row))) (Eq (List NamedDeadlines.Row) (List.filter NamedDeadlines.Row (fun (r : NamedDeadlines.Row) => BEq.beq NamedDeadlines.Key (instBEqOfDecidableEq NamedDeadlines.Key NamedDeadlines.instDecidableEqKey) (NamedDeadlines.Row.key r) (NamedDeadlines.Row.key new)) (NamedDeadlines.Timers.rows (NamedDeadlines.without s (NamedDeadlines.Row.key new)))) (List.nil NamedDeadlines.Row))"
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "NamedDeadlineContract.restart",
+      "name": "NamedDeadlineProofs.restart_trace",
+      "statement": "∀ (s : NamedDeadlines.Timers) (before : List NamedDeadlines.Command) (after : List NamedDeadlines.Command), let cut : NamedDeadlines.Timers := Prod.fst NamedDeadlines.Timers (List NamedDeadlines.Row) (NamedDeadlines.run s before); And (Eq (List UInt64) (List.map NamedDeadlines.Row UInt64 NamedDeadlines.Row.due (NamedDeadlines.Timers.rows (NamedDeadlines.restore (NamedDeadlines.save cut)))) (List.map NamedDeadlines.Row UInt64 NamedDeadlines.Row.due (NamedDeadlines.Timers.rows cut))) (Eq (Prod NamedDeadlines.Timers (List NamedDeadlines.Row)) (NamedDeadlines.run (NamedDeadlines.restore (NamedDeadlines.save cut)) after) (NamedDeadlines.run cut after))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "NamedDeadlineContract.siblings",
+      "name": "NamedDeadlineProofs.siblings_preserved",
+      "statement": "∀ (s : NamedDeadlines.Timers) (new : NamedDeadlines.Row) (other : NamedDeadlines.Row), Ne NamedDeadlines.Key (NamedDeadlines.Row.key other) (NamedDeadlines.Row.key new) → And (Iff (Membership.mem NamedDeadlines.Row (List NamedDeadlines.Row) (List.instMembership NamedDeadlines.Row) (NamedDeadlines.Timers.rows (NamedDeadlines.arm s new)) other) (Membership.mem NamedDeadlines.Row (List NamedDeadlines.Row) (List.instMembership NamedDeadlines.Row) (NamedDeadlines.Timers.rows s) other)) (Iff (Membership.mem NamedDeadlines.Row (List NamedDeadlines.Row) (List.instMembership NamedDeadlines.Row) (NamedDeadlines.Timers.rows (NamedDeadlines.without s (NamedDeadlines.Row.key new))) other) (Membership.mem NamedDeadlines.Row (List NamedDeadlines.Row) (List.instMembership NamedDeadlines.Row) (NamedDeadlines.Timers.rows s) other))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
       "expected": "OneShotContract.dueAndOwned",
       "name": "OneShotProofs.due_and_owned",
       "statement": "∀ (s : OneShot.State) (d : OneShot.Data) (token : UInt64) (now : UInt64), ite Prop (And (Eq OneShot.State s OneShot.State.Armed) (And (Eq UInt64 token (OneShot.Data.activation d)) (LE.le UInt64 instLEUInt64 (OneShot.Data.due d) now))) (instDecidableAnd (Eq OneShot.State s OneShot.State.Armed) (And (Eq UInt64 token (OneShot.Data.activation d)) (LE.le UInt64 instLEUInt64 (OneShot.Data.due d) now)) (OneShot.instDecidableEqState s OneShot.State.Armed) (instDecidableAnd (Eq UInt64 token (OneShot.Data.activation d)) (LE.le UInt64 instLEUInt64 (OneShot.Data.due d) now) (instDecidableEqUInt64 token (OneShot.Data.activation d)) (UInt64.decLe (OneShot.Data.due d) now))) (Eq (Prod (Prod OneShot.State OneShot.Data) (List OneShot.Action)) (OneShotContract.observe s d (OneShot.Input.Deliver token now)) (Prod.mk (Prod OneShot.State OneShot.Data) (List OneShot.Action) (Prod.mk OneShot.State OneShot.Data OneShot.State.Spent (OneShot.Data.mk token (OfNat.ofNat UInt64 0 (UInt64.instOfNat 0)))) (List.cons OneShot.Action OneShot.Action.Timeout (List.nil OneShot.Action)))) (Eq (Prod (Prod OneShot.State OneShot.Data) (List OneShot.Action)) (OneShotContract.observe s d (OneShot.Input.Deliver token now)) (Prod.mk (Prod OneShot.State OneShot.Data) (List OneShot.Action) (Prod.mk OneShot.State OneShot.Data s d) (List.nil OneShot.Action)))"
@@ -35,13 +100,16 @@
       "statement": "∀ (s : OneShot.State) (d : OneShot.Data) (before : UInt64) (now : UInt64), LE.le UInt64 instLEUInt64 before now → ∀ (future : List OneShot.Input), OneShotContract.restorePreserves.match_1 (fun (x : Prod OneShot.State OneShot.Data) => Prop) (OneShotContract.restore (OneShotContract.save s d)) (fun (s' : OneShot.State) => fun (d' : OneShot.Data) => And (Eq (Option Nat) (OneShotContract.remaining s' d' now) (OneShotContract.remaining s d now)) (And (Eq OneShot.State s OneShot.State.Armed → LE.le Nat instLENat (HSub.hSub Nat Nat Nat (instHSub Nat instSubNat) (UInt64.toNat (OneShot.Data.due d')) (UInt64.toNat now)) (HSub.hSub Nat Nat Nat (instHSub Nat instSubNat) (UInt64.toNat (OneShot.Data.due d)) (UInt64.toNat before))) (Eq (Prod (Prod OneShot.State OneShot.Data) (List (List OneShot.Action))) (OneShotContract.run s' d' future) (OneShotContract.run s d future))))"
     }
   ],
-  "contract_sha256": "807e449ce840a261ce8bba48c519832767bc44d93cfac6c9228b54034a666352",
+  "contract_sha256": "38676cb71d3d4702d2c9d5095f4a1070106435dc5a446c29b4f31ced6bd553cf",
   "generated_manifest_sha256": "7f248b1dac99facc4981efc562bf4c6d88f5720ef7a23f8fddbc3bf01f4d1b09",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
   "lean_version": "4.36.0",
   "module": "OneShot",
   "project_inputs": {
+    "proof/NamedDeadlineContract.lean": "203bef31583fc96d7a1d92e4ebd03220923da1954c202b8884105f73b3e5f708",
+    "proof/NamedDeadlineProofs.lean": "0031c4f6b898a3b94756172caad9c13819be82d0e26612fe83226d836f481d71",
+    "proof/NamedDeadlines.lean": "eac7606c53873414e1af55c63bade933d1ae1dbb35c8b8921aacb363edff62c2",
     "proof/OneShotContract.lean": "b2e6f6a021afd8e89b1f4b4167735520c9efd23010f38fd2ee2f759c2967c5d7",
     "proof/OneShotProofs.lean": "34e6eb65e503b171eab2594ca2536be5670266cb92e5202b39c2a1c17bc8215c",
     "source/LeanGoFsm.lean": "2ab7564e18572f509e709ab9b6bc91f571186dca49da9a0916fddfe9767b536c",

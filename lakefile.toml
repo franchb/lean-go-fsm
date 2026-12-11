@@ -76,7 +76,7 @@ srcDir = "deadline/source"
 [[lean_lib]]
 name = "OneShotProofs"
 srcDir = "deadline/proof"
-roots = ["OneShotContract", "OneShotProofs"]
+roots = ["OneShotContract", "OneShotProofs", "NamedDeadlines", "NamedDeadlineContract", "NamedDeadlineProofs"]
 
 [[lean_lib]]
 name = "Approval"
