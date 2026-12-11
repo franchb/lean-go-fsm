@@ -1,0 +1,35 @@
+// Each version compiles against its own generated machine.
+package VERSION
+
+import (
+	"encoding/json"
+	m "example.org/reasons/VERSION/machine"
+	"example.org/reasons/shared"
+	"github.com/franchb/lean-go-fsm/replay"
+)
+
+func Adapter() replay.ExplainedAdapter[uint64, Session, shared.Data, shared.Effect] {
+	return replay.ExplainedAdapter[uint64, Session, shared.Data, shared.Effect]{
+		Restore: func(b []byte) (Session, error) { var s Session; err := json.Unmarshal(b, &s); return s, err },
+		View: func(s Session) (string, shared.Data) {
+			return s.State.String(), shared.Data{Part: s.Data.Part, Attempt: s.Data.Attempt}
+		},
+		ExplainInput: func(s Session, attempt uint64) (Session, replay.Decision[shared.Effect]) {
+			x := m.ExplainInput(s.State, s.Data, m.InputAck(42, attempt))
+			code := map[m.RejectionReason]string{
+				m.RejectionReasonNone(): "ok", m.RejectionReasonUnavailable(): "unavailable",
+				m.RejectionReasonNonfreshSent(): "nonfresh-sent", m.RejectionReasonNonfreshResume(): "nonfresh-resume",
+				m.RejectionReasonWrongPart(): "wrong-part", m.RejectionReasonSTALE(): "stale-ack",
+				m.RejectionReasonFutureAck(): "future-ack", m.RejectionReasonWrongTimeout(): "wrong-timeout",
+			}[x.Reason]
+			if code == "" {
+				panic("unmapped reason")
+			}
+			var effects []shared.Effect
+			for _, f := range x.Effects {
+				effects = append(effects, shared.Effect{Kind: f.Kind.String(), Data: shared.Data{Part: f.Payload.Part, Attempt: f.Payload.Attempt}})
+			}
+			return Session{State: x.State, Data: x.Data}, replay.Decision[shared.Effect]{Enabled: x.Accepted(), Reason: code, Effects: effects}
+		},
+	}
+}

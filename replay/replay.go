@@ -37,11 +37,13 @@ type EffectObservation[D, F any] struct {
 type Difference[I, D any] = EffectDifference[I, D, string]
 
 // EffectDifference records the first differing input, its zero-based index and both observations.
-type EffectDifference[I, D, F any] struct {
-	Index int
-	Input I
-	Old   EffectObservation[D, F]
-	New   EffectObservation[D, F]
+type EffectDifference[I, D, F any] TraceDifference[I, EffectObservation[D, F]]
+
+// TraceDifference contains the first pair of unequal per-input observations.
+type TraceDifference[I, O any] struct {
+	Index    int
+	Input    I
+	Old, New O
 }
 
 func (a EffectAdapter[I, S, D, F]) step(s S, input I) (S, EffectObservation[D, F]) {
@@ -67,26 +69,89 @@ func CompareEffects[I, S, T, D, F any](
 	old EffectAdapter[I, S, D, F], next EffectAdapter[I, T, D, F],
 	equalData func(D, D) bool, equalEffect func(F, F) bool,
 ) (*EffectDifference[I, D, F], error) {
-	left, err := old.Restore(bytes.Clone(snapshot))
+	diff, err := compareTrace(snapshot, inputs,
+		traceVersion[I, S, D, EffectObservation[D, F]]{old.Restore, old.View, old.step},
+		traceVersion[I, T, D, EffectObservation[D, F]]{next.Restore, next.View, next.step},
+		equalData, func(a, b EffectObservation[D, F]) bool { return equalObservation(a, b, equalData, equalEffect) })
+	return (*EffectDifference[I, D, F])(diff), err
+}
+
+func equalObservation[D, F any](a, b EffectObservation[D, F], equalData func(D, D) bool, equalEffect func(F, F) bool) bool {
+	return a.Enabled == b.Enabled && a.State == b.State && equalData(a.Data, b.Data) &&
+		slices.EqualFunc(a.Actions, b.Actions, equalEffect)
+}
+
+// ExplainedObservation includes the stable public reason ID supplied by an adapter.
+type ExplainedObservation[D, F any] struct {
+	EffectObservation[D, F]
+	Reason string
+}
+
+// Decision contains the application-visible outputs of one explained dispatch.
+type Decision[F any] struct {
+	Enabled bool
+	Reason  string
+	Effects []F
+}
+
+// ExplainedAdapter normalizes one generated ExplainInput result, including its
+// version-specific reason constructor, into an application-defined public reason ID.
+type ExplainedAdapter[I, S, D, F any] struct {
+	Restore      func([]byte) (S, error)
+	View         func(S) (string, D)
+	ExplainInput func(S, I) (S, Decision[F])
+}
+
+func (a ExplainedAdapter[I, S, D, F]) step(s S, i I) (S, ExplainedObservation[D, F]) {
+	next, decision := a.ExplainInput(s, i)
+	state, data := a.View(next)
+	observation := EffectObservation[D, F]{Enabled: decision.Enabled, State: state, Data: data, Actions: decision.Effects}
+	return next, ExplainedObservation[D, F]{EffectObservation: observation, Reason: decision.Reason}
+}
+
+// CompareExplained compares the public reason in addition to availability, resulting
+// state, data and ordered effects. Index zero is the first input after restore.
+func CompareExplained[I, S, T, D, F any](snapshot []byte, inputs []I,
+	old ExplainedAdapter[I, S, D, F], next ExplainedAdapter[I, T, D, F],
+	equalData func(D, D) bool, equalEffect func(F, F) bool,
+) (*TraceDifference[I, ExplainedObservation[D, F]], error) {
+	return compareTrace(snapshot, inputs,
+		traceVersion[I, S, D, ExplainedObservation[D, F]]{old.Restore, old.View, old.step},
+		traceVersion[I, T, D, ExplainedObservation[D, F]]{next.Restore, next.View, next.step},
+		equalData, func(a, b ExplainedObservation[D, F]) bool {
+			return a.Reason == b.Reason && equalObservation(a.EffectObservation, b.EffectObservation, equalData, equalEffect)
+		})
+}
+
+type traceVersion[I, S, D, O any] struct {
+	restore func([]byte) (S, error)
+	view    func(S) (string, D)
+	step    func(S, I) (S, O)
+}
+
+func compareTrace[I, S, T, D, O any](snapshot []byte, inputs []I,
+	old traceVersion[I, S, D, O], next traceVersion[I, T, D, O],
+	equalData func(D, D) bool, equalObservation func(O, O) bool,
+) (*TraceDifference[I, O], error) {
+	left, err := old.restore(bytes.Clone(snapshot))
 	if err != nil {
 		return nil, fmt.Errorf("restore old version: %w", err)
 	}
-	right, err := next.Restore(bytes.Clone(snapshot))
+	right, err := next.restore(bytes.Clone(snapshot))
 	if err != nil {
 		return nil, fmt.Errorf("restore new version: %w", err)
 	}
-	oldState, oldData := old.View(left)
-	newState, newData := next.View(right)
+	oldState, oldData := old.view(left)
+	newState, newData := next.view(right)
 	if oldState != newState || !equalData(oldData, newData) {
 		return nil, fmt.Errorf("replay: restored state or data differs (old state %q, new state %q)", oldState, newState)
 	}
 	for index, input := range inputs {
-		var oldResult, newResult EffectObservation[D, F]
+		var oldResult, newResult O
 		left, oldResult = old.step(left, input)
 		right, newResult = next.step(right, input)
-		if oldResult.Enabled != newResult.Enabled || oldResult.State != newResult.State ||
-			!equalData(oldResult.Data, newResult.Data) || !slices.EqualFunc(oldResult.Actions, newResult.Actions, equalEffect) {
-			return &EffectDifference[I, D, F]{Index: index, Input: input, Old: oldResult, New: newResult}, nil
+		if !equalObservation(oldResult, newResult) {
+			return &TraceDifference[I, O]{Index: index, Input: input, Old: oldResult, New: newResult}, nil
 		}
 	}
 	return nil, nil
