@@ -1,0 +1,90 @@
+{{define "permitted-source"}}inductive LabelBytes where
+  | nil
+  | cons (byte : UInt8) (rest : LabelBytes)
+
+inductive TriggerNames where
+  | nil
+  | cons (name : LabelBytes) (rest : TriggerNames)
+
+def TriggerNames.offer (eligible : Bool) (name : LabelBytes) (rest : TriggerNames) : TriggerNames :=
+  if eligible then .cons name rest else rest
+
+/-- Each public name is considered once, in ascending UTF-8 byte order. -/
+def permittedTriggers (s : State) (x : UInt8) : TriggerNames :=
+{{- range .Events}}
+  TriggerNames.offer (enabledTrigger s (.{{ctor .}} x)) {{labelBytes .}} <|{{end}}
+  .nil
+{{end}}
+
+{{define "permitted-contract"}}def labelBytes : LabelBytes → List UInt8
+  | .nil => []
+  | .cons b rest => b :: labelBytes rest
+
+def names : TriggerNames → List (List UInt8)
+  | .nil => []
+  | .cons label rest => labelBytes label :: names rest
+
+def publicName (i : Input) := (inputKey i).1.toUTF8.data.toList
+
+/-- Each advertised name belongs to an accepted typed input for this byte. -/
+def permittedSound : Prop := ∀ s x, ∀ label ∈ names (permittedTriggers s x),
+  ∃ i : Input, (inputKey i).2 = x ∧ publicName i = label ∧ enabledTrigger s i = true
+
+/-- Every accepted typed input advertises its original name at its payload byte. -/
+def permittedComplete : Prop := ∀ s i, enabledTrigger s i = true →
+  publicName i ∈ names (permittedTriggers s (inputKey i).2)
+
+/-- Inherited and local declarations of one name produce at most one occurrence. -/
+def permittedUnique : Prop := ∀ s x, (names (permittedTriggers s x)).Nodup
+
+/-- Go string ordering compares the UTF-8 bytes of the original names lexicographically. -/
+def permittedSorted : Prop := ∀ s x, (names (permittedTriggers s x)).Pairwise (· < ·)
+{{end}}
+
+{{define "permitted-proofs"}}private theorem names_offer (eligible : Bool) (label : LabelBytes) (rest : TriggerNames) :
+    names (TriggerNames.offer eligible label rest) =
+      (if eligible then labelBytes label :: names rest else names rest) := by
+  cases eligible <;> rfl
+
+private theorem accepted_cons (p : Input → Bool) (i : Input) (tail : List Input) :
+    (((i :: tail).filter p).map publicName) =
+      (if p i then publicName i :: (tail.filter p).map publicName else (tail.filter p).map publicName) := by
+  cases h : p i <;> simp [h]
+
+private theorem accepted_names (s : State) (x : UInt8) :
+    names (permittedTriggers s x) = ((inputsAt x).filter (enabledTrigger s)).map publicName := by
+  simp only [permittedTriggers, inputsAt, names_offer, accepted_cons] <;> rfl
+
+theorem permitted_sound : permittedSound := by
+  intro s x label h
+  rw [accepted_names] at h
+  obtain ⟨i, hi, rfl⟩ := List.mem_map.mp h
+  obtain ⟨declared, eligible⟩ := List.mem_filter.mp hi
+  have payloads : (inputsAt x).all (fun input => (inputKey input).2 == x) = true := by
+    simp [inputsAt, inputKey]
+  exact ⟨i, eq_of_beq (List.all_eq_true.mp payloads i declared), rfl, eligible⟩
+
+theorem permitted_complete : permittedComplete := by
+  intro s i h
+  rw [accepted_names]
+  apply List.mem_map.mpr
+  refine ⟨i, List.mem_filter.mpr ⟨?_, h⟩, rfl⟩
+  cases i <;> simp [inputsAt, inputKey]
+
+private theorem permitted_sublist (s : State) (x : UInt8) :
+    (names (permittedTriggers s x)).Sublist ((inputsAt x).map publicName) := by
+  rw [accepted_names]
+  exact List.Sublist.map publicName List.filter_sublist
+
+theorem permitted_unique : permittedUnique := by
+  intro s x
+  apply List.Nodup.sublist (permitted_sublist s x)
+  change ((inputsAt 0).map publicName).Nodup
+  decide +kernel
+
+theorem permitted_sorted : permittedSorted := by
+  intro s x
+  apply List.Pairwise.sublist (permitted_sublist s x)
+  change ((inputsAt 0).map publicName).Pairwise (· < ·)
+  decide +kernel
+{{end}}

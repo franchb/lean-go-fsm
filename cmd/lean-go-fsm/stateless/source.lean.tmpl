@@ -39,4 +39,5 @@ def enabledTrigger (s : State) (i : Input) : Bool := enabled s (classify s i)
 
 def stepTrigger (s : State) (i : Input) : Result := stepResult s (classify s i)
 
+{{template "permitted-source" .}}
 end {{.Module}}{{end}}

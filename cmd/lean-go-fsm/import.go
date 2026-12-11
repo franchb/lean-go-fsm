@@ -61,6 +61,17 @@ func leanString(label string) string {
 	return b.String()
 }
 
+// Monomorphic byte lists carry the original UTF-8 labels across extraction.
+func leanLabelBytes(label string) string {
+	var b strings.Builder
+	for _, value := range []byte(label) {
+		fmt.Fprintf(&b, "(.cons %d ", value)
+	}
+	b.WriteString(".nil")
+	b.WriteString(strings.Repeat(")", len(label)))
+	return b.String()
+}
+
 func leanGuard(g stateless.Guard) string {
 	if len(g) == 0 {
 		return "true"
@@ -74,7 +85,7 @@ func leanGuard(g stateless.Guard) string {
 }
 
 var statelessTemplates = template.Must(template.New("stateless").Funcs(template.FuncMap{
-	"ctor": statelessConstructor, "quote": leanString, "guard": leanGuard,
+	"ctor": statelessConstructor, "quote": leanString, "guard": leanGuard, "labelBytes": leanLabelBytes,
 }).ParseFS(importFiles, "stateless/*.tmpl"))
 
 func importStateless(filename, factory, dest string) error {
