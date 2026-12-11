@@ -36,11 +36,14 @@ jobs:
         run: |
           go run ./cmd/lean-go-fsm fixtures examples/order/source/Order.lean > "$RUNNER_TEMP/order-fixtures.json"
           diff -u tests/consumer/checkout/testdata/order.json "$RUNNER_TEMP/order-fixtures.json"
+          go run ./cmd/lean-go-fsm fixtures --complete examples/order/source/Order.lean > "$RUNNER_TEMP/order-complete.json"
+          diff -u tests/consumer/checkout/testdata/order-complete.json "$RUNNER_TEMP/order-complete.json"
+          go test -tags fixturecheck -count=1 -run '^TestFlatFixture' ./cmd/lean-go-fsm
           bash tests/consumer/verify-typed-fixtures.sh
           go -C tests/consumer test -count=1 ./...
       - name: Import a looplab Go table and compare every state and event
         run: bash tests/looplab/verify.sh
-      - name: Compare an imported hierarchy with qmuntal/stateless
+      - name: Compare plain and byte-guarded hierarchies with qmuntal/stateless
         run: bash tests/stateless/verify.sh
       - name: Reject ambiguous and incomplete guard tables and test the repaired Go handler
         run: bash tests/approval/verify.sh

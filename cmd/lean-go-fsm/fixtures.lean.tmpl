@@ -3,14 +3,17 @@ import Lean
 
 open Lean LeanGoFsm @MODULE@
 
+private def includeRefused : Bool := @COMPLETE@
+
 private structure Row where
   source : State
   event : Event
   target : State
   actions : List Action
+  enabled : Bool
 
 -- A frontier stores one reversed path per newly discovered state. Extend each
--- path by every handled event, even when the destination was already visited.
+-- path once per selected event. Only handled events extend the frontier.
 private def exploreCases (seen : List State) (frontier : List (State × List Row)) :
     Nat → List (List Row)
   | 0 => []
@@ -21,11 +24,12 @@ private def exploreCases (seen : List State) (frontier : List (State × List Row
     let mut cases := #[]
     for (source, path) in frontier do
       for event in Fintype.elems do
-        if enabled source event then
+        let accepted := enabled source event
+        if includeRefused || accepted then
           let (target, actions) := step source event
-          let extended := ⟨source, event, target, actions⟩ :: path
+          let extended := ⟨source, event, target, actions, accepted⟩ :: path
           cases := cases.push extended.reverse
-          unless visited.contains target do
+          if accepted && !visited.contains target then
             visited := target :: visited
             next := next.push (target, extended)
     return cases.toList ++ exploreCases visited next.toList fuel
@@ -36,7 +40,8 @@ private def fixtures :=
 private def validFrom (s : State) : List Row → Bool
   | [] => true
   | row :: rest =>
-    row.source == s && enabled s row.event && decide (step s row.event = (row.target, row.actions)) &&
+    row.source == s && row.enabled == enabled s row.event &&
+      (includeRefused || row.enabled) && (rest.isEmpty || row.enabled) && decide (step s row.event = (row.target, row.actions)) &&
       validFrom row.target rest
 
 -- These checks reduce in the kernel on this model and the very cases written
@@ -44,21 +49,22 @@ private def validFrom (s : State) : List Row → Bool
 private theorem fixtures_replay : fixtures.all (validFrom initialState) = true := by decide +kernel
 
 private def covered (s : State) (e : Event) : Bool :=
-  fixtures.any fun rows => rows.any fun row => row.source == s && row.event == e
+  fixtures.any fun rows => rows.getLast?.any fun row => row.source == s && row.event == e
 
 private theorem fixtures_cover (s : State) (reachable : machine.Reachable s)
-    (e : Event) (handled : enabled s e = true) : covered s e = true := by
+    (e : Event) (selected : (includeRefused || enabled s e) = true) : covered s e = true := by
   have complete : machine.AllReachable (fun t =>
-      ∀ event ∈ Fintype.elems, enabled t event = true → covered t event = true) := by decide +kernel
-  exact complete s reachable e (Fintype.complete e) handled
+      ∀ event ∈ Fintype.elems, (includeRefused || enabled t event) = true → covered t event = true) := by decide +kernel
+  exact complete s reachable e (Fintype.complete e) selected
 
-private def rowJson (row : Row) : Json := Json.mkObj [
+private def rowJson (row : Row) : Json := Json.mkObj <|
+  (if includeRefused then [("enabled", toJson row.enabled)] else []) ++ [
   ("source", toJson (reprStr row.source)), ("event", toJson (reprStr row.event)),
   ("target", toJson (reprStr row.target)), ("actions", toJson (row.actions.map reprStr))]
 
 #eval show IO Unit from do
   let some output ← IO.getEnv "LEAN_GO_FSM_TABLE" | throw (IO.userError "missing export path")
   let suite := Json.mkObj [
-    ("schema", toJson "lean-go-fsm/fixtures/v1"), ("machine", toJson (`@MODULE@.machine).getPrefix.toString),
+    ("schema", toJson "@SCHEMA@"), ("machine", toJson (`@MODULE@.machine).getPrefix.toString),
     ("initial", toJson (reprStr initialState)), ("cases", toJson (fixtures.map (List.map rowJson)))]
   IO.FS.writeFile output (suite.pretty ++ "\n")

@@ -16,17 +16,32 @@ inductive Handler where
   | permit (target : String)
   | ignore
 
-def declarations : List ((String × String) × Handler) := [
+{{if .Guarded}}structure GuardedRow where
+  key : String × String
+  handler : Handler
+  eligible : UInt8 → Bool
+  route : Event
+
+def guardedRows : List GuardedRow := [
 {{- range $i, $r := .Declarations}}{{if $i}},{{end}}
-  (({{quote $r.Source}}, {{quote $r.Event}}), {{if $r.Target}}.permit {{quote $r.Target}}{{else}}.ignore{{end}}){{end}}]
+  ⟨({{quote $r.Source}}, {{quote $r.Event}}), {{if $r.Target}}.permit {{quote $r.Target}}{{else}}.ignore{{end}},
+    (fun {{if $r.Guard}}x{{else}}_{{end}} => {{guard $r.Guard}}), .Route{{$i}}⟩{{end}}]
+
+def declarations := guardedRows.map (fun r => (r.key, r.handler))
+{{else}}def declarations : List ((String × String) × Handler) := [
+{{- range $i, $r := .Declarations}}{{if $i}},{{end}}
+  (({{quote $r.Source}}, {{quote $r.Event}}), {{if $r.Target}}.permit {{quote $r.Target}}{{else}}.ignore{{end}}){{end}}]{{end}}
 
 def stateName : State → String
 {{- range .Leaves}}
   | .{{ctor .Name}} => {{quote .Name}}{{end}}
 
-def eventName : Event → String
+{{if .Guarded}}def inputKey : Input → String × UInt8
 {{- range .Events}}
-  | .{{ctor .}} => {{quote .}}{{end}}
+  | .{{ctor .}} x => ({{quote .}}, x){{end}}
+{{else}}def eventName : Event → String
+{{- range .Events}}
+  | .{{ctor .}} => {{quote .}}{{end}}{{end}}
 
 def nodeName : Node → String
 {{- range .Nodes}}
@@ -67,7 +82,7 @@ def entryAgreement : Prop :=
     ∀ other, Enters target other → other = leaf) ∧
   ∀ s : State, entry (stateName s) = some (stateName s)
 
-def nearestHandler (s e : String) :=
+{{if .Guarded}}{{template "guarded-contract" .}}{{else}}def nearestHandler (s e : String) :=
   (ancestors s).findSome? (fun owner => declarations.lookup (owner, e))
 
 def referenceStep (s e : String) :=
@@ -93,5 +108,5 @@ def traceAgreement : Prop := ∀ (s : State) (es : List Event),
   stateName actual.1 = wanted ∧ actual.2 = [] ∧
     (∀ n : Node, inState actual.1 n = (ancestors wanted).contains (nodeName n)) ∧
     (∀ e : Event, enabled actual.1 e = (nearestHandler wanted (eventName e)).isSome)
-
+{{end}}
 end {{.Module}}Contract

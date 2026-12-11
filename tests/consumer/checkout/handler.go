@@ -14,6 +14,11 @@ func NewHandler(deliver func(order.Action)) http.Handler {
 	mux := http.NewServeMux()
 	state := order.Initial()
 	var mu sync.Mutex
+	mux.HandleFunc("GET /state", func(w http.ResponseWriter, _ *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		fmt.Fprint(w, state)
+	})
 	for pattern, event := range map[string]order.Event{
 		"POST /pay":     order.EventPay(),
 		"POST /cancel":  order.EventCancel(),
