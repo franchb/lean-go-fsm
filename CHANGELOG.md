@@ -8,7 +8,11 @@ from the same tag or commit.
 
 ## Unreleased
 
-Merged to `main` after `v0.1.0-alpha.22`, not yet released:
+- Add reusable approval holds for Go commands with workflow-scoped decision tokens.
+
+## v0.1.0-alpha.23 (2026-12-10)
+
+Go services can now test their own handlers against Lean-checked conformance fixtures, import supported looplab and qmuntal/stateless machines, and resume hierarchical workflows after restart. [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.23)
 
 - feat(fixtures): export Lean-checked conformance cases for Go handlers ([#67](https://github.com/franchb/lean-go-fsm/pull/67))
 - feat(statechart): retain the connected parent during handshake retries ([#68](https://github.com/franchb/lean-go-fsm/pull/68))

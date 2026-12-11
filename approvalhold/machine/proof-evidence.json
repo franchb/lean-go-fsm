@@ -1,0 +1,89 @@
+{
+  "assurance": "Kernel-replayed source statements; extraction and Go execution remain tested and trusted.",
+  "claims": [
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "ApprovalHoldContract.decidedOnce",
+      "name": "ApprovalHoldProofs.decided_once",
+      "statement": "∀ (d : ApprovalHold.Data) (first : Bool) (future : List ApprovalHold.Input) (later : Bool), let after : Prod ApprovalHold.State ApprovalHold.Data := Prod.fst (Prod ApprovalHold.State ApprovalHold.Data) (List ApprovalHold.Action) (ApprovalHoldContract.observe ApprovalHold.State.Pending d (ApprovalHoldContract.decideHold first (ApprovalHold.Data.owner d) (ApprovalHold.Data.attempt d))); let last : Prod ApprovalHold.State ApprovalHold.Data := Prod.fst (Prod ApprovalHold.State ApprovalHold.Data) (List (List ApprovalHold.Action)) (ApprovalHoldContract.run (Prod.fst ApprovalHold.State ApprovalHold.Data after) (Prod.snd ApprovalHold.State ApprovalHold.Data after) future); Eq (Prod (Prod ApprovalHold.State ApprovalHold.Data) (List ApprovalHold.Action)) (ApprovalHoldContract.observe (Prod.fst ApprovalHold.State ApprovalHold.Data last) (Prod.snd ApprovalHold.State ApprovalHold.Data last) (ApprovalHoldContract.decideHold later (ApprovalHold.Data.owner d) (ApprovalHold.Data.attempt d))) (Prod.mk (Prod ApprovalHold.State ApprovalHold.Data) (List ApprovalHold.Action) last (List.nil ApprovalHold.Action))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "ApprovalHoldContract.resolve",
+      "name": "ApprovalHoldProofs.decision_spec",
+      "statement": "∀ (s : ApprovalHold.State) (d : ApprovalHold.Data) (approve : Bool) (owner : UInt64) (attempt : UInt64), Eq (Prod (Prod ApprovalHold.State ApprovalHold.Data) (List ApprovalHold.Action)) (ApprovalHoldContract.observe s d (ApprovalHoldContract.decideHold approve owner attempt)) (ite (Prod (Prod ApprovalHold.State ApprovalHold.Data) (List ApprovalHold.Action)) (And (Eq ApprovalHold.State s ApprovalHold.State.Pending) (And (Eq UInt64 owner (ApprovalHold.Data.owner d)) (Eq UInt64 attempt (ApprovalHold.Data.attempt d)))) (instDecidableAnd (Eq ApprovalHold.State s ApprovalHold.State.Pending) (And (Eq UInt64 owner (ApprovalHold.Data.owner d)) (Eq UInt64 attempt (ApprovalHold.Data.attempt d))) (ApprovalHold.instDecidableEqState s ApprovalHold.State.Pending) (instDecidableAnd (Eq UInt64 owner (ApprovalHold.Data.owner d)) (Eq UInt64 attempt (ApprovalHold.Data.attempt d)) (instDecidableEqUInt64 owner (ApprovalHold.Data.owner d)) (instDecidableEqUInt64 attempt (ApprovalHold.Data.attempt d)))) (Prod.mk (Prod ApprovalHold.State ApprovalHold.Data) (List ApprovalHold.Action) (Prod.mk ApprovalHold.State ApprovalHold.Data ApprovalHold.State.Idle d) (List.cons ApprovalHold.Action (ite ApprovalHold.Action (Eq Bool approve Bool.true) (instDecidableEqBool approve Bool.true) ApprovalHold.Action.Released ApprovalHold.Action.Withdrawn) (List.nil ApprovalHold.Action))) (Prod.mk (Prod ApprovalHold.State ApprovalHold.Data) (List ApprovalHold.Action) (Prod.mk ApprovalHold.State ApprovalHold.Data s d) (List.nil ApprovalHold.Action)))"
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "ApprovalHoldContract.foreignSilent",
+      "name": "ApprovalHoldProofs.foreign_silent",
+      "statement": "∀ (s : ApprovalHold.State) (d : ApprovalHold.Data) (owner : UInt64), Ne UInt64 owner (ApprovalHold.Data.owner d) → ∀ (future : List ApprovalHold.Input) (approve : Bool) (attempt : UInt64), let last : Prod ApprovalHold.State ApprovalHold.Data := Prod.fst (Prod ApprovalHold.State ApprovalHold.Data) (List (List ApprovalHold.Action)) (ApprovalHoldContract.run s d future); Eq (Prod (Prod ApprovalHold.State ApprovalHold.Data) (List ApprovalHold.Action)) (ApprovalHoldContract.observe (Prod.fst ApprovalHold.State ApprovalHold.Data last) (Prod.snd ApprovalHold.State ApprovalHold.Data last) (ApprovalHoldContract.decideHold approve owner attempt)) (Prod.mk (Prod ApprovalHold.State ApprovalHold.Data) (List ApprovalHold.Action) last (List.nil ApprovalHold.Action))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "ApprovalHoldContract.prepare",
+      "name": "ApprovalHoldProofs.prepare_spec",
+      "statement": "∀ (s : ApprovalHold.State) (d : ApprovalHold.Data), Eq (Prod (Prod ApprovalHold.State ApprovalHold.Data) (List ApprovalHold.Action)) (ApprovalHoldContract.observe s d ApprovalHold.Input.Prepare) (ite (Prod (Prod ApprovalHold.State ApprovalHold.Data) (List ApprovalHold.Action)) (Eq ApprovalHold.State s ApprovalHold.State.Pending) (ApprovalHold.instDecidableEqState s ApprovalHold.State.Pending) (Prod.mk (Prod ApprovalHold.State ApprovalHold.Data) (List ApprovalHold.Action) (Prod.mk ApprovalHold.State ApprovalHold.Data s d) (List.cons ApprovalHold.Action ApprovalHold.Action.Busy (List.nil ApprovalHold.Action))) (ite (Prod (Prod ApprovalHold.State ApprovalHold.Data) (List ApprovalHold.Action)) (LT.lt UInt64 instLTUInt64 (ApprovalHold.Data.attempt d) (OfNat.ofNat UInt64 18446744073709551615 (UInt64.instOfNat 18446744073709551615))) (UInt64.decLt (ApprovalHold.Data.attempt d) (OfNat.ofNat UInt64 18446744073709551615 (UInt64.instOfNat 18446744073709551615))) (Prod.mk (Prod ApprovalHold.State ApprovalHold.Data) (List ApprovalHold.Action) (Prod.mk ApprovalHold.State ApprovalHold.Data ApprovalHold.State.Pending (ApprovalHold.Data.mk (ApprovalHold.Data.owner d) (HAdd.hAdd UInt64 UInt64 UInt64 (instHAdd UInt64 instAddUInt64) (ApprovalHold.Data.attempt d) (OfNat.ofNat UInt64 1 (UInt64.instOfNat 1))))) (List.cons ApprovalHold.Action ApprovalHold.Action.Requested (List.nil ApprovalHold.Action))) (Prod.mk (Prod ApprovalHold.State ApprovalHold.Data) (List ApprovalHold.Action) (Prod.mk ApprovalHold.State ApprovalHold.Data s d) (List.cons ApprovalHold.Action ApprovalHold.Action.Exhausted (List.nil ApprovalHold.Action)))))"
+    },
+    {
+      "axioms": [],
+      "expected": "ApprovalHoldContract.restorePreserves",
+      "name": "ApprovalHoldProofs.restore_preserves",
+      "statement": "∀ (s : ApprovalHold.State) (d : ApprovalHold.Data) (future : List ApprovalHold.Input), ApprovalHoldContract.restorePreserves.match_1 (fun (x : Prod ApprovalHold.State ApprovalHold.Data) => Prop) (ApprovalHoldContract.restore (ApprovalHoldContract.save s d)) (fun (s' : ApprovalHold.State) => fun (d' : ApprovalHold.Data) => Eq (Prod (Prod ApprovalHold.State ApprovalHold.Data) (List (List ApprovalHold.Action))) (ApprovalHoldContract.run s' d' future) (ApprovalHoldContract.run s d future))"
+    }
+  ],
+  "contract_sha256": "9f5b3bf24316fce23f09aad00b92c48bbcb71bf77de1cbafcbc46781073497e1",
+  "generated_manifest_sha256": "9d5174109b77ce9ba83552da304c184d04e5b2d6364d5b5a038bc8f01e9166d0",
+  "generated_mode": "native",
+  "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+  "lean_version": "4.36.0",
+  "module": "ApprovalHold",
+  "project_inputs": {
+    "proof/ApprovalHoldContract.lean": "ade2fbee12f99d9c86b3cfe756cf23fffacea6cacf4c2fce0709d8b1d1dd6971",
+    "proof/ApprovalHoldProofs.lean": "91136c721150a08d2400447e87364d73e978a881a0bd566e1c8b4eca0bcd41df",
+    "source/ApprovalHold.lean": "ed2710b1295689a9080499150b6f4d3f4544dda00b5fa8862c7b23916f172f70",
+    "source/LeanGoFsm.lean": "15c0ac43060321d2407b5eacb6f06086d675fac4ef8d4f321761b97efbf743fc",
+    "source/LeanGoFsm/Completion.lean": "b5153110d44acdd6e917aab0840c667c96c9bbc38ded18b861009db96e124bab",
+    "source/LeanGoFsm/Core.lean": "044f4b5ebd4a326630f66973611d71ef4a0059fe382582322148ec0325c3dfa6",
+    "source/LeanGoFsm/DSL.lean": "3746fe5d164b2d36a2a4cc16f5662d62b467b6c59eb4720e76363a91cf32dcdd",
+    "source/LeanGoFsm/Deferral.lean": "d0aa9b7eedb74696b72c109ed043d91faa97e37b4abf1f028c6d070405deb30e",
+    "source/LeanGoFsm/Effects.lean": "565ef63bf17cd123614994301c044cc846ce1fb88d34009f08b299a8905a8131",
+    "source/LeanGoFsm/Explanation.lean": "ee9c20c29ce5d39f62c78c4c9d4f7fd5e5d6c0c54fe51ee4f881e8b9895d6b6e",
+    "source/LeanGoFsm/GuardedChoice.lean": "f6411a95fc73ff1291fbe3ad1084a1237c81b21a7c2a377298cca06a75bf7d29",
+    "source/LeanGoFsm/Inputs.lean": "3f0ac5043508635832e586c0ef5c6788af5868b1ef851422ec886a2edfa4df60",
+    "source/LeanGoFsm/Mailbox.lean": "6c397dc3f1203de06bea22d624b8888560a29f8168f5385a7c1d39c0c58467a9",
+    "source/LeanGoFsm/Migration.lean": "dc50aa7b9843141e00993d6932a87463490884ede1c3ab90da7de38a9bd00f5b",
+    "source/LeanGoFsm/OnChange.lean": "f3a857243ea6b633f08a7237843809ee6196c85b836034640b9d01b5b12b5d82",
+    "source/LeanGoFsm/ParallelCompletion.lean": "3299c2b51d7acef062fd78e9c0e2b7c29aad4c03397945a709cbcda800e4b21a",
+    "source/LeanGoFsm/Product.lean": "2bcdc87a00f969bfb0296d112a57b45b8a1448a11a84a751e5a0af006b29c541",
+    "source/LeanGoFsm/ProductTable.lean": "4c602a3ef1865b2803331f2b76eaeaf91af49efb019dd5ac43ffc5a431ae95ba",
+    "source/LeanGoFsm/Properties.lean": "c1c3ea1ff99b4215dff1e3e57d04da80ce07d01d247bfaa492d3bb4230291f00",
+    "source/LeanGoFsm/Raised.lean": "a2d7f8dfe8cebbbd6be64870b107a24a83683161d98ec40c8832581ef4a766d0",
+    "source/LeanGoFsm/Regions.lean": "1fc74afef9374dda85c71ae78f8c20463baf9032507dfe6d5ea5bc1ce43cd107",
+    "source/LeanGoFsm/Specialize.lean": "50531e2375e34ddff4dd267dfae133d5045a29f5c6e9f943454568f10d3a8894",
+    "source/LeanGoFsm/Statechart.lean": "40b7785d89628812fa4ccdec2a31cbee854a3ab990959c0a66335dde5a7434c0",
+    "source/LeanGoFsm/Subchart.lean": "dbf249672769d767174cfc031a99a2738f469e1f829582aef0c4c4c0e5ca35a6"
+  },
+  "roots": [
+    "ApprovalHold.initialState",
+    "ApprovalHold.stepInput",
+    "ApprovalHold.stepResult"
+  ],
+  "schema": "lean-go-proof-evidence/v3",
+  "tool_inputs": {
+    "producer/LeanGo/Proofs/Check.lean": "18424adfd8114a2d3ded2f064a4be53199d3c3f2b06b2da3ab73d9394c3b3fbd",
+    "producer/lean-toolchain": "582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a",
+    "tool/lean-go/pipeline": "0ab58ea43c0002036916072da849b4880bc297598e8a2ce6fd23fa79e62cf335",
+    "tool/lean-go/proofcheck": "1028c76cec315fee431dec9519cfdca41e8cc8898ca2b1ccd4e7db57efed1ad7"
+  }
+}
