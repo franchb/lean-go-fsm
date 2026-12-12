@@ -24,9 +24,42 @@
       "expected": "CheckoutContract.startup",
       "name": "CheckoutProofs.startup_agreement",
       "statement": "let result : Prod (LeanGoFsm.Statechart.Config CheckoutChart.Leaf CheckoutChart.Node (OfNat.ofNat Nat 0 (instOfNatNat 0))) (List CheckoutChart.Effect) := Prod.mk (LeanGoFsm.Statechart.Config CheckoutChart.Leaf CheckoutChart.Node (OfNat.ofNat Nat 0 (instOfNatNat 0))) (List CheckoutChart.Effect) (CheckoutContract.config (Checkout.Result.state Checkout.startResult)) (List.map Checkout.Action CheckoutChart.Effect CheckoutContract.effect (Checkout.Actions.toList (Checkout.Result.actions Checkout.startResult))); And (Eq (Prod (LeanGoFsm.Statechart.Config CheckoutChart.Leaf CheckoutChart.Node (OfNat.ofNat Nat 0 (instOfNatNat 0))) (List CheckoutChart.Effect)) result (LeanGoFsm.RaisedChart.start CheckoutChart.Leaf CheckoutChart.Node CheckoutChart.Input CheckoutChart.Audit CheckoutChart.Effect (OfNat.ofNat Nat 0 (instOfNatNat 0)) CheckoutChart.instDecidableEqNode CheckoutChart.checkout CheckoutChart.queueRank CheckoutChart.queue_decreases)) (And (Eq Checkout.State Checkout.initialState (Checkout.Result.state Checkout.startResult)) (LeanGoFsm.RaisedChart.Outcome CheckoutChart.Leaf CheckoutChart.Node CheckoutChart.Input CheckoutChart.Audit CheckoutChart.Effect (OfNat.ofNat Nat 0 (instOfNatNat 0)) CheckoutChart.instDecidableEqNode CheckoutChart.checkout (LeanGoFsm.CompletionChart.start CheckoutChart.Leaf CheckoutChart.Node CheckoutChart.Signal CheckoutChart.Op (OfNat.ofNat Nat 0 (instOfNatNat 0)) CheckoutChart.instDecidableEqNode CheckoutChart.workflow CheckoutChart.rank CheckoutChart.decreasing) result))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "Saga.Contract.complete",
+      "name": "Saga.Proofs.complete",
+      "statement": "∀ (confirmed : List String), Eq Saga.Rollback (Saga.run (Saga.fail confirmed) (List.reverse String confirmed)) (Saga.Rollback.mk (List.reverse String confirmed) (List.nil String))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "Saga.Contract.matchingOnly",
+      "name": "Saga.Proofs.matching_only",
+      "statement": "∀ (r : Saga.Rollback) (key : String), Ne (Option String) (List.head? String (Saga.Rollback.pending r)) (Option.some String key) → Eq Saga.Rollback (Saga.ack r key) r"
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "Saga.Contract.noDuplicate",
+      "name": "Saga.Proofs.no_duplicate",
+      "statement": "∀ (confirmed : List String) (keys : List String), List.Nodup String confirmed → List.Nodup String (Saga.Rollback.done (Saga.run (Saga.fail confirmed) keys))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "Saga.Contract.reverseOrder",
+      "name": "Saga.Proofs.reverse_order",
+      "statement": "∀ (confirmed : List String) (keys : List String), let r : Saga.Rollback := Saga.run (Saga.fail confirmed) keys; Eq (List String) (HAppend.hAppend (List String) (List String) (List String) (instHAppendOfAppend (List String) (List.instAppend String)) (Saga.Rollback.done r) (Saga.Rollback.pending r)) (List.reverse String confirmed)"
     }
   ],
-  "contract_sha256": "a99be0817dfe42339c44d8d5f735931fc5d7b1347477f2e4e5cde13d94e8f8f0",
+  "contract_sha256": "9cdf213b6349e0740220b4ea730de09e8b8c4345fa0800f4ce8d151b792ca2d4",
   "generated_manifest_sha256": "f26b7dc5af9de1eec03a5cf5a08aaedb6262b95f3670aa4e20c247d666607475",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
@@ -35,6 +68,8 @@
   "project_inputs": {
     "proof/CheckoutContract.lean": "5f7420f31c6442d10d138114f36be55d25eb27fc2e8c9911caf88e2472be7298",
     "proof/CheckoutProofs.lean": "df7172a9d7a8a60c327733d1292e9c37daa11456991328c17ae664488096cea8",
+    "proof/Saga.lean": "eb6d12c2dfa76342439a112c8e3ea7fc6b7bd828015a33f4963699b52db5a38b",
+    "proof/SagaProofs.lean": "36700638c6a702a806863487d222907194999d0895b6b320b2d9cee2607490b9",
     "source/Checkout.lean": "06c8187dc7819755bbab89098dedfcc6dd44048c3740b2982c99732bbcc5f8be",
     "source/CheckoutChart.lean": "2a7324f4db46b0d4243a269e4b35edd0e206a1315562f69f733badc4e297d1f2",
     "source/LeanGoFsm.lean": "2ab7564e18572f509e709ab9b6bc91f571186dca49da9a0916fddfe9767b536c",
