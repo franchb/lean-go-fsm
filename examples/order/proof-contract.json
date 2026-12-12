@@ -130,6 +130,14 @@
     {
       "theorem": "AdmissionDiscovery.Proofs.finite_drain",
       "expected": "AdmissionDiscovery.Contract.finiteDrain"
+    },
+    {
+      "theorem": "OrderUpgrade.Proofs.all_schedules",
+      "expected": "OrderUpgrade.Contract.continuation"
+    },
+    {
+      "theorem": "OrderUpgrade.Proofs.deadline_head",
+      "expected": "OrderUpgrade.Contract.firstDue"
     }
   ]
 }

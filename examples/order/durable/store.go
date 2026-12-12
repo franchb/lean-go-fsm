@@ -69,6 +69,7 @@ func (s *Store) Create(ctx context.Context, id string, cents int64) error {
 
 // Snapshot is the committed order and its transition version.
 type Snapshot struct {
+	Schema  int // Storage envelope version, independent of the transition version.
 	State   order.State
 	Version int64
 	Amount  Amount
@@ -85,7 +86,7 @@ func load(ctx context.Context, db queryer, id string) (Snapshot, error) {
 	if err != nil {
 		return Snapshot{}, err
 	}
-	if err := json.Unmarshal(raw, &snap.State); err != nil {
+	if err := decode(raw, &snap); err != nil {
 		return Snapshot{}, err
 	}
 	return snap, nil
@@ -128,7 +129,7 @@ func (s *Store) applyExpected(ctx context.Context, tx *sql.Tx, id string, expect
 
 func (s *Store) applySnapshot(ctx context.Context, tx *sql.Tx, id string, old Snapshot, event order.Event) (sqliteoutbox.CommandDecision, error) {
 	next, actions := order.Step(old.State, event)
-	snapshot, err := json.Marshal(next)
+	snapshot, err := encode(next, old.Amount.Cents, old.Schema)
 	if err != nil {
 		return sqliteoutbox.CommandDecision{}, err
 	}
@@ -171,16 +172,15 @@ func (s *Store) ConsumeAny(ctx context.Context) (sqliteoutbox.Admission, bool, e
 }
 
 func (s *Store) dispatch(ctx context.Context, tx *sql.Tx, a sqliteoutbox.Admission) (sqliteoutbox.CommandDecision, error) {
-	for _, event := range []order.Event{order.EventPay(), order.EventShip(), order.EventDeliver(), order.EventCancel(), order.EventRefund()} {
-		if event.String() == a.Input {
-			old, err := load(ctx, tx, a.InstanceID)
-			if err != nil {
-				return sqliteoutbox.CommandDecision{}, err
-			}
-			return s.applySnapshot(ctx, tx, a.InstanceID, old, event)
-		}
+	event, err := parseEvent(a.Input)
+	if err != nil {
+		return sqliteoutbox.CommandDecision{}, err
 	}
-	return sqliteoutbox.CommandDecision{}, fmt.Errorf("unknown order command %q", a.Input)
+	old, err := load(ctx, tx, a.InstanceID)
+	if err != nil {
+		return sqliteoutbox.CommandDecision{}, err
+	}
+	return s.applySnapshot(ctx, tx, a.InstanceID, old, event)
 }
 
 // LookupCommand polls a pending admission or committed receipt by order and command ID.

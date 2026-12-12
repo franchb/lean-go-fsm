@@ -15,3 +15,9 @@ Pass the complete delivery key to the processor, scoped to this order database. 
 The Lean proofs cover the model's transition and action order. Go integration tests cover SQLite persistence, rollback, delivery and the example payment processor. [Order proofs](../proof/OrderProofs.lean) · [Rollback test](rollback_test.go)
 
 Workers can also resume incoming commands using only the database path. Call `Store.ConsumeAny(ctx)` until it returns an empty result. Each transaction discovers an order and consumes its oldest pending command. If the transaction fails, its command remains pending. After dispatch, `Outbox.DeliverAny` processes the committed effect intents.
+
+### Upgrade with pending work
+
+After retiring alpha.25 writers, call `Store.Upgrade(ctx, id)` once per order. This validates all queued event names and moves the generated control snapshot into a schema 2 envelope with its amount. Readers accept both formats and subsequent transitions preserve the selected format. An unsupported command or failed transaction leaves the original snapshot intact. An old binary cannot read schema 2.
+
+The migration changes only the snapshot column. The [Lean model](../proof/OrderUpgrade.lean) compares every finite schedule of command dispatch and deadline delivery. The [consumer test](../../../tests/consumer/order_upgrade_test.go) checks the persisted FIFO, receipts, pending effects and two original timer tokens at the same due tick.
