@@ -3,10 +3,40 @@
   "source_dir": "source",
   "proof_dir": "proof",
   "module": "Checkout",
-  "roots": ["Checkout.stepResult", "Checkout.initialState", "Checkout.startResult", "Checkout.enabled"],
+  "roots": [
+    "Checkout.stepResult",
+    "Checkout.initialState",
+    "Checkout.startResult",
+    "Checkout.enabled"
+  ],
   "claims": [
-    {"theorem": "CheckoutProofs.startup_agreement", "expected": "CheckoutContract.startup"},
-    {"theorem": "CheckoutProofs.macrostep_agreement", "expected": "CheckoutContract.macrostepAgreement"},
-    {"theorem": "CheckoutProofs.audit_before_cancel", "expected": "CheckoutContract.auditBeforeCancel"}
+    {
+      "theorem": "CheckoutProofs.startup_agreement",
+      "expected": "CheckoutContract.startup"
+    },
+    {
+      "theorem": "CheckoutProofs.macrostep_agreement",
+      "expected": "CheckoutContract.macrostepAgreement"
+    },
+    {
+      "theorem": "CheckoutProofs.audit_before_cancel",
+      "expected": "CheckoutContract.auditBeforeCancel"
+    },
+    {
+      "theorem": "Saga.Proofs.reverse_order",
+      "expected": "Saga.Contract.reverseOrder"
+    },
+    {
+      "theorem": "Saga.Proofs.no_duplicate",
+      "expected": "Saga.Contract.noDuplicate"
+    },
+    {
+      "theorem": "Saga.Proofs.matching_only",
+      "expected": "Saga.Contract.matchingOnly"
+    },
+    {
+      "theorem": "Saga.Proofs.complete",
+      "expected": "Saga.Contract.complete"
+    }
   ]
 }
