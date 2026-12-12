@@ -18,7 +18,7 @@ roots = ["ConnectionChart", "Connection"]
 [[lean_lib]]
 name = "OrderProofs"
 srcDir = "examples/order/proof"
-roots = ["OrderContract", "OrderProofs", "CommandReceipts", "CommandReceiptContract", "CommandReceiptProofs", "DurableAdmission", "DurableAdmissionProofs", "OrderOutcomes", "OrderOutcomeProofs", "AdmissionDiscovery", "AdmissionDiscoveryProofs", "OrderUpgrade", "OrderUpgradeProofs", "OrderJournal", "OrderJournalProofs", "OrderTemporal", "OrderTemporalProofs"]
+roots = ["OrderContract", "OrderProofs", "CommandReceipts", "CommandReceiptContract", "CommandReceiptProofs", "DurableAdmission", "DurableAdmissionProofs", "OrderOutcomes", "OrderOutcomeProofs", "AdmissionDiscovery", "AdmissionDiscoveryProofs", "OrderUpgrade", "OrderUpgradeProofs", "OrderJournal", "OrderJournalProofs", "OrderTemporal", "OrderTemporalProofs", "OrderConformance", "OrderConformanceProofs"]
 
 [[lean_lib]]
 name = "ConnectionProofs"

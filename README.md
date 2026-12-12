@@ -482,6 +482,37 @@ go -C tests/consumer test -count=1 ./checkout
 
 Each case in `lean-go-fsm/fixtures/v3` uses the same row fields as v2. Its final two rows exercise an ordered pair of commands. Either can be refused. Lean checks that the setup starts at the initial state and uses only handled commands, that every row matches the model's acceptance, successor and ordered actions, and that every reachable state has a case for every ordered pair of declared events. The order export has 150 cases (6 states × 5 first commands × 5 second commands). From `Created`, the checkout handler must return HTTP 409 for `Ship`, then accept `Pay`, enter `Paid` and deliver `Charge`. [Checkout replay and mutation test](tests/consumer/checkout/handler_test.go)
 
+### Use the Go conformance SDK
+
+A Go team can commit the complete v2 file and import [fsmtest](fsmtest) in its tests. The package uses only the standard library. Give it the expected machine, initial state and **all** declared event names, including events the handler always refuses. A missing event column, a broken setup path or an inconsistent decision then fails before the handler runs.
+
+```go
+func TestCheckout(t *testing.T) {
+    data, err := os.ReadFile("testdata/order-complete.json")
+    if err != nil {
+        t.Fatal(err)
+    }
+    spec, err := fsmtest.Parse(data, "Order", "Order.State.Created",
+        "Order.Event.Pay", "Order.Event.Ship", "Order.Event.Deliver",
+        "Order.Event.Cancel", "Order.Event.Refund")
+    if err != nil {
+        t.Fatal(err)
+    }
+    fsmtest.Check(t, spec, httpAdapter,
+        fsmtest.AllTransitions(), fsmtest.RefusedCommands(), fsmtest.ConcurrentCommands())
+    fsmtest.Check(t, spec, sqliteAdapter, fsmtest.RestartAndRetry())
+}
+```
+
+Each [adapter factory](tests/consumer/checkout/sdk_test.go) receives a fresh subtest. Return an `fsmtest.Adapter` whose `Send(id, event)` reports acceptance and whose `Observe()` reads the state and cumulative ordered action log. Report an ordinary refusal as `false, nil`. For retry tests, `Restart()` must reopen the same persisted instance. The runner compares observations before and after reopening, repeats the final command with its original ID and checks the decision and log again. The SQLite adapter also checks receipt identity and version.
+
+```sh
+go -C tests/consumer test -race -count=1 -run SDK ./checkout
+go -C tests/consumer test -run 'TestCheckoutSDK/refused/Order.State.Created/Order.Event.Ship' ./checkout
+```
+
+For concurrent tests, two goroutines send distinct IDs after each setup. The two decisions, final state and action log must match a serial order consistent with completed calls. Order exercises 150 event pairs, 10 handled cases, 20 refusals and 30 restarts. The [Lean contract](examples/order/proof/OrderConformance.lean) covers selection and both serial lookups for a complete table, plus same-ID retry on a restored committed mailbox. The Go tests sample schedules and exercise actual storage. Use the original checked export, since the parser cannot authenticate a modified model.
+
 ### Test payload guards and effect arguments
 
 ```sh

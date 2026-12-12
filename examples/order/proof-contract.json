@@ -166,6 +166,22 @@
     {
       "theorem": "OrderTemporal.Proofs.complete",
       "expected": "OrderTemporal.Contract.complete"
+    },
+    {
+      "theorem": "OrderConformance.Proofs.partition",
+      "expected": "OrderConformance.Contract.partition"
+    },
+    {
+      "theorem": "OrderConformance.Proofs.races",
+      "expected": "OrderConformance.Contract.races"
+    },
+    {
+      "theorem": "OrderConformance.Proofs.size",
+      "expected": "OrderConformance.Contract.size"
+    },
+    {
+      "theorem": "OrderConformance.Proofs.retry",
+      "expected": "OrderConformance.Contract.retry"
     }
   ]
 }
