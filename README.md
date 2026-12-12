@@ -694,3 +694,7 @@ Go tests exercise the hand-written runner, migration and replay helpers, snapsho
 ## Ragel or lean-go-fsm?
 
 Ragel can recognize wire formats and drive event-based workflows. With lean-go-fsm, you can state a rule separately from the transition table and have Lean recheck it whenever the table changes. In the order example, every `Refund` action in a run from the initial state must have an earlier `Charge`. A Go service can also use Ragel to decode messages and pass typed events to lean-go-fsm. [Ragel vs lean-go-fsm](docs/ragel-vs-lean-go-fsm.md) walks through this choice and the cost of maintaining the proofs.
+
+### Run the checkout reference service
+
+[Start a checkout service](examples/checkout/service/README.md) with SQLite or PostgreSQL, durable HTTP receipts, queue metrics and an independent processor simulator. The recovery drill kills the worker after charge and refund and checks the stable retry keys. See the [shared store and typed replies](workflow/README.md), [upgrade report](migration/README.md), [typed workflow links](workflowmsg/README.md) and [eventual progress checks](temporal/README.md).
