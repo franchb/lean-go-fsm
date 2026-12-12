@@ -104,6 +104,9 @@ jq -e '
 module=github.com/franchb/lean-go-fsm
 go mod edit -replace="$module=$repo"
 mkdir durable
-sed "s|$module/examples/order/machine|example.org/orders/machine|" "$repo/examples/order/durable/store.go" > durable/store.go
+for file in "$repo"/examples/order/durable/*.go; do
+  [[ "$file" == *_test.go ]] && continue
+  sed "s|$module/examples/order/machine|example.org/orders/machine|" "$file" > "durable/${file##*/}"
+done
 cp "$repo/tests/consumer/testdata/silentorder/receipt_test.go" .
 go test -mod=mod -count=1 -run '^TestSilentCommandReceipt$' .
