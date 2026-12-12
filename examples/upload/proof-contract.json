@@ -88,6 +88,14 @@
     {
       "theorem": "UploadProofs.rejection_is_quiet",
       "expected": "UploadContract.rejectionIsQuiet"
+    },
+    {
+      "theorem": "UploadReceipts.Proofs.fresh_dispatch",
+      "expected": "UploadReceipts.Contract.fresh"
+    },
+    {
+      "theorem": "UploadReceipts.Proofs.stable_retry",
+      "expected": "UploadReceipts.Contract.stable"
     }
   ]
 }
