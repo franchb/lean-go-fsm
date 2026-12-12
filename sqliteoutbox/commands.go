@@ -25,7 +25,7 @@ var ErrCommandReuse = errors.New("command ID reused with different input")
 func (s *Queue[T]) ApplyOnce(ctx context.Context, instanceID, commandID, input string, apply func(*sql.Tx) (int64, error)) (int64, error) {
 	return s.applyOnce(ctx, instanceID, commandID, input, func(tx *sql.Tx) (receiptResult, error) {
 		v, err := apply(tx)
-		return receiptResult{v, OutcomeUnknown}, err
+		return receiptResult{version: v, outcome: OutcomeUnknown}, err
 	})
 }
 
@@ -75,6 +75,6 @@ func (s *Queue[T]) applyOnce(ctx context.Context, instanceID, commandID, input s
 }
 
 func recordReceipt(ctx context.Context, tx *sql.Tx, instanceID, commandID, input string, result receiptResult) error {
-	_, err := tx.ExecContext(ctx, "INSERT INTO command_receipts(upload_id, command_id, input, version, outcome) VALUES (?, ?, ?, ?, ?)", instanceID, commandID, input, result.version, result.outcome)
+	_, err := tx.ExecContext(ctx, "INSERT INTO command_receipts(upload_id, command_id, input, version, outcome, reason) VALUES (?, ?, ?, ?, ?, ?)", instanceID, commandID, input, result.version, result.outcome, result.reason)
 	return err
 }

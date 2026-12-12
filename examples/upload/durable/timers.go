@@ -42,7 +42,8 @@ func (s *Store) FireDue(ctx context.Context) (bool, error) {
 		consumed = true
 		input := machine.InputTimeout(attempt)
 		if machine.EnabledInput(old.Session.State, old.Session.Data, input) {
-			return s.advance(ctx, tx, id, old, input)
+			_, err := s.advance(ctx, tx, id, old, input)
+			return err
 		}
 		return nil
 	})

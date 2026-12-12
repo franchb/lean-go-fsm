@@ -13,13 +13,45 @@
     "Deploy.explainInput"
   ],
   "claims": [
-    {"theorem": "DeployProofs.prepare_holds_source", "expected": "DeployContract.prepare"},
-    {"theorem": "DeployProofs.held_until_decision", "expected": "DeployContract.heldUntilDecision"},
-    {"theorem": "DeployProofs.commit_once", "expected": "DeployContract.commitOnce"},
-    {"theorem": "DeployProofs.cancel_keeps_source", "expected": "DeployContract.cancelKeepsSource"},
-    {"theorem": "DeployProofs.decided_token_retired", "expected": "DeployContract.decidedTokenRetired"},
-    {"theorem": "DeployProofs.stale_token_silent", "expected": "DeployContract.staleTokenSilent"},
-    {"theorem": "DeployProofs.explanation_erases", "expected": "DeployContract.explanationErases"},
-    {"theorem": "DeployProofs.restore_preserves", "expected": "DeployContract.restorePreserves"}
+    {
+      "theorem": "DeployProofs.prepare_holds_source",
+      "expected": "DeployContract.prepare"
+    },
+    {
+      "theorem": "DeployProofs.held_until_decision",
+      "expected": "DeployContract.heldUntilDecision"
+    },
+    {
+      "theorem": "DeployProofs.commit_once",
+      "expected": "DeployContract.commitOnce"
+    },
+    {
+      "theorem": "DeployProofs.cancel_keeps_source",
+      "expected": "DeployContract.cancelKeepsSource"
+    },
+    {
+      "theorem": "DeployProofs.decided_token_retired",
+      "expected": "DeployContract.decidedTokenRetired"
+    },
+    {
+      "theorem": "DeployProofs.stale_token_silent",
+      "expected": "DeployContract.staleTokenSilent"
+    },
+    {
+      "theorem": "DeployProofs.explanation_erases",
+      "expected": "DeployContract.explanationErases"
+    },
+    {
+      "theorem": "DeployProofs.restore_preserves",
+      "expected": "DeployContract.restorePreserves"
+    },
+    {
+      "theorem": "WorkflowMessages.Proofs.causal",
+      "expected": "WorkflowMessages.Contract.causal"
+    },
+    {
+      "theorem": "WorkflowMessages.Proofs.redelivery",
+      "expected": "WorkflowMessages.Contract.once"
+    }
   ]
 }

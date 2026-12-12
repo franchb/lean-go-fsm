@@ -148,9 +148,27 @@
       "expected": "UploadContract.wrongAck",
       "name": "UploadProofs.wrong_ack_ignored",
       "statement": "∀ (s : Upload.State) (d : Upload.Data) (p : UInt32) (t : UInt64), Or (Ne UInt32 p (Upload.Data.part d)) (Ne UInt64 t (Upload.Data.attempt d)) → UploadContract.unchanged s d (Upload.Input.Ack p t)"
+    },
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "UploadReceipts.Contract.fresh",
+      "name": "UploadReceipts.Proofs.fresh_dispatch",
+      "statement": "∀ (s : UploadReceipts.Store) (id : String) (i : Upload.Input), Eq (Option UploadReceipts.Receipt) (UploadReceipts.Store.receipts s id) (Option.none UploadReceipts.Receipt) → let res : Prod UploadReceipts.Store (Option UploadReceipts.Receipt) := UploadReceipts.apply s id i; let step : Upload.InputResult := Upload.stepInput (UploadReceipts.Store.state s) (UploadReceipts.Store.data s) i; And (Eq Upload.State (UploadReceipts.Store.state (Prod.fst UploadReceipts.Store (Option UploadReceipts.Receipt) res)) (Upload.InputResult.state step)) (And (Eq Upload.Data (UploadReceipts.Store.data (Prod.fst UploadReceipts.Store (Option UploadReceipts.Receipt) res)) (Upload.InputResult.data step)) (And (Eq Nat (UploadReceipts.Store.version (Prod.fst UploadReceipts.Store (Option UploadReceipts.Receipt) res)) (HAdd.hAdd Nat Nat Nat (instHAdd Nat instAddNat) (UploadReceipts.Store.version s) (OfNat.ofNat Nat 1 (instOfNatNat 1)))) (And (Eq (List Upload.Effect) (UploadReceipts.Store.effects (Prod.fst UploadReceipts.Store (Option UploadReceipts.Receipt) res)) (HAppend.hAppend (List Upload.Effect) (List Upload.Effect) (List Upload.Effect) (instHAppendOfAppend (List Upload.Effect) (List.instAppend Upload.Effect)) (UploadReceipts.Store.effects s) (UploadContract.emittedEffects (UploadReceipts.Store.state s) (UploadReceipts.Store.data s) i))) (∀ (code : Upload.RejectionReason), Iff (Eq (Option UploadReceipts.Receipt) (UploadReceipts.Store.receipts (Prod.fst UploadReceipts.Store (Option UploadReceipts.Receipt) res) id) (Option.some UploadReceipts.Receipt (UploadReceipts.Receipt.mk i (HAdd.hAdd Nat Nat Nat (instHAdd Nat instAddNat) (UploadReceipts.Store.version s) (OfNat.ofNat Nat 1 (instOfNatNat 1))) code))) (UploadContract.reasonApplies (UploadReceipts.Store.state s) (UploadReceipts.Store.data s) i code)))))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "UploadReceipts.Contract.stable",
+      "name": "UploadReceipts.Proofs.stable_retry",
+      "statement": "∀ (s : UploadReceipts.Store) (id : String) (i : Upload.Input) (later : List (Prod String Upload.Input)), Eq (Option UploadReceipts.Receipt) (UploadReceipts.Store.receipts s id) (Option.none UploadReceipts.Receipt) → let after : UploadReceipts.Store := UploadReceipts.run (Prod.fst UploadReceipts.Store (Option UploadReceipts.Receipt) (UploadReceipts.apply s id i)) later; And (Eq (Prod UploadReceipts.Store (Option UploadReceipts.Receipt)) (UploadReceipts.apply after id i) (Prod.mk UploadReceipts.Store (Option UploadReceipts.Receipt) after (Option.some UploadReceipts.Receipt (UploadReceipts.Receipt.mk i (HAdd.hAdd Nat Nat Nat (instHAdd Nat instAddNat) (UploadReceipts.Store.version s) (OfNat.ofNat Nat 1 (instOfNatNat 1))) (Upload.rejectionReason (UploadReceipts.Store.state s) (UploadReceipts.Store.data s) i))))) (∀ (other : Upload.Input), Ne Upload.Input other i → Eq (Prod UploadReceipts.Store (Option UploadReceipts.Receipt)) (UploadReceipts.apply after id other) (Prod.mk UploadReceipts.Store (Option UploadReceipts.Receipt) after (Option.none UploadReceipts.Receipt)))"
     }
   ],
-  "contract_sha256": "7f8f6259a53e792c33d338986181c305c79f866fcff23d9d5ece34d3530d09d6",
+  "contract_sha256": "0179f52a408c4dc17d039e2e6007d1a2c3f24adebb13330fbb98f4a7bc5c805d",
   "generated_manifest_sha256": "f644e3f23a216c519aaa6a7d6af3b8bdcc19b5fb460cefcb63165c8ef9d4f2f3",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
@@ -163,6 +181,8 @@
     "proof/UploadMigration.lean": "e9b16d3f536b9e6fb3200749beabf287829b47d9d0366ca661c49ed89ed643a4",
     "proof/UploadMigrationProofs.lean": "f06a420686d5bfff4ab6220b57c75e88c6096c5bd6aeea17db2673e9fd8ae4c9",
     "proof/UploadProofs.lean": "d613a70fa351ab6c2a905c045f4c5acbcfaa84afa67b2ae2201102391ce1758e",
+    "proof/UploadReceiptProofs.lean": "65f3c35cfab5ed52284ead97b3a51b022a07149fad43635ee2f4461521332c58",
+    "proof/UploadReceipts.lean": "255c5ba076ef6cc68dce93b3779a5bbbc1ec0279000f911a315fa23bf5be13c3",
     "source/LeanGoFsm.lean": "2ab7564e18572f509e709ab9b6bc91f571186dca49da9a0916fddfe9767b536c",
     "source/LeanGoFsm/Completion.lean": "d5a27dc4c10947c379cf6605ea88cd3956ab645117be14401b43ccdb49c17ce8",
     "source/LeanGoFsm/Core.lean": "044f4b5ebd4a326630f66973611d71ef4a0059fe382582322148ec0325c3dfa6",

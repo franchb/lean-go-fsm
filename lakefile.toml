@@ -33,7 +33,7 @@ roots = ["UploadChart", "Upload", "Upload.Fixtures", "Upload.Fixtures.Reasons"]
 [[lean_lib]]
 name = "UploadProofs"
 srcDir = "examples/upload/proof"
-roots = ["UploadContract", "UploadProofs", "LegacyUploadChart", "LegacyUpload", "UploadMigration", "UploadMigrationProofs"]
+roots = ["UploadContract", "UploadProofs", "LegacyUploadChart", "LegacyUpload", "UploadMigration", "UploadMigrationProofs", "UploadReceipts", "UploadReceiptProofs"]
 
 [[lean_lib]]
 name = "Rollout"
@@ -53,7 +53,7 @@ roots = ["CheckoutChart", "Checkout"]
 [[lean_lib]]
 name = "CheckoutProofs"
 srcDir = "examples/checkout/proof"
-roots = ["CheckoutContract", "CheckoutProofs"]
+roots = ["CheckoutContract", "CheckoutProofs", "Saga", "SagaProofs"]
 
 [[lean_exe]]
 name = "uploadOracle"
@@ -123,7 +123,7 @@ srcDir = "examples/deploy/source"
 [[lean_lib]]
 name = "DeployProofs"
 srcDir = "examples/deploy/proof"
-roots = ["DeployContract", "DeployProofs"]
+roots = ["DeployContract", "DeployProofs", "WorkflowMessages", "WorkflowMessagesProofs"]
 
 [[lean_lib]]
 name = "ApprovalHold"
