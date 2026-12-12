@@ -49,6 +49,18 @@
     {
       "theorem": "Ports.Proofs.causal",
       "expected": "Ports.Contract.causal"
+    },
+    {
+      "theorem": "CheckoutService.Proofs.confirmed",
+      "expected": "CheckoutService.Contract.confirmed"
+    },
+    {
+      "theorem": "CheckoutService.Proofs.reverse",
+      "expected": "CheckoutService.Contract.reverse"
+    },
+    {
+      "theorem": "CheckoutService.Proofs.matching",
+      "expected": "CheckoutService.Contract.matching"
     }
   ]
 }
