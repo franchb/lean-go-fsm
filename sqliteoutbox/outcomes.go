@@ -21,30 +21,39 @@ const (
 type CommandDecision struct {
 	Version  int64
 	Accepted bool
+	Reason   string // Optional stable public code for a refusal.
 }
 
 type receiptResult struct {
 	version int64
 	outcome CommandOutcome
+	reason  string
 }
 
 func (d CommandDecision) receipt() receiptResult {
 	if d.Accepted {
-		return receiptResult{d.Version, OutcomeAccepted}
+		return receiptResult{d.Version, OutcomeAccepted, d.Reason}
 	}
-	return receiptResult{d.Version, OutcomeRefused}
+	return receiptResult{d.Version, OutcomeRefused, d.Reason}
 }
 
 const outcomeColumn = `outcome TEXT NOT NULL DEFAULT 'unknown' CHECK(outcome IN ('unknown','accepted','refused'))`
 
+const reasonColumn = "reason TEXT NOT NULL DEFAULT '' CHECK(reason = '' OR outcome = 'refused')"
+
 func migrateOutcomes(tx *sql.Tx) error {
-	var exists bool
-	if err := tx.QueryRow(`SELECT EXISTS (SELECT 1 FROM pragma_table_info('command_receipts')
-		WHERE name = 'outcome')`).Scan(&exists); err != nil || exists {
-		return err
+	for _, col := range []struct{ name, decl string }{{"outcome", outcomeColumn}, {"reason", reasonColumn}} {
+		var exists bool
+		if err := tx.QueryRow("SELECT EXISTS (SELECT 1 FROM pragma_table_info('command_receipts') WHERE name = ?)", col.name).Scan(&exists); err != nil {
+			return err
+		}
+		if !exists {
+			if _, err := tx.Exec("ALTER TABLE command_receipts ADD COLUMN " + col.decl); err != nil {
+				return err
+			}
+		}
 	}
-	_, err := tx.Exec("ALTER TABLE command_receipts ADD COLUMN " + outcomeColumn)
-	return err
+	return nil
 }
 
 // LookupCommand polls by ID without registering or dispatching work. A missing
@@ -58,12 +67,12 @@ func lookupCommand(ctx context.Context, db interface {
 }, instanceID, commandID string) (Admission, bool, error) {
 	a := Admission{InstanceID: instanceID, CommandID: commandID}
 	err := db.QueryRowContext(ctx, `SELECT COALESCE(a.sequence,0), COALESCE(r.input,a.input),
-		r.version IS NOT NULL, COALESCE(r.version,0), COALESCE(r.outcome,'pending')
+		r.version IS NOT NULL, COALESCE(r.version,0), COALESCE(r.outcome,'pending'), COALESCE(r.reason,'')
 		FROM (SELECT ? AS upload_id, ? AS command_id) k
 		LEFT JOIN command_admissions a USING (upload_id,command_id)
 		LEFT JOIN command_receipts r USING (upload_id,command_id)
 		WHERE a.sequence IS NOT NULL OR r.version IS NOT NULL`, instanceID, commandID).
-		Scan(&a.Sequence, &a.Input, &a.Committed, &a.Version, &a.Outcome)
+		Scan(&a.Sequence, &a.Input, &a.Committed, &a.Version, &a.Outcome, &a.Reason)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Admission{}, false, nil
 	}
