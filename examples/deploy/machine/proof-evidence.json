@@ -64,9 +64,29 @@
       "expected": "DeployContract.staleTokenSilent",
       "name": "DeployProofs.stale_token_silent",
       "statement": "∀ (t : UInt64) (s : Deploy.State) (d : Deploy.Data), DeployContract.Retired t d → ∀ (inputs : List Deploy.Input), let last : DeployContract.Session := Prod.fst DeployContract.Session (List (List Deploy.Effect)) (DeployContract.runFrom s d inputs); And (Eq (Prod DeployContract.Session (List Deploy.Effect)) (DeployContract.observe (Prod.fst Deploy.State Deploy.Data last) (Prod.snd Deploy.State Deploy.Data last) (Deploy.Input.Approve t)) (Prod.mk DeployContract.Session (List Deploy.Effect) last (List.nil Deploy.Effect))) (And (Eq (Prod DeployContract.Session (List Deploy.Effect)) (DeployContract.observe (Prod.fst Deploy.State Deploy.Data last) (Prod.snd Deploy.State Deploy.Data last) (Deploy.Input.Cancel t)) (Prod.mk DeployContract.Session (List Deploy.Effect) last (List.nil Deploy.Effect))) (And (Eq Bool (Deploy.enabledInput (Prod.fst Deploy.State Deploy.Data last) (Prod.snd Deploy.State Deploy.Data last) (Deploy.Input.Approve t)) Bool.false) (Eq Bool (Deploy.enabledInput (Prod.fst Deploy.State Deploy.Data last) (Prod.snd Deploy.State Deploy.Data last) (Deploy.Input.Cancel t)) Bool.false)))"
+    },
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "WorkflowMessages.Contract.causal",
+      "name": "WorkflowMessages.Proofs.causal",
+      "statement": "∀ (s : WorkflowMessages.Inbox) (k : String), Ne WorkflowMessages.Inbox (WorkflowMessages.consume s k) s → Exists WorkflowMessages.Message (fun (m : WorkflowMessages.Message) => And (Eq (Option WorkflowMessages.Message) (WorkflowMessages.Inbox.sent s k) (Option.some WorkflowMessages.Message m)) (And (Eq String k (WorkflowMessages.Message.key m)) (And (Eq String (WorkflowMessages.Message.receiver m) (WorkflowMessages.Inbox.run s)) (And (Membership.mem String (List String) (List.instMembership String) (WorkflowMessages.Inbox.admitted s) k) (And (Not (Membership.mem String (List String) (List.instMembership String) (WorkflowMessages.Inbox.applied s) k)) (And (∀ (p : String), Eq (Option String) (WorkflowMessages.Message.predecessor m) (Option.some String p) → Membership.mem String (List String) (List.instMembership String) (WorkflowMessages.Inbox.applied s) p) (And (Eq (List String) (WorkflowMessages.Inbox.applied (WorkflowMessages.consume s k)) (HAppend.hAppend (List String) (List String) (List String) (instHAppendOfAppend (List String) (List.instAppend String)) (WorkflowMessages.Inbox.applied s) (List.cons String k (List.nil String)))) (Eq (List Deploy.Action) (WorkflowMessages.Inbox.effects (WorkflowMessages.consume s k)) (HAppend.hAppend (List Deploy.Action) (List Deploy.Action) (List Deploy.Action) (instHAppendOfAppend (List Deploy.Action) (List.instAppend Deploy.Action)) (WorkflowMessages.Inbox.effects s) (Prod.snd Deploy.State (List Deploy.Action) (Deploy.step (WorkflowMessages.Inbox.state s) (WorkflowMessages.Message.event m))))))))))))"
+    },
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "WorkflowMessages.Contract.once",
+      "name": "WorkflowMessages.Proofs.redelivery",
+      "statement": "∀ (s : WorkflowMessages.Inbox) (k : String) (later : List String), Ne WorkflowMessages.Inbox (WorkflowMessages.consume s k) s → let after : WorkflowMessages.Inbox := WorkflowMessages.run (WorkflowMessages.consume s k) later; Eq WorkflowMessages.Inbox (WorkflowMessages.consume after k) after"
     }
   ],
-  "contract_sha256": "b1b231222122c08ede8a162888a1e9892cf84e08f7a9b574840ff74257eca2be",
+  "contract_sha256": "ed999b844eb0c4f01fb7dfe0387e1dfec428d3f245965fc1915f96645c65aad4",
   "generated_manifest_sha256": "4a2cf90b9e70f05f677af342930a9433ab41515f0fcca465b072c900d2492484",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
@@ -75,6 +95,8 @@
   "project_inputs": {
     "proof/DeployContract.lean": "ff9e60befecc740b85c4406a0f3c6529ca26681f7b7b113f5e0caa03c4b8c360",
     "proof/DeployProofs.lean": "f83603f5c99e719ec17fee915dece982079bff406528451f4acd724093478d33",
+    "proof/WorkflowMessages.lean": "26320cc39392bc13a6136c99f0dfddd66fdd7be265fb32e41801b6e678b22c78",
+    "proof/WorkflowMessagesProofs.lean": "80717a9089f9e46c28a70bc0476108c5f3bb02c48fd1d8a653eae7e10e2602c3",
     "source/Deploy.lean": "1da7254972a310222b6d905639314fe3a08ffafbcbc00795b66f077890d37a41",
     "source/LeanGoFsm.lean": "2ab7564e18572f509e709ab9b6bc91f571186dca49da9a0916fddfe9767b536c",
     "source/LeanGoFsm/Completion.lean": "d5a27dc4c10947c379cf6605ea88cd3956ab645117be14401b43ccdb49c17ce8",
