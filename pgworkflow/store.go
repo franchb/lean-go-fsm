@@ -20,6 +20,7 @@ func Install(ctx context.Context, db *sql.DB) error {
  version bigint, accepted boolean, reason text NOT NULL DEFAULT '',
  PRIMARY KEY(run,id), UNIQUE(run,seq), UNIQUE(run,version),
  CHECK((version IS NULL)=(accepted IS NULL)), CHECK(reason='' OR accepted IS FALSE));
+ ALTER TABLE fsm_commands ADD COLUMN IF NOT EXISTS reply text NOT NULL DEFAULT '';
  CREATE INDEX IF NOT EXISTS fsm_pending ON fsm_commands(run,seq) WHERE version IS NULL;
  CREATE TABLE IF NOT EXISTS fsm_effects(
  run text REFERENCES fsm_runs(id), version bigint, idx integer, kind text NOT NULL, payload bytea NOT NULL,
@@ -49,6 +50,7 @@ type Receipt struct {
 	Sequence, Version   int64
 	Committed, Accepted bool
 	Reason              string
+	Reply               string // Versioned response bytes as UTF-8 text.
 }
 
 var (
@@ -56,11 +58,11 @@ var (
 	ErrBusy  = errors.New("pending instances busy")
 )
 
-const columns = "run,id,input,seq,COALESCE(version,0),version IS NOT NULL,COALESCE(accepted,false),reason"
+const columns = "run,id,input,seq,COALESCE(version,0),version IS NOT NULL,COALESCE(accepted,false),reason,reply"
 
 func read(row *sql.Row) (Receipt, error) {
 	var r Receipt
-	err := row.Scan(&r.Run, &r.ID, &r.Input, &r.Sequence, &r.Version, &r.Committed, &r.Accepted, &r.Reason)
+	err := row.Scan(&r.Run, &r.ID, &r.Input, &r.Sequence, &r.Version, &r.Committed, &r.Accepted, &r.Reason, &r.Reply)
 	return r, err
 }
 
@@ -105,6 +107,7 @@ type Decision struct {
 	Snapshot []byte
 	Accepted bool
 	Reason   string
+	Reply    string
 	Effects  []Effect
 }
 
@@ -159,11 +162,11 @@ func ConsumeAny(ctx context.Context, db *sql.DB, step func([]byte, string) (Deci
 	if v == 1<<63-1 {
 		return Receipt{}, false, fmt.Errorf("version exhausted for %s", run)
 	}
-	r.Committed, r.Accepted, r.Version, r.Reason = true, d.Accepted, v+1, d.Reason
+	r.Committed, r.Accepted, r.Version, r.Reason, r.Reply = true, d.Accepted, v+1, d.Reason, d.Reply
 	if _, err := tx.ExecContext(ctx, "UPDATE fsm_runs SET version=$2,snapshot=$3 WHERE id=$1", run, r.Version, d.Snapshot); err != nil {
 		return Receipt{}, false, err
 	}
-	if _, err := tx.ExecContext(ctx, "UPDATE fsm_commands SET version=$3,accepted=$4,reason=$5 WHERE run=$1 AND id=$2", run, r.ID, r.Version, r.Accepted, r.Reason); err != nil {
+	if _, err := tx.ExecContext(ctx, "UPDATE fsm_commands SET version=$3,accepted=$4,reason=$5,reply=$6 WHERE run=$1 AND id=$2", run, r.ID, r.Version, r.Accepted, r.Reason, r.Reply); err != nil {
 		return Receipt{}, false, err
 	}
 	if err := enqueue(ctx, tx, run, r.Version, d.Effects); err != nil {

@@ -50,7 +50,7 @@ func (s sqlite) Load(ctx context.Context, id string) (int64, []byte, error) {
 	return v, raw, err
 }
 func receipt(a q.Admission) Receipt {
-	return Receipt{Run: a.InstanceID, ID: a.CommandID, Input: a.Input, Sequence: a.Sequence, Version: a.Version, Committed: a.Committed, Accepted: a.Outcome == q.OutcomeAccepted, Reason: a.Reason}
+	return Receipt{Run: a.InstanceID, ID: a.CommandID, Input: a.Input, Sequence: a.Sequence, Version: a.Version, Committed: a.Committed, Accepted: a.Outcome == q.OutcomeAccepted, Reason: a.Reason, Reply: a.Reply}
 }
 func (s sqlite) Admit(ctx context.Context, run, id, in string) (Receipt, error) {
 	a, err := s.queue.Admit(ctx, run, id, in)
@@ -84,7 +84,7 @@ func (s sqlite) ConsumeAny(ctx context.Context, step Step) (Receipt, bool, error
 		if _, err := tx.ExecContext(ctx, "UPDATE fsm_runs SET version=?,snapshot=? WHERE id=?", v, d.Snapshot, a.InstanceID); err != nil {
 			return q.CommandDecision{}, err
 		}
-		return q.CommandDecision{Version: v, Accepted: d.Accepted, Reason: d.Reason}, s.enqueue(ctx, tx, a.InstanceID, v, d.Effects)
+		return q.CommandDecision{Version: v, Accepted: d.Accepted, Reason: d.Reason, Reply: d.Reply}, s.enqueue(ctx, tx, a.InstanceID, v, d.Effects)
 	})
 	if busy(err) {
 		return Receipt{}, false, ErrBusy

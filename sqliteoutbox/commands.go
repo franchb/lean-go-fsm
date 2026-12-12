@@ -75,6 +75,6 @@ func (s *Queue[T]) applyOnce(ctx context.Context, instanceID, commandID, input s
 }
 
 func recordReceipt(ctx context.Context, tx *sql.Tx, instanceID, commandID, input string, result receiptResult) error {
-	_, err := tx.ExecContext(ctx, "INSERT INTO command_receipts(upload_id, command_id, input, version, outcome, reason) VALUES (?, ?, ?, ?, ?, ?)", instanceID, commandID, input, result.version, result.outcome, result.reason)
+	_, err := tx.ExecContext(ctx, "INSERT INTO command_receipts(upload_id, command_id, input, version, outcome, reason,reply) VALUES (?, ?, ?, ?, ?, ?,?)", instanceID, commandID, input, result.version, result.outcome, result.reason, result.reply)
 	return err
 }
