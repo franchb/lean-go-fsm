@@ -146,6 +146,22 @@
     {
       "theorem": "OrderJournal.Proofs.dispatch",
       "expected": "OrderJournal.Contract.agreement"
+    },
+    {
+      "theorem": "OrderTemporal.Proofs.sound",
+      "expected": "OrderTemporal.Contract.sound"
+    },
+    {
+      "theorem": "OrderTemporal.Proofs.order_four",
+      "expected": "OrderTemporal.Contract.four"
+    },
+    {
+      "theorem": "OrderTemporal.Proofs.three_fails",
+      "expected": "OrderTemporal.Contract.tight"
+    },
+    {
+      "theorem": "OrderTemporal.Proofs.covers",
+      "expected": "OrderTemporal.Contract.covers"
     }
   ]
 }

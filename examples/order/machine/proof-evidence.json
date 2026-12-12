@@ -280,6 +280,41 @@
     },
     {
       "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "OrderTemporal.Contract.covers",
+      "name": "OrderTemporal.Proofs.covers",
+      "statement": "∀ (s : Order.State) (t : Order.State), Iff (Membership.mem Order.State (List Order.State) (List.instMembership Order.State) (OrderTemporal.next s) t) (Exists Order.Event (fun (e : Order.Event) => And (Eq Bool (Order.enabled s e) Bool.true) (Eq Order.State (Prod.fst Order.State (List Order.Action) (Order.step s e)) t)))"
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "OrderTemporal.Contract.four",
+      "name": "OrderTemporal.Proofs.order_four",
+      "statement": "∀ (s : Order.State), OrderTemporal.Until Order.State OrderTemporal.next OrderTemporal.safe OrderContract.terminal (OfNat.ofNat Nat 4 (instOfNatNat 4)) s"
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "OrderTemporal.Contract.sound",
+      "name": "OrderTemporal.Proofs.sound",
+      "statement": "∀ (S : Sort (1)) (edges : S → List S) (inv : S → Bool) (goal : S → Bool) (n : Nat) (s : S), Eq Bool (OrderTemporal.check S edges inv goal n s) Bool.true → OrderTemporal.Until S edges inv goal n s"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "OrderTemporal.Contract.tight",
+      "name": "OrderTemporal.Proofs.three_fails",
+      "statement": "And (Eq Order.State (Prod.fst Order.State (List Order.Action) (LeanGoFsm.Machine.run Order.State Order.Event Order.Action Order.instDecidableEqState Order.instFintypeState Order.instFintypeEvent Order.machine (List.cons Order.Event Order.Event.Pay (List.cons Order.Event Order.Event.Ship (List.cons Order.Event Order.Event.Cancel (List.nil Order.Event)))))) Order.State.Refunding) (And (Eq Bool (OrderContract.terminal Order.State.Refunding) Bool.false) (Eq Bool (OrderTemporal.check Order.State OrderTemporal.next OrderTemporal.safe OrderContract.terminal (OfNat.ofNat Nat 3 (instOfNatNat 3)) Order.State.Created) Bool.false))"
+    },
+    {
+      "axioms": [
         "propext"
       ],
       "expected": "OrderUpgrade.Contract.continuation",
@@ -295,7 +330,7 @@
       "statement": "∀ (s : OrderUpgrade.Live) (t : OrderUpgrade.Timer) (ts : List OrderUpgrade.Timer) (now : Nat), Eq (List OrderUpgrade.Timer) (OrderUpgrade.Live.timers s) (List.cons OrderUpgrade.Timer t ts) → LE.le Nat instLENat (OrderUpgrade.Timer.due t) now → let next : OrderUpgrade.Live := OrderUpgrade.restore (OrderUpgrade.resume (OrderUpgrade.upgrade s) (List.cons OrderUpgrade.Operation (OrderUpgrade.Operation.expire t now) (List.nil OrderUpgrade.Operation))); And (Eq OrderOutcomes.Mailbox (OrderUpgrade.Live.box next) (OrderUpgrade.Live.box s)) (And (Eq (List OrderUpgrade.Timer) (OrderUpgrade.Live.timers next) ts) (Eq (List OrderUpgrade.Timer) (OrderUpgrade.Live.delivered next) (HAppend.hAppend (List OrderUpgrade.Timer) (List OrderUpgrade.Timer) (List OrderUpgrade.Timer) (instHAppendOfAppend (List OrderUpgrade.Timer) (List.instAppend OrderUpgrade.Timer)) (OrderUpgrade.Live.delivered s) (List.cons OrderUpgrade.Timer t (List.nil OrderUpgrade.Timer)))))"
     }
   ],
-  "contract_sha256": "e3a92709a82602f8c58f7e4fbb9d228ceac69394fe57bbfc4f20f8535c168a0d",
+  "contract_sha256": "34ba9d89d9a503c8368026a81decc349f381e65e1a37e7a4d42faaed24feb265",
   "generated_manifest_sha256": "32f7d8fe5f5fae26859ad274e050d659a5e0860e3065f918ce366e839382f241",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
@@ -315,6 +350,8 @@
     "proof/OrderOutcomeProofs.lean": "28013937f4c498084bbd0e82df8984b48e95006aa9de0fe3dd5942121014d0a1",
     "proof/OrderOutcomes.lean": "bd8b8ccab4e33e20a86c5184fcd61e6523839d147370beb1986dd1d74a513b55",
     "proof/OrderProofs.lean": "11961cfbf2e479b166f2cdf66e345fd484e6426ed2453b1c56a5501e6a56a96c",
+    "proof/OrderTemporal.lean": "0d3ade4324c11f7baace977af523ef7eea4e81ec9ca5fa44c217f6e4f6bf7afb",
+    "proof/OrderTemporalProofs.lean": "ae3409fe86d4beff05610a6f8a7a65ba320c53686cefae7a798057f88a9fb7c8",
     "proof/OrderUpgrade.lean": "a20d9c21fbd949192aa288bc2780b061b417d3d1418732e5932cf17379a57955",
     "proof/OrderUpgradeProofs.lean": "6450cb6abba2621dceda5b733dc4ee2e256e180cc2a33432d03e1eae81e0ace4",
     "source/LeanGoFsm.lean": "2ab7564e18572f509e709ab9b6bc91f571186dca49da9a0916fddfe9767b536c",
