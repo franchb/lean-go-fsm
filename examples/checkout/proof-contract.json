@@ -37,6 +37,18 @@
     {
       "theorem": "Saga.Proofs.complete",
       "expected": "Saga.Contract.complete"
+    },
+    {
+      "theorem": "Ports.Proofs.compatible",
+      "expected": "Ports.Contract.compatible"
+    },
+    {
+      "theorem": "Ports.Proofs.projections",
+      "expected": "Ports.Contract.projections"
+    },
+    {
+      "theorem": "Ports.Proofs.causal",
+      "expected": "Ports.Contract.causal"
     }
   ]
 }

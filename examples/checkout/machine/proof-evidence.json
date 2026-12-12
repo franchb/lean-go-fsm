@@ -27,6 +27,32 @@
     },
     {
       "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "Ports.Contract.causal",
+      "name": "Ports.Proofs.causal",
+      "statement": "∀ (sent : List Ports.Message) (applied : List Ports.Message), Ports.Linked sent applied → And (∀ (m : Ports.Message), Membership.mem Ports.Message (List Ports.Message) (List.instMembership Ports.Message) applied m → Membership.mem Ports.Message (List Ports.Message) (List.instMembership Ports.Message) sent m) (List.Nodup (Prod String Nat) (List.map Ports.Message (Prod String Nat) Ports.key applied))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "Ports.Contract.compatible",
+      "name": "Ports.Proofs.compatible",
+      "statement": "∀ (m : Ports.Message), Ports.produces m → Ports.accepts m"
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "Ports.Contract.projections",
+      "name": "Ports.Proofs.projections",
+      "statement": "∀ (sent : List Ports.Message) (applied : List Ports.Message), Ports.Linked sent applied → And (Ports.Local Ports.produces sent) (Ports.Local Ports.accepts applied)"
+    },
+    {
+      "axioms": [
         "propext"
       ],
       "expected": "Saga.Contract.complete",
@@ -59,7 +85,7 @@
       "statement": "∀ (confirmed : List String) (keys : List String), let r : Saga.Rollback := Saga.run (Saga.fail confirmed) keys; Eq (List String) (HAppend.hAppend (List String) (List String) (List String) (instHAppendOfAppend (List String) (List.instAppend String)) (Saga.Rollback.done r) (Saga.Rollback.pending r)) (List.reverse String confirmed)"
     }
   ],
-  "contract_sha256": "9cdf213b6349e0740220b4ea730de09e8b8c4345fa0800f4ce8d151b792ca2d4",
+  "contract_sha256": "e0338d8de16e36fc6f791dcb74734c739652f08e91eef10a27ef7aeecfede982",
   "generated_manifest_sha256": "f26b7dc5af9de1eec03a5cf5a08aaedb6262b95f3670aa4e20c247d666607475",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
@@ -68,6 +94,8 @@
   "project_inputs": {
     "proof/CheckoutContract.lean": "5f7420f31c6442d10d138114f36be55d25eb27fc2e8c9911caf88e2472be7298",
     "proof/CheckoutProofs.lean": "df7172a9d7a8a60c327733d1292e9c37daa11456991328c17ae664488096cea8",
+    "proof/PortProofs.lean": "f549cde04a537f1534485d88847647ae16b566226422b5a4bed1ac09fb5e0947",
+    "proof/Ports.lean": "448601c38b4a81142574c2b634f205456a7177f26f1cd27144fe1771626d880d",
     "proof/Saga.lean": "eb6d12c2dfa76342439a112c8e3ea7fc6b7bd828015a33f4963699b52db5a38b",
     "proof/SagaProofs.lean": "36700638c6a702a806863487d222907194999d0895b6b320b2d9cee2607490b9",
     "source/Checkout.lean": "06c8187dc7819755bbab89098dedfcc6dd44048c3740b2982c99732bbcc5f8be",
