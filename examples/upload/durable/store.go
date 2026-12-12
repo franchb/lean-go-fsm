@@ -109,32 +109,38 @@ var ErrConflict = errors.New("upload version conflict")
 // the machine ignores. Callers can retry the same expected version after losing a reply.
 func (s *Store) Apply(ctx context.Context, id string, expected int64, input machine.Input) error {
 	return s.queue.Transaction(ctx, func(tx *sql.Tx) error {
-		return s.applyExpected(ctx, tx, id, expected, input)
+		_, err := s.applyExpected(ctx, tx, id, expected, input)
+		return err
 	})
 }
 
-func (s *Store) applyExpected(ctx context.Context, tx *sql.Tx, id string, expected int64, input machine.Input) error {
+func (s *Store) applyExpected(ctx context.Context, tx *sql.Tx, id string, expected int64, input machine.Input) (sqliteoutbox.CommandDecision, error) {
 	old, err := load(ctx, tx, id)
 	if err != nil {
-		return err
+		return sqliteoutbox.CommandDecision{}, err
 	}
 	if old.Version != expected {
-		return fmt.Errorf("%w: expected %d, found %d", ErrConflict, expected, old.Version)
+		return sqliteoutbox.CommandDecision{}, fmt.Errorf("%w: expected %d, found %d", ErrConflict, expected, old.Version)
 	}
 	return s.advance(ctx, tx, id, old, input)
 }
 
-func (s *Store) advance(ctx context.Context, tx *sql.Tx, id string, old Snapshot, input machine.Input) error {
-	state, data, effects := machine.StepEffects(old.Session.State, old.Session.Data, input)
+func (s *Store) advance(ctx context.Context, tx *sql.Tx, id string, old Snapshot, input machine.Input) (sqliteoutbox.CommandDecision, error) {
+	report := machine.ExplainInput(old.Session.State, old.Session.Data, input)
+	reason, err := reasonCode(report.Reason)
+	if err != nil {
+		return sqliteoutbox.CommandDecision{}, err
+	}
+	state, data, effects := report.State, report.Data, report.Effects
 	snapshot, err := json.Marshal(upload.Session{State: state, Data: data})
 	if err != nil {
-		return err
+		return sqliteoutbox.CommandDecision{}, err
 	}
 	version := old.Version + 1
 	if _, err := tx.ExecContext(ctx, "UPDATE uploads SET version = ?, snapshot = ? WHERE id = ?", version, snapshot, id); err != nil {
-		return err
+		return sqliteoutbox.CommandDecision{}, err
 	}
-	return s.enqueue(ctx, tx, id, version, effects)
+	return sqliteoutbox.CommandDecision{Version: version, Accepted: report.Accepted(), Reason: reason}, s.enqueue(ctx, tx, id, version, effects)
 }
 
 func (s *Store) enqueue(ctx context.Context, tx *sql.Tx, id string, version int64, effects []machine.Effect) error {

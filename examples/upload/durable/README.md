@@ -93,3 +93,9 @@ go test -count=1 -run '^TestCrashRecovery$' -v ./examples/upload/durable
 Run `go test -count=1 -run '^TestDeadlineRecovery$' -v ./examples/upload/durable` for the fake-clock timer cases. They cover a ten-minute outage, crashes inside and after the retry transaction, an acknowledgement just before expiry, and a timeout from an old attempt arriving after resume.
 
 The outbox test kills a worker after the last outbox insert while the transaction is still open, after the transaction commits, and after the receiver records Commit while its acknowledgement is still pending. Each case starts a fresh worker and checks the ordered receipts. In the last case the same Commit ID is delivered twice and the receiver records one logical effect.
+
+### Recover a refusal
+
+Call `ApplyOnce` with a stable command ID and use `LookupCommand(ctx, uploadID, commandID)` to read the original version, outcome and public `Reason`. Acknowledgement 9 can be refused as `future-ack` during attempt 8. A new ID can succeed during attempt 9 while the original ID still returns `future-ack`. Other codes are `unavailable`, `nonfresh-sent`, `nonfresh-resume`, `wrong-part`, `stale-ack` and `wrong-timeout`. An empty code means no reason was recorded. Older version-only rows retain outcome `unknown`.
+
+The [receipt contract](../proof/UploadReceipts.lean) covers the original reason, ordinary successor and ordered effects, and retry after any finite command history. The [Go consumer](../../../tests/consumer/durable_reasons_test.go) tests the string mapping and SQLite restart.

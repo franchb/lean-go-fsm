@@ -43,6 +43,7 @@ CREATE TABLE IF NOT EXISTS command_receipts (
 	input TEXT NOT NULL,
 	version INTEGER NOT NULL,
 	` + outcomeColumn + `,
+	` + reasonColumn + `,
 	PRIMARY KEY (upload_id, command_id)
 );
 CREATE TABLE IF NOT EXISTS command_admissions (
