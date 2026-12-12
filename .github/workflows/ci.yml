@@ -29,6 +29,8 @@ jobs:
           go test -race -count=1 ./runner
           go -C tests/consumer test -race -count=1 -run '^TestCheckoutDrainsRaisedEventsBeforeQueuedCancel$' .
           go -C tests/consumer test -race -count=1 -run '^TestOrderMailbox' .
+      - name: Compare PostgreSQL and SQLite under contention, rollback and redelivery
+        run: bash tests/postgres/verify.sh
       - name: Recover named deadlines and race SQLite callbacks
         run: go -C tests/consumer test -race -count=1 -run '^TestNamed(WorkflowDeadline|Deadline)' .
       - name: Recover acknowledged commands in order with two SQLite workers

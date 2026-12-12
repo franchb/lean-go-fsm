@@ -46,6 +46,18 @@
     {
       "theorem": "ConnectionProofs.handshake_deadline",
       "expected": "ConnectionContract.handshakeDeadline"
+    },
+    {
+      "theorem": "Transactional.Proofs.refines",
+      "expected": "Transactional.Contract.refines"
+    },
+    {
+      "theorem": "Transactional.Proofs.rollback",
+      "expected": "Transactional.Contract.rollback"
+    },
+    {
+      "theorem": "Transactional.Proofs.lease",
+      "expected": "Transactional.Contract.lease"
     }
   ]
 }
