@@ -138,6 +138,14 @@
     {
       "theorem": "OrderUpgrade.Proofs.deadline_head",
       "expected": "OrderUpgrade.Contract.firstDue"
+    },
+    {
+      "theorem": "OrderJournal.Proofs.checkpoint",
+      "expected": "OrderJournal.Contract.cut"
+    },
+    {
+      "theorem": "OrderJournal.Proofs.dispatch",
+      "expected": "OrderJournal.Contract.agreement"
     }
   ]
 }

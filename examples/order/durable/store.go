@@ -47,7 +47,11 @@ func Open(path string, opts sqliteoutbox.Options) (*Store, error) {
 	version INTEGER NOT NULL CHECK(typeof(version) = 'integer' AND version >= 0),
 	snapshot BLOB NOT NULL,
 	cents INTEGER NOT NULL CHECK(cents > 0)
-)`)
+);` + journalSchema + `
+ INSERT INTO order_origins(id,version,control,cents)
+ SELECT id,version,snapshot,cents FROM orders WHERE NOT EXISTS
+ (SELECT 1 FROM order_origins b WHERE b.id=orders.id)
+ AND NOT EXISTS (SELECT 1 FROM order_events e WHERE e.id=orders.id);`)
 	if err != nil {
 		q.Close()
 		return nil, err
@@ -63,8 +67,13 @@ func (s *Store) Create(ctx context.Context, id string, cents int64) error {
 	if err != nil {
 		return err
 	}
-	_, err = s.Outbox.DB().ExecContext(ctx, "INSERT INTO orders(id,version,snapshot,cents) VALUES (?,0,?,?)", id, snapshot, cents)
-	return err
+	return s.Outbox.Transaction(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, "INSERT INTO orders(id,version,snapshot,cents) VALUES (?,0,?,?)", id, snapshot, cents); err != nil {
+			return err
+		}
+		_, err := tx.ExecContext(ctx, "INSERT INTO order_origins(id,version,control,cents) VALUES(?,0,?,?)", id, snapshot, cents)
+		return err
+	})
 }
 
 // Snapshot is the committed order and its transition version.
@@ -134,6 +143,10 @@ func (s *Store) applySnapshot(ctx context.Context, tx *sql.Tx, id string, old Sn
 		return sqliteoutbox.CommandDecision{}, err
 	}
 	version := old.Version + 1
+	accepted := order.Enabled(old.State, event)
+	if _, err := tx.ExecContext(ctx, "INSERT INTO order_events(id,version,schema,event,accepted) VALUES(?,?,1,?,?)", id, version, event.String(), accepted); err != nil {
+		return sqliteoutbox.CommandDecision{}, err
+	}
 	if _, err := tx.ExecContext(ctx, "UPDATE orders SET version=?, snapshot=? WHERE id=?", version, snapshot, id); err != nil {
 		return sqliteoutbox.CommandDecision{}, err
 	}
@@ -148,7 +161,7 @@ func (s *Store) applySnapshot(ctx context.Context, tx *sql.Tx, id string, old Sn
 	if err := s.Outbox.Enqueue(ctx, tx, id, version, effects); err != nil {
 		return sqliteoutbox.CommandDecision{}, err
 	}
-	return sqliteoutbox.CommandDecision{Version: version, Accepted: order.Enabled(old.State, event)}, nil
+	return sqliteoutbox.CommandDecision{Version: version, Accepted: accepted}, nil
 }
 
 // Admit acknowledges a durable FIFO slot for an order event.
