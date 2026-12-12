@@ -21,3 +21,11 @@ Workers can also resume incoming commands using only the database path. Call `St
 After retiring alpha.25 writers, call `Store.Upgrade(ctx, id)` once per order. This validates all queued event names and moves the generated control snapshot into a schema 2 envelope with its amount. Readers accept both formats and subsequent transitions preserve the selected format. An unsupported command or failed transaction leaves the original snapshot intact. An old binary cannot read schema 2.
 
 The migration changes only the snapshot column. The [Lean model](../proof/OrderUpgrade.lean) compares every finite schedule of command dispatch and deadline delivery. The [consumer test](../../../tests/consumer/order_upgrade_test.go) checks the persisted FIFO, receipts, pending effects and two original timer tokens at the same due tick.
+
+### Replay and repair an order
+
+`Replay(ctx, id)` returns a checkpoint plus its folded event history and the ordered historical intents. New orders start at version zero. Existing orders start at their first journal-enabled open. All writers must journal from that point. Direct writes, queued commands and refusals each append one event per committed version. A matching retry appends nothing.
+
+`Recover(ctx, id)` repairs only the control blob and writes schema 2. It requires an intact version, amount, trusted checkpoint and complete journal. It leaves command receipts and delivery records untouched. Never deliver historical intents. A delivered charge appears in the audit history but stays acknowledged. The journal checks versions, event names, schema and decisions. Protect it against tampering and back up the whole database.
+
+[Lean replay contract](../proof/OrderJournal.lean) · [Go recovery test](../../../tests/consumer/order_journal_test.go)

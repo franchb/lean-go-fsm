@@ -156,6 +156,24 @@
     },
     {
       "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "OrderJournal.Contract.cut",
+      "name": "OrderJournal.Proofs.checkpoint",
+      "statement": "∀ (s : OrderJournal.Projection) (pre : List Order.Event) (post : List Order.Event), Eq OrderJournal.Projection (OrderJournal.replay (OrderJournal.replay s pre) post) (OrderJournal.replay s (HAppend.hAppend (List Order.Event) (List Order.Event) (List Order.Event) (instHAppendOfAppend (List Order.Event) (List.instAppend Order.Event)) pre post))"
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "OrderJournal.Contract.agreement",
+      "name": "OrderJournal.Proofs.dispatch",
+      "statement": "∀ (s : OrderJournal.Projection) (events : List Order.Event), let r : OrderJournal.Projection := OrderJournal.replay s events; And (Eq Nat (OrderJournal.Projection.version r) (HAdd.hAdd Nat Nat Nat (instHAdd Nat instAddNat) (OrderJournal.Projection.version s) (List.length Order.Event events))) (Eq (Prod Order.State (List Order.Action)) (Prod.mk Order.State (List Order.Action) (OrderJournal.Projection.state r) (List.map (Prod Nat Order.Action) Order.Action (Prod.snd Nat Order.Action) (OrderJournal.Projection.effects r))) (Prod.mk Order.State (List Order.Action) (Prod.fst Order.State (List Order.Action) (LeanGoFsm.Machine.runFrom Order.State Order.Event Order.Action Order.instDecidableEqState Order.instFintypeState Order.instFintypeEvent Order.machine (OrderJournal.Projection.state s) events)) (HAppend.hAppend (List Order.Action) (List Order.Action) (List Order.Action) (instHAppendOfAppend (List Order.Action) (List.instAppend Order.Action)) (List.map (Prod Nat Order.Action) Order.Action (Prod.snd Nat Order.Action) (OrderJournal.Projection.effects s)) (Prod.snd Order.State (List Order.Action) (LeanGoFsm.Machine.runFrom Order.State Order.Event Order.Action Order.instDecidableEqState Order.instFintypeState Order.instFintypeEvent Order.machine (OrderJournal.Projection.state s) events)))))"
+    },
+    {
+      "axioms": [
         "propext"
       ],
       "expected": "OrderOutcomes.Contract.failedSave",
@@ -277,7 +295,7 @@
       "statement": "∀ (s : OrderUpgrade.Live) (t : OrderUpgrade.Timer) (ts : List OrderUpgrade.Timer) (now : Nat), Eq (List OrderUpgrade.Timer) (OrderUpgrade.Live.timers s) (List.cons OrderUpgrade.Timer t ts) → LE.le Nat instLENat (OrderUpgrade.Timer.due t) now → let next : OrderUpgrade.Live := OrderUpgrade.restore (OrderUpgrade.resume (OrderUpgrade.upgrade s) (List.cons OrderUpgrade.Operation (OrderUpgrade.Operation.expire t now) (List.nil OrderUpgrade.Operation))); And (Eq OrderOutcomes.Mailbox (OrderUpgrade.Live.box next) (OrderUpgrade.Live.box s)) (And (Eq (List OrderUpgrade.Timer) (OrderUpgrade.Live.timers next) ts) (Eq (List OrderUpgrade.Timer) (OrderUpgrade.Live.delivered next) (HAppend.hAppend (List OrderUpgrade.Timer) (List OrderUpgrade.Timer) (List OrderUpgrade.Timer) (instHAppendOfAppend (List OrderUpgrade.Timer) (List.instAppend OrderUpgrade.Timer)) (OrderUpgrade.Live.delivered s) (List.cons OrderUpgrade.Timer t (List.nil OrderUpgrade.Timer)))))"
     }
   ],
-  "contract_sha256": "5e97ee0c912b4f10cf5127f1f2eb7e07ff3c23e3e4e5be65b9e902d3173de0f0",
+  "contract_sha256": "e3a92709a82602f8c58f7e4fbb9d228ceac69394fe57bbfc4f20f8535c168a0d",
   "generated_manifest_sha256": "32f7d8fe5f5fae26859ad274e050d659a5e0860e3065f918ce366e839382f241",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
@@ -292,6 +310,8 @@
     "proof/DurableAdmission.lean": "c46fb88e0e6ab0e63237a1cca8d07008960c081292eed52f41d1f585d99b6bde",
     "proof/DurableAdmissionProofs.lean": "ea9495a06c3ee3de84ef453db2f058ba3c47ce74435701575a74345ec8ea8002",
     "proof/OrderContract.lean": "88f6d235596a498fba7da4642bcf4bdc5b6c7448e99dc21ed3bea07089d0d166",
+    "proof/OrderJournal.lean": "9d6c3ae445920b25eadd8bb1f9af5a1a0609560847988575c2d8c084e39c0340",
+    "proof/OrderJournalProofs.lean": "16f77790cf14cc95236844ddfdf8da0bff98c0009776b8f1ebe9f7b0cd2b5255",
     "proof/OrderOutcomeProofs.lean": "28013937f4c498084bbd0e82df8984b48e95006aa9de0fe3dd5942121014d0a1",
     "proof/OrderOutcomes.lean": "bd8b8ccab4e33e20a86c5184fcd61e6523839d147370beb1986dd1d74a513b55",
     "proof/OrderProofs.lean": "11961cfbf2e479b166f2cdf66e345fd484e6426ed2453b1c56a5501e6a56a96c",
