@@ -15,7 +15,7 @@ import (
 
 	m "github.com/franchb/lean-go-fsm/examples/connection/machine"
 	pg "github.com/franchb/lean-go-fsm/pgworkflow"
-	q "github.com/franchb/lean-go-fsm/sqliteoutbox"
+	"github.com/franchb/lean-go-fsm/workflow"
 	_ "github.com/lib/pq"
 )
 
@@ -114,12 +114,12 @@ func TestPostgres(t *testing.T) {
 
 func compareSQLite(t *testing.T, ctx context.Context, db *sql.DB, raw []byte, events []m.Event) {
 	t.Helper()
-	sq, err := q.Open(filepath.Join(t.TempDir(), "connections.db"), "runs", func(_ string, b []byte) (string, error) { return string(b), nil }, q.Options{})
+	sq, err := workflow.SQLite(ctx, filepath.Join(t.TempDir(), "connections.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer sq.Close()
-	if _, err := sq.DB().Exec("CREATE TABLE runs(id TEXT PRIMARY KEY); INSERT INTO runs VALUES('a')"); err != nil {
+	if err := sq.Create(ctx, "a", raw); err != nil {
 		t.Fatal(err)
 	}
 	for i, e := range events {
@@ -127,18 +127,7 @@ func compareSQLite(t *testing.T, ctx context.Context, db *sql.DB, raw []byte, ev
 		if _, err := sq.Admit(ctx, "a", id, e.String()); err != nil {
 			t.Fatal(err)
 		}
-		ref, ok, err := sq.ConsumeNextWithDecision(ctx, "a", func(tx *sql.Tx, a q.Admission) (q.CommandDecision, error) {
-			d, err := step(raw, a.Input)
-			if err != nil {
-				return q.CommandDecision{}, err
-			}
-			raw = d.Snapshot
-			var effects []q.Effect
-			for _, e := range d.Effects {
-				effects = append(effects, q.Effect{Kind: e.Kind, Payload: e.Payload})
-			}
-			return q.CommandDecision{Version: a.Sequence, Accepted: d.Accepted}, sq.Enqueue(ctx, tx, "a", a.Sequence, effects)
-		})
+		ref, ok, err := sq.ConsumeAny(ctx, step)
 		if err != nil || !ok {
 			t.Fatal(ref, err)
 		}
@@ -146,7 +135,7 @@ func compareSQLite(t *testing.T, ctx context.Context, db *sql.DB, raw []byte, ev
 			rollback(t, ctx, db)
 		}
 		got, ok, err := pg.ConsumeAny(ctx, db, step)
-		if err != nil || !ok || !got.Committed || got.Sequence != ref.Sequence || got.ID != ref.CommandID || got.Version != ref.Version || got.Accepted != (ref.Outcome == q.OutcomeAccepted) {
+		if err != nil || !ok || !got.Committed || got != ref {
 			t.Fatal(ref, got, err)
 		}
 		if i == 0 && got.Reason != "unavailable" {
@@ -155,21 +144,26 @@ func compareSQLite(t *testing.T, ctx context.Context, db *sql.DB, raw []byte, ev
 		if again, err := pg.Admit(ctx, db, "a", id, e.String()); err != nil || got != again {
 			t.Fatal(again, err)
 		}
+		version, raw, err := sq.Load(ctx, "a")
+		if err != nil || version != ref.Version {
+			t.Fatal(version, err)
+		}
 		if v, snap, err := pg.Load(ctx, db, "a"); err != nil || v != got.Version || !slices.Equal(snap, raw) {
 			t.Fatal(v, string(snap), err)
 		}
 	}
 	var want []string
 	for {
-		ok, err := sq.DeliverAny(ctx, func(_ context.Context, d q.Delivery[string]) error {
-			want = append(want, fmt.Sprint(d.ID.Version, d.ID.Index, d.Kind, d.Data))
-			return nil
-		})
+		c, ok, err := sq.ClaimNext(ctx, time.Minute)
 		if err != nil {
 			t.Fatal(err)
 		}
 		if !ok {
 			break
+		}
+		want = append(want, fmt.Sprint(c.Version, c.Index, c.Kind, string(c.Payload)))
+		if ok, err := sq.Ack(ctx, c); err != nil || !ok {
+			t.Fatal(ok, err)
 		}
 	}
 	compareDelivery(t, ctx, db, want)

@@ -23,7 +23,7 @@ roots = ["OrderContract", "OrderProofs", "CommandReceipts", "CommandReceiptContr
 [[lean_lib]]
 name = "ConnectionProofs"
 srcDir = "examples/connection/proof"
-roots = ["ConnectionContract", "ConnectionProofs", "Transactional", "TransactionalProofs"]
+roots = ["ConnectionContract", "ConnectionProofs", "Transactional", "TransactionalProofs", "Portable", "PortableProofs"]
 
 [[lean_lib]]
 name = "Upload"
