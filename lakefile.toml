@@ -123,7 +123,7 @@ srcDir = "examples/deploy/source"
 [[lean_lib]]
 name = "DeployProofs"
 srcDir = "examples/deploy/proof"
-roots = ["DeployContract", "DeployProofs", "WorkflowMessages", "WorkflowMessagesProofs"]
+roots = ["DeployContract", "DeployProofs", "WorkflowMessages", "WorkflowMessagesProofs", "Eventual", "EventualProofs"]
 
 [[lean_lib]]
 name = "ApprovalHold"

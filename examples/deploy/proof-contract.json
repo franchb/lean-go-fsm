@@ -52,6 +52,14 @@
     {
       "theorem": "WorkflowMessages.Proofs.redelivery",
       "expected": "WorkflowMessages.Contract.once"
+    },
+    {
+      "theorem": "Eventual.Proofs.sound",
+      "expected": "Eventual.Contract.sound"
+    },
+    {
+      "theorem": "Eventual.Proofs.complete",
+      "expected": "Eventual.Contract.complete"
     }
   ]
 }
