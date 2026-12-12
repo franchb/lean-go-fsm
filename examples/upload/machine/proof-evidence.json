@@ -166,9 +166,35 @@
       "expected": "UploadReceipts.Contract.stable",
       "name": "UploadReceipts.Proofs.stable_retry",
       "statement": "∀ (s : UploadReceipts.Store) (id : String) (i : Upload.Input) (later : List (Prod String Upload.Input)), Eq (Option UploadReceipts.Receipt) (UploadReceipts.Store.receipts s id) (Option.none UploadReceipts.Receipt) → let after : UploadReceipts.Store := UploadReceipts.run (Prod.fst UploadReceipts.Store (Option UploadReceipts.Receipt) (UploadReceipts.apply s id i)) later; And (Eq (Prod UploadReceipts.Store (Option UploadReceipts.Receipt)) (UploadReceipts.apply after id i) (Prod.mk UploadReceipts.Store (Option UploadReceipts.Receipt) after (Option.some UploadReceipts.Receipt (UploadReceipts.Receipt.mk i (HAdd.hAdd Nat Nat Nat (instHAdd Nat instAddNat) (UploadReceipts.Store.version s) (OfNat.ofNat Nat 1 (instOfNatNat 1))) (Upload.rejectionReason (UploadReceipts.Store.state s) (UploadReceipts.Store.data s) i))))) (∀ (other : Upload.Input), Ne Upload.Input other i → Eq (Prod UploadReceipts.Store (Option UploadReceipts.Receipt)) (UploadReceipts.apply after id other) (Prod.mk UploadReceipts.Store (Option UploadReceipts.Receipt) after (Option.none UploadReceipts.Receipt)))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "UploadReplies.Contract.failed",
+      "name": "UploadReplies.Proofs.failed",
+      "statement": "∀ (db : UploadReplies.Ledger) (key : UploadReplies.Key) (input : Upload.Input) (reply : UploadReplies.Response), Eq (Option (Prod Upload.Input UploadReplies.Response)) (db key) (Option.none (Prod Upload.Input UploadReplies.Response)) → And (Eq (Prod UploadReplies.Ledger (Option UploadReplies.Response)) (UploadReplies.record db key input reply Bool.false) (Prod.mk UploadReplies.Ledger (Option UploadReplies.Response) db (Option.none UploadReplies.Response))) (And (Eq (Option (Prod Upload.Input UploadReplies.Response)) (Prod.fst UploadReplies.Ledger (Option UploadReplies.Response) (UploadReplies.record db key input reply Bool.true) key) (Option.some (Prod Upload.Input UploadReplies.Response) (Prod.mk Upload.Input UploadReplies.Response input reply))) (∀ (other : UploadReplies.Key), Ne UploadReplies.Key other key → Eq (Option (Prod Upload.Input UploadReplies.Response)) (Prod.fst UploadReplies.Ledger (Option UploadReplies.Response) (UploadReplies.record db key input reply Bool.true) other) (db other)))"
+    },
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "UploadReplies.Contract.permitted",
+      "name": "UploadReplies.Proofs.permitted",
+      "statement": "∀ (s : Upload.State) (d : Upload.Data) (i : Upload.Input), let r : UploadReplies.Response := UploadReplies.response s d i; And (Eq Upload.State (UploadReplies.Response.next r) (Upload.InputResult.state (Upload.stepInput s d i))) (And (Eq UInt64 (UploadReplies.Response.expectedAttempt r) (Upload.Data.attempt d)) (UploadContract.reasonApplies s d i (UploadReplies.Response.reason r)))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "UploadReplies.Contract.stable",
+      "name": "UploadReplies.Proofs.stable",
+      "statement": "∀ (db : UploadReplies.Ledger) (key : UploadReplies.Key) (input : Upload.Input) (reply : UploadReplies.Response) (ops : List (Prod UploadReplies.Key (Prod Upload.Input (Prod UploadReplies.Response Bool)))), Eq (Option (Prod Upload.Input UploadReplies.Response)) (db key) (Option.none (Prod Upload.Input UploadReplies.Response)) → let after : UploadReplies.Ledger := UploadReplies.run (Prod.fst UploadReplies.Ledger (Option UploadReplies.Response) (UploadReplies.record db key input reply Bool.true)) ops; ∀ (candidate : UploadReplies.Response), And (Eq (Prod UploadReplies.Ledger (Option UploadReplies.Response)) (UploadReplies.record after key input candidate Bool.true) (Prod.mk UploadReplies.Ledger (Option UploadReplies.Response) after (Option.some UploadReplies.Response reply))) (∀ (other : Upload.Input), Ne Upload.Input other input → Eq (Prod UploadReplies.Ledger (Option UploadReplies.Response)) (UploadReplies.record after key other candidate Bool.true) (Prod.mk UploadReplies.Ledger (Option UploadReplies.Response) after (Option.none UploadReplies.Response)))"
     }
   ],
-  "contract_sha256": "0179f52a408c4dc17d039e2e6007d1a2c3f24adebb13330fbb98f4a7bc5c805d",
+  "contract_sha256": "5d1787ad57f953bafd8415c94c4fec34ef38d8050ed9362f0335e11bc26d0a45",
   "generated_manifest_sha256": "f644e3f23a216c519aaa6a7d6af3b8bdcc19b5fb460cefcb63165c8ef9d4f2f3",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
@@ -183,6 +209,8 @@
     "proof/UploadProofs.lean": "d613a70fa351ab6c2a905c045f4c5acbcfaa84afa67b2ae2201102391ce1758e",
     "proof/UploadReceiptProofs.lean": "65f3c35cfab5ed52284ead97b3a51b022a07149fad43635ee2f4461521332c58",
     "proof/UploadReceipts.lean": "255c5ba076ef6cc68dce93b3779a5bbbc1ec0279000f911a315fa23bf5be13c3",
+    "proof/UploadReplies.lean": "27744f44b2c503c8d0f1ae615cf110fcc189ae9c3dcd626b4c10db17dc3b7a68",
+    "proof/UploadReplyProofs.lean": "c5a971d0e181d0075926f7688579987cf6c8f82bcb7a4be94c04da5b7024d427",
     "source/LeanGoFsm.lean": "2ab7564e18572f509e709ab9b6bc91f571186dca49da9a0916fddfe9767b536c",
     "source/LeanGoFsm/Completion.lean": "d5a27dc4c10947c379cf6605ea88cd3956ab645117be14401b43ccdb49c17ce8",
     "source/LeanGoFsm/Core.lean": "044f4b5ebd4a326630f66973611d71ef4a0059fe382582322148ec0325c3dfa6",

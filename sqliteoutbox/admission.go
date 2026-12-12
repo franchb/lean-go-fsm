@@ -17,6 +17,7 @@ type Admission struct {
 	Committed  bool
 	Version    int64
 	Outcome    CommandOutcome
+	Reply      string // Empty for untyped and pending commands.
 	Reason     string // Empty for pending, accepted, legacy or unexplained decisions.
 }
 
@@ -119,7 +120,7 @@ func (s *Queue[T]) consumeNext(ctx context.Context, instanceID *string, apply fu
 		if err != nil {
 			return err
 		}
-		a.Version, a.Outcome, a.Reason = result.version, result.outcome, result.reason
+		a.Version, a.Outcome, a.Reason, a.Reply = result.version, result.outcome, result.reason, result.reply
 		if err := recordReceipt(ctx, tx, a.InstanceID, a.CommandID, a.Input, result); err != nil {
 			return err
 		}

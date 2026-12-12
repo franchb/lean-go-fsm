@@ -96,6 +96,18 @@
     {
       "theorem": "UploadReceipts.Proofs.stable_retry",
       "expected": "UploadReceipts.Contract.stable"
+    },
+    {
+      "theorem": "UploadReplies.Proofs.permitted",
+      "expected": "UploadReplies.Contract.permitted"
+    },
+    {
+      "theorem": "UploadReplies.Proofs.stable",
+      "expected": "UploadReplies.Contract.stable"
+    },
+    {
+      "theorem": "UploadReplies.Proofs.failed",
+      "expected": "UploadReplies.Contract.failed"
     }
   ]
 }
