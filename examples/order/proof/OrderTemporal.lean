@@ -28,7 +28,13 @@ namespace Contract
 def sound : Prop := ∀ (S : Type) (edges : S → List S) inv goal n s,
   check edges inv goal n s = true → Until edges inv goal n s
 
-def four : Prop := ∀ s, Until next safe OrderContract.terminal 4 s
+def complete : Prop := ∀ (S : Type) (edges : S → List S) inv goal n s,
+  Until edges inv goal n s → check edges inv goal n s = true
+
+/-- The alternate startup fixture enables a silent Ship loop. Characterize
+both machines: that loop is exactly what breaks universal progress. -/
+def four : Prop := (∀ s, Until next safe OrderContract.terminal 4 s) ↔
+  enabled .Created .Ship = false
 
 def tight : Prop :=
   (machine.run [.Pay,.Ship,.Cancel]).1 = .Refunding ∧

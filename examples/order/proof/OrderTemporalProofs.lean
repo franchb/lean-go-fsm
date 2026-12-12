@@ -18,10 +18,25 @@ theorem sound : Contract.sound := by
       simp [check, hg, List.all_eq_true] at h
       exact .advance h.1 hg h.2.1 (fun t ht => ih t (h.2.2 t ht))
 
+theorem complete : Contract.complete := by
+  intro S edges inv goal n s h
+  induction h with
+  | @finish k t safe done => cases k <;> simp [check, safe, done]
+  | advance safe live nonempty _ ih =>
+    simp [check, safe, live, nonempty, List.all_eq_true]
+    exact ih
+
 theorem order_four : Contract.four := by
-  intro s
-  apply sound
-  cases s <;> decide +kernel
+  constructor
+  · intro h
+    have test : check next safe OrderContract.terminal 4 .Created = true →
+        Order.enabled .Created .Ship = false := by decide +kernel
+    exact test (complete _ _ _ _ _ _ (h .Created))
+  · intro disabled s
+    have test : Order.enabled .Created .Ship = false →
+        check next safe OrderContract.terminal 4 s = true := by
+      cases s <;> decide +kernel
+    exact sound _ _ _ _ _ _ (test disabled)
 
 theorem three_fails : Contract.tight := by
   unfold Contract.tight

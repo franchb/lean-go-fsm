@@ -21,6 +21,7 @@ jobs:
       - run: lake env lean --run tests/UploadHistory.lean
       - run: lake env lean tests/Completion.lean
       - run: lake env lean tests/Product.lean
+      - run: lake env lean tests/OrderProgress.lean
       - run: go vet ./...
       - run: go test -count=1 ./...
       - name: Race mailbox submissions through failed saves, a terminal close and a checkout audit

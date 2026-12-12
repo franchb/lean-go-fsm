@@ -162,6 +162,10 @@
     {
       "theorem": "OrderTemporal.Proofs.covers",
       "expected": "OrderTemporal.Contract.covers"
+    },
+    {
+      "theorem": "OrderTemporal.Proofs.complete",
+      "expected": "OrderTemporal.Contract.complete"
     }
   ]
 }
