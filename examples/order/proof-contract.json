@@ -182,6 +182,14 @@
     {
       "theorem": "OrderConformance.Proofs.retry",
       "expected": "OrderConformance.Contract.retry"
+    },
+    {
+      "theorem": "OrderCompatibility.Proofs.migration",
+      "expected": "OrderCompatibility.Contract.migration"
+    },
+    {
+      "theorem": "OrderCompatibility.Proofs.history",
+      "expected": "OrderCompatibility.Contract.history"
     }
   ]
 }

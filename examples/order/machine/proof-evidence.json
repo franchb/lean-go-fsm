@@ -158,6 +158,20 @@
       "axioms": [
         "propext"
       ],
+      "expected": "OrderCompatibility.Contract.history",
+      "name": "OrderCompatibility.Proofs.history",
+      "statement": "∀ (s : OrderUpgrade.Live) (ops : List OrderUpgrade.Operation), let before : Prod OrderUpgrade.Live (List (LeanGoFsm.Migration.Observation OrderCompatibility.View)) := LeanGoFsm.Migration.run OrderUpgrade.Live OrderUpgrade.Operation OrderCompatibility.View OrderCompatibility.oldStep s ops; let after : Prod OrderUpgrade.Saved (List (LeanGoFsm.Migration.Observation OrderCompatibility.View)) := LeanGoFsm.Migration.run OrderUpgrade.Saved OrderUpgrade.Operation OrderCompatibility.View OrderCompatibility.newStep (OrderUpgrade.upgrade s) ops; And (OrderCompatibility.related (Prod.fst OrderUpgrade.Live (List (LeanGoFsm.Migration.Observation OrderCompatibility.View)) before) (Prod.fst OrderUpgrade.Saved (List (LeanGoFsm.Migration.Observation OrderCompatibility.View)) after)) (Eq (List (LeanGoFsm.Migration.Observation OrderCompatibility.View)) (Prod.snd OrderUpgrade.Live (List (LeanGoFsm.Migration.Observation OrderCompatibility.View)) before) (Prod.snd OrderUpgrade.Saved (List (LeanGoFsm.Migration.Observation OrderCompatibility.View)) after))"
+    },
+    {
+      "axioms": [],
+      "expected": "OrderCompatibility.Contract.migration",
+      "name": "OrderCompatibility.Proofs.migration",
+      "statement": "LeanGoFsm.Migration.Contract OrderUpgrade.Live OrderUpgrade.Operation OrderCompatibility.View OrderUpgrade.Saved OrderCompatibility.oldStep OrderCompatibility.newStep (fun (x : OrderUpgrade.Live) => True) OrderUpgrade.upgrade OrderCompatibility.related"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
       "expected": "OrderConformance.Contract.partition",
       "name": "OrderConformance.Proofs.partition",
       "statement": "∀ (xs : OrderConformance.Suite), OrderConformance.Complete xs → ∀ (s : Order.State), LeanGoFsm.Machine.Reachable Order.State Order.Event Order.Action Order.instDecidableEqState Order.instFintypeState Order.instFintypeEvent Order.machine s → ∀ (e : Order.Event) (b : Bool), Iff (Membership.mem (Prod Order.State Order.Event) (List (Prod Order.State Order.Event)) (List.instMembership (Prod Order.State Order.Event)) (OrderConformance.selected xs b) (Prod.mk Order.State Order.Event s e)) (Eq Bool (Order.enabled s e) b)"
@@ -375,7 +389,7 @@
       "statement": "∀ (s : OrderUpgrade.Live) (t : OrderUpgrade.Timer) (ts : List OrderUpgrade.Timer) (now : Nat), Eq (List OrderUpgrade.Timer) (OrderUpgrade.Live.timers s) (List.cons OrderUpgrade.Timer t ts) → LE.le Nat instLENat (OrderUpgrade.Timer.due t) now → let next : OrderUpgrade.Live := OrderUpgrade.restore (OrderUpgrade.resume (OrderUpgrade.upgrade s) (List.cons OrderUpgrade.Operation (OrderUpgrade.Operation.expire t now) (List.nil OrderUpgrade.Operation))); And (Eq OrderOutcomes.Mailbox (OrderUpgrade.Live.box next) (OrderUpgrade.Live.box s)) (And (Eq (List OrderUpgrade.Timer) (OrderUpgrade.Live.timers next) ts) (Eq (List OrderUpgrade.Timer) (OrderUpgrade.Live.delivered next) (HAppend.hAppend (List OrderUpgrade.Timer) (List OrderUpgrade.Timer) (List OrderUpgrade.Timer) (instHAppendOfAppend (List OrderUpgrade.Timer) (List.instAppend OrderUpgrade.Timer)) (OrderUpgrade.Live.delivered s) (List.cons OrderUpgrade.Timer t (List.nil OrderUpgrade.Timer)))))"
     }
   ],
-  "contract_sha256": "f2b9eecbfa1ee0755022e2a033aa469385c2d034ce5ef656011c4fe217df8f38",
+  "contract_sha256": "1bb4d19dfd1f1167fd592eda30d69ce93bf1fb6e63561b61ad4a88e80c05da05",
   "generated_manifest_sha256": "32f7d8fe5f5fae26859ad274e050d659a5e0860e3065f918ce366e839382f241",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
@@ -389,6 +403,8 @@
     "proof/CommandReceipts.lean": "e37999f949fc7442deed2c4f034eedc86914294bac4584ea138681870d104c6d",
     "proof/DurableAdmission.lean": "c46fb88e0e6ab0e63237a1cca8d07008960c081292eed52f41d1f585d99b6bde",
     "proof/DurableAdmissionProofs.lean": "ea9495a06c3ee3de84ef453db2f058ba3c47ce74435701575a74345ec8ea8002",
+    "proof/OrderCompatibility.lean": "d1b6074b1309916aa647a41e711b63d1993534716836a8f36cac3f8540d9e421",
+    "proof/OrderCompatibilityProofs.lean": "60a23b9660cb004ab9a895f5cf8b681ee693cbb54a7f91d3d90c7f468f2fad80",
     "proof/OrderConformance.lean": "23e57db0b26e302d70befaec6858573258b44875635228c8f0d9f2ca778536b9",
     "proof/OrderConformanceProofs.lean": "16234d3fd0705f45e9ace154f9cc8ba91299aa3e652138b5945ddf1639b25875",
     "proof/OrderContract.lean": "88f6d235596a498fba7da4642bcf4bdc5b6c7448e99dc21ed3bea07089d0d166",
