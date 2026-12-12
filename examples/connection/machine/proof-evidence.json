@@ -76,6 +76,41 @@
     },
     {
       "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "Portable.Contract.agreement",
+      "name": "Portable.Proofs.agreement",
+      "statement": "∀ (step : Portable.Step) (rows : Portable.Store) (id : String) (save : Bool), Eq Portable.Store (Portable.locked step rows id Bool.true save) (Portable.immediate step rows id save)"
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "Portable.Contract.fifo",
+      "name": "Portable.Proofs.fifo",
+      "statement": "∀ (step : Portable.Step) (rows : Portable.Store) (id : String) (c : Portable.Command) (tail : List Portable.Command), Eq (List Portable.Command) (Portable.Row.pending (rows id)) (List.cons Portable.Command c tail) → let s : Portable.Row := rows id; let d : Portable.Decision := step (Portable.Row.snapshot s) (Portable.Command.input c); let v : Nat := HAdd.hAdd Nat Nat Nat (instHAdd Nat instAddNat) (Portable.Row.version s) (OfNat.ofNat Nat 1 (instOfNatNat 1)); let next : Portable.Store := Portable.locked step rows id Bool.true Bool.true; And (Eq Portable.Row (next id) (Portable.Row.mk (Portable.Decision.snapshot d) v tail (HAppend.hAppend (List (Prod Portable.Command (Prod Nat (Prod Bool String)))) (List (Prod Portable.Command (Prod Nat (Prod Bool String)))) (List (Prod Portable.Command (Prod Nat (Prod Bool String)))) (instHAppendOfAppend (List (Prod Portable.Command (Prod Nat (Prod Bool String)))) (List.instAppend (Prod Portable.Command (Prod Nat (Prod Bool String))))) (Portable.Row.receipts s) (List.cons (Prod Portable.Command (Prod Nat (Prod Bool String))) (Prod.mk Portable.Command (Prod Nat (Prod Bool String)) c (Prod.mk Nat (Prod Bool String) v (Prod.mk Bool String (Portable.Decision.accepted d) (Portable.Decision.reason d)))) (List.nil (Prod Portable.Command (Prod Nat (Prod Bool String)))))) (HAppend.hAppend (List (Prod Nat String)) (List (Prod Nat String)) (List (Prod Nat String)) (instHAppendOfAppend (List (Prod Nat String)) (List.instAppend (Prod Nat String))) (Portable.Row.intents s) (List.map String (Prod Nat String) (fun (x : String) => Prod.mk Nat String v x) (Portable.Decision.effects d))))) (∀ (k : String), Ne String k id → Eq Portable.Row (next k) (rows k))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "Portable.Contract.live",
+      "name": "Portable.Proofs.live",
+      "statement": "∀ (head : Portable.Lease) (key : Prod Nat Nat) (token : Nat) (now : Nat) (tail : List Portable.Lease), Iff (Eq (List Portable.Lease) (Portable.ack head key token now tail) tail) (And (Eq (Prod Nat Nat) key (Portable.Lease.key head)) (And (Eq Nat token (Portable.Lease.token head)) (LT.lt Nat instLTNat now (Portable.Lease.expires head))))"
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "Portable.Contract.rollback",
+      "name": "Portable.Proofs.rollback",
+      "statement": "∀ (step : Portable.Step) (rows : Portable.Store) (id : String) (owns : Bool) (save : Bool), Eq Bool (Bool.and owns save) Bool.false → And (Eq Portable.Store (Portable.locked step rows id owns save) rows) (Eq Portable.Store (Portable.immediate step rows id Bool.false) rows)"
+    },
+    {
+      "axioms": [
         "Classical.choice",
         "Quot.sound",
         "propext"
@@ -102,7 +137,7 @@
       "statement": "∀ (rows : String → Transactional.Row) (id : String) (locked : Bool) (save : Bool), Eq Bool (Bool.and locked save) Bool.false → Eq (String → Transactional.Row) (Transactional.postgres rows id locked save) rows"
     }
   ],
-  "contract_sha256": "764155fe2b7fe7bcc1774742de850da0eca0341ce59e7f99161d14c234e25dac",
+  "contract_sha256": "88e5467eee6350a20a9eda5dc8162fe6f6c7328ebd597f74f4cc461c98a5e93b",
   "generated_manifest_sha256": "623c9befe79e2ba0e97c0f5d90f123cb306269292aa92dc4f5c3824188a657c0",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
@@ -111,6 +146,8 @@
   "project_inputs": {
     "proof/ConnectionContract.lean": "40b5c34dbeb8446d1b28b33bae0c156d503d1dfb35b8c30e9979aef8c4f7a254",
     "proof/ConnectionProofs.lean": "c765dd5abad180388a4da458bfe2a24017d5ed4dc5a3d71b189faddccd4e1ec1",
+    "proof/Portable.lean": "cd1f68a4209d4c820cd85286543146eeb13756bf8e7595bb88557c1001581e20",
+    "proof/PortableProofs.lean": "9529d41435e55b45e9ed45f1d0cc663e8ffa6fa11b1f59c2cdb9ae69847dbba3",
     "proof/Transactional.lean": "ddbf418f3fca4459eaa0885dad2ff43319a13f2fb2c89f2839ef4aa975423820",
     "proof/TransactionalProofs.lean": "772f031cf350f804f3c2e54dbf6be03f19aa2b11a8a65e55aeffb359b1b023ff",
     "source/Connection.lean": "10cf8c73f9ce22fd1a32930f9957a576fc4e767555ea5982f82e00bd2c2d22a9",

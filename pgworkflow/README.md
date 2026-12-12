@@ -9,3 +9,5 @@ Pass a `*sql.DB` with a PostgreSQL driver. The library uses the current schema. 
 The [Lean contract](../examples/connection/proof/Transactional.lean) compares a modeled successful row lock and commit with the reference FIFO step for the connection machine. It checks isolation, rollback and acknowledgement eligibility. SQL isolation and the Go driver are tested separately.
 
 Run `bash tests/postgres/verify.sh` as a non-root user with local PostgreSQL server tools. Set `PG_BINDIR` if needed. The script creates a disposable cluster with a private Unix socket. Its [separate Go module](../tests/postgres/postgres_test.go) compares PostgreSQL and SQLite across restart, retries, lock contention, failed writes and expired leases.
+
+For a backend-independent handler and worker API see [workflow](../workflow/README.md).

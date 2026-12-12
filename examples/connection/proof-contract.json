@@ -58,6 +58,22 @@
     {
       "theorem": "Transactional.Proofs.lease",
       "expected": "Transactional.Contract.lease"
+    },
+    {
+      "theorem": "Portable.Proofs.agreement",
+      "expected": "Portable.Contract.agreement"
+    },
+    {
+      "theorem": "Portable.Proofs.fifo",
+      "expected": "Portable.Contract.fifo"
+    },
+    {
+      "theorem": "Portable.Proofs.rollback",
+      "expected": "Portable.Contract.rollback"
+    },
+    {
+      "theorem": "Portable.Proofs.live",
+      "expected": "Portable.Contract.live"
     }
   ]
 }
