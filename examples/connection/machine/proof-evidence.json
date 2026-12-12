@@ -73,9 +73,36 @@
       "expected": "ConnectionContract.restartKeepsSocket",
       "name": "ConnectionProofs.restart_keeps_socket",
       "statement": "∀ (s : Connection.State), ite Prop (Membership.mem ConnectionChart.Node (List ConnectionChart.Node) (List.instMembership ConnectionChart.Node) (LeanGoFsm.Statechart.path ConnectionChart.Leaf ConnectionChart.Node ConnectionChart.Signal ConnectionChart.Effect (OfNat.ofNat Nat 0 (instOfNatNat 0)) ConnectionChart.chart (ConnectionContract.leaf s)) ConnectionChart.Node.Connected) (List.instDecidableMemOfLawfulBEq ConnectionChart.Node (instBEqOfDecidableEq ConnectionChart.Node ConnectionChart.instDecidableEqNode) (instLawfulBEq ConnectionChart.Node ConnectionChart.instDecidableEqNode) ConnectionChart.Node.Connected (LeanGoFsm.Statechart.path ConnectionChart.Leaf ConnectionChart.Node ConnectionChart.Signal ConnectionChart.Effect (OfNat.ofNat Nat 0 (instOfNatNat 0)) ConnectionChart.chart (ConnectionContract.leaf s))) (And (Eq Bool (Connection.enabled s Connection.Event.RestartHandshake) Bool.true) (And (Eq Bool (Connection.inState s Connection.Node.Connected) Bool.true) (Eq (Prod Connection.State (List Connection.Action)) (Connection.step s Connection.Event.RestartHandshake) (Prod.mk Connection.State (List Connection.Action) Connection.State.Handshaking (HAppend.hAppend (List Connection.Action) (List Connection.Action) (List Connection.Action) (instHAppendOfAppend (List Connection.Action) (List.instAppend Connection.Action)) (ite (List Connection.Action) (Eq Connection.State s Connection.State.Handshaking) (Connection.instDecidableEqState s Connection.State.Handshaking) (List.cons Connection.Action Connection.Action.CancelHandshakeTimer (List.nil Connection.Action)) (List.nil Connection.Action)) (List.cons Connection.Action Connection.Action.ResetHandshake (List.cons Connection.Action Connection.Action.ArmHandshakeTimer (List.nil Connection.Action)))))))) (And (Eq Bool (Connection.enabled s Connection.Event.RestartHandshake) Bool.false) (Eq (Prod Connection.State (List Connection.Action)) (Connection.step s Connection.Event.RestartHandshake) (Prod.mk Connection.State (List Connection.Action) s (List.nil Connection.Action))))"
+    },
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "Transactional.Contract.lease",
+      "name": "Transactional.Proofs.lease",
+      "statement": "∀ (l : Transactional.Lease) (token : Nat) (now : Nat) (a : Connection.Action) (rest : List Connection.Action), Iff (Eq (List Connection.Action) (Transactional.acknowledge l token now (List.cons Connection.Action a rest)) rest) (And (Eq Nat token (Transactional.Lease.token l)) (LT.lt Nat instLTNat now (Transactional.Lease.expires l)))"
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "Transactional.Contract.refines",
+      "name": "Transactional.Proofs.refines",
+      "statement": "∀ (rows : String → Transactional.Row) (id : String) (k : String), Eq Transactional.Row (Transactional.postgres rows id Bool.true Bool.true k) (ite Transactional.Row (Eq String k id) (instDecidableEqString k id) (Transactional.sqlite (rows id)) (rows k))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "Transactional.Contract.rollback",
+      "name": "Transactional.Proofs.rollback",
+      "statement": "∀ (rows : String → Transactional.Row) (id : String) (locked : Bool) (save : Bool), Eq Bool (Bool.and locked save) Bool.false → Eq (String → Transactional.Row) (Transactional.postgres rows id locked save) rows"
     }
   ],
-  "contract_sha256": "5c424dd97068e08e8f1709e805f5ee0b460ae502931d2a80fe24c66fd794fc48",
+  "contract_sha256": "764155fe2b7fe7bcc1774742de850da0eca0341ce59e7f99161d14c234e25dac",
   "generated_manifest_sha256": "623c9befe79e2ba0e97c0f5d90f123cb306269292aa92dc4f5c3824188a657c0",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
@@ -84,6 +111,8 @@
   "project_inputs": {
     "proof/ConnectionContract.lean": "40b5c34dbeb8446d1b28b33bae0c156d503d1dfb35b8c30e9979aef8c4f7a254",
     "proof/ConnectionProofs.lean": "c765dd5abad180388a4da458bfe2a24017d5ed4dc5a3d71b189faddccd4e1ec1",
+    "proof/Transactional.lean": "ddbf418f3fca4459eaa0885dad2ff43319a13f2fb2c89f2839ef4aa975423820",
+    "proof/TransactionalProofs.lean": "772f031cf350f804f3c2e54dbf6be03f19aa2b11a8a65e55aeffb359b1b023ff",
     "source/Connection.lean": "10cf8c73f9ce22fd1a32930f9957a576fc4e767555ea5982f82e00bd2c2d22a9",
     "source/ConnectionChart.lean": "9fefd070284145ca73f32ef64c867cfd5a64115e023d8799efedf5676cef074a",
     "source/LeanGoFsm.lean": "2ab7564e18572f509e709ab9b6bc91f571186dca49da9a0916fddfe9767b536c",
