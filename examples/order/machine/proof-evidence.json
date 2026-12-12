@@ -156,6 +156,42 @@
     },
     {
       "axioms": [
+        "propext"
+      ],
+      "expected": "OrderConformance.Contract.partition",
+      "name": "OrderConformance.Proofs.partition",
+      "statement": "∀ (xs : OrderConformance.Suite), OrderConformance.Complete xs → ∀ (s : Order.State), LeanGoFsm.Machine.Reachable Order.State Order.Event Order.Action Order.instDecidableEqState Order.instFintypeState Order.instFintypeEvent Order.machine s → ∀ (e : Order.Event) (b : Bool), Iff (Membership.mem (Prod Order.State Order.Event) (List (Prod Order.State Order.Event)) (List.instMembership (Prod Order.State Order.Event)) (OrderConformance.selected xs b) (Prod.mk Order.State Order.Event s e)) (Eq Bool (Order.enabled s e) b)"
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "OrderConformance.Contract.races",
+      "name": "OrderConformance.Proofs.races",
+      "statement": "∀ (xs : OrderConformance.Suite), OrderConformance.Complete xs → ∀ (s : Order.State), LeanGoFsm.Machine.Reachable Order.State Order.Event Order.Action Order.instDecidableEqState Order.instFintypeState Order.instFintypeEvent Order.machine s → ∀ (a : Order.Event) (b : Order.Event), And (Membership.mem (Prod Order.State (Prod Order.Event Order.Event)) (List (Prod Order.State (Prod Order.Event Order.Event))) (List.instMembership (Prod Order.State (Prod Order.Event Order.Event))) (OrderConformance.pairs xs) (Prod.mk Order.State (Prod Order.Event Order.Event) s (Prod.mk Order.Event Order.Event a b))) (And (Membership.mem (Prod Order.State (Prod Order.Event Order.Event)) (List (Prod Order.State (Prod Order.Event Order.Event))) (List.instMembership (Prod Order.State (Prod Order.Event Order.Event))) (OrderConformance.pairs xs) (Prod.mk Order.State (Prod Order.Event Order.Event) s (Prod.mk Order.Event Order.Event b a))) (And (Membership.mem (Prod Order.State Order.Event) OrderConformance.Suite (List.instMembership (Prod Order.State Order.Event)) xs (Prod.mk Order.State Order.Event (Prod.fst Order.State (List Order.Action) (Order.step s a)) b)) (Membership.mem (Prod Order.State Order.Event) OrderConformance.Suite (List.instMembership (Prod Order.State Order.Event)) xs (Prod.mk Order.State Order.Event (Prod.fst Order.State (List Order.Action) (Order.step s b)) a))))"
+    },
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "OrderConformance.Contract.retry",
+      "name": "OrderConformance.Proofs.retry",
+      "statement": "∀ (xs : OrderConformance.Suite), OrderConformance.Complete xs → ∀ (box : OrderOutcomes.Mailbox) (c : OrderOutcomes.Command) (rest : List OrderOutcomes.Command), LeanGoFsm.Machine.Reachable Order.State Order.Event Order.Action Order.instDecidableEqState Order.instFintypeState Order.instFintypeEvent Order.machine (OrderOutcomes.Mailbox.state box) → Eq (List OrderOutcomes.Command) (OrderOutcomes.Mailbox.pending box) (List.cons OrderOutcomes.Command c rest) → Eq (Option OrderOutcomes.Receipt) (OrderOutcomes.lookup box (OrderOutcomes.Command.id c)) (Option.none OrderOutcomes.Receipt) → And (Membership.mem (Prod Order.State Order.Event) OrderConformance.Suite (List.instMembership (Prod Order.State Order.Event)) xs (Prod.mk Order.State Order.Event (OrderOutcomes.Mailbox.state box) (OrderOutcomes.Command.event c))) (let saved : OrderOutcomes.Mailbox := OrderOutcomes.consume box Bool.true; Eq (Prod OrderOutcomes.Mailbox (Option OrderOutcomes.Receipt)) (OrderOutcomes.admit saved (OrderOutcomes.Command.id c) (OrderOutcomes.Command.event c)) (Prod.mk OrderOutcomes.Mailbox (Option OrderOutcomes.Receipt) saved (Option.some OrderOutcomes.Receipt (OrderOutcomes.Receipt.mk c (HAdd.hAdd Nat Nat Nat (instHAdd Nat instAddNat) (OrderOutcomes.Mailbox.version box) (OfNat.ofNat Nat 1 (instOfNatNat 1))) (Order.enabled (OrderOutcomes.Mailbox.state box) (OrderOutcomes.Command.event c))))))"
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "OrderConformance.Contract.size",
+      "name": "OrderConformance.Proofs.size",
+      "statement": "And (OrderConformance.Complete OrderConformance.endpoints) (And (Eq Nat (List.length (Prod Order.State Order.Event) OrderConformance.endpoints) (OfNat.ofNat Nat 30 (instOfNatNat 30))) (Eq Nat (List.length (Prod Order.State (Prod Order.Event Order.Event)) (OrderConformance.pairs OrderConformance.endpoints)) (OfNat.ofNat Nat 150 (instOfNatNat 150))))"
+    },
+    {
+      "axioms": [
         "Quot.sound",
         "propext"
       ],
@@ -339,7 +375,7 @@
       "statement": "∀ (s : OrderUpgrade.Live) (t : OrderUpgrade.Timer) (ts : List OrderUpgrade.Timer) (now : Nat), Eq (List OrderUpgrade.Timer) (OrderUpgrade.Live.timers s) (List.cons OrderUpgrade.Timer t ts) → LE.le Nat instLENat (OrderUpgrade.Timer.due t) now → let next : OrderUpgrade.Live := OrderUpgrade.restore (OrderUpgrade.resume (OrderUpgrade.upgrade s) (List.cons OrderUpgrade.Operation (OrderUpgrade.Operation.expire t now) (List.nil OrderUpgrade.Operation))); And (Eq OrderOutcomes.Mailbox (OrderUpgrade.Live.box next) (OrderUpgrade.Live.box s)) (And (Eq (List OrderUpgrade.Timer) (OrderUpgrade.Live.timers next) ts) (Eq (List OrderUpgrade.Timer) (OrderUpgrade.Live.delivered next) (HAppend.hAppend (List OrderUpgrade.Timer) (List OrderUpgrade.Timer) (List OrderUpgrade.Timer) (instHAppendOfAppend (List OrderUpgrade.Timer) (List.instAppend OrderUpgrade.Timer)) (OrderUpgrade.Live.delivered s) (List.cons OrderUpgrade.Timer t (List.nil OrderUpgrade.Timer)))))"
     }
   ],
-  "contract_sha256": "58f25d7cd5a731119b66d529321ef3ab46f548857fdd2c262bfcfdc135afdaaa",
+  "contract_sha256": "f2b9eecbfa1ee0755022e2a033aa469385c2d034ce5ef656011c4fe217df8f38",
   "generated_manifest_sha256": "32f7d8fe5f5fae26859ad274e050d659a5e0860e3065f918ce366e839382f241",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
@@ -353,6 +389,8 @@
     "proof/CommandReceipts.lean": "e37999f949fc7442deed2c4f034eedc86914294bac4584ea138681870d104c6d",
     "proof/DurableAdmission.lean": "c46fb88e0e6ab0e63237a1cca8d07008960c081292eed52f41d1f585d99b6bde",
     "proof/DurableAdmissionProofs.lean": "ea9495a06c3ee3de84ef453db2f058ba3c47ce74435701575a74345ec8ea8002",
+    "proof/OrderConformance.lean": "23e57db0b26e302d70befaec6858573258b44875635228c8f0d9f2ca778536b9",
+    "proof/OrderConformanceProofs.lean": "16234d3fd0705f45e9ace154f9cc8ba91299aa3e652138b5945ddf1639b25875",
     "proof/OrderContract.lean": "88f6d235596a498fba7da4642bcf4bdc5b6c7448e99dc21ed3bea07089d0d166",
     "proof/OrderJournal.lean": "9d6c3ae445920b25eadd8bb1f9af5a1a0609560847988575c2d8c084e39c0340",
     "proof/OrderJournalProofs.lean": "16f77790cf14cc95236844ddfdf8da0bff98c0009776b8f1ebe9f7b0cd2b5255",
