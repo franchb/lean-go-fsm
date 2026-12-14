@@ -108,6 +108,18 @@
     {
       "theorem": "UploadReplies.Proofs.failed",
       "expected": "UploadReplies.Contract.failed"
+    },
+    {
+      "theorem": "TypedConformance.Proofs.coverage",
+      "expected": "TypedConformance.Contract.coverage"
+    },
+    {
+      "theorem": "TypedConformance.Proofs.reasons",
+      "expected": "TypedConformance.Contract.reasons"
+    },
+    {
+      "theorem": "TypedConformance.Proofs.agreement",
+      "expected": "TypedConformance.Contract.agreement"
     }
   ]
 }

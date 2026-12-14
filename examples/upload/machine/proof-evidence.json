@@ -3,6 +3,30 @@
   "claims": [
     {
       "axioms": [
+        "propext"
+      ],
+      "expected": "TypedConformance.Contract.agreement",
+      "name": "TypedConformance.Proofs.agreement",
+      "statement": "∀ (s : Upload.State) (d : Upload.Data) (i : Upload.Input), let r : Upload.InputResult := Upload.stepInput s d i; let o : TypedConformance.Observation := TypedConformance.observe s d i; And (Eq Bool (TypedConformance.Observation.accepted o) (Upload.enabledInput s d i)) (And (Eq Upload.State (TypedConformance.Observation.target o) (Upload.InputResult.state r)) (And (Eq Upload.Data (TypedConformance.Observation.data o) (Upload.InputResult.data r)) (And (Eq Upload.RejectionReason (TypedConformance.Observation.reason o) (Upload.rejectionReason s d i)) (Eq (List Upload.Effect) (TypedConformance.Observation.effects o) (List.map Upload.Action Upload.Effect (Upload.bindEffect s d i (Upload.InputResult.state r) (Upload.InputResult.data r)) (Upload.Actions.toList (Upload.InputResult.actions r)))))))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "TypedConformance.Contract.coverage",
+      "name": "TypedConformance.Proofs.coverage",
+      "statement": "And (Eq Nat (List.length TypedConformance.Observation TypedConformance.suite) (OfNat.ofNat Nat 23 (instOfNatNat 23))) (And (Eq Nat (List.length Upload.Fixtures.Class (LeanGoFsm.Fintype.elems Upload.Fixtures.Class Upload.Fixtures.instFintypeClass)) (OfNat.ofNat Nat 14 (instOfNatNat 14))) (∀ (k : Upload.Fixtures.Class), Eq Bool (List.any TypedConformance.Observation TypedConformance.suite (fun (r : TypedConformance.Observation) => BEq.beq Upload.Fixtures.Class (instBEqOfDecidableEq Upload.Fixtures.Class Upload.Fixtures.instDecidableEqClass) (TypedConformance.Observation.guardClass r) k)) Bool.true))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "TypedConformance.Contract.reasons",
+      "name": "TypedConformance.Proofs.reasons",
+      "statement": "And (Eq Nat (List.length Upload.RejectionReason Upload.Fixtures.Reasons.observableReasons) (OfNat.ofNat Nat 7 (instOfNatNat 7))) (Eq Bool (List.all Upload.RejectionReason Upload.Fixtures.Reasons.observableReasons (fun (code : Upload.RejectionReason) => List.any TypedConformance.Observation TypedConformance.suite (fun (r : TypedConformance.Observation) => Bool.and (Bool.not (TypedConformance.Observation.accepted r)) (Decidable.decide (Eq Upload.RejectionReason (TypedConformance.Observation.reason r) code) (Upload.instDecidableEqRejectionReason (TypedConformance.Observation.reason r) code))))) Bool.true)"
+    },
+    {
+      "axioms": [
         "Quot.sound",
         "propext"
       ],
@@ -194,7 +218,7 @@
       "statement": "∀ (db : UploadReplies.Ledger) (key : UploadReplies.Key) (input : Upload.Input) (reply : UploadReplies.Response) (ops : List (Prod UploadReplies.Key (Prod Upload.Input (Prod UploadReplies.Response Bool)))), Eq (Option (Prod Upload.Input UploadReplies.Response)) (db key) (Option.none (Prod Upload.Input UploadReplies.Response)) → let after : UploadReplies.Ledger := UploadReplies.run (Prod.fst UploadReplies.Ledger (Option UploadReplies.Response) (UploadReplies.record db key input reply Bool.true)) ops; ∀ (candidate : UploadReplies.Response), And (Eq (Prod UploadReplies.Ledger (Option UploadReplies.Response)) (UploadReplies.record after key input candidate Bool.true) (Prod.mk UploadReplies.Ledger (Option UploadReplies.Response) after (Option.some UploadReplies.Response reply))) (∀ (other : Upload.Input), Ne Upload.Input other input → Eq (Prod UploadReplies.Ledger (Option UploadReplies.Response)) (UploadReplies.record after key other candidate Bool.true) (Prod.mk UploadReplies.Ledger (Option UploadReplies.Response) after (Option.none UploadReplies.Response)))"
     }
   ],
-  "contract_sha256": "5d1787ad57f953bafd8415c94c4fec34ef38d8050ed9362f0335e11bc26d0a45",
+  "contract_sha256": "d99119490c14d7cfc29b7d458c0e7e15ef6ba626811e6b019cd5e84537bad40b",
   "generated_manifest_sha256": "f644e3f23a216c519aaa6a7d6af3b8bdcc19b5fb460cefcb63165c8ef9d4f2f3",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
@@ -203,6 +227,8 @@
   "project_inputs": {
     "proof/LegacyUpload.lean": "3e12a207b0f785846c1a8b4165ec468e8bf3051920134e9b923ad03f2ecdbbf1",
     "proof/LegacyUploadChart.lean": "08aac3c57a80219ce1b3879c7cb7313969241bc53fdc986c55ff83c2abb9f8b4",
+    "proof/TypedConformance.lean": "0dca76fb6472a2f83adfaddc39afd69d72c62f2f1d7b4294cd0f4cc70480f3ce",
+    "proof/TypedConformanceProofs.lean": "8e3185d9c94eb964a5ba066f45b736b10c302cf6fa3ed6f722e66812b275ffef",
     "proof/UploadContract.lean": "3594e476e1a634370caa4336cae0b9ca96fe72ac5f389b6a79220aee722e3e63",
     "proof/UploadMigration.lean": "e9b16d3f536b9e6fb3200749beabf287829b47d9d0366ca661c49ed89ed643a4",
     "proof/UploadMigrationProofs.lean": "f06a420686d5bfff4ab6220b57c75e88c6096c5bd6aeea17db2673e9fd8ae4c9",
