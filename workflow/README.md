@@ -159,3 +159,19 @@ result.Timers = []workflow.TimerChange{{
 Before processing new arms, the store removes timers and reservations owned by visits absent from the new list. An earlier exit therefore wins over a reserved timeout. Include surviving keys even on refusals. Return an explicit empty slice to exit all visits. A nil list while owned timers exist fails the transaction. Unowned timers keep their original behavior. Names remain unique per run, and an admitted timeout is already an ordinary command.
 
 Use keyed literals for timer and decision structs. Upgrade all writers before using ownership. [The Lean contract](../examples/connection/proof/TimerOwnership.lean) assumes the application reports the actual active visits. [The Go test](../tests/postgres/owner_test.go) covers two reserved child timers, same-state re-entry, a parent timer and an unowned deadline.
+
+## Bound automatic retries
+
+Wrap a pure step before polling. The first attempt counts toward the positive limit. The first recorded failure fixes the budget for this run and command ID across restarts.
+
+```go
+worker, err := workflow.WithRetryLimit(api.StepOrBlock, 3)
+if err != nil {
+    return err
+}
+receipt, committed, err := store.ConsumeAny(ctx, worker)
+```
+
+On `ErrRetryScheduled` the failed head stays pending and its run rotates behind other eligible runs. Continue polling at your worker's retry cadence. The error wraps the original cause. At the limit the store returns `ErrBlocked` with reason `retry-exhausted` in `ListBlocked`. Inspect the failed count and limit with `workflow.RetryCount(ctx, store, run, commandID)`. A successful decision, including a refusal, clears the count. Only a matching `RetryBlocked` releases a blocked command and starts a fresh cycle.
+
+Explicit blocks bypass the budget. Handler context cancellation, deadline expiration, database errors and crashes before commit do not count. Use the wrapper on every worker and keep external work outside dispatch. [Lean checks the recorded failure bound and row preservation](../examples/connection/proof/RetryLimit.lean). [The two-store test](../tests/postgres/retry_test.go) changes worker configuration across restart and verifies the original budget, isolation and repair.

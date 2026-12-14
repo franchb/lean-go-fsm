@@ -61,10 +61,24 @@ func List(ctx context.Context, db *sql.DB) ([]BlockedCommand, error) {
 
 // Retry atomically releases only the matching head. It never rewrites the admission.
 func Retry(ctx context.Context, db *sql.DB, run, id string) (bool, error) {
-	result, err := db.ExecContext(ctx, "DELETE FROM fsm_blocked_commands WHERE run=$1 AND command_id=$2", run, id)
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return false, err
+	}
+	defer tx.Rollback()
+	result, err := tx.ExecContext(ctx, "DELETE FROM fsm_blocked_commands WHERE run=$1 AND command_id=$2", run, id)
 	if err != nil {
 		return false, err
 	}
 	n, err := result.RowsAffected()
-	return n == 1, err
+	if err != nil || n != 1 {
+		return false, err
+	}
+	if err := Clear(ctx, tx, run, id); err != nil {
+		return false, err
+	}
+	if err := tx.Commit(); err != nil {
+		return false, err
+	}
+	return true, nil
 }

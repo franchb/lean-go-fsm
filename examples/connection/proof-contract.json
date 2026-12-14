@@ -166,6 +166,18 @@
     {
       "theorem": "TimerOwnership.Proofs.reentry",
       "expected": "TimerOwnership.Contract.reentry"
+    },
+    {
+      "theorem": "RetryLimit.Proofs.bound",
+      "expected": "RetryLimit.Contract.bound"
+    },
+    {
+      "theorem": "RetryLimit.Proofs.exhausted",
+      "expected": "RetryLimit.Contract.exhausted"
+    },
+    {
+      "theorem": "RetryLimit.Proofs.preserve",
+      "expected": "RetryLimit.Contract.preserve"
     }
   ]
 }
