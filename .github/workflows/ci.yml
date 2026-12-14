@@ -94,8 +94,12 @@ jobs:
       - name: Regenerate graphs and compare all edges with the public Go machines
         run: |
           if ! command -v dot >/dev/null; then
-            sudo apt-get update
-            sudo apt-get install -y --no-install-recommends graphviz
+            # Graphviz is in Ubuntu. Third-party feeds on the runner are unrelated.
+            source_list=/etc/apt/sources.list.d/ubuntu.sources
+            if [[ ! -s "$source_list" ]]; then source_list=/etc/apt/sources.list; fi
+            ubuntu=(-o "Dir::Etc::sourcelist=$source_list" -o Dir::Etc::sourceparts=-)
+            sudo apt-get "${ubuntu[@]}" update
+            sudo apt-get "${ubuntu[@]}" install -y --no-install-recommends graphviz
           fi
           go test -tags graphcheck -count=1 ./tests/graphs
       - name: Extract and replay the child lifecycle and example proof contracts

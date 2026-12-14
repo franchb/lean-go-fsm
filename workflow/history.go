@@ -1,0 +1,114 @@
+package workflow
+
+import (
+	"bytes"
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"reflect"
+
+	"github.com/franchb/lean-go-fsm/internal/journal"
+)
+
+// HistoryEntry is one committed command, including its ordered output intents.
+type HistoryEntry = journal.Entry[Decision]
+
+// History is an independent snapshot of the committed log. BaseVersion may
+// be nonzero when an older store was opened with history enabled.
+type History struct {
+	Run         string
+	BaseVersion int64
+	Initial     []byte
+	Entries     []HistoryEntry
+	Version     int64
+	Snapshot    []byte
+}
+
+// ErrDiverged identifies a gap, inconsistent log or handler disagreement.
+var ErrDiverged = errors.New("workflow replay diverged")
+
+// ReadHistory reads a consistent prefix and its current snapshot. Release
+// the read transaction before running any application callbacks.
+func ReadHistory(ctx context.Context, store Store, run string) (History, error) {
+	db, _, err := database(store)
+	if err != nil {
+		return History{}, err
+	}
+	tx, err := db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
+	if err != nil {
+		return History{}, err
+	}
+	defer tx.Rollback()
+	h := History{Run: run}
+	if err := tx.QueryRowContext(ctx, "SELECT version,snapshot FROM fsm_runs WHERE id=$1", run).Scan(&h.Version, &h.Snapshot); err != nil {
+		return History{}, err
+	}
+	rows, err := tx.QueryContext(ctx, "SELECT version,checkpoint,entry FROM fsm_history WHERE run=$1 ORDER BY version", run)
+	if err != nil {
+		return History{}, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var version int64
+		var checkpoint []byte
+		var data sql.NullString
+		if err := rows.Scan(&version, &checkpoint, &data); err != nil {
+			return History{}, err
+		}
+		if !data.Valid && h.Initial == nil && len(h.Entries) == 0 {
+			h.BaseVersion, h.Initial = version, checkpoint
+			continue
+		}
+		var e HistoryEntry
+		if json.Unmarshal([]byte(data.String), &e) != nil || e.Version != version {
+			return History{}, fmt.Errorf("%w: invalid entry at version %d", ErrDiverged, version)
+		}
+		h.Entries = append(h.Entries, e)
+	}
+	if err := rows.Err(); err != nil {
+		return History{}, err
+	}
+	if err := tx.Commit(); err != nil {
+		return History{}, err
+	}
+	if h.Initial == nil {
+		return History{}, fmt.Errorf("%w: missing checkpoint", ErrDiverged)
+	}
+	return h, nil
+}
+
+// Replay reruns a pure handler and returns the reconstructed snapshot only
+// if every decision and the final snapshot agree. It never dispatches effects,
+// arms timers, appends receipts or writes to a store.
+func (h History) Replay(step Step) ([]byte, error) {
+	if step == nil {
+		return nil, errors.New("missing replay handler")
+	}
+	if h.BaseVersion < 0 || h.Version < h.BaseVersion || h.Version-h.BaseVersion != int64(len(h.Entries)) || h.Initial == nil {
+		return nil, fmt.Errorf("%w: incomplete history", ErrDiverged)
+	}
+	raw := bytes.Clone(h.Initial)
+	var seq int64
+	ids := make(map[string]bool)
+	for i, e := range h.Entries {
+		v := h.BaseVersion + int64(i) + 1
+		if e.Version != v || e.ID == "" || ids[e.ID] || e.Sequence <= seq {
+			return nil, fmt.Errorf("%w: invalid command at version %d", ErrDiverged, v)
+		}
+		ids[e.ID], seq = true, e.Sequence
+		got, err := step(raw, e.Input)
+		if err != nil {
+			return nil, fmt.Errorf("%w at version %d: %w", ErrDiverged, v, err)
+		}
+		if !reflect.DeepEqual(got, e.Decision) {
+			return nil, fmt.Errorf("%w: decision at version %d", ErrDiverged, v)
+		}
+		raw = got.Snapshot
+	}
+	if !bytes.Equal(raw, h.Snapshot) {
+		return nil, fmt.Errorf("%w: final snapshot", ErrDiverged)
+	}
+	return bytes.Clone(raw), nil
+}

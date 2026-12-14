@@ -11,6 +11,7 @@ import (
 
 	"github.com/franchb/lean-go-fsm/internal/alarm"
 	"github.com/franchb/lean-go-fsm/internal/commandblock"
+	"github.com/franchb/lean-go-fsm/internal/journal"
 	"github.com/franchb/lean-go-fsm/internal/turn"
 )
 
@@ -37,7 +38,7 @@ func Install(ctx context.Context, db *sql.DB) error {
  CREATE TABLE IF NOT EXISTS fsm_effects(
  run text REFERENCES fsm_runs(id), version bigint, idx integer, kind text NOT NULL, payload bytea NOT NULL,
  token bigint NOT NULL DEFAULT 0, expires timestamptz,
- PRIMARY KEY(run,version,idx));`+alarm.Schema)
+ PRIMARY KEY(run,version,idx));`+alarm.Schema+journal.Schema)
 	return err
 }
 
@@ -49,6 +50,9 @@ func Create(ctx context.Context, db *sql.DB, id string, initial []byte, startup 
 	}
 	defer tx.Rollback()
 	if _, err := tx.ExecContext(ctx, "INSERT INTO fsm_runs(id,snapshot) VALUES($1,$2)", id, initial); err != nil {
+		return err
+	}
+	if err := journal.Start(ctx, tx, id, initial); err != nil {
 		return err
 	}
 	if err := enqueue(ctx, tx, id, 0, startup); err != nil {
@@ -228,6 +232,9 @@ func saveDecision(ctx context.Context, tx *sql.Tx, r Receipt, d Decision) error 
 		return err
 	}
 	if err := alarm.Apply(ctx, tx, run, r.Version, d.Timers); err != nil {
+		return err
+	}
+	if err := journal.Append(ctx, tx, run, journal.Entry[Decision]{Version: r.Version, Sequence: r.Sequence, ID: r.ID, Input: r.Input, Decision: d}); err != nil {
 		return err
 	}
 	return enqueue(ctx, tx, run, r.Version, d.Effects)

@@ -236,9 +236,33 @@
       "expected": "Transactional.Contract.rollback",
       "name": "Transactional.Proofs.rollback",
       "statement": "∀ (rows : String → Transactional.Row) (id : String) (locked : Bool) (save : Bool), Eq Bool (Bool.and locked save) Bool.false → Eq (String → Transactional.Row) (Transactional.postgres rows id locked save) rows"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "WorkflowHistory.Contract.checkedResult",
+      "name": "WorkflowHistory.Proofs.checkedResult",
+      "statement": "∀ (step : WorkflowHistory.Step) (s : String) (history : WorkflowHistory.History) (final : String), Eq (Option String) (WorkflowHistory.replay step s history) (Option.some String final) → Eq String (WorkflowHistory.dispatch step s (List.map (Prod String WorkflowHistory.Decision) String (Prod.fst String WorkflowHistory.Decision) history)) final"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "WorkflowHistory.Contract.divergence",
+      "name": "WorkflowHistory.Proofs.divergence",
+      "statement": "∀ (step : WorkflowHistory.Step) (s : String) (input : String) (expected : WorkflowHistory.Decision) (rest : List (Prod String WorkflowHistory.Decision)), Ne WorkflowHistory.Decision (step s input) expected → Eq (Option String) (WorkflowHistory.replay step s (List.cons (Prod String WorkflowHistory.Decision) (Prod.mk String WorkflowHistory.Decision input expected) rest)) (Option.none String)"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "WorkflowHistory.Contract.reconstruction",
+      "name": "WorkflowHistory.Proofs.reconstruction",
+      "statement": "∀ (step : WorkflowHistory.Step) (s : String) (inputs : List String), Eq (Option String) (WorkflowHistory.replay step s (WorkflowHistory.record step s inputs)) (Option.some String (WorkflowHistory.dispatch step s inputs))"
     }
   ],
-  "contract_sha256": "9bea8e3cf6372c2e64a6f7815348476ba13afdd1631b0d9ca043dcfb359550b1",
+  "contract_sha256": "97edefdf7b3e5218f7c177dea1ed6301dcd565bc3d0bbd538fe286ccc7c2ef07",
   "generated_manifest_sha256": "623c9befe79e2ba0e97c0f5d90f123cb306269292aa92dc4f5c3824188a657c0",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
@@ -257,6 +281,8 @@
     "proof/PortableProofs.lean": "e56a7221771b6b791d95d8ce8b396823386e5387de689b0ee3de3e026962090d",
     "proof/Transactional.lean": "ddbf418f3fca4459eaa0885dad2ff43319a13f2fb2c89f2839ef4aa975423820",
     "proof/TransactionalProofs.lean": "772f031cf350f804f3c2e54dbf6be03f19aa2b11a8a65e55aeffb359b1b023ff",
+    "proof/WorkflowHistory.lean": "8efb161ce43548013a1a0369a525c7124e74a0fa8e2f32ce404766082d3c1e47",
+    "proof/WorkflowHistoryProofs.lean": "cbfe0a4430ba1355e7eec3d2ea2b15d1144a2694105cee52e93fee28547fde11",
     "source/Connection.lean": "10cf8c73f9ce22fd1a32930f9957a576fc4e767555ea5982f82e00bd2c2d22a9",
     "source/ConnectionChart.lean": "9fefd070284145ca73f32ef64c867cfd5a64115e023d8799efedf5676cef074a",
     "source/LeanGoFsm.lean": "2ab7564e18572f509e709ab9b6bc91f571186dca49da9a0916fddfe9767b536c",
