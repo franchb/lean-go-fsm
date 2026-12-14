@@ -145,6 +145,32 @@
         "Quot.sound",
         "propext"
       ],
+      "expected": "LiveUpgrade.Contract.closed",
+      "name": "LiveUpgrade.Proofs.closed",
+      "statement": "∀ (r : LiveUpgrade.Run Connection.State) (events : List Connection.Event), Eq Connection.State (LiveUpgrade.Run.snapshot Connection.State r) Connection.State.Closed → Eq Bool (LiveUpgrade.Envelope.closed (LiveUpgrade.Run.snapshot LiveUpgrade.Envelope (List.foldl (LiveUpgrade.Run LiveUpgrade.Envelope) Connection.Event LiveUpgrade.newStep (LiveUpgrade.upgrade r) events))) Bool.true"
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "LiveUpgrade.Contract.future",
+      "name": "LiveUpgrade.Proofs.future",
+      "statement": "∀ (r : LiveUpgrade.Run Connection.State) (events : List Connection.Event), let after : LiveUpgrade.Run LiveUpgrade.Envelope := List.foldl (LiveUpgrade.Run LiveUpgrade.Envelope) Connection.Event LiveUpgrade.newStep (LiveUpgrade.upgrade r) events; And (Eq (LiveUpgrade.Run LiveUpgrade.Envelope) after (LiveUpgrade.upgrade (List.foldl (LiveUpgrade.Run Connection.State) Connection.Event LiveUpgrade.oldStep r events))) (Exists (List LiveUpgrade.Receipt) (fun (suffix : List LiveUpgrade.Receipt) => Eq (List LiveUpgrade.Receipt) (LiveUpgrade.Run.completed LiveUpgrade.Envelope after) (HAppend.hAppend (List LiveUpgrade.Receipt) (List LiveUpgrade.Receipt) (List LiveUpgrade.Receipt) (instHAppendOfAppend (List LiveUpgrade.Receipt) (List.instAppend LiveUpgrade.Receipt)) (LiveUpgrade.Run.completed Connection.State r) suffix)))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "LiveUpgrade.Contract.preservation",
+      "name": "LiveUpgrade.Proofs.preservation",
+      "statement": "∀ (r : LiveUpgrade.Run Connection.State), Eq Nat (LiveUpgrade.Run.version Connection.State r) (List.length LiveUpgrade.Receipt (LiveUpgrade.Run.completed Connection.State r)) → let u : LiveUpgrade.Run LiveUpgrade.Envelope := LiveUpgrade.upgrade r; And (LiveUpgrade.valid u) (And (Eq Connection.State (LiveUpgrade.Envelope.control (LiveUpgrade.Run.snapshot LiveUpgrade.Envelope u)) (LiveUpgrade.Run.snapshot Connection.State r)) (And (Eq Nat (LiveUpgrade.Run.version LiveUpgrade.Envelope u) (LiveUpgrade.Run.version Connection.State r)) (And (Eq (List LiveUpgrade.Receipt) (LiveUpgrade.Run.completed LiveUpgrade.Envelope u) (LiveUpgrade.Run.completed Connection.State r)) (And (Eq (List Connection.Event) (LiveUpgrade.Run.pending LiveUpgrade.Envelope u) (LiveUpgrade.Run.pending Connection.State r)) (Eq (List (Prod String Nat)) (LiveUpgrade.Run.timers LiveUpgrade.Envelope u) (LiveUpgrade.Run.timers Connection.State r))))))"
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
       "expected": "Portable.Contract.agreement",
       "name": "Portable.Proofs.agreement",
       "statement": "∀ (step : Portable.Step) (rows : Portable.Store) (id : String) (save : Bool), Eq Portable.Store (Portable.locked step rows id Bool.true save) (Portable.immediate step rows id save)"
@@ -262,7 +288,7 @@
       "statement": "∀ (step : WorkflowHistory.Step) (s : String) (inputs : List String), Eq (Option String) (WorkflowHistory.replay step s (WorkflowHistory.record step s inputs)) (Option.some String (WorkflowHistory.dispatch step s inputs))"
     }
   ],
-  "contract_sha256": "97edefdf7b3e5218f7c177dea1ed6301dcd565bc3d0bbd538fe286ccc7c2ef07",
+  "contract_sha256": "c8175e7cd375526b70753f29073291e7859a1874b520e98a990a77a7b63b3990",
   "generated_manifest_sha256": "623c9befe79e2ba0e97c0f5d90f123cb306269292aa92dc4f5c3824188a657c0",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
@@ -277,6 +303,8 @@
     "proof/DurableTimerProofs.lean": "615c4726639f5553fde9956e171cfc628ed6eb5fb9a543c8a394d0527b0252dc",
     "proof/FairScheduling.lean": "b2502f617bbd5849722c7b8474b86c5a2d5970e9e3349c233f6d6f6898599486",
     "proof/FairSchedulingProofs.lean": "fe21440b10c95bebf29e0b3513607435ff5ea9cb3d29fbb83e259f04daf4c145",
+    "proof/LiveUpgrade.lean": "83744129e9532db2a7ccea15ea46f18a97b65eb2d28247a24077af150b88bcc4",
+    "proof/LiveUpgradeProofs.lean": "1121da4d198e213088987a6d809e3b18ad8b48c76b74dc05bfc9d54724c1cbd2",
     "proof/Portable.lean": "1ba6520b2ab62e82a5c1cf2b6b0641acc7226f679e1634d874db256fb503ed37",
     "proof/PortableProofs.lean": "e56a7221771b6b791d95d8ce8b396823386e5387de689b0ee3de3e026962090d",
     "proof/Transactional.lean": "ddbf418f3fca4459eaa0885dad2ff43319a13f2fb2c89f2839ef4aa975423820",

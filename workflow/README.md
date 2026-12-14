@@ -115,3 +115,30 @@ Use the same deterministic step and schema adapters as the original worker. Repl
 For a new run the checkpoint is the initial snapshot at version zero. Startup effects supplied to Create are outside command replay. Opening an earlier store captures its current snapshot as `Initial` at `BaseVersion`. History before that checkpoint is unavailable. Upgrade every writer together. Older writers can create gaps. The journal retains a full snapshot and application data for every commit, and ReadHistory loads the entire history for one run into memory. Plan storage and access accordingly.
 
 [Lean checks reconstruction and decision agreement](../examples/connection/proof/WorkflowHistory.lean) for arbitrary deterministic input sequences. [The cross-driver tests](../tests/postgres/history_test.go) check recovery, divergence and queue isolation.
+
+## Upgrade an active run
+
+Deploy handlers that understand both snapshot formats first. [Review the candidate](../migration/README.md) against the old machine and representative histories. Then convert one run at a time with a uniquely named `UpgradePlan`.
+
+```go
+version, raw, err := store.Load(ctx, run)
+if err != nil {
+    return err
+}
+plan := workflow.UpgradePlan{
+    Name: "connection/v2",
+    Convert: convertControl,
+    Check: checkEnvelope,
+    CheckInput: checkCommand,
+    CheckEffect: checkAction,
+}
+if err := workflow.UpgradeRun(ctx, store, run, version, raw, plan); err != nil {
+    return err
+}
+```
+
+The store locks the run and compares both version and exact bytes with the supplied checkpoint. A stale checkpoint or previously applied name returns `ErrStaleUpgrade`. Read again before deciding whether to retry. The converter must produce a changed, non-nil snapshot. The required check receives private copies of the original and candidate. Check business invariants and completed work there. Pending commands, blocked inputs and active timer payloads require `CheckInput`. Remaining effects, including leased effects, require `CheckEffect`. Missing or rejecting checks fail with `ErrIncompatible`. These functions must be pure and fast because they run inside the transaction.
+
+An upgrade records the before and after bytes and replaces the snapshot atomically. It leaves the command version, stored receipts, pending work, timer identities and outstanding leases unchanged. Replaying a history containing upgrades requires the named plans, for example `history.Replay(step, plan)`. Replay checks each conversion at its recorded position, including consecutive upgrades at the same version. Keep historical decoders and plans available. If rollback is needed, deploy a compatible reverse plan with a new name.
+
+[Lean checks a connection envelope change](../examples/connection/proof/LiveUpgrade.lean). The example preserves completed work and future decisions, including terminal connections. The [Go test](../tests/postgres/upgrade_test.go) races two upgraders with pending work on SQLite and PostgreSQL. Applications must establish compatibility for their own converters and the inputs they will accept after deployment.

@@ -22,6 +22,7 @@ type History struct {
 	BaseVersion int64
 	Initial     []byte
 	Entries     []HistoryEntry
+	Upgrades    []UpgradeRecord
 	Version     int64
 	Snapshot    []byte
 }
@@ -70,6 +71,16 @@ func ReadHistory(ctx context.Context, store Store, run string) (History, error) 
 	if err := rows.Err(); err != nil {
 		return History{}, err
 	}
+	if err := checkRows(ctx, tx, "SELECT ordinal,version,name,prior,revised FROM fsm_upgrades WHERE run=$1 ORDER BY ordinal", run, func(row *sql.Rows) error {
+		var u UpgradeRecord
+		if err := row.Scan(&u.Ordinal, &u.Version, &u.Name, &u.Before, &u.After); err != nil {
+			return err
+		}
+		h.Upgrades = append(h.Upgrades, u)
+		return nil
+	}); err != nil {
+		return History{}, err
+	}
 	if err := tx.Commit(); err != nil {
 		return History{}, err
 	}
@@ -79,25 +90,43 @@ func ReadHistory(ctx context.Context, store Store, run string) (History, error) 
 	return h, nil
 }
 
-// Replay reruns a pure handler and returns the reconstructed snapshot only
-// if every decision and the final snapshot agree. It never dispatches effects,
-// arms timers, appends receipts or writes to a store.
-func (h History) Replay(step Step) ([]byte, error) {
-	if step == nil {
-		return nil, errors.New("missing replay handler")
-	}
+func (h History) validate() error {
 	if h.BaseVersion < 0 || h.Version < h.BaseVersion || h.Version-h.BaseVersion != int64(len(h.Entries)) || h.Initial == nil {
-		return nil, fmt.Errorf("%w: incomplete history", ErrDiverged)
+		return fmt.Errorf("%w: incomplete history", ErrDiverged)
 	}
-	raw := bytes.Clone(h.Initial)
 	var seq int64
 	ids := make(map[string]bool)
 	for i, e := range h.Entries {
 		v := h.BaseVersion + int64(i) + 1
 		if e.Version != v || e.ID == "" || ids[e.ID] || e.Sequence <= seq {
-			return nil, fmt.Errorf("%w: invalid command at version %d", ErrDiverged, v)
+			return fmt.Errorf("%w: invalid command at version %d", ErrDiverged, v)
 		}
 		ids[e.ID], seq = true, e.Sequence
+	}
+	return nil
+}
+
+// Replay reruns a pure handler and returns the reconstructed snapshot only
+// if every decision and the final snapshot agree. It never dispatches effects,
+// arms timers, appends receipts or writes to a store.
+// Supply the named plans for any live upgrades in this history.
+func (h History) Replay(step Step, plans ...UpgradePlan) ([]byte, error) {
+	if step == nil {
+		return nil, errors.New("missing replay handler")
+	}
+	if err := h.validate(); err != nil {
+		return nil, err
+	}
+	boundaries, err := newBoundaries(h.Upgrades, plans)
+	if err != nil {
+		return nil, err
+	}
+	raw, err := boundaries.apply(h.BaseVersion, bytes.Clone(h.Initial))
+	if err != nil {
+		return nil, err
+	}
+	for _, e := range h.Entries {
+		v := e.Version
 		got, err := step(raw, e.Input)
 		if err != nil {
 			return nil, fmt.Errorf("%w at version %d: %w", ErrDiverged, v, err)
@@ -105,9 +134,12 @@ func (h History) Replay(step Step) ([]byte, error) {
 		if !reflect.DeepEqual(got, e.Decision) {
 			return nil, fmt.Errorf("%w: decision at version %d", ErrDiverged, v)
 		}
-		raw = got.Snapshot
+		raw, err = boundaries.apply(v, got.Snapshot)
+		if err != nil {
+			return nil, err
+		}
 	}
-	if !bytes.Equal(raw, h.Snapshot) {
+	if len(boundaries.pending) != 0 || !bytes.Equal(raw, h.Snapshot) {
 		return nil, fmt.Errorf("%w: final snapshot", ErrDiverged)
 	}
 	return bytes.Clone(raw), nil

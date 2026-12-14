@@ -17,7 +17,11 @@ CREATE TABLE IF NOT EXISTS fsm_history(
 INSERT INTO fsm_history(run,version,checkpoint)
  SELECT id,version,snapshot FROM fsm_runs r
  WHERE NOT EXISTS(SELECT 1 FROM fsm_history h WHERE h.run=r.id)
- ON CONFLICT(run,version) DO NOTHING;`
+ ON CONFLICT(run,version) DO NOTHING;
+CREATE TABLE IF NOT EXISTS fsm_upgrades(
+ run TEXT NOT NULL REFERENCES fsm_runs(id), ordinal BIGINT NOT NULL,
+ version BIGINT NOT NULL, name TEXT NOT NULL, prior BYTEA NOT NULL,
+ revised BYTEA NOT NULL, PRIMARY KEY(run,ordinal), UNIQUE(run,name));`
 
 func Start(ctx context.Context, tx *sql.Tx, run string, raw []byte) error {
 	_, err := tx.ExecContext(ctx, "INSERT INTO fsm_history(run,version,checkpoint) VALUES($1,0,$2)", run, raw)
