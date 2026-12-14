@@ -6,9 +6,28 @@ notes and links to them. Generated packages, IR, validation reports and proof
 evidence are tied to the version that produced them; pair the CLI and examples
 from the same tag or commit.
 
-## Unreleased
+## v0.1.0-alpha.28 (2026-12-14)
 
-- Add reusable approval holds for Go commands with workflow-scoped decision tokens.
+Go workers can now isolate failed commands, schedule durable timers, compensate cancelled runs, replay decisions and upgrade live snapshots on SQLite and PostgreSQL. [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.28)
+
+- [Workflow reliability roadmap](https://github.com/franchb/lean-go-fsm/issues/136) with versioned command adapters, fair scheduling and restart tests.
+- Upgrade all writers together. Custom stores need `ListBlocked` and `RetryBlocked`. The journal retains full snapshots and command data. [Workflow guide](workflow/README.md)
+
+## v0.1.0-alpha.27 (2026-12-12)
+
+Go teams can now check their own handlers against complete Lean-checked fixtures, persist typed replies on SQLite or PostgreSQL and rehearse upgrades against saved workflow histories. [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.27)
+
+## v0.1.0-alpha.26 (2026-12-12)
+
+Go services can now persist workflow commands in PostgreSQL, recover orders from committed events, and return the original refusal reason after a restart. [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.26)
+
+## v0.1.0-alpha.25 (2026-12-11)
+
+Go services can admit commands before dispatch, recover pending work across instances, and retrieve the original accepted or refused outcome after a restart. [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.25)
+
+## v0.1.0-alpha.24 (2026-12-11)
+
+Go services can now persist a typed command until an external decision arrives with `approvalhold.Hold[C]`. [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.24)
 
 ## v0.1.0-alpha.23 (2026-12-10)
 

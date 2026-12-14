@@ -134,6 +134,18 @@
     {
       "theorem": "WorkflowHistory.Proofs.divergence",
       "expected": "WorkflowHistory.Contract.divergence"
+    },
+    {
+      "theorem": "LiveUpgrade.Proofs.preservation",
+      "expected": "LiveUpgrade.Contract.preservation"
+    },
+    {
+      "theorem": "LiveUpgrade.Proofs.future",
+      "expected": "LiveUpgrade.Contract.future"
+    },
+    {
+      "theorem": "LiveUpgrade.Proofs.closed",
+      "expected": "LiveUpgrade.Contract.closed"
     }
   ]
 }
