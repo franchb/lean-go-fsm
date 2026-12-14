@@ -11,17 +11,17 @@ import (
 	"strings"
 
 	order "github.com/franchb/lean-go-fsm/examples/order/machine"
+	"github.com/franchb/lean-go-fsm/saga"
 	w "github.com/franchb/lean-go-fsm/workflow"
 )
 
 type Snapshot struct {
-	Schema    int
-	Version   int64
-	State     order.State
-	Phase     string
-	Pending   string
-	Confirmed []string
-	Undone    []string
+	Schema  int
+	Version int64
+	State   order.State
+	Phase   string
+	Pending string
+	saga.Cancellation
 }
 
 type command struct{ Kind, Key string }
@@ -52,6 +52,9 @@ func (s Snapshot) valid() bool {
 	var state order.State
 	var action string
 	var confirmed, undone []string
+	if s.Phase != "cancelling" && s.Waiting != nil {
+		return false
+	}
 	switch s.Phase {
 	case "created":
 		state = order.Initial()
@@ -65,13 +68,28 @@ func (s Snapshot) valid() bool {
 		state, action, confirmed = order.StateShipped(), "ship", both
 	case "delivered":
 		state, confirmed = order.StateDelivered(), both
+	case "cancelling":
+		if s.Waiting == nil || s.Waiting.Key != s.Pending {
+			return false
+		}
+		state = order.StateRefunding()
+		switch s.Waiting.Undo {
+		case "refund":
+			action = "charge"
+		case "release":
+			action, confirmed = "reserve", both[:1]
+		default:
+			return false
+		}
+	case "refund-only":
+		state, confirmed, action = order.StateRefunding(), both[:1], "refund"
 	case "rollback":
 		if len(s.Undone) >= len(undo) {
 			return false
 		}
 		state, confirmed, undone, action = order.StateRefunding(), both, undo[:len(s.Undone)], undo[len(s.Undone)]
 	case "cancelled":
-		state, confirmed, undone = order.StateCancelled(), both, undo
+		return s.State == order.StateCancelled() && s.Pending == "" && s.validCompensations()
 	default:
 		return false
 	}
@@ -84,6 +102,18 @@ func (s Snapshot) valid() bool {
 	part := strings.TrimSuffix(strings.TrimPrefix(s.Pending, action+"-"), "-0")
 	version, err := strconv.ParseInt(part, 10, 64)
 	return err == nil && version > 0 && version <= s.Version && s.Pending == key(action, version, 0)
+}
+
+func (s Snapshot) validCompensations() bool {
+	if !s.Complete() || len(s.Confirmed) > 2 {
+		return false
+	}
+	expected := []string{"refund", "release"}[:len(s.Confirmed)]
+	if !slices.Equal(s.Confirmed, expected) {
+		return false
+	}
+	slices.Reverse(expected)
+	return slices.Equal(s.Undone, expected)
 }
 
 // The same key survives a worker crash and a new lease token.
@@ -110,6 +140,8 @@ func transition(raw []byte, c command) (w.Result[Reply], error) {
 
 func (s *Snapshot) apply(c command) (string, string) {
 	switch c.Kind {
+	case "cancel":
+		return s.cancel()
 	case "pay":
 		if s.Phase != "created" {
 			return "", "unavailable"
@@ -128,7 +160,7 @@ func (s *Snapshot) apply(c command) (string, string) {
 		if s.Pending == "" || c.Key != s.Pending {
 			return "", "stale-result"
 		}
-		if c.Kind == "failed" && s.Phase != "shipping" {
+		if c.Kind == "failed" && s.Phase != "shipping" && s.Phase != "cancelling" {
 			return "", "unexpected-failure"
 		}
 	default:
@@ -146,26 +178,66 @@ func (s *Snapshot) apply(c command) (string, string) {
 	case "shipping":
 		if c.Kind == "failed" {
 			s.State, _ = order.Step(s.State, order.EventCancel())
-			s.Phase = "rollback"
-			return s.Confirmed[len(s.Confirmed)-1], ""
+			return s.compensate()
 		}
 		s.State, _ = order.Step(s.State, order.EventDeliver())
 		s.Phase = "delivered"
 		s.Pending = ""
-	case "rollback":
-		i := len(s.Confirmed) - 1 - len(s.Undone)
-		if i < 0 {
+	case "cancelling":
+		if !s.Settle(c.Key, c.Kind == "ok") {
 			return "", "stale-result"
 		}
-		s.Undone = append(s.Undone, s.Confirmed[i])
-		if i > 0 {
-			return s.Confirmed[i-1], ""
+		return s.compensate()
+	case "rollback", "refund-only":
+		// The exact delivery key was checked above, including its version.
+		next, ok := s.Next()
+		if !ok || !s.Ack(next) {
+			return "", "stale-result"
 		}
-		s.State, _ = order.Step(s.State, order.EventRefund())
-		s.Phase = "cancelled"
-		s.Pending = ""
+		return s.compensate()
 	default:
 		return "", "stale-result"
 	}
+	return "", ""
+}
+
+// Cancellation is a command boundary. Already issued work must be settled
+// with its original idempotency key before we know what to compensate.
+func (s *Snapshot) cancel() (string, string) {
+	switch s.Phase {
+	case "created":
+		s.State, _ = order.Step(s.State, order.EventCancel())
+		s.Phase = "cancelled"
+		return "", ""
+	case "charging", "reserving":
+		undo := "refund"
+		if s.Phase == "reserving" {
+			undo = "release"
+		}
+		s.Waiting = &saga.Outstanding{Key: s.Pending, Undo: undo}
+		s.State, _ = order.Step(s.State, order.EventCancel())
+		s.Phase = "cancelling"
+		return "", ""
+	case "ready":
+		s.State, _ = order.Step(s.State, order.EventCancel())
+		return s.compensate()
+	case "shipping", "delivered":
+		return "", "too-late"
+	default:
+		return "", "already-cancelling"
+	}
+}
+
+func (s *Snapshot) compensate() (string, string) {
+	if action, ok := s.Next(); ok {
+		s.Phase = "rollback"
+		if len(s.Confirmed) == 1 {
+			s.Phase = "refund-only"
+		}
+		return action, ""
+	}
+	s.State, _ = order.Step(s.State, order.EventRefund())
+	s.Phase = "cancelled"
+	s.Pending = ""
 	return "", ""
 }

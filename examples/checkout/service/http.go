@@ -93,7 +93,7 @@ func Handler(store w.Store) http.Handler {
 		kind := r.PathValue("command")
 		id := r.PathValue("id")
 		run := r.PathValue("run")
-		if !identifier.MatchString(id) || !identifier.MatchString(run) || (kind != "pay" && kind != "ship") {
+		if !identifier.MatchString(id) || !identifier.MatchString(run) || (kind != "pay" && kind != "ship" && kind != "cancel") {
 			http.Error(out, "invalid command", 400)
 			return
 		}
