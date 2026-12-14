@@ -2,6 +2,20 @@
   "assurance": "Kernel-replayed source statements; extraction and Go execution remain tested and trusted.",
   "claims": [
     {
+      "axioms": [],
+      "expected": "CommandMigration.Contract.dispatch",
+      "name": "CommandMigration.Proofs.dispatch",
+      "statement": "∀ (s : Connection.State) (op : CommandMigration.Opcode), Eq CommandMigration.Result (CommandMigration.current s (CommandMigration.migrate op)) (CommandMigration.original s op)"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "CommandMigration.Contract.trace",
+      "name": "CommandMigration.Proofs.trace",
+      "statement": "∀ (s : Connection.State) (ops : List CommandMigration.Opcode), Eq (List CommandMigration.Result) (CommandMigration.execute Connection.Event CommandMigration.current s (List.map CommandMigration.Opcode Connection.Event CommandMigration.migrate ops)) (CommandMigration.execute CommandMigration.Opcode CommandMigration.original s ops)"
+    },
+    {
       "axioms": [
         "Quot.sound",
         "propext"
@@ -172,13 +186,15 @@
       "statement": "∀ (rows : String → Transactional.Row) (id : String) (locked : Bool) (save : Bool), Eq Bool (Bool.and locked save) Bool.false → Eq (String → Transactional.Row) (Transactional.postgres rows id locked save) rows"
     }
   ],
-  "contract_sha256": "2f8eb7ba9e3c107ed52da6af16ae2543685e3b31db32f79c572a3f915311d59d",
+  "contract_sha256": "9d63e33459e84e328baf74b20500d2fba33398293b33140cb0a505c7af67eab7",
   "generated_manifest_sha256": "623c9befe79e2ba0e97c0f5d90f123cb306269292aa92dc4f5c3824188a657c0",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
   "lean_version": "4.36.0",
   "module": "Connection",
   "project_inputs": {
+    "proof/CommandMigration.lean": "0575471015510653c95b631ee588ef15b28444381bfd47da20f58fe1852ce22f",
+    "proof/CommandMigrationProofs.lean": "8c68335c6880edf9bb603aec7ba05a163144dd0ac5b3600a6a5ba4037a319534",
     "proof/ConnectionContract.lean": "40b5c34dbeb8446d1b28b33bae0c156d503d1dfb35b8c30e9979aef8c4f7a254",
     "proof/ConnectionProofs.lean": "c765dd5abad180388a4da458bfe2a24017d5ed4dc5a3d71b189faddccd4e1ec1",
     "proof/Portable.lean": "1ba6520b2ab62e82a5c1cf2b6b0641acc7226f679e1634d874db256fb503ed37",

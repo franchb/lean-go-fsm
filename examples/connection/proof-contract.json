@@ -90,6 +90,14 @@
     {
       "theorem": "Portable.Proofs.recovery",
       "expected": "Portable.Contract.recovery"
+    },
+    {
+      "theorem": "CommandMigration.Proofs.dispatch",
+      "expected": "CommandMigration.Contract.dispatch"
+    },
+    {
+      "theorem": "CommandMigration.Proofs.trace",
+      "expected": "CommandMigration.Contract.trace"
     }
   ]
 }

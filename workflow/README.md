@@ -44,3 +44,24 @@ After deploying a compatible handler, call `released, err := store.RetryBlocked(
 Opening either store adds the `fsm_blocked_commands` table. Upgrade every worker before enabling blocking. Older workers ignore this table, so resolve outstanding blocks before rolling back. Custom implementations of `workflow.Store` need the two new methods.
 
 The [Lean contract](../examples/connection/proof/Portable.lean) checks row preservation, blocked FIFO order, selection of a ready run after a blocked one and agreement with one ordinary commit after repair. It assumes serialized attempts and makes no fairness guarantee. The [separate Go module](../tests/postgres/blocked_test.go) tests both drivers, restart, retry, receipts and effects.
+
+## Upgrade pending commands
+
+Build one worker for the current schema and any number of earlier schemas. Supply pure input conversions and reply projections. For example, an old client sends an integer and reads a boolean while the current client uses named signals and structured replies.
+
+```go
+worker, err := workflow.VersionedStep(current,
+    workflow.Migrate(old, upgradeOpcode, func(r response) (bool, error) {
+        return r.Allowed, nil
+    }))
+if err != nil {
+    return err
+}
+receipt, committed, err := store.ConsumeAny(ctx, worker)
+```
+
+Each route checks canonical input bytes and its original validator. Converted commands pass the current validator and use the current handler. The reply uses the original client schema. Read it with that client's `Response`. Keep retrying the same ID with the original bytes. Re-encoding the same operation under a new schema conflicts with that ID.
+
+An unsupported schema, invalid input or failed conversion blocks the run. Use `RetryBlocked` after deploying the missing route. Handler and reply projection errors roll back for retry unless they explicitly request a block. Test your converters for compatibility before deployment.
+
+[Lean checks the connection example](../examples/connection/proof/CommandMigration.lean) for each opcode and arbitrary queues. [The independent Go tests](../tests/postgres/versions_test.go) cover all 30 state and opcode pairs, mixed versions, restart, accepted and refused replies and reuse conflicts.
