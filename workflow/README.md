@@ -203,3 +203,26 @@ The first successful call returns true. Repeating it returns false with no error
 The seal is permanent. `IsArchived` reports status. New commands and live upgrades fail with `ErrArchived`, the run ID remains reserved and identical retries still retrieve their original receipts. Conflicting retries still return `ErrReuse`. Loading and replay remain available. Archival keeps data in the same database. Use [compaction](#compact-verified-history) separately for journal retention. Upgrade all writers before sealing any run because older versions ignore seals.
 
 [Lean checks eligibility, terminal stability and reply preservation](../examples/connection/proof/RunArchive.lean) given an accurate terminal predicate. [The independent SQL tests](../tests/postgres/archive_test.go) cover outstanding work, restart and competing admission.
+
+## Conditional commands from external clients
+
+For an immediate command based on a particular read, give the client the revision from `LoadRevision`. Pass the same value back to `DispatchAt` with the original command ID and input bytes. Authorize access to the run separately.
+
+```go
+rev, snapshot, err := workflow.LoadRevision(ctx, store, run)
+if err != nil {
+    return err
+}
+// The client chooses its command from snapshot and supplies rev on submission.
+input, err := api.Command(choose(snapshot))
+if err != nil {
+    return err
+}
+receipt, err := workflow.DispatchAt(ctx, store, run, id, input, rev, api.Step)
+```
+
+For a fresh ID, the store locks the run and checks its ID, version and SHA-256 snapshot digest before calling the handler. This catches a refusal that advances only the version and an upgrade that changes only the bytes. The command commits with its receipt, journal entry, timers and effects in the same transaction. The handler must be pure. A stale precondition returns `ErrStaleRevision` with no admission. Read again and reconsider the operation. A queued or blocked command takes precedence and returns `ErrBusy` for a new ID.
+
+For an existing ID, identical input returns the original pending or committed receipt even after later changes or archival. Check `Committed`. Different input returns `ErrReuse`. A revision is a precondition, separate from command identity. A step error rolls back the immediate attempt. Use `Admit` and `ConsumeAny` for durable queued retry or isolation.
+
+[Lean checks stale rejection, single-winner dispatch and receipt recovery](../examples/connection/proof/ConditionalCommand.lean) with exact snapshot equality. The [Go implementation tests](../tests/postgres/conditional_test.go) use a digest for the bytes and race two clients on both databases.

@@ -6,6 +6,13 @@ notes and links to them. Generated packages, IR, validation reports and proof
 evidence are tied to the version that produced them; pair the CLI and examples
 from the same tag or commit.
 
+## v0.1.0-alpha.29 (2026-12-14)
+
+Go workflows can now keep overdue timers moving under continuous traffic, bound command retries and safely compact or seal long-running instances. [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.29)
+
+- [Roadmap #143](https://github.com/franchb/lean-go-fsm/issues/143) adds FIFO reservations for due timers, state ownership, bounded retries, fair effect claims, verified compaction, terminal archival and conditional writes.
+- Upgrade all writers together. A busy timer poll can reserve a position and return false. Use keyed literals and keep original history if needed before compaction. [Workflow guide](workflow/README.md)
+
 ## v0.1.0-alpha.28 (2026-12-14)
 
 Go workers can now isolate failed commands, schedule durable timers, compensate cancelled runs, replay decisions and upgrade live snapshots on SQLite and PostgreSQL. [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.28)

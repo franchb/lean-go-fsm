@@ -214,6 +214,18 @@
     {
       "theorem": "RunArchive.Proofs.retry",
       "expected": "RunArchive.Contract.retry"
+    },
+    {
+      "theorem": "ConditionalCommand.Proofs.stale",
+      "expected": "ConditionalCommand.Contract.stale"
+    },
+    {
+      "theorem": "ConditionalCommand.Proofs.exclusive",
+      "expected": "ConditionalCommand.Contract.exclusive"
+    },
+    {
+      "theorem": "ConditionalCommand.Proofs.idempotent",
+      "expected": "ConditionalCommand.Contract.idempotent"
     }
   ]
 }

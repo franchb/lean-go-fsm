@@ -23,7 +23,7 @@ roots = ["OrderContract", "OrderProofs", "CommandReceipts", "CommandReceiptContr
 [[lean_lib]]
 name = "ConnectionProofs"
 srcDir = "examples/connection/proof"
-roots = ["ConnectionContract", "ConnectionProofs", "Transactional", "TransactionalProofs", "Portable", "PortableProofs", "CommandMigration", "CommandMigrationProofs", "FairScheduling", "FairSchedulingProofs", "DurableTimer", "DurableTimerProofs", "WorkflowHistory", "WorkflowHistoryProofs", "LiveUpgrade", "LiveUpgradeProofs", "TimerFIFO", "TimerFIFOProofs", "TimerOwnership", "TimerOwnershipProofs", "RetryLimit", "RetryLimitProofs", "EffectTurns", "EffectTurnsProofs", "HistoryCompaction", "HistoryCompactionProofs", "RunArchive", "RunArchiveProofs"]
+roots = ["ConnectionContract", "ConnectionProofs", "Transactional", "TransactionalProofs", "Portable", "PortableProofs", "CommandMigration", "CommandMigrationProofs", "FairScheduling", "FairSchedulingProofs", "DurableTimer", "DurableTimerProofs", "WorkflowHistory", "WorkflowHistoryProofs", "LiveUpgrade", "LiveUpgradeProofs", "TimerFIFO", "TimerFIFOProofs", "TimerOwnership", "TimerOwnershipProofs", "RetryLimit", "RetryLimitProofs", "EffectTurns", "EffectTurnsProofs", "HistoryCompaction", "HistoryCompactionProofs", "RunArchive", "RunArchiveProofs", "ConditionalCommand", "ConditionalCommandProofs"]
 
 [[lean_lib]]
 name = "Upload"

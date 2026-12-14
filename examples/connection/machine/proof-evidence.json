@@ -17,6 +17,36 @@
     },
     {
       "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "ConditionalCommand.Contract.exclusive",
+      "name": "ConditionalCommand.Proofs.exclusive",
+      "statement": "∀ (r : ConditionalCommand.Run) (c : ConditionalCommand.Command) (other : ConditionalCommand.Command) (first : ConditionalCommand.Step) (second : ConditionalCommand.Step), Eq (Option (Prod String String)) (List.lookup String (Prod String String) (Std.PreorderPackage.toBEq String (Std.LinearPreorderPackage.toPreorderPackage String (Std.LinearOrderPackage.toLinearPreorderPackage String String.instLinearOrderPackage))) (ConditionalCommand.Command.id c) (ConditionalCommand.Run.receipts r)) (Option.none (Prod String String)) → let winner : ConditionalCommand.Run := Prod.fst ConditionalCommand.Run (Option String) (ConditionalCommand.dispatch r (ConditionalCommand.Run.current r) c first); And (Eq Nat (ConditionalCommand.Revision.version (ConditionalCommand.Run.current winner)) (HAdd.hAdd Nat Nat Nat (instHAdd Nat instAddNat) (ConditionalCommand.Revision.version (ConditionalCommand.Run.current r)) (OfNat.ofNat Nat 1 (instOfNatNat 1)))) (Eq ConditionalCommand.Run (Prod.fst ConditionalCommand.Run (Option String) (ConditionalCommand.dispatch winner (ConditionalCommand.Run.current r) other second)) winner)"
+    },
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "ConditionalCommand.Contract.idempotent",
+      "name": "ConditionalCommand.Proofs.idempotent",
+      "statement": "∀ (r : ConditionalCommand.Run) (c : ConditionalCommand.Command) (reply : String) (rev : ConditionalCommand.Revision) (step : ConditionalCommand.Step), Eq (Option (Prod String String)) (List.lookup String (Prod String String) (Std.PreorderPackage.toBEq String (Std.LinearPreorderPackage.toPreorderPackage String (Std.LinearOrderPackage.toLinearPreorderPackage String String.instLinearOrderPackage))) (ConditionalCommand.Command.id c) (ConditionalCommand.Run.receipts r)) (Option.some (Prod String String) (Prod.mk String String (ConditionalCommand.Command.input c) reply)) → Eq (Prod ConditionalCommand.Run (Option String)) (ConditionalCommand.dispatch r rev c step) (Prod.mk ConditionalCommand.Run (Option String) r (Option.some String reply))"
+    },
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "ConditionalCommand.Contract.stale",
+      "name": "ConditionalCommand.Proofs.stale",
+      "statement": "∀ (r : ConditionalCommand.Run) (rev : ConditionalCommand.Revision) (c : ConditionalCommand.Command) (step : ConditionalCommand.Step), Ne ConditionalCommand.Revision (ConditionalCommand.Run.current r) rev → Eq ConditionalCommand.Run (Prod.fst ConditionalCommand.Run (Option String) (ConditionalCommand.dispatch r rev c step)) r"
+    },
+    {
+      "axioms": [
         "Quot.sound",
         "propext"
       ],
@@ -425,7 +455,7 @@
       "statement": "∀ (step : WorkflowHistory.Step) (s : String) (inputs : List String), Eq (Option String) (WorkflowHistory.replay step s (WorkflowHistory.record step s inputs)) (Option.some String (WorkflowHistory.dispatch step s inputs))"
     }
   ],
-  "contract_sha256": "71a461ddf19244c29ca32814941620a669baeac036e5b7ce57a9c622aa56a878",
+  "contract_sha256": "ba3b7d3e9bfdb503c0bbacbb76be887e328d361e071e79f3ab296eabcc4b247c",
   "generated_manifest_sha256": "623c9befe79e2ba0e97c0f5d90f123cb306269292aa92dc4f5c3824188a657c0",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
@@ -434,6 +464,8 @@
   "project_inputs": {
     "proof/CommandMigration.lean": "0575471015510653c95b631ee588ef15b28444381bfd47da20f58fe1852ce22f",
     "proof/CommandMigrationProofs.lean": "8c68335c6880edf9bb603aec7ba05a163144dd0ac5b3600a6a5ba4037a319534",
+    "proof/ConditionalCommand.lean": "9c64844afb7f042f5a1d7886e05f13d1e65f9cbfd34fe93d05c2f7934b4ae6bb",
+    "proof/ConditionalCommandProofs.lean": "dbb5d38778327f1235be392eec32fe0a54ae3734ab132890704ebed9f4f406f0",
     "proof/ConnectionContract.lean": "40b5c34dbeb8446d1b28b33bae0c156d503d1dfb35b8c30e9979aef8c4f7a254",
     "proof/ConnectionProofs.lean": "c765dd5abad180388a4da458bfe2a24017d5ed4dc5a3d71b189faddccd4e1ec1",
     "proof/DurableTimer.lean": "1b04b4e83d3afb75612464e146befc3290d3cbfb30bf34cb698a4b5cce7f731e",
