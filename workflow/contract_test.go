@@ -66,3 +66,47 @@ func TestStepOrBlock(t *testing.T) {
 		t.Fatal("expected a block request", err)
 	}
 }
+
+func TestVersionedStepFailures(t *testing.T) {
+	old := Contract[int, bool]{Schema: "v1"}
+	current := Contract[string, string]{Schema: "v2", Validate: func(c string) error {
+		if c == "" {
+			return errors.New("empty")
+		}
+		return nil
+	}, Handle: func([]byte, string) (Result[string], error) { return Result[string]{Reply: "yes"}, nil }}
+	fail := errors.New("cannot project")
+	migration := Migrate(old, func(n int) (string, error) {
+		if n < 0 {
+			return "", errors.New("unsupported")
+		}
+		if n == 0 {
+			return "", nil
+		}
+		return "ok", nil
+	}, func(string) (bool, error) { return false, fail })
+	if _, err := VersionedStep(current, migration, migration); err == nil {
+		t.Fatal("duplicate route")
+	}
+	if _, err := VersionedStep(current, Migration[string, string]{}); err == nil {
+		t.Fatal("missing converters")
+	}
+	worker, err := VersionedStep(current, migration)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		wire string
+		want error
+	}{
+		{`{"schema":"future","value":1}`, Block("unsupported-schema")},
+		{`{"schema":"v1","value":-1}`, Block("migration-failed")},
+		{`{"schema":"v1","value":0}`, Block("invalid-input")},
+		{`{"schema":"v1","value":1} `, Block("invalid-input")},
+		{`{"schema":"v1","value":1}`, fail},
+	} {
+		if _, err := worker(nil, tc.wire); !errors.Is(err, tc.want) {
+			t.Fatal(tc.wire, err)
+		}
+	}
+}
