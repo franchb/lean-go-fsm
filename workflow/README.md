@@ -144,3 +144,18 @@ The store locks the run and compares both version and exact bytes with the suppl
 An upgrade records the before and after bytes and replaces the snapshot atomically. It leaves the command version, stored receipts, pending work, timer identities and outstanding leases unchanged. Replaying a history containing upgrades requires the named plans, for example `history.Replay(step, plan)`. Replay checks each conversion at its recorded position, including consecutive upgrades at the same version. Keep historical decoders and plans available. If rollback is needed, deploy a compatible reverse plan with a new name.
 
 [Lean checks a connection envelope change](../examples/connection/proof/LiveUpgrade.lean). The example preserves completed work and future decisions, including terminal connections. The [Go test](../tests/postgres/upgrade_test.go) races two upgraders with pending work on SQLite and PostgreSQL. Applications must establish compatibility for their own converters and the inputs they will accept after deployment.
+
+## State-owned timers
+
+Set `TimerChange.Owner` to a stable identifier for one visit to a state. Include that key in `Decision.TimerOwners` or `Result.TimerOwners` alongside every parent or parallel activation still active **after** dispatch. Derive keys from durable workflow data. A self-transition that exits and re-enters needs a fresh key.
+
+```go
+result.TimerOwners = []string{"session/1", "dial/2"}
+result.Timers = []workflow.TimerChange{{
+    Name: "connect", Owner: "dial/2", Due: deadline, Input: timeoutWire,
+}}
+```
+
+Before processing new arms, the store removes timers and reservations owned by visits absent from the new list. An earlier exit therefore wins over a reserved timeout. Include surviving keys even on refusals. Return an explicit empty slice to exit all visits. A nil list while owned timers exist fails the transaction. Unowned timers keep their original behavior. Names remain unique per run, and an admitted timeout is already an ordinary command.
+
+Use keyed literals for timer and decision structs. Upgrade all writers before using ownership. [The Lean contract](../examples/connection/proof/TimerOwnership.lean) assumes the application reports the actual active visits. [The Go test](../tests/postgres/owner_test.go) covers two reserved child timers, same-state re-entry, a parent timer and an unowned deadline.

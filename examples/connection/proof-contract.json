@@ -154,6 +154,18 @@
     {
       "theorem": "TimerFIFO.Proofs.invalidated",
       "expected": "TimerFIFO.Contract.invalidated"
+    },
+    {
+      "theorem": "TimerOwnership.Proofs.exit",
+      "expected": "TimerOwnership.Contract.exit"
+    },
+    {
+      "theorem": "TimerOwnership.Proofs.keep",
+      "expected": "TimerOwnership.Contract.keep"
+    },
+    {
+      "theorem": "TimerOwnership.Proofs.reentry",
+      "expected": "TimerOwnership.Contract.reentry"
     }
   ]
 }

@@ -38,7 +38,7 @@ func Migrate[Old, Reply, C, R any](old Contract[Old, Reply], upgrade func(Old) (
 			if err != nil {
 				return Result[Reply]{}, err
 			}
-			return Result[Reply]{Snapshot: d.Snapshot, Accepted: d.Accepted, Reason: d.Reason, Effects: d.Effects, Timers: d.Timers, Reply: reply}, nil
+			return Result[Reply]{Snapshot: d.Snapshot, Accepted: d.Accepted, Reason: d.Reason, Effects: d.Effects, Timers: d.Timers, TimerOwners: d.TimerOwners, Reply: reply}, nil
 		}
 		return adapted.StepOrBlock
 	}}

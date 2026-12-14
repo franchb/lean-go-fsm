@@ -124,12 +124,13 @@ type Effect struct {
 type TimerChange = alarm.Change
 
 type Decision struct {
-	Snapshot []byte
-	Accepted bool
-	Reason   string
-	Reply    string
-	Effects  []Effect
-	Timers   []TimerChange
+	Snapshot    []byte
+	Accepted    bool
+	Reason      string
+	Reply       string
+	Effects     []Effect
+	Timers      []TimerChange
+	TimerOwners []string // All live activation keys after this decision.
 }
 
 func enqueue(ctx context.Context, tx *sql.Tx, run string, v int64, effects []Effect) error {
@@ -228,7 +229,7 @@ func saveDecision(ctx context.Context, tx *sql.Tx, r Receipt, d Decision) error 
 	if _, err := tx.ExecContext(ctx, "UPDATE fsm_commands SET version=$3,accepted=$4,reason=$5,reply=$6 WHERE run=$1 AND id=$2", run, r.ID, r.Version, r.Accepted, r.Reason, r.Reply); err != nil {
 		return err
 	}
-	if err := alarm.Apply(ctx, tx, run, r.Version, d.Timers); err != nil {
+	if err := alarm.Apply(ctx, tx, run, r.Version, d.Timers, d.TimerOwners); err != nil {
 		return err
 	}
 	if err := turn.Postgres.Advance(ctx, tx, run); err != nil {

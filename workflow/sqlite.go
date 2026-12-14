@@ -89,7 +89,7 @@ func (s sqlite) ConsumeAny(ctx context.Context, step Step) (Receipt, bool, error
 		if _, err := tx.ExecContext(ctx, "UPDATE fsm_runs SET version=?,snapshot=? WHERE id=?", v, d.Snapshot, a.InstanceID); err != nil {
 			return q.CommandDecision{}, err
 		}
-		if err := alarm.Apply(ctx, tx, a.InstanceID, v, d.Timers); err != nil {
+		if err := alarm.Apply(ctx, tx, a.InstanceID, v, d.Timers, d.TimerOwners); err != nil {
 			return q.CommandDecision{}, err
 		}
 		if err := journal.Append(ctx, tx, a.InstanceID, HistoryEntry{Version: v, Sequence: a.Sequence, ID: a.CommandID, Input: a.Input, Decision: d}); err != nil {

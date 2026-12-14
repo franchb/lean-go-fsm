@@ -29,6 +29,7 @@ type Timer struct {
 	Name            string
 	Generation, Due int64
 	Input           string
+	Owner           string
 }
 
 // ListTimers returns a run's active timers in due order.
@@ -37,7 +38,8 @@ func ListTimers(ctx context.Context, store Store, run string) ([]Timer, error) {
 	if err != nil {
 		return nil, err
 	}
-	rows, err := db.QueryContext(ctx, "SELECT name,generation,due,input FROM fsm_timers WHERE run=$1 ORDER BY due,name", run)
+	rows, err := db.QueryContext(ctx, `SELECT name,generation,due,input,COALESCE(owner,'') FROM fsm_timers
+		LEFT JOIN fsm_timer_owners USING(run,name) WHERE run=$1 ORDER BY due,name`, run)
 	if err != nil {
 		return nil, err
 	}
@@ -45,7 +47,7 @@ func ListTimers(ctx context.Context, store Store, run string) ([]Timer, error) {
 	var out []Timer
 	for rows.Next() {
 		var t Timer
-		if err := rows.Scan(&t.Name, &t.Generation, &t.Due, &t.Input); err != nil {
+		if err := rows.Scan(&t.Name, &t.Generation, &t.Due, &t.Input, &t.Owner); err != nil {
 			return nil, err
 		}
 		out = append(out, t)
