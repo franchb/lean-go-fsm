@@ -3,10 +3,18 @@
   "source_dir": "source",
   "proof_dir": "proof",
   "module": "Approval",
-  "roots": ["Approval.initialState", "Approval.stepResult", "Approval.stepInput"],
+  "roots": [
+    "Approval.initialState",
+    "Approval.stepResult",
+    "Approval.stepInput"
+  ],
   "claims": [
     {"theorem": "ApprovalProofs.exclusive_approval", "expected": "ApprovalContract.exclusiveApproval"},
     {"theorem": "ApprovalProofs.selected_branch", "expected": "ApprovalContract.selectedBranch"},
-    {"theorem": "ApprovalProofs.public_decision", "expected": "ApprovalContract.publicDecision"}
+    {"theorem": "ApprovalProofs.public_decision", "expected": "ApprovalContract.publicDecision"},
+    {"theorem": "GuardBoundaries.Proofs.coverage", "expected": "GuardBoundaries.Contract.coverage"},
+    {"theorem": "GuardBoundaries.Proofs.classification", "expected": "GuardBoundaries.Contract.classification"},
+    {"theorem": "GuardBoundaries.Proofs.rangeSafe", "expected": "GuardBoundaries.Contract.rangeSafe"},
+    {"theorem": "GuardBoundaries.Proofs.vector", "expected": "GuardBoundaries.Contract.vector"}
   ]
 }

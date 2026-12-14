@@ -19,6 +19,7 @@ import (
 const usage = `usage: lean-go-fsm gen <machine.lean> -o <dir>
        lean-go-fsm workflow <machine-dir> -o <adapter-dir>
        lean-go-fsm import-looplab <file.go> <factory> -o <model-dir>
+       lean-go-fsm guard-fixtures <file.go> <factory>
        lean-go-fsm import-stateless <file.go> <factory> -o <model-dir>
        lean-go-fsm export <machine.lean>
        lean-go-fsm fixtures [--complete | --two-commands | --typed [--reasons]] <machine.lean>
@@ -35,6 +36,8 @@ func main() {
 		err = generate(args[1], args[3])
 	case len(args) == 5 && args[0] == "import-looplab" && args[3] == "-o":
 		err = importLooplab(args[1], args[2], args[4])
+	case len(args) == 3 && args[0] == "guard-fixtures":
+		err = guardFixtures(os.Stdout, args[1], args[2])
 	case len(args) == 5 && args[0] == "import-stateless" && args[3] == "-o":
 		err = importStateless(args[1], args[2], args[4])
 	case len(args) == 2 && args[0] == "export":

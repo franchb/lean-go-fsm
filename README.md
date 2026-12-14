@@ -122,6 +122,18 @@ A `PermitDynamic` selector can return a different literal destination for each b
 
 The triage factory inherits a selector that sends scores below 32 to manual review, 32 through 199 to the initial leaf of a nested queue, and 200 through 255 to escalation. On manual review, a child declaration overrides score 32. The proof contract interprets the original comparisons, checks that exactly one return site matches each byte, and relates the generated dispatch to the selected destination and its unique entry leaf. The Go test compares public trigger sets, acceptance, successors and ancestry with Stateless v1.8.0 at all four reachable leaves. [Triage factory](tests/stateless/dynamic.go) · [Go comparison](tests/stateless/dynamic_test.go)
 
+### Generate guard boundary cases
+
+```sh
+lean-go-fsm guard-fixtures tests/stateless/dynamic.go Triage > boundaries.json
+```
+
+The command reads a guarded Stateless factory without running it. It collects literals from guards and nested selectors, adds each in-range neighbor and the byte extrema, then sorts and deduplicates. Decode the JSON into `fsmtest.GuardSuite`. Each case starts from the initial leaf. Replay its setup, then compare the final trigger's availability and destination. Setup uses a shortest path over the selected values. The generator rejects a dispatch interval with no representative.
+
+The [triage test](tests/stateless/boundaries_test.go) compares all 64 probes against the original Go factory. For the thresholds 32 and 200 the suite uses 0, 31, 32, 33, 199, 200, 201 and 255. Each reachable leaf and public trigger contributes one probe for each of these values.
+
+For data-dependent bounds, call `fsmtest.BoundaryValues(data.Attempt)` with unsigned Go values. Combine independent field lists as in the [upload test](tests/consumer/upload_boundaries_test.go). The [Lean contract](examples/approval/proof/GuardBoundaries.lean) checks domain bounds and representative coverage of the six literal comparisons. This assumes all relevant thresholds were supplied. Arithmetic and comparisons between varying fields require separate analysis.
+
 ## Hierarchical machines
 
 Define a statechart in Lean and compile it to a flat transition table. Named handlers are searched from leaf to root. When all decline an external event, the nearest eligible wildcard handles it. An external transition emits exit actions, transition actions, then entry actions. An empty history slot can enter a separate descendant leaf on cold resume. A shallow history slot remembers the direct child. A deep slot remembers the leaf, so a paused upload waiting for acknowledgement can resume without sending the part again. The flattening theorems cover every run and its ordered actions. [Statechart semantics and extraction](docs/statecharts.md)
