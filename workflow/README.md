@@ -175,3 +175,11 @@ receipt, committed, err := store.ConsumeAny(ctx, worker)
 On `ErrRetryScheduled` the failed head stays pending and its run rotates behind other eligible runs. Continue polling at your worker's retry cadence. The error wraps the original cause. At the limit the store returns `ErrBlocked` with reason `retry-exhausted` in `ListBlocked`. Inspect the failed count and limit with `workflow.RetryCount(ctx, store, run, commandID)`. A successful decision, including a refusal, clears the count. Only a matching `RetryBlocked` releases a blocked command and starts a fresh cycle.
 
 Explicit blocks bypass the budget. Handler context cancellation, deadline expiration, database errors and crashes before commit do not count. Use the wrapper on every worker and keep external work outside dispatch. [Lean checks the recorded failure bound and row preservation](../examples/connection/proof/RetryLimit.lean). [The two-store test](../tests/postgres/retry_test.go) changes worker configuration across restart and verifies the original budget, isolation and repair.
+
+## Fair effect delivery
+
+`ClaimNext` rotates through eligible runs independently of command scheduling. One durable ticket represents a nonempty outbox, whether it has one effect or thousands. A successful claim sends that run to the tail. An expired lease can be reclaimed under the original (run, version, index) key. Later effects in that run wait for acknowledgement. Recipients must still deduplicate deliveries.
+
+With k earlier eligible runs, the head of a continuously eligible run is claimed within k+1 successful serial turns, assuming new arrivals join the tail and no older unavailable run rejoins ahead of it. [Lean checks the model](../examples/connection/proof/EffectTurns.lean) for arbitrary acknowledgement outcomes. There is no delivery-time guarantee under contention, failed handlers, deferred attempts or parked leases. [The SQL tests](../tests/postgres/effect_fair_test.go) cover concurrent workers, stale acknowledgements and restart.
+
+Opening an older store backfills tickets for pending effects. Upgrade all writers and delivery workers together. The PostgreSQL acknowledgement transaction serializes ticket removal with enqueue on the same run.

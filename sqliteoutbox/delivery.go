@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"sync/atomic"
 	"time"
+
+	"github.com/franchb/lean-go-fsm/internal/turn"
 )
 
 // ActionID is stable across retries, including after process restart.
@@ -95,6 +97,11 @@ func (s *Queue[T]) claimNext(ctx context.Context, instanceID *string) (*delivery
 		if errors.Is(err, sql.ErrNoRows) {
 			return blockedDelivery(ctx, tx, &d.ID.InstanceID, now)
 		}
+		if err != nil {
+			return err
+		}
+		// Rotate on claim, including redelivery after an expired lease.
+		_, err = tx.ExecContext(ctx, "INSERT OR REPLACE INTO fsm_effect_turns(run) VALUES(?)", d.ID.InstanceID)
 		return err
 	})
 	if errors.Is(err, sql.ErrNoRows) {
@@ -109,7 +116,7 @@ func (s *Queue[T]) claimNext(ctx context.Context, instanceID *string) (*delivery
 // The earlier-row check includes leased and undecodable rows. Neither can
 // promote a later action of the same instance to head of its queue.
 const availableHeads = `SELECT o.upload_id, o.version, o.action_index, o.kind, o.payload
-	FROM outbox AS o
+	FROM outbox AS o JOIN fsm_effect_turns t ON t.run=o.upload_id
 	WHERE NOT EXISTS (SELECT 1 FROM outbox AS earlier
 		WHERE earlier.upload_id = o.upload_id
 		AND (earlier.version, earlier.action_index) < (o.version, o.action_index))
@@ -125,7 +132,7 @@ func (s *Queue[T]) pendingDelivery(ctx context.Context, tx *sql.Tx, instanceID *
 		query += " AND o.upload_id = ?"
 		args = append(args, *instanceID)
 	}
-	d, err := s.firstDecodable(ctx, tx, query+" ORDER BY o.rowid", args...)
+	d, err := s.firstDecodable(ctx, tx, query+" ORDER BY t.ticket", args...)
 	if !errors.Is(err, sql.ErrNoRows) {
 		return d, err
 	}
@@ -196,6 +203,9 @@ func (s *Queue[T]) finishDelivery(ctx context.Context, claim *deliveryClaim[T], 
 			return nil
 		}
 		_, err = tx.ExecContext(ctx, "DELETE FROM outbox WHERE upload_id=? AND version=? AND action_index=?", id.InstanceID, id.Version, id.Index)
-		return err
+		if err != nil {
+			return err
+		}
+		return turn.SQLite.DrainEffects(ctx, tx, id.InstanceID)
 	})
 }
