@@ -17,6 +17,7 @@ import (
 )
 
 const usage = `usage: lean-go-fsm gen <machine.lean> -o <dir>
+       lean-go-fsm workflow <machine-dir> -o <adapter-dir>
        lean-go-fsm import-looplab <file.go> <factory> -o <model-dir>
        lean-go-fsm import-stateless <file.go> <factory> -o <model-dir>
        lean-go-fsm export <machine.lean>
@@ -28,6 +29,8 @@ func main() {
 	args := os.Args[1:]
 	var err error
 	switch {
+	case len(args) == 4 && args[0] == "workflow" && args[2] == "-o":
+		err = generateWorkflow(args[1], args[3])
 	case len(args) == 4 && args[0] == "gen" && args[2] == "-o":
 		err = generate(args[1], args[3])
 	case len(args) == 5 && args[0] == "import-looplab" && args[3] == "-o":

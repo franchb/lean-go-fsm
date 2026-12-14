@@ -216,9 +216,29 @@
       "expected": "UploadReplies.Contract.stable",
       "name": "UploadReplies.Proofs.stable",
       "statement": "∀ (db : UploadReplies.Ledger) (key : UploadReplies.Key) (input : Upload.Input) (reply : UploadReplies.Response) (ops : List (Prod UploadReplies.Key (Prod Upload.Input (Prod UploadReplies.Response Bool)))), Eq (Option (Prod Upload.Input UploadReplies.Response)) (db key) (Option.none (Prod Upload.Input UploadReplies.Response)) → let after : UploadReplies.Ledger := UploadReplies.run (Prod.fst UploadReplies.Ledger (Option UploadReplies.Response) (UploadReplies.record db key input reply Bool.true)) ops; ∀ (candidate : UploadReplies.Response), And (Eq (Prod UploadReplies.Ledger (Option UploadReplies.Response)) (UploadReplies.record after key input candidate Bool.true) (Prod.mk UploadReplies.Ledger (Option UploadReplies.Response) after (Option.some UploadReplies.Response reply))) (∀ (other : Upload.Input), Ne Upload.Input other input → Eq (Prod UploadReplies.Ledger (Option UploadReplies.Response)) (UploadReplies.record after key other candidate Bool.true) (Prod.mk UploadReplies.Ledger (Option UploadReplies.Response) after (Option.none UploadReplies.Response)))"
+    },
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "WorkflowAdapter.Contract.agreement",
+      "name": "WorkflowAdapter.Proofs.agreement",
+      "statement": "∀ (s : Upload.State) (d : Upload.Data) (i : Upload.Input), let a : WorkflowAdapter.Decision := WorkflowAdapter.adapt s d i; let r : Upload.InputResult := Upload.stepInput s d i; And (Eq (Prod Upload.State Upload.Data) (WorkflowAdapter.Decision.snapshot a) (Prod.mk Upload.State Upload.Data (Upload.InputResult.state r) (Upload.InputResult.data r))) (And (Eq Bool (WorkflowAdapter.Decision.accepted a) (Upload.enabledInput s d i)) (And (Eq (Prod Upload.State Upload.Data) (Prod.mk Upload.State Upload.Data (WorkflowAdapter.Reply.state (WorkflowAdapter.Decision.reply a)) (WorkflowAdapter.Reply.data (WorkflowAdapter.Decision.reply a))) (WorkflowAdapter.Decision.snapshot a)) (And (UploadContract.reasonApplies s d i (WorkflowAdapter.Reply.reason (WorkflowAdapter.Decision.reply a))) (Eq (List Upload.Effect) (WorkflowAdapter.Decision.effects a) (UploadContract.emittedEffects s d i)))))"
+    },
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "WorkflowAdapter.Contract.refusal",
+      "name": "WorkflowAdapter.Proofs.refusal",
+      "statement": "∀ (s : Upload.State) (d : Upload.Data) (i : Upload.Input), Eq Bool (WorkflowAdapter.Decision.accepted (WorkflowAdapter.adapt s d i)) Bool.false → And (Eq (Prod Upload.State Upload.Data) (WorkflowAdapter.Decision.snapshot (WorkflowAdapter.adapt s d i)) (Prod.mk Upload.State Upload.Data s d)) (Eq (List Upload.Effect) (WorkflowAdapter.Decision.effects (WorkflowAdapter.adapt s d i)) (List.nil Upload.Effect))"
     }
   ],
-  "contract_sha256": "d99119490c14d7cfc29b7d458c0e7e15ef6ba626811e6b019cd5e84537bad40b",
+  "contract_sha256": "e366e740061c20eb3baef8fb28f792080cc4098a0413761fa5cadf7b7bea4f67",
   "generated_manifest_sha256": "f644e3f23a216c519aaa6a7d6af3b8bdcc19b5fb460cefcb63165c8ef9d4f2f3",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
@@ -237,6 +257,8 @@
     "proof/UploadReceipts.lean": "255c5ba076ef6cc68dce93b3779a5bbbc1ec0279000f911a315fa23bf5be13c3",
     "proof/UploadReplies.lean": "27744f44b2c503c8d0f1ae615cf110fcc189ae9c3dcd626b4c10db17dc3b7a68",
     "proof/UploadReplyProofs.lean": "c5a971d0e181d0075926f7688579987cf6c8f82bcb7a4be94c04da5b7024d427",
+    "proof/WorkflowAdapter.lean": "aba87ffb767b7878f45b7b432e60ff367c44a8d47e04b9f2dcec08dc42f7c618",
+    "proof/WorkflowAdapterProofs.lean": "f4b969e88011779861003bb336cae59a0e45516f3bf72845351f25b9db53101c",
     "source/LeanGoFsm.lean": "2ab7564e18572f509e709ab9b6bc91f571186dca49da9a0916fddfe9767b536c",
     "source/LeanGoFsm/Completion.lean": "d5a27dc4c10947c379cf6605ea88cd3956ab645117be14401b43ccdb49c17ce8",
     "source/LeanGoFsm/Core.lean": "044f4b5ebd4a326630f66973611d71ef4a0059fe382582322148ec0325c3dfa6",
