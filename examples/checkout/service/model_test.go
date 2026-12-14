@@ -43,3 +43,35 @@ func TestMalformedRollback(t *testing.T) {
 		}
 	}
 }
+
+func TestCancellationBoundary(t *testing.T) {
+	raw, err := initial()
+	if err != nil {
+		t.Fatal(err)
+	}
+	apply := func(cmd command, phase, reason string) {
+		t.Helper()
+		d, err := transition(raw, cmd)
+		if err != nil || d.Reply.Phase != phase || d.Reason != reason {
+			t.Fatal(cmd, d.Reply, err)
+		}
+		raw = d.Snapshot
+	}
+	apply(command{Kind: "pay"}, "charging", "")
+	apply(command{Kind: "cancel"}, "cancelling", "")
+	apply(command{"ok", "wrong"}, "cancelling", "stale-result")
+	apply(command{Kind: "cancel"}, "cancelling", "already-cancelling")
+	apply(command{"ok", "charge-1-0"}, "refund-only", "")
+	apply(command{"ok", "charge-1-0"}, "refund-only", "stale-result")
+	apply(command{"ok", "refund-5-0"}, "cancelled", "")
+	apply(command{Kind: "pay"}, "cancelled", "unavailable")
+	raw, err = initial()
+	if err != nil {
+		t.Fatal(err)
+	}
+	apply(command{Kind: "pay"}, "charging", "")
+	apply(command{"ok", "charge-1-0"}, "reserving", "")
+	apply(command{"ok", "reserve-2-0"}, "ready", "")
+	apply(command{Kind: "ship"}, "shipping", "")
+	apply(command{Kind: "cancel"}, "shipping", "too-late")
+}

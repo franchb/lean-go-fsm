@@ -5,6 +5,38 @@
       "axioms": [
         "propext"
       ],
+      "expected": "Cancellation.Contract.reverseOrder",
+      "name": "Cancellation.Proofs.reverseOrder",
+      "statement": "∀ (done : List String) (keys : List String), Exists Saga.Rollback (fun (r : Saga.Rollback) => And (Eq Cancellation.Mode (List.foldl Cancellation.Mode String (fun (s : Cancellation.Mode) => fun (k : String) => Cancellation.step s (Cancellation.Input.ack k)) (Cancellation.cancel done (Option.none (Prod String String))) keys) (Cancellation.Mode.reversing r)) (Eq (List String) (HAppend.hAppend (List String) (List String) (List String) (instHAppendOfAppend (List String) (List.instAppend String)) (Saga.Rollback.done r) (Saga.Rollback.pending r)) (List.reverse String done)))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "Cancellation.Contract.sealed",
+      "name": "Cancellation.Proofs.sealed",
+      "statement": "∀ (done : List String) (flight : Option (Prod String String)) (events : List Cancellation.Input) (undo : String), let s : Cancellation.Mode := List.foldl Cancellation.Mode Cancellation.Input Cancellation.step (Cancellation.cancel done flight) events; And (Cancellation.stopped s) (Eq Cancellation.Mode (Cancellation.step s (Cancellation.Input.forward undo)) s)"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "Cancellation.Contract.settlement",
+      "name": "Cancellation.Proofs.settlement",
+      "statement": "∀ (done : List String) (key : String) (undo : String) (success : Bool), Eq Cancellation.Mode (Cancellation.step (Cancellation.cancel done (Option.some (Prod String String) (Prod.mk String String key undo))) (Cancellation.Input.result key success)) (Cancellation.Mode.reversing (Saga.Rollback.mk (List.nil String) (HAppend.hAppend (List String) (List String) (List String) (instHAppendOfAppend (List String) (List.instAppend String)) (ite (List String) (Eq Bool success Bool.true) (instDecidableEqBool success Bool.true) (List.cons String undo (List.nil String)) (List.nil String)) (List.reverse String done))))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "Cancellation.Contract.stale",
+      "name": "Cancellation.Proofs.stale",
+      "statement": "∀ (done : List String) (key : String) (undo : String) (other : String) (ok : Bool), Ne String other key → Eq Cancellation.Mode (Cancellation.step (Cancellation.cancel done (Option.some (Prod String String) (Prod.mk String String key undo))) (Cancellation.Input.result other ok)) (Cancellation.Mode.waiting done key undo)"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
       "expected": "CheckoutContract.auditBeforeCancel",
       "name": "CheckoutProofs.audit_before_cancel",
       "statement": "And (Eq (List CheckoutChart.Audit) (LeanGoFsm.Instruction.events CheckoutChart.Audit CheckoutChart.Effect (Prod.snd (LeanGoFsm.Statechart.Config CheckoutChart.Leaf CheckoutChart.Node (OfNat.ofNat Nat 0 (instOfNatNat 0))) (List (LeanGoFsm.Instruction CheckoutChart.Audit CheckoutChart.Effect)) (LeanGoFsm.RaisedChart.burst CheckoutChart.Leaf CheckoutChart.Node CheckoutChart.Input CheckoutChart.Audit CheckoutChart.Effect (OfNat.ofNat Nat 0 (instOfNatNat 0)) CheckoutChart.instDecidableEqNode CheckoutChart.checkout (CheckoutContract.config Checkout.State.CheckingPayment) (Sum.inl CheckoutChart.Input CheckoutChart.Audit CheckoutChart.Input.VerifyAndAudit)))) (List.cons CheckoutChart.Audit CheckoutChart.Audit.A (List.cons CheckoutChart.Audit CheckoutChart.Audit.B (List.nil CheckoutChart.Audit)))) (And (Eq (List CheckoutChart.Audit) (LeanGoFsm.Instruction.events CheckoutChart.Audit CheckoutChart.Effect (Prod.snd (LeanGoFsm.Statechart.Config CheckoutChart.Leaf CheckoutChart.Node (OfNat.ofNat Nat 0 (instOfNatNat 0))) (List (LeanGoFsm.Instruction CheckoutChart.Audit CheckoutChart.Effect)) (LeanGoFsm.RaisedChart.burst CheckoutChart.Leaf CheckoutChart.Node CheckoutChart.Input CheckoutChart.Audit CheckoutChart.Effect (OfNat.ofNat Nat 0 (instOfNatNat 0)) CheckoutChart.instDecidableEqNode CheckoutChart.checkout (CheckoutContract.config Checkout.State.ReadyToCharge) (Sum.inr CheckoutChart.Input CheckoutChart.Audit CheckoutChart.Audit.A)))) (List.cons CheckoutChart.Audit CheckoutChart.Audit.C (List.nil CheckoutChart.Audit))) (And (Eq (Prod Checkout.State (List Checkout.Action)) (Checkout.step Checkout.State.CheckingPayment Checkout.Event.VerifyAndAudit) (Prod.mk Checkout.State (List Checkout.Action) Checkout.State.ReadyToCharge (List.cons Checkout.Action Checkout.Action.RecordPayment (List.cons Checkout.Action Checkout.Action.MarkValidated (List.cons Checkout.Action Checkout.Action.CloseValidation (List.cons Checkout.Action Checkout.Action.ApproveOrder (List.cons Checkout.Action Checkout.Action.NotifyReady (List.cons Checkout.Action Checkout.Action.AuditA (List.cons Checkout.Action Checkout.Action.AuditB (List.cons Checkout.Action Checkout.Action.AuditC (List.nil Checkout.Action))))))))))) (Eq (Prod Checkout.State (List Checkout.Action)) (Checkout.step Checkout.State.ReadyToCharge Checkout.Event.Cancel) (Prod.mk Checkout.State (List Checkout.Action) Checkout.State.Canceled (List.cons Checkout.Action Checkout.Action.CancelOrder (List.nil Checkout.Action))))))"
@@ -113,13 +145,15 @@
       "statement": "∀ (confirmed : List String) (keys : List String), let r : Saga.Rollback := Saga.run (Saga.fail confirmed) keys; Eq (List String) (HAppend.hAppend (List String) (List String) (List String) (instHAppendOfAppend (List String) (List.instAppend String)) (Saga.Rollback.done r) (Saga.Rollback.pending r)) (List.reverse String confirmed)"
     }
   ],
-  "contract_sha256": "430959e6d8dab7bbf0755ce609ac4f5626ee9fc59a33fd4aaff99c817e9e6a6d",
+  "contract_sha256": "539b687e19d0251fd1d8265dc1acc99cb9622b488b03d6c764c6b3eacc7a9289",
   "generated_manifest_sha256": "f26b7dc5af9de1eec03a5cf5a08aaedb6262b95f3670aa4e20c247d666607475",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
   "lean_version": "4.36.0",
   "module": "Checkout",
   "project_inputs": {
+    "proof/Cancellation.lean": "d3eabccd828f0009c11b789124ddb295252eb898695ca77d15f32097d7b80d0f",
+    "proof/CancellationProofs.lean": "39bd7b065df7910fe0eed41030fcc2cc966712e74ce0a9545e95da68ae58c7d8",
     "proof/CheckoutContract.lean": "5f7420f31c6442d10d138114f36be55d25eb27fc2e8c9911caf88e2472be7298",
     "proof/CheckoutProofs.lean": "df7172a9d7a8a60c327733d1292e9c37daa11456991328c17ae664488096cea8",
     "proof/CheckoutService.lean": "42fce11edaabe4134593924e3bb08e6f19f66c996fd3bc05c1e5c2708ed02b4d",

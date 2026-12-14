@@ -61,6 +61,22 @@
     {
       "theorem": "CheckoutService.Proofs.matching",
       "expected": "CheckoutService.Contract.matching"
+    },
+    {
+      "theorem": "Cancellation.Proofs.sealed",
+      "expected": "Cancellation.Contract.sealed"
+    },
+    {
+      "theorem": "Cancellation.Proofs.settlement",
+      "expected": "Cancellation.Contract.settlement"
+    },
+    {
+      "theorem": "Cancellation.Proofs.reverseOrder",
+      "expected": "Cancellation.Contract.reverseOrder"
+    },
+    {
+      "theorem": "Cancellation.Proofs.stale",
+      "expected": "Cancellation.Contract.stale"
     }
   ]
 }

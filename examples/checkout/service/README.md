@@ -41,3 +41,9 @@ The worker uses `StepOrBlock` for unreadable commands. Other orders and committe
 4. Confirm both queues drain and review the processor operations table. Attempts count deliveries, while each successful row counts one logical operation. Reconcile unresolved errors by key before resuming. Never manually clear the pending action.
 
 Run `bash tests/postgres/verify.sh` to kill worker subprocesses after the processor commits the charge and refund on both workflow drivers. [The Go test](../../../tests/postgres/checkout_test.go) checks the public HTTP handler, attempts and logical successes. [The Lean model](../proof/CheckoutService.lean) covers the confirmation gate and reverse rollback under matching acknowledgements. It assumes that processor outcomes are truthful. The reference uses the generated Order control transitions and stores the compensation stack in the portable snapshot.
+
+## Cancel an order
+
+Before shipping starts, submit `POST /orders/{run}/cancel/{id}` and poll the usual receipt. Retry with the same ID. A committed cancellation stops new forward work. An issued charge or reservation can still execute or return late. During `cancelling` the worker reconciles that operation under its original key. It releases confirmed stock before refunding a confirmed charge. A charge alone takes the `refund-only` path. Check the live order for the terminal `cancelled` phase. The receipt records the phase when cancellation was accepted.
+
+Shipping and delivered orders refuse cancellation with `too-late`. Definitive shipping failure still starts automatic rollback. Deploy upgraded workers together before sending cancellation commands. Earlier versions cannot restore the new intermediate phases. The Go snapshot embeds [saga.Cancellation](../../../saga/README.md#cancellation-in-portable-workflows), preserving its existing JSON field names. Go callers constructing snapshot literals should initialize the embedded field.
