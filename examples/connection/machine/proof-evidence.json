@@ -90,6 +90,22 @@
     },
     {
       "axioms": [
+        "propext"
+      ],
+      "expected": "FairScheduling.Contract.boundedService",
+      "name": "FairScheduling.Proofs.boundedService",
+      "statement": "∀ (turns : Nat → FairScheduling.Turn) (before : List String) (id : String) (after : List String), Eq (List String) (FairScheduling.serve turns (HAdd.hAdd Nat Nat Nat (instHAdd Nat instAddNat) (List.length String before) (OfNat.ofNat Nat 1 (instOfNatNat 1))) (HAppend.hAppend (List String) (List String) (List String) (instHAppendOfAppend (List String) (List.instAppend String)) before (List.cons String id after))) (HAppend.hAppend (List String) (List String) (List String) (instHAppendOfAppend (List String) (List.instAppend String)) before (List.cons String id (List.nil String)))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "FairScheduling.Contract.rotation",
+      "name": "FairScheduling.Proofs.rotation",
+      "statement": "∀ (turns : Nat → FairScheduling.Turn) (a : String) (b : String) (rest : List String), Eq (List String) (FairScheduling.serve turns (OfNat.ofNat Nat 2 (instOfNatNat 2)) (List.cons String a (List.cons String b rest))) (List.cons String a (List.cons String b (List.nil String)))"
+    },
+    {
+      "axioms": [
         "Quot.sound",
         "propext"
       ],
@@ -186,7 +202,7 @@
       "statement": "∀ (rows : String → Transactional.Row) (id : String) (locked : Bool) (save : Bool), Eq Bool (Bool.and locked save) Bool.false → Eq (String → Transactional.Row) (Transactional.postgres rows id locked save) rows"
     }
   ],
-  "contract_sha256": "9d63e33459e84e328baf74b20500d2fba33398293b33140cb0a505c7af67eab7",
+  "contract_sha256": "56f4860334fdedde00c3f2801a2a8c53161ef937d213bd824b9e6a9d43cdc294",
   "generated_manifest_sha256": "623c9befe79e2ba0e97c0f5d90f123cb306269292aa92dc4f5c3824188a657c0",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
@@ -197,6 +213,8 @@
     "proof/CommandMigrationProofs.lean": "8c68335c6880edf9bb603aec7ba05a163144dd0ac5b3600a6a5ba4037a319534",
     "proof/ConnectionContract.lean": "40b5c34dbeb8446d1b28b33bae0c156d503d1dfb35b8c30e9979aef8c4f7a254",
     "proof/ConnectionProofs.lean": "c765dd5abad180388a4da458bfe2a24017d5ed4dc5a3d71b189faddccd4e1ec1",
+    "proof/FairScheduling.lean": "b2502f617bbd5849722c7b8474b86c5a2d5970e9e3349c233f6d6f6898599486",
+    "proof/FairSchedulingProofs.lean": "fe21440b10c95bebf29e0b3513607435ff5ea9cb3d29fbb83e259f04daf4c145",
     "proof/Portable.lean": "1ba6520b2ab62e82a5c1cf2b6b0641acc7226f679e1634d874db256fb503ed37",
     "proof/PortableProofs.lean": "e56a7221771b6b791d95d8ce8b396823386e5387de689b0ee3de3e026962090d",
     "proof/Transactional.lean": "ddbf418f3fca4459eaa0885dad2ff43319a13f2fb2c89f2839ef4aa975423820",

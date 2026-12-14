@@ -65,3 +65,11 @@ Each route checks canonical input bytes and its original validator. Converted co
 An unsupported schema, invalid input or failed conversion blocks the run. Use `RetryBlocked` after deploying the missing route. Handler and reply projection errors roll back for retry unless they explicitly request a block. Test your converters for compatibility before deployment.
 
 [Lean checks the connection example](../examples/connection/proof/CommandMigration.lean) for each opcode and arbitrary queues. [The independent Go tests](../tests/postgres/versions_test.go) cover all 30 state and opcode pairs, mixed versions, restart, accepted and refused replies and reuse conflicts.
+
+## Fair command scheduling
+
+`ConsumeAny` uses one durable turn per nonempty run. New runs join the tail. New admissions to an already waiting run keep its place. A successful commit, including a refusal, sends any remaining work to the tail. A failed transaction keeps its turn. Blocked runs retain their place but are skipped until released. The selection rule applies to incoming commands. Effect delivery has its own lease order.
+
+Opening either database installs `fsm_turns` and backfills existing pending runs in run ID order. Upgrade all writers together before resuming admission. Earlier versions do not maintain tickets. Reopen the upgraded store to backfill any missing tickets after all old writers stop.
+
+With serial successful dispatches, a continuously available run with k eligible tickets ahead receives service within k+1 selections, assuming no older unavailable tickets rejoin ahead of it. [Lean checks this bound](../examples/connection/proof/FairScheduling.lean) for arbitrary tail arrivals. It gives no wall-clock bound or guarantee for repeating transaction failures, lock contention or concurrent PostgreSQL snapshots. [The portable test](../tests/postgres/fair_test.go) covers restart, new arrivals, refusals, isolation and retry.

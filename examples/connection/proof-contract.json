@@ -98,6 +98,14 @@
     {
       "theorem": "CommandMigration.Proofs.trace",
       "expected": "CommandMigration.Contract.trace"
+    },
+    {
+      "theorem": "FairScheduling.Proofs.rotation",
+      "expected": "FairScheduling.Contract.rotation"
+    },
+    {
+      "theorem": "FairScheduling.Proofs.boundedService",
+      "expected": "FairScheduling.Contract.boundedService"
     }
   ]
 }

@@ -62,7 +62,15 @@ CREATE TABLE IF NOT EXISTS fsm_blocked_commands (
     reason TEXT NOT NULL CHECK(reason <> ''),
     FOREIGN KEY (run, command_id) REFERENCES command_admissions(upload_id, command_id)
 );
-CREATE INDEX IF NOT EXISTS command_admissions_pending ON command_admissions(upload_id,sequence) WHERE pending=1;`
+CREATE INDEX IF NOT EXISTS command_admissions_pending ON command_admissions(upload_id,sequence) WHERE pending=1;
+CREATE TABLE IF NOT EXISTS fsm_turns (
+    ticket INTEGER PRIMARY KEY AUTOINCREMENT,
+    run TEXT UNIQUE NOT NULL
+);
+INSERT INTO fsm_turns(run)
+    SELECT DISTINCT upload_id FROM command_admissions a WHERE pending=1
+    AND NOT EXISTS (SELECT 1 FROM fsm_turns t WHERE t.run=a.upload_id)
+    ORDER BY upload_id;`
 
 type Options struct {
 	Now           func() time.Time // Defaults to time.Now.

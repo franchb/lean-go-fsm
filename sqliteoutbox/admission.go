@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"github.com/franchb/lean-go-fsm/internal/commandblock"
+	"github.com/franchb/lean-go-fsm/internal/turn"
 )
 
 // Admission identifies the same work before and after its transaction commits.
@@ -45,9 +46,13 @@ func (s *Queue[T]) Admit(ctx context.Context, instanceID, commandID, input strin
 				return nil
 			}
 		}
-		return tx.QueryRowContext(ctx, `INSERT INTO command_admissions(upload_id,sequence,command_id,input,pending)
+		err = tx.QueryRowContext(ctx, `INSERT INTO command_admissions(upload_id,sequence,command_id,input,pending)
             SELECT ?,COALESCE(MAX(sequence),0)+1,?,?,? FROM command_admissions WHERE upload_id=?
             RETURNING sequence`, instanceID, commandID, input, !a.Committed, instanceID).Scan(&a.Sequence)
+		if err != nil || a.Committed {
+			return err
+		}
+		return turn.Admit(ctx, tx, instanceID)
 	})
 	if err != nil {
 		return Admission{}, err
@@ -110,7 +115,11 @@ func (s *Queue[T]) consumeNext(ctx context.Context, instanceID *string, apply fu
 			WHERE pending=1 AND NOT EXISTS (SELECT 1 FROM fsm_blocked_commands b WHERE b.run=a.upload_id)`
 		var row *sql.Row
 		if instanceID == nil {
-			row = tx.QueryRowContext(ctx, pending+" ORDER BY upload_id,sequence LIMIT 1")
+			row = tx.QueryRowContext(ctx, pending+` AND upload_id=(
+				SELECT t.run FROM fsm_turns t
+				WHERE NOT EXISTS (SELECT 1 FROM fsm_blocked_commands b WHERE b.run=t.run)
+				AND EXISTS (SELECT 1 FROM command_admissions a WHERE a.upload_id=t.run AND pending=1)
+				ORDER BY ticket LIMIT 1) ORDER BY sequence LIMIT 1`)
 		} else {
 			row = tx.QueryRowContext(ctx, pending+" AND upload_id=? ORDER BY sequence LIMIT 1", *instanceID)
 		}
@@ -143,7 +152,10 @@ func (s *Queue[T]) consumeNext(ctx context.Context, instanceID *string, apply fu
 			return err
 		}
 		_, err = tx.ExecContext(ctx, "UPDATE command_admissions SET pending=0 WHERE upload_id=? AND sequence=?", a.InstanceID, a.Sequence)
-		return err
+		if err != nil {
+			return err
+		}
+		return turn.SQLite.Advance(ctx, tx, a.InstanceID)
 	})
 	if err != nil || a.Sequence == 0 {
 		return Admission{}, false, err
