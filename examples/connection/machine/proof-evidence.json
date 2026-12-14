@@ -238,6 +238,32 @@
     },
     {
       "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "RetryLimit.Contract.bound",
+      "name": "RetryLimit.Proofs.bound",
+      "statement": "∀ (row : Portable.Row) (cap : Nat) (n : Nat), LE.le Nat instLENat (RetryLimit.Head.failures (RetryLimit.poll (RetryLimit.Head.mk row cap (OfNat.ofNat Nat 0 (instOfNatNat 0))) n)) cap"
+    },
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "RetryLimit.Contract.exhausted",
+      "name": "RetryLimit.Proofs.exhausted",
+      "statement": "∀ (row : Portable.Row) (cap : Nat) (n : Nat), LE.le Nat instLENat cap n → let h : RetryLimit.Head := RetryLimit.poll (RetryLimit.Head.mk row cap (OfNat.ofNat Nat 0 (instOfNatNat 0))) n; And (Eq Nat (RetryLimit.Head.remaining h) (OfNat.ofNat Nat 0 (instOfNatNat 0))) (Eq RetryLimit.Head (RetryLimit.fail h) h)"
+    },
+    {
+      "axioms": [],
+      "expected": "RetryLimit.Contract.preserve",
+      "name": "RetryLimit.Proofs.preserve",
+      "statement": "∀ (h : RetryLimit.Head) (n : Nat), Eq Portable.Row (RetryLimit.Head.business (RetryLimit.poll h n)) (RetryLimit.Head.business h)"
+    },
+    {
+      "axioms": [
         "propext"
       ],
       "expected": "TimerFIFO.Contract.invalidated",
@@ -330,7 +356,7 @@
       "statement": "∀ (step : WorkflowHistory.Step) (s : String) (inputs : List String), Eq (Option String) (WorkflowHistory.replay step s (WorkflowHistory.record step s inputs)) (Option.some String (WorkflowHistory.dispatch step s inputs))"
     }
   ],
-  "contract_sha256": "b0d7ab932cff7f97565aec71a7a97500ea37562516b9c9760ffae35b8e77b847",
+  "contract_sha256": "4dba13ec302b1ae1c3b229db856893c67fc0290c849d8f3bd342527ed57bfa8e",
   "generated_manifest_sha256": "623c9befe79e2ba0e97c0f5d90f123cb306269292aa92dc4f5c3824188a657c0",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
@@ -349,6 +375,8 @@
     "proof/LiveUpgradeProofs.lean": "1121da4d198e213088987a6d809e3b18ad8b48c76b74dc05bfc9d54724c1cbd2",
     "proof/Portable.lean": "1ba6520b2ab62e82a5c1cf2b6b0641acc7226f679e1634d874db256fb503ed37",
     "proof/PortableProofs.lean": "e56a7221771b6b791d95d8ce8b396823386e5387de689b0ee3de3e026962090d",
+    "proof/RetryLimit.lean": "e31b01c43751843f750f6ee7dca937ead2af6bf74f781dce12ff436dcb21a8ec",
+    "proof/RetryLimitProofs.lean": "cc114180e7d044bc79507e3643d0183b5f4cf348fdb805a2dea96cddb523a263",
     "proof/TimerFIFO.lean": "6af14ecf930ac271be71da055c4d9871badbec8cea98ef44b1eec959c08286ae",
     "proof/TimerFIFOProofs.lean": "55778b3557ae002d73f6858db5f6a989f5d21485edc0f7927cade691d6291f8d",
     "proof/TimerOwnership.lean": "dfa249bc265d97a575547e64054ca895dbab790c818cba14e362a6b0398e8c67",

@@ -38,7 +38,7 @@ func Install(ctx context.Context, db *sql.DB) error {
  CREATE TABLE IF NOT EXISTS fsm_effects(
  run text REFERENCES fsm_runs(id), version bigint, idx integer, kind text NOT NULL, payload bytea NOT NULL,
  token bigint NOT NULL DEFAULT 0, expires timestamptz,
- PRIMARY KEY(run,version,idx));`+alarm.Schema+journal.Schema+turn.TimerSchema)
+ PRIMARY KEY(run,version,idx));`+alarm.Schema+journal.Schema+turn.TimerSchema+commandblock.RetrySchema)
 	return err
 }
 
@@ -195,17 +195,14 @@ func ConsumeAny(ctx context.Context, db *sql.DB, step func([]byte, string) (Deci
 	run := r.Run
 	d, err := step(raw, r.Input)
 	if err != nil {
-		block, ok := commandblock.FromError(err, run, r.ID, r.Sequence)
-		if !ok {
-			return Receipt{}, false, err
-		}
-		if err := commandblock.Record(ctx, tx, block); err != nil {
+		notice, err := commandblock.Failure(ctx, tx, turn.Postgres, run, r.ID, r.Sequence, err)
+		if err != nil {
 			return Receipt{}, false, err
 		}
 		if err := tx.Commit(); err != nil {
 			return Receipt{}, false, err
 		}
-		return Receipt{}, false, commandblock.ErrBlocked
+		return Receipt{}, false, notice
 	}
 	if v == 1<<63-1 {
 		return Receipt{}, false, fmt.Errorf("version exhausted for %s", run)
@@ -230,6 +227,9 @@ func saveDecision(ctx context.Context, tx *sql.Tx, r Receipt, d Decision) error 
 		return err
 	}
 	if err := alarm.Apply(ctx, tx, run, r.Version, d.Timers, d.TimerOwners); err != nil {
+		return err
+	}
+	if err := commandblock.Clear(ctx, tx, run, r.ID); err != nil {
 		return err
 	}
 	if err := turn.Postgres.Advance(ctx, tx, run); err != nil {

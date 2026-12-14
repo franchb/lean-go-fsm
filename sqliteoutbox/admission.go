@@ -103,7 +103,7 @@ func (s *Queue[T]) consumeWithDecision(ctx context.Context, instanceID *string, 
 
 func (s *Queue[T]) consumeNext(ctx context.Context, instanceID *string, apply func(*sql.Tx, Admission) (receiptResult, error)) (Admission, bool, error) {
 	a := Admission{Outcome: OutcomePending}
-	var blocked bool
+	var notice error
 	err := s.Transaction(ctx, func(tx *sql.Tx) error {
 		// Exclude the whole run, including any commands behind the blocked head.
 		const pending = `SELECT upload_id,sequence,command_id,input FROM command_admissions a
@@ -132,15 +132,11 @@ func (s *Queue[T]) consumeNext(ctx context.Context, instanceID *string, apply fu
 		}
 		result, err := apply(tx, a)
 		if err != nil {
-			block, ok := commandblock.FromError(err, a.InstanceID, a.CommandID, a.Sequence)
-			if !ok {
-				return err
-			}
-			if _, err := tx.ExecContext(ctx, "ROLLBACK TO dispatch"); err != nil {
-				return err
-			}
-			blocked = true
-			return commandblock.Record(ctx, tx, block)
+			notice, err = commandblock.Failure(ctx, tx, turn.SQLite, a.InstanceID, a.CommandID, a.Sequence, err)
+			return err
+		}
+		if err := commandblock.Clear(ctx, tx, a.InstanceID, a.CommandID); err != nil {
+			return err
 		}
 		a.Version, a.Outcome, a.Reason, a.Reply = result.version, result.outcome, result.reason, result.reply
 		if err := recordReceipt(ctx, tx, a.InstanceID, a.CommandID, a.Input, result); err != nil {
@@ -155,8 +151,8 @@ func (s *Queue[T]) consumeNext(ctx context.Context, instanceID *string, apply fu
 	if err != nil || a.Sequence == 0 {
 		return Admission{}, false, err
 	}
-	if blocked {
-		return Admission{}, false, commandblock.ErrBlocked
+	if notice != nil {
+		return Admission{}, false, notice
 	}
 	a.Committed = true
 	return a, true, nil
