@@ -10,6 +10,7 @@ import (
 	"fmt"
 
 	"github.com/franchb/lean-go-fsm/internal/commandblock"
+	"github.com/franchb/lean-go-fsm/internal/turn"
 )
 
 // Install creates the tables in the current search path.
@@ -27,6 +28,11 @@ func Install(ctx context.Context, db *sql.DB) error {
  run text PRIMARY KEY, command_id text NOT NULL, seq bigint NOT NULL, reason text NOT NULL CHECK(reason<>''),
  FOREIGN KEY(run,command_id) REFERENCES fsm_commands(run,id));
  CREATE INDEX IF NOT EXISTS fsm_pending ON fsm_commands(run,seq) WHERE version IS NULL;
+ CREATE TABLE IF NOT EXISTS fsm_turns(ticket bigserial PRIMARY KEY, run text UNIQUE NOT NULL REFERENCES fsm_runs(id));
+ INSERT INTO fsm_turns(run)
+ SELECT DISTINCT run FROM fsm_commands c WHERE version IS NULL
+ AND NOT EXISTS (SELECT 1 FROM fsm_turns t WHERE t.run=c.run)
+ ORDER BY run ON CONFLICT(run) DO NOTHING;
  CREATE TABLE IF NOT EXISTS fsm_effects(
  run text REFERENCES fsm_runs(id), version bigint, idx integer, kind text NOT NULL, payload bytea NOT NULL,
  token bigint NOT NULL DEFAULT 0, expires timestamptz,
@@ -91,6 +97,9 @@ func Admit(ctx context.Context, db *sql.DB, run, id, input string) (Receipt, err
 	if errors.Is(err, sql.ErrNoRows) {
 		r, err = read(tx.QueryRowContext(ctx, `INSERT INTO fsm_commands(run,id,input,seq)
  SELECT $1,$2,$3,COALESCE(MAX(seq),0)+1 FROM fsm_commands WHERE run=$1 RETURNING `+columns, run, id, input))
+		if err == nil {
+			err = turn.Admit(ctx, tx, run)
+		}
 	}
 	if err != nil {
 		return Receipt{}, err
@@ -125,7 +134,7 @@ func enqueue(ctx context.Context, tx *sql.Tx, run string, v int64, effects []Eff
 	return nil
 }
 
-const eligible = `FROM fsm_runs r WHERE EXISTS
+const eligible = `FROM fsm_runs r JOIN fsm_turns t ON t.run=r.id WHERE EXISTS
  (SELECT 1 FROM fsm_commands c WHERE c.run=r.id AND c.version IS NULL)
  AND NOT EXISTS (SELECT 1 FROM fsm_blocked_commands b WHERE b.run=r.id)`
 
@@ -134,7 +143,7 @@ func lockHead(ctx context.Context, tx *sql.Tx) (Receipt, int64, []byte, error) {
 	var run string
 	var raw []byte
 	var v int64
-	err := tx.QueryRowContext(ctx, "SELECT id,version,snapshot "+eligible+" ORDER BY id LIMIT 1 FOR UPDATE OF r SKIP LOCKED").Scan(&run, &v, &raw)
+	err := tx.QueryRowContext(ctx, "SELECT id,version,snapshot "+eligible+" ORDER BY t.ticket LIMIT 1 FOR UPDATE OF r SKIP LOCKED").Scan(&run, &v, &raw)
 	if errors.Is(err, sql.ErrNoRows) {
 		var pending bool
 		if err := tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 "+eligible+")").Scan(&pending); err != nil {
@@ -194,17 +203,26 @@ func ConsumeAny(ctx context.Context, db *sql.DB, step func([]byte, string) (Deci
 		return Receipt{}, false, fmt.Errorf("version exhausted for %s", run)
 	}
 	r.Committed, r.Accepted, r.Version, r.Reason, r.Reply = true, d.Accepted, v+1, d.Reason, d.Reply
-	if _, err := tx.ExecContext(ctx, "UPDATE fsm_runs SET version=$2,snapshot=$3 WHERE id=$1", run, r.Version, d.Snapshot); err != nil {
-		return Receipt{}, false, err
-	}
-	if _, err := tx.ExecContext(ctx, "UPDATE fsm_commands SET version=$3,accepted=$4,reason=$5,reply=$6 WHERE run=$1 AND id=$2", run, r.ID, r.Version, r.Accepted, r.Reason, r.Reply); err != nil {
-		return Receipt{}, false, err
-	}
-	if err := enqueue(ctx, tx, run, r.Version, d.Effects); err != nil {
+	if err := saveDecision(ctx, tx, r, d); err != nil {
 		return Receipt{}, false, err
 	}
 	if err := tx.Commit(); err != nil {
 		return Receipt{}, false, err
 	}
 	return r, true, nil
+}
+
+// saveDecision rotates the turn in the same transaction as every business write.
+func saveDecision(ctx context.Context, tx *sql.Tx, r Receipt, d Decision) error {
+	run := r.Run
+	if _, err := tx.ExecContext(ctx, "UPDATE fsm_runs SET version=$2,snapshot=$3 WHERE id=$1", run, r.Version, d.Snapshot); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, "UPDATE fsm_commands SET version=$3,accepted=$4,reason=$5,reply=$6 WHERE run=$1 AND id=$2", run, r.ID, r.Version, r.Accepted, r.Reason, r.Reply); err != nil {
+		return err
+	}
+	if err := turn.Postgres.Advance(ctx, tx, run); err != nil {
+		return err
+	}
+	return enqueue(ctx, tx, run, r.Version, d.Effects)
 }
