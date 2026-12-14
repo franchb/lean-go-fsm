@@ -33,7 +33,7 @@ roots = ["UploadChart", "Upload", "Upload.Fixtures", "Upload.Fixtures.Reasons"]
 [[lean_lib]]
 name = "UploadProofs"
 srcDir = "examples/upload/proof"
-roots = ["UploadContract", "UploadProofs", "LegacyUploadChart", "LegacyUpload", "UploadMigration", "UploadMigrationProofs", "UploadReceipts", "UploadReceiptProofs", "UploadReplies", "UploadReplyProofs", "TypedConformance", "TypedConformanceProofs", "WorkflowAdapter", "WorkflowAdapterProofs"]
+roots = ["UploadContract", "UploadProofs", "LegacyUploadChart", "LegacyUpload", "UploadMigration", "UploadMigrationProofs", "UploadReceipts", "UploadReceiptProofs", "UploadReplies", "UploadReplyProofs", "TypedConformance", "TypedConformanceProofs", "WorkflowAdapter", "WorkflowAdapterProofs", "TypedRaces", "TypedRacesProofs"]
 
 [[lean_lib]]
 name = "Rollout"

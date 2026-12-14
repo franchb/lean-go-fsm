@@ -128,6 +128,18 @@
     {
       "theorem": "WorkflowAdapter.Proofs.refusal",
       "expected": "WorkflowAdapter.Contract.refusal"
+    },
+    {
+      "theorem": "TypedRaces.Proofs.retry",
+      "expected": "TypedRaces.Contract.retry"
+    },
+    {
+      "theorem": "TypedRaces.Proofs.conflict",
+      "expected": "TypedRaces.Contract.conflict"
+    },
+    {
+      "theorem": "TypedRaces.Proofs.serial",
+      "expected": "TypedRaces.Contract.serial"
     }
   ]
 }

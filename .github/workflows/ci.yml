@@ -52,6 +52,7 @@ jobs:
           diff -u tests/consumer/checkout/testdata/order-two-commands.json "$RUNNER_TEMP/order-two-commands.json"
           go test -race -count=1 ./fsmtest
           go -C tests/consumer test -race -count=1 -run SDK ./checkout
+          go -C tests/consumer test -race -count=1 ./uploadhandler
           go test -tags fixturecheck -count=1 -run '^TestFlatFixture' ./cmd/lean-go-fsm
           bash tests/consumer/verify-typed-fixtures.sh
           go -C tests/consumer test -count=1 ./...

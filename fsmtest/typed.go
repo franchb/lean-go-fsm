@@ -8,12 +8,20 @@ import (
 	"testing"
 )
 
-// TypedAdapter connects a fresh serial handler to a fixture. Send receives
+// TypedAdapter connects a fresh handler to a fixture. Send receives
 // a distinct ID per step. Return the symbolic reason for v2, including None
 // on acceptance. Observe returns the full data and cumulative effect log.
 type TypedAdapter[I, D, E any] struct {
 	Send    func(id string, input I) (accepted bool, reason string, err error)
 	Observe func() (TypedObservation[D, E], error)
+	// Restart reopens this instance for RestartAndRetry.
+	Restart func() error
+	// Reference supplies a fresh independent serial model for a reversed
+	// pair. Concurrent modes require Send to be safe for two goroutines.
+	Reference func() TypedAdapter[I, D, E]
+	// CommitCount optionally detects repeated durable commits even on a
+	// silent refusal. Count every command, including refused commands.
+	CommitCount func() (int, error)
 }
 
 type TypedObservation[D, E any] struct {
@@ -25,6 +33,7 @@ type TypedObservation[D, E any] struct {
 const (
 	reasonsRequired Option = 1 << 4
 	effectsRequired Option = 1 << 5
+	duplicates      Option = 1 << 6
 )
 
 // CheckReasons requires an explained v2 suite. V2 reasons are always checked.
@@ -39,7 +48,7 @@ func typedModes(spec *TypedSpec, options []Option) (Option, error) {
 	}
 	var modes Option
 	for _, o := range options {
-		if o == 0 || o & ^(handled|refused|reasonsRequired|effectsRequired) != 0 {
+		if o == 0 || o & ^(handled|refused|reasonsRequired|effectsRequired|retry|concurrent|duplicates) != 0 {
 			return 0, fmt.Errorf("fsmtest: invalid typed option %d", o)
 		}
 		modes |= o
@@ -70,7 +79,7 @@ func CheckTyped[I, D, E any](t *testing.T, spec *TypedSpec, newHandler func(*tes
 			continue
 		}
 		t.Run(fmt.Sprintf("%s/case-%d", spec.file.Machine, n), func(t *testing.T) {
-			if err := replayTyped(spec.file, rows, newHandler(t)); err != nil {
+			if err := runTyped(spec.file, rows, modes, func() TypedAdapter[I, D, E] { return newHandler(t) }); err != nil {
 				t.Fatal(err)
 			}
 		})
@@ -88,7 +97,7 @@ func ReplayTyped[I, D, E any](spec *TypedSpec, newHandler func() TypedAdapter[I,
 	}
 	for n, trace := range spec.file.Cases {
 		if rows := selected(trace, modes); len(rows) != 0 {
-			if err := replayTyped(spec.file, rows, newHandler()); err != nil {
+			if err := runTyped(spec.file, rows, modes, newHandler); err != nil {
 				return fmt.Errorf("case %d: %w", n, err)
 			}
 		}
@@ -128,7 +137,7 @@ func compareTyped[D, E any](got TypedObservation[D, E], state string, data json.
 	return nil
 }
 
-func replayTyped[I, D, E any](f typedFile, rows []typedRow, a TypedAdapter[I, D, E]) error {
+func replayTyped[I, D, E any](f typedFile, rows []typedRow, a TypedAdapter[I, D, E], restart bool) error {
 	if a.Observe == nil || a.Send == nil {
 		return fmt.Errorf("incomplete typed adapter")
 	}
@@ -141,15 +150,18 @@ func replayTyped[I, D, E any](f typedFile, rows []typedRow, a TypedAdapter[I, D,
 		return fmt.Errorf("initial: %w", err)
 	}
 	for j, row := range rows {
-		for _, raw := range row.Effects {
-			effect, err := decodeValue[E](raw)
-			if err != nil {
-				return fmt.Errorf("step %d effect: %w", j, err)
-			}
-			log = append(log, effect)
+		log, err = appendEffects(log, row)
+		if err != nil {
+			return fmt.Errorf("step %d effect: %w", j, err)
 		}
-		if err := sendTyped(f.Schema, row, fmt.Sprint(j+1), a, log); err != nil {
+		id := fmt.Sprint(j + 1)
+		if err := sendTyped(f.Schema, row, id, a, log); err != nil {
 			return fmt.Errorf("step %d %s: %w", j, row.Class, err)
+		}
+		if restart {
+			if err := restoreTyped(f.Schema, row, j+1, a, log); err != nil {
+				return fmt.Errorf("restart step %d %s: %w", j, row.Class, err)
+			}
 		}
 	}
 	return nil
@@ -175,4 +187,15 @@ func sendTyped[I, D, E any](schema string, row typedRow, id string, a TypedAdapt
 		return err
 	}
 	return compareTyped(got, row.Target, row.Data, log)
+}
+
+func appendEffects[E any](log []E, row typedRow) ([]E, error) {
+	for _, raw := range row.Effects {
+		effect, err := decodeValue[E](raw)
+		if err != nil {
+			return nil, err
+		}
+		log = append(log, effect)
+	}
+	return log, nil
 }
