@@ -65,15 +65,11 @@ func CompactHistory(ctx context.Context, s Store, run string, through int64, ste
 // Journal rows are immutable between cuts. Check both endpoints and the
 // upgrade ordinal, including multiple conversions at one command version.
 func (h History) lockUnchanged(ctx context.Context, tx *sql.Tx, q turn.Queue) error {
-	query := "SELECT version,snapshot FROM fsm_runs WHERE id=$1"
-	if q == turn.Postgres {
-		query += " FOR UPDATE"
-	}
-	var version, base, ordinal int64
-	var raw []byte
-	if err := tx.QueryRowContext(ctx, query, h.Run).Scan(&version, &raw); err != nil {
+	version, raw, err := lockSnapshot(ctx, tx, q, h.Run)
+	if err != nil {
 		return err
 	}
+	var base, ordinal int64
 	if err := tx.QueryRowContext(ctx, `SELECT MIN(version),
 		(SELECT COALESCE(MAX(ordinal),0) FROM fsm_upgrades WHERE run=$1)
 		FROM fsm_history WHERE run=$1`, h.Run).Scan(&base, &ordinal); err != nil {

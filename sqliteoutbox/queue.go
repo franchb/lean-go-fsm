@@ -72,7 +72,7 @@ CREATE TABLE IF NOT EXISTS fsm_turns (
 INSERT INTO fsm_turns(run)
     SELECT DISTINCT upload_id FROM command_admissions a WHERE pending=1
     AND NOT EXISTS (SELECT 1 FROM fsm_turns t WHERE t.run=a.upload_id)
-    ORDER BY upload_id;` + turn.TimerSchema + commandblock.RetrySchema + turn.SQLiteEffects
+    ORDER BY upload_id;` + turn.TimerSchema + commandblock.RetrySchema + turn.SQLiteEffects + turn.ArchiveSchema
 
 type Options struct {
 	Now           func() time.Time // Defaults to time.Now.

@@ -193,3 +193,13 @@ Compaction reads and replays the entire retained history, including the suffix. 
 After compaction, `ReadHistory` starts from the new snapshot. Upgrades through the cut are included in `BaseOrdinal` and no longer need replay plans. Later upgrades still require their named plans. Receipt rows, command identities, outstanding effects, timers and upgrade audit records remain available. Only the command journal is compacted. Choose a cadence that fits the cost of loading the retained history in memory.
 
 [Lean checks prefix replacement and suffix replay](../examples/connection/proof/HistoryCompaction.lean). [The Go tests](../tests/postgres/compact_test.go) cover divergent histories, upgrade boundaries, old receipt retries and concurrent dispatch.
+
+## Terminate and archive a completed run
+
+Use `workflow.ArchiveRun(ctx, store, run, terminal)` to seal a finished run in place. The application supplies a pure `func([]byte) bool` that recognizes terminal snapshots. It runs under the writer lock, so keep it short. The caller must also account for any work kept outside the store.
+
+The first successful call returns true. Repeating it returns false with no error. A nonterminal snapshot returns `ErrNotTerminal`. A pending or blocked command, an outstanding effect (including leased effects) or a live timer returns `ErrOutstanding`. Resolve that work before trying again. A concurrent admission either keeps the run from being archived or receives `ErrArchived` after the seal.
+
+The seal is permanent. `IsArchived` reports status. New commands and live upgrades fail with `ErrArchived`, the run ID remains reserved and identical retries still retrieve their original receipts. Conflicting retries still return `ErrReuse`. Loading and replay remain available. Archival keeps data in the same database. Use [compaction](#compact-verified-history) separately for journal retention. Upgrade all writers before sealing any run because older versions ignore seals.
+
+[Lean checks eligibility, terminal stability and reply preservation](../examples/connection/proof/RunArchive.lean) given an accurate terminal predicate. [The independent SQL tests](../tests/postgres/archive_test.go) cover outstanding work, restart and competing admission.
