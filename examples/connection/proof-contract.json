@@ -146,6 +146,14 @@
     {
       "theorem": "LiveUpgrade.Proofs.closed",
       "expected": "LiveUpgrade.Contract.closed"
+    },
+    {
+      "theorem": "TimerFIFO.Proofs.service",
+      "expected": "TimerFIFO.Contract.service"
+    },
+    {
+      "theorem": "TimerFIFO.Proofs.invalidated",
+      "expected": "TimerFIFO.Contract.invalidated"
     }
   ]
 }

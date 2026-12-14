@@ -30,6 +30,10 @@ func Apply(ctx context.Context, tx *sql.Tx, run string, version int64, changes [
 		if strings.TrimSpace(c.Name) == "" || strings.ContainsRune(c.Name, 0) || !utf8.ValidString(c.Name) || c.Due < 0 {
 			return errors.New("invalid timer name or due tick")
 		}
+		// A preceding cancellation or replacement invalidates a reserved slot.
+		if _, err := tx.ExecContext(ctx, "DELETE FROM fsm_timer_slots WHERE run=$1 AND name=$2", run, c.Name); err != nil {
+			return err
+		}
 		if c.Cancel {
 			if c.Due != 0 || c.Input != "" {
 				return errors.New("unexpected timer cancellation payload")

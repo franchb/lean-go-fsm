@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"fmt"
 
 	"github.com/franchb/lean-go-fsm/internal/turn"
 	pg "github.com/franchb/lean-go-fsm/pgworkflow"
@@ -54,8 +53,9 @@ func ListTimers(ctx context.Context, store Store, run string) ([]Timer, error) {
 	return out, rows.Err()
 }
 
-// FireDue atomically moves one due timer on an idle run into the ordinary
-// command FIFO. The result is a pending receipt, not a dispatch decision.
+// FireDue reserves the next FIFO position for one due timer. It returns a
+// pending receipt and true on immediate admission. With earlier work it
+// returns false and the last earlier commit promotes a still-current timer.
 // Use the same persistent clock as the handler. Reserve the @timer/ ID prefix.
 func FireDue(ctx context.Context, store Store, now int64) (Receipt, bool, error) {
 	if now < 0 {
@@ -70,42 +70,22 @@ func FireDue(ctx context.Context, store Store, now int64) (Receipt, bool, error)
 		return Receipt{}, false, err
 	}
 	defer tx.Rollback()
-	r, err := takeTimer(ctx, tx, queue, now)
+	run, err := queue.ReserveDue(ctx, tx, now)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Receipt{}, false, nil
 	}
 	if err != nil {
 		return Receipt{}, false, err
 	}
-	r.Sequence, err = queue.Append(ctx, tx, r.Run, r.ID, r.Input, true)
+	f, err := queue.Promote(ctx, tx, run)
 	if err != nil {
 		return Receipt{}, false, err
 	}
 	if err := tx.Commit(); err != nil {
 		return Receipt{}, false, err
 	}
-	return r, true, nil
-}
-
-func takeTimer(ctx context.Context, tx *sql.Tx, q turn.Queue, now int64) (Receipt, error) {
-	query := `SELECT r.id,t.name,t.generation FROM fsm_timers t JOIN fsm_runs r ON t.run=r.id
-		WHERE t.due<=$1 AND NOT EXISTS (SELECT 1 FROM fsm_turns WHERE run=r.id)
-		ORDER BY t.due,r.id,t.name LIMIT 1`
-	if q == turn.Postgres {
-		query += " FOR UPDATE OF r SKIP LOCKED"
+	if f.Sequence == 0 {
+		return Receipt{}, false, nil
 	}
-	var run, name, input string
-	var generation int64
-	if err := tx.QueryRowContext(ctx, query, now).Scan(&run, &name, &generation); err != nil {
-		return Receipt{}, err
-	}
-	// A competing PostgreSQL transaction can commit between the selection
-	// snapshot and the row lock. Recheck both the slot and run under the lock.
-	err := tx.QueryRowContext(ctx, `DELETE FROM fsm_timers
-		WHERE run=$1 AND name=$2 AND generation=$3 AND due<=$4
-		AND NOT EXISTS (SELECT 1 FROM fsm_turns WHERE run=$1) RETURNING input`, run, name, generation, now).Scan(&input)
-	if err != nil {
-		return Receipt{}, err
-	}
-	return Receipt{Run: run, ID: fmt.Sprintf("@timer/%d/%s", generation, name), Input: input}, nil
+	return Receipt{Run: run, ID: f.ID, Sequence: f.Sequence, Input: f.Input}, true, nil
 }
