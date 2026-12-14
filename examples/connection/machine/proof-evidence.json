@@ -163,6 +163,27 @@
       "statement": "∀ (turns : Nat → FairScheduling.Turn) (a : String) (b : String) (rest : List String), Eq (List String) (FairScheduling.serve turns (OfNat.ofNat Nat 2 (instOfNatNat 2)) (List.cons String a (List.cons String b rest))) (List.cons String a (List.cons String b (List.nil String)))"
     },
     {
+      "axioms": [],
+      "expected": "HistoryCompaction.Contract.checkedPrefix",
+      "name": "HistoryCompaction.Proofs.checkedPrefix",
+      "statement": "∀ (step : WorkflowHistory.Step) (start : String) (earlier : WorkflowHistory.History) (later : WorkflowHistory.History) (checkpoint : String), Eq (Option String) (WorkflowHistory.replay step start earlier) (Option.some String checkpoint) → Eq (Option String) (WorkflowHistory.replay step checkpoint later) (WorkflowHistory.replay step start (HAppend.hAppend WorkflowHistory.History WorkflowHistory.History WorkflowHistory.History (instHAppendOfAppend WorkflowHistory.History (List.instAppend (Prod String WorkflowHistory.Decision))) earlier later))"
+    },
+    {
+      "axioms": [],
+      "expected": "HistoryCompaction.Contract.failure",
+      "name": "HistoryCompaction.Proofs.failure",
+      "statement": "∀ (step : WorkflowHistory.Step) (start : String) (earlier : WorkflowHistory.History) (later : WorkflowHistory.History), Eq (Option String) (WorkflowHistory.replay step start earlier) (Option.none String) → Eq (Option String) (WorkflowHistory.replay step start (HAppend.hAppend WorkflowHistory.History WorkflowHistory.History WorkflowHistory.History (instHAppendOfAppend WorkflowHistory.History (List.instAppend (Prod String WorkflowHistory.Decision))) earlier later)) (Option.none String)"
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "HistoryCompaction.Contract.suffix",
+      "name": "HistoryCompaction.Proofs.suffix",
+      "statement": "∀ (step : WorkflowHistory.Step) (start : String) (earlier : List String) (later : List String), let checkpoint : String := WorkflowHistory.dispatch step start earlier; Eq (Option String) (WorkflowHistory.replay step checkpoint (WorkflowHistory.record step checkpoint later)) (WorkflowHistory.replay step start (WorkflowHistory.record step start (HAppend.hAppend (List String) (List String) (List String) (instHAppendOfAppend (List String) (List.instAppend String)) earlier later)))"
+    },
+    {
       "axioms": [
         "Quot.sound",
         "propext"
@@ -378,7 +399,7 @@
       "statement": "∀ (step : WorkflowHistory.Step) (s : String) (inputs : List String), Eq (Option String) (WorkflowHistory.replay step s (WorkflowHistory.record step s inputs)) (Option.some String (WorkflowHistory.dispatch step s inputs))"
     }
   ],
-  "contract_sha256": "ea99f8e421f94c8b18713c1ce1137cb181b284bbb65741fded2392987323dc87",
+  "contract_sha256": "17fc10ab374ebbb910a927ae97f0ea166baa7818ac873a72702e291e10bb8e3d",
   "generated_manifest_sha256": "623c9befe79e2ba0e97c0f5d90f123cb306269292aa92dc4f5c3824188a657c0",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
@@ -395,6 +416,8 @@
     "proof/EffectTurnsProofs.lean": "c8ddb5af01faa174d7873109da73ea9e8d6df11fd373ca10b5a3507a5e78650e",
     "proof/FairScheduling.lean": "b2502f617bbd5849722c7b8474b86c5a2d5970e9e3349c233f6d6f6898599486",
     "proof/FairSchedulingProofs.lean": "fe21440b10c95bebf29e0b3513607435ff5ea9cb3d29fbb83e259f04daf4c145",
+    "proof/HistoryCompaction.lean": "8970429feb43628e60f70381c389ed93f1f77c540aa107ffbf7add22f9415ab8",
+    "proof/HistoryCompactionProofs.lean": "5eb157404e3c8308adb78e29a9aa9c20dcab2a3b6d9f8417c56b04968e6bcc2e",
     "proof/LiveUpgrade.lean": "83744129e9532db2a7ccea15ea46f18a97b65eb2d28247a24077af150b88bcc4",
     "proof/LiveUpgradeProofs.lean": "1121da4d198e213088987a6d809e3b18ad8b48c76b74dc05bfc9d54724c1cbd2",
     "proof/Portable.lean": "1ba6520b2ab62e82a5c1cf2b6b0641acc7226f679e1634d874db256fb503ed37",

@@ -190,6 +190,18 @@
     {
       "theorem": "EffectTurns.Proofs.fifo",
       "expected": "EffectTurns.Contract.fifo"
+    },
+    {
+      "theorem": "HistoryCompaction.Proofs.checkedPrefix",
+      "expected": "HistoryCompaction.Contract.checkedPrefix"
+    },
+    {
+      "theorem": "HistoryCompaction.Proofs.failure",
+      "expected": "HistoryCompaction.Contract.failure"
+    },
+    {
+      "theorem": "HistoryCompaction.Proofs.suffix",
+      "expected": "HistoryCompaction.Contract.suffix"
     }
   ]
 }

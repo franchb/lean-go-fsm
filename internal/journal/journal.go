@@ -21,7 +21,9 @@ INSERT INTO fsm_history(run,version,checkpoint)
 CREATE TABLE IF NOT EXISTS fsm_upgrades(
  run TEXT NOT NULL REFERENCES fsm_runs(id), ordinal BIGINT NOT NULL,
  version BIGINT NOT NULL, name TEXT NOT NULL, prior BYTEA NOT NULL,
- revised BYTEA NOT NULL, PRIMARY KEY(run,ordinal), UNIQUE(run,name));`
+ revised BYTEA NOT NULL, PRIMARY KEY(run,ordinal), UNIQUE(run,name));
+CREATE TABLE IF NOT EXISTS fsm_history_cuts(
+ run TEXT PRIMARY KEY NOT NULL REFERENCES fsm_runs(id), included BIGINT NOT NULL);`
 
 func Start(ctx context.Context, tx *sql.Tx, run string, raw []byte) error {
 	_, err := tx.ExecContext(ctx, "INSERT INTO fsm_history(run,version,checkpoint) VALUES($1,0,$2)", run, raw)
