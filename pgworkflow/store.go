@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/franchb/lean-go-fsm/internal/alarm"
 	"github.com/franchb/lean-go-fsm/internal/commandblock"
 	"github.com/franchb/lean-go-fsm/internal/turn"
 )
@@ -36,7 +37,7 @@ func Install(ctx context.Context, db *sql.DB) error {
  CREATE TABLE IF NOT EXISTS fsm_effects(
  run text REFERENCES fsm_runs(id), version bigint, idx integer, kind text NOT NULL, payload bytea NOT NULL,
  token bigint NOT NULL DEFAULT 0, expires timestamptz,
- PRIMARY KEY(run,version,idx));`)
+ PRIMARY KEY(run,version,idx));`+alarm.Schema)
 	return err
 }
 
@@ -95,11 +96,8 @@ func Admit(ctx context.Context, db *sql.DB, run, id, input string) (Receipt, err
 	}
 	r, err := read(tx.QueryRowContext(ctx, "SELECT "+columns+" FROM fsm_commands WHERE run=$1 AND id=$2", run, id))
 	if errors.Is(err, sql.ErrNoRows) {
-		r, err = read(tx.QueryRowContext(ctx, `INSERT INTO fsm_commands(run,id,input,seq)
- SELECT $1,$2,$3,COALESCE(MAX(seq),0)+1 FROM fsm_commands WHERE run=$1 RETURNING `+columns, run, id, input))
-		if err == nil {
-			err = turn.Admit(ctx, tx, run)
-		}
+		r = Receipt{Run: run, ID: id, Input: input}
+		r.Sequence, err = turn.Postgres.Append(ctx, tx, run, id, input, true)
 	}
 	if err != nil {
 		return Receipt{}, err
@@ -117,12 +115,17 @@ type Effect struct {
 	Kind    string
 	Payload []byte
 }
+
+// TimerChange updates a named timer in the same transaction as the decision.
+type TimerChange = alarm.Change
+
 type Decision struct {
 	Snapshot []byte
 	Accepted bool
 	Reason   string
 	Reply    string
 	Effects  []Effect
+	Timers   []TimerChange
 }
 
 func enqueue(ctx context.Context, tx *sql.Tx, run string, v int64, effects []Effect) error {
@@ -222,6 +225,9 @@ func saveDecision(ctx context.Context, tx *sql.Tx, r Receipt, d Decision) error 
 		return err
 	}
 	if err := turn.Postgres.Advance(ctx, tx, run); err != nil {
+		return err
+	}
+	if err := alarm.Apply(ctx, tx, run, r.Version, d.Timers); err != nil {
 		return err
 	}
 	return enqueue(ctx, tx, run, r.Version, d.Effects)

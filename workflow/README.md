@@ -73,3 +73,27 @@ An unsupported schema, invalid input or failed conversion blocks the run. Use `R
 Opening either database installs `fsm_turns` and backfills existing pending runs in run ID order. Upgrade all writers together before resuming admission. Earlier versions do not maintain tickets. Reopen the upgraded store to backfill any missing tickets after all old writers stop.
 
 With serial successful dispatches, a continuously available run with k eligible tickets ahead receives service within k+1 selections, assuming no older unavailable tickets rejoin ahead of it. [Lean checks this bound](../examples/connection/proof/FairScheduling.lean) for arbitrary tail arrivals. It gives no wall-clock bound or guarantee for repeating transaction failures, lock contention or concurrent PostgreSQL snapshots. [The portable test](../tests/postgres/fair_test.go) covers restart, new arrivals, refusals, isolation and retry.
+
+## Durable one-shot timers
+
+Return timer changes in `Decision.Timers` or a typed `Result.Timers`. They apply in order with the snapshot, receipt and effects. A name identifies one slot per run. A new arm replaces the old slot, using the commit version as its generation.
+
+```go
+// Inside a pure handler, use a deadline and command derived from durable input.
+result.Timers = []workflow.TimerChange{
+    {Name: "payment", Due: deadlineMillis, Input: timeoutWire},
+    {Name: "reminder", Cancel: true},
+}
+```
+
+Use one persistent clock across workers, for example Unix milliseconds. Supply a nonnegative absolute tick. Keep timer names stable and nonempty. Pass a complete encoded command as input. Use keyed literals for `Decision` and `Result`. Reserve the `@timer/` command ID prefix for the store.
+
+```go
+pending, fired, err := workflow.FireDue(ctx, store, time.Now().UnixMilli())
+```
+
+Poll alongside `ConsumeAny`. Each successful fire removes one due timer and admits its input in one transaction under `@timer/<generation>/<name>`. The pending receipt survives a restart. Poll `Lookup` for the committed result. `ListTimers(ctx, store, run)` returns active timers in due order. `Inspect` counts the command only after admission.
+
+An existing command queue takes precedence, so an earlier cancellation or replacement can commit first. A continuously busy or blocked run can delay timers. An already admitted timeout remains an ordinary FIFO command. No background clock runs inside the store. Workers must agree on the clock and all writers must support scheduling tickets.
+
+[The Lean slot contract](../examples/connection/proof/DurableTimer.lean) checks eligibility, cancellation, stale generations and single consumption. [The Go tests](../tests/postgres/timers_test.go) exercise both drivers with a controlled clock, restart, rollback and competing callers.

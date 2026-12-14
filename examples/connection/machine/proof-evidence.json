@@ -89,6 +89,42 @@
       "statement": "∀ (s : Connection.State), ite Prop (Membership.mem ConnectionChart.Node (List ConnectionChart.Node) (List.instMembership ConnectionChart.Node) (LeanGoFsm.Statechart.path ConnectionChart.Leaf ConnectionChart.Node ConnectionChart.Signal ConnectionChart.Effect (OfNat.ofNat Nat 0 (instOfNatNat 0)) ConnectionChart.chart (ConnectionContract.leaf s)) ConnectionChart.Node.Connected) (List.instDecidableMemOfLawfulBEq ConnectionChart.Node (instBEqOfDecidableEq ConnectionChart.Node ConnectionChart.instDecidableEqNode) (instLawfulBEq ConnectionChart.Node ConnectionChart.instDecidableEqNode) ConnectionChart.Node.Connected (LeanGoFsm.Statechart.path ConnectionChart.Leaf ConnectionChart.Node ConnectionChart.Signal ConnectionChart.Effect (OfNat.ofNat Nat 0 (instOfNatNat 0)) ConnectionChart.chart (ConnectionContract.leaf s))) (And (Eq Bool (Connection.enabled s Connection.Event.RestartHandshake) Bool.true) (And (Eq Bool (Connection.inState s Connection.Node.Connected) Bool.true) (Eq (Prod Connection.State (List Connection.Action)) (Connection.step s Connection.Event.RestartHandshake) (Prod.mk Connection.State (List Connection.Action) Connection.State.Handshaking (HAppend.hAppend (List Connection.Action) (List Connection.Action) (List Connection.Action) (instHAppendOfAppend (List Connection.Action) (List.instAppend Connection.Action)) (ite (List Connection.Action) (Eq Connection.State s Connection.State.Handshaking) (Connection.instDecidableEqState s Connection.State.Handshaking) (List.cons Connection.Action Connection.Action.CancelHandshakeTimer (List.nil Connection.Action)) (List.nil Connection.Action)) (List.cons Connection.Action Connection.Action.ResetHandshake (List.cons Connection.Action Connection.Action.ArmHandshakeTimer (List.nil Connection.Action)))))))) (And (Eq Bool (Connection.enabled s Connection.Event.RestartHandshake) Bool.false) (Eq (Prod Connection.State (List Connection.Action)) (Connection.step s Connection.Event.RestartHandshake) (Prod.mk Connection.State (List Connection.Action) s (List.nil Connection.Action))))"
     },
     {
+      "axioms": [],
+      "expected": "DurableTimer.Contract.cancelled",
+      "name": "DurableTimer.Proofs.cancelled",
+      "statement": "∀ (slot : DurableTimer.Slot) (token : Nat) (now : Nat) (idle : Bool), Eq (Option String) (Prod.snd DurableTimer.Slot (Option String) (DurableTimer.fire (DurableTimer.cancel slot) token now idle)) (Option.none String)"
+    },
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "DurableTimer.Contract.eligibility",
+      "name": "DurableTimer.Proofs.eligibility",
+      "statement": "∀ (slot : DurableTimer.Slot) (token : Nat) (now : Nat) (idle : Bool) (input : String), Iff (Eq (Option String) (Prod.snd DurableTimer.Slot (Option String) (DurableTimer.fire slot token now idle)) (Option.some String input)) (Exists DurableTimer.Alarm (fun (a : DurableTimer.Alarm) => And (Eq DurableTimer.Slot slot (Option.some DurableTimer.Alarm a)) (And (Eq Nat (DurableTimer.Alarm.generation a) token) (And (LE.le Nat instLENat (DurableTimer.Alarm.due a) now) (And (Eq Bool idle Bool.true) (Eq String input (DurableTimer.Alarm.input a)))))))"
+    },
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "DurableTimer.Contract.once",
+      "name": "DurableTimer.Proofs.once",
+      "statement": "∀ (slot : DurableTimer.Slot) (token : Nat) (now : Nat) (idle : Bool) (input : String), Eq (Option String) (Prod.snd DurableTimer.Slot (Option String) (DurableTimer.fire slot token now idle)) (Option.some String input) → ∀ (other : Nat) (later : Nat) (ready : Bool), Eq (Option String) (Prod.snd DurableTimer.Slot (Option String) (DurableTimer.fire (Prod.fst DurableTimer.Slot (Option String) (DurableTimer.fire slot token now idle)) other later ready)) (Option.none String)"
+    },
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "DurableTimer.Contract.replaced",
+      "name": "DurableTimer.Proofs.replaced",
+      "statement": "∀ (old : DurableTimer.Alarm) (fresh : DurableTimer.Alarm) (now : Nat) (idle : Bool), LT.lt Nat instLTNat (DurableTimer.Alarm.generation old) (DurableTimer.Alarm.generation fresh) → Eq (Prod DurableTimer.Slot (Option String)) (DurableTimer.fire (DurableTimer.arm (Option.some DurableTimer.Alarm old) fresh) (DurableTimer.Alarm.generation old) now idle) (Prod.mk (Option DurableTimer.Alarm) (Option String) (Option.some DurableTimer.Alarm fresh) (Option.none String))"
+    },
+    {
       "axioms": [
         "propext"
       ],
@@ -202,7 +238,7 @@
       "statement": "∀ (rows : String → Transactional.Row) (id : String) (locked : Bool) (save : Bool), Eq Bool (Bool.and locked save) Bool.false → Eq (String → Transactional.Row) (Transactional.postgres rows id locked save) rows"
     }
   ],
-  "contract_sha256": "56f4860334fdedde00c3f2801a2a8c53161ef937d213bd824b9e6a9d43cdc294",
+  "contract_sha256": "9bea8e3cf6372c2e64a6f7815348476ba13afdd1631b0d9ca043dcfb359550b1",
   "generated_manifest_sha256": "623c9befe79e2ba0e97c0f5d90f123cb306269292aa92dc4f5c3824188a657c0",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
@@ -213,6 +249,8 @@
     "proof/CommandMigrationProofs.lean": "8c68335c6880edf9bb603aec7ba05a163144dd0ac5b3600a6a5ba4037a319534",
     "proof/ConnectionContract.lean": "40b5c34dbeb8446d1b28b33bae0c156d503d1dfb35b8c30e9979aef8c4f7a254",
     "proof/ConnectionProofs.lean": "c765dd5abad180388a4da458bfe2a24017d5ed4dc5a3d71b189faddccd4e1ec1",
+    "proof/DurableTimer.lean": "1b04b4e83d3afb75612464e146befc3290d3cbfb30bf34cb698a4b5cce7f731e",
+    "proof/DurableTimerProofs.lean": "615c4726639f5553fde9956e171cfc628ed6eb5fb9a543c8a394d0527b0252dc",
     "proof/FairScheduling.lean": "b2502f617bbd5849722c7b8474b86c5a2d5970e9e3349c233f6d6f6898599486",
     "proof/FairSchedulingProofs.lean": "fe21440b10c95bebf29e0b3513607435ff5ea9cb3d29fbb83e259f04daf4c145",
     "proof/Portable.lean": "1ba6520b2ab62e82a5c1cf2b6b0641acc7226f679e1634d874db256fb503ed37",

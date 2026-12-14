@@ -46,13 +46,8 @@ func (s *Queue[T]) Admit(ctx context.Context, instanceID, commandID, input strin
 				return nil
 			}
 		}
-		err = tx.QueryRowContext(ctx, `INSERT INTO command_admissions(upload_id,sequence,command_id,input,pending)
-            SELECT ?,COALESCE(MAX(sequence),0)+1,?,?,? FROM command_admissions WHERE upload_id=?
-            RETURNING sequence`, instanceID, commandID, input, !a.Committed, instanceID).Scan(&a.Sequence)
-		if err != nil || a.Committed {
-			return err
-		}
-		return turn.Admit(ctx, tx, instanceID)
+		a.Sequence, err = turn.SQLite.Append(ctx, tx, instanceID, commandID, input, !a.Committed)
+		return err
 	})
 	if err != nil {
 		return Admission{}, err

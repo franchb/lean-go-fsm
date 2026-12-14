@@ -106,6 +106,22 @@
     {
       "theorem": "FairScheduling.Proofs.boundedService",
       "expected": "FairScheduling.Contract.boundedService"
+    },
+    {
+      "theorem": "DurableTimer.Proofs.eligibility",
+      "expected": "DurableTimer.Contract.eligibility"
+    },
+    {
+      "theorem": "DurableTimer.Proofs.cancelled",
+      "expected": "DurableTimer.Contract.cancelled"
+    },
+    {
+      "theorem": "DurableTimer.Proofs.replaced",
+      "expected": "DurableTimer.Contract.replaced"
+    },
+    {
+      "theorem": "DurableTimer.Proofs.once",
+      "expected": "DurableTimer.Contract.once"
     }
   ]
 }
