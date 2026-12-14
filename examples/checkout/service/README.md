@@ -29,6 +29,10 @@ curl "$base/metrics"
 
 With simulated shipping failure, expect cancellation after release and refund. Omit the flag and use a fresh run ID to see delivery. Retry a request with the same run, ID and command to retrieve its first decision. A conflicting command returns HTTP 409. Refused commands consume a version, so a later attempt needs a fresh ID.
 
+## Blocked orders
+
+The worker uses `StepOrBlock` for unreadable commands. Other orders and committed effects continue. A blocked order still returns HTTP 202 for the pending command and counts toward the backlog. Use the [store recovery API](../../../workflow/README.md#isolate-a-failed-command) to inspect it and retry after deploying a compatible decoder. The demo exposes no administrative HTTP route.
+
 ## Recovery drill
 
 1. Stop the worker. Preserve the workflow store, processor file and instance IDs. Inspect commands and effects in /metrics. A leased effect still counts.

@@ -88,9 +88,27 @@
         "Quot.sound",
         "propext"
       ],
+      "expected": "Portable.Contract.bypass",
+      "name": "Portable.Proofs.bypass",
+      "statement": "∀ (q : Portable.Queue) (id : String) (cmd : String) (next : String) (step : Portable.Step) (rest : List String), Eq (Option String) (Portable.Queue.blocked q id) (Option.some String cmd) → Eq (Option String) (Portable.Queue.blocked q next) (Option.none String) → Ne (List Portable.Command) (Portable.Row.pending (Portable.Queue.rows q next)) (List.nil Portable.Command) → let after : Portable.Queue := Portable.consume q (List.cons String id (List.cons String next rest)) (Option.some Portable.Step step); And (Eq Portable.Store (Portable.Queue.rows after) (Portable.immediate step (Portable.Queue.rows q) next Bool.true)) (And (Eq (String → Option String) (Portable.Queue.blocked after) (Portable.Queue.blocked q)) (Eq Portable.Row (Portable.Queue.rows after id) (Portable.Queue.rows q id)))"
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
       "expected": "Portable.Contract.fifo",
       "name": "Portable.Proofs.fifo",
       "statement": "∀ (step : Portable.Step) (rows : Portable.Store) (id : String) (c : Portable.Command) (tail : List Portable.Command), Eq (List Portable.Command) (Portable.Row.pending (rows id)) (List.cons Portable.Command c tail) → let s : Portable.Row := rows id; let d : Portable.Decision := step (Portable.Row.snapshot s) (Portable.Command.input c); let v : Nat := HAdd.hAdd Nat Nat Nat (instHAdd Nat instAddNat) (Portable.Row.version s) (OfNat.ofNat Nat 1 (instOfNatNat 1)); let next : Portable.Store := Portable.locked step rows id Bool.true Bool.true; And (Eq Portable.Row (next id) (Portable.Row.mk (Portable.Decision.snapshot d) v tail (HAppend.hAppend (List (Prod Portable.Command (Prod Nat (Prod Bool String)))) (List (Prod Portable.Command (Prod Nat (Prod Bool String)))) (List (Prod Portable.Command (Prod Nat (Prod Bool String)))) (instHAppendOfAppend (List (Prod Portable.Command (Prod Nat (Prod Bool String)))) (List.instAppend (Prod Portable.Command (Prod Nat (Prod Bool String))))) (Portable.Row.receipts s) (List.cons (Prod Portable.Command (Prod Nat (Prod Bool String))) (Prod.mk Portable.Command (Prod Nat (Prod Bool String)) c (Prod.mk Nat (Prod Bool String) v (Prod.mk Bool String (Portable.Decision.accepted d) (Portable.Decision.reason d)))) (List.nil (Prod Portable.Command (Prod Nat (Prod Bool String)))))) (HAppend.hAppend (List (Prod Nat String)) (List (Prod Nat String)) (List (Prod Nat String)) (instHAppendOfAppend (List (Prod Nat String)) (List.instAppend (Prod Nat String))) (Portable.Row.intents s) (List.map String (Prod Nat String) (fun (x : String) => Prod.mk Nat String v x) (Portable.Decision.effects d))))) (∀ (k : String), Ne String k id → Eq Portable.Row (next k) (rows k))"
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "Portable.Contract.isolation",
+      "name": "Portable.Proofs.isolation",
+      "statement": "∀ (q : Portable.Queue) (id : String) (c : Portable.Command) (tail : List Portable.Command), Eq (Option String) (Portable.Queue.blocked q id) (Option.none String) → Eq (List Portable.Command) (Portable.Row.pending (Portable.Queue.rows q id)) (List.cons Portable.Command c tail) → let failed : Portable.Queue := Portable.consume q (List.cons String id (List.nil String)) (Option.none Portable.Step); And (Eq Portable.Store (Portable.Queue.rows failed) (Portable.Queue.rows q)) (And (Eq (Option String) (Portable.Queue.blocked failed id) (Option.some String (Portable.Command.id c))) (∀ (k : String), Ne String k id → Eq (Option String) (Portable.Queue.blocked failed k) (Portable.Queue.blocked q k)))"
     },
     {
       "axioms": [
@@ -99,6 +117,23 @@
       "expected": "Portable.Contract.live",
       "name": "Portable.Proofs.live",
       "statement": "∀ (head : Portable.Lease) (key : Prod Nat Nat) (token : Nat) (now : Nat) (tail : List Portable.Lease), Iff (Eq (List Portable.Lease) (Portable.ack head key token now tail) tail) (And (Eq (Prod Nat Nat) key (Portable.Lease.key head)) (And (Eq Nat token (Portable.Lease.token head)) (LT.lt Nat instLTNat now (Portable.Lease.expires head))))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "Portable.Contract.noOvertake",
+      "name": "Portable.Proofs.noOvertake",
+      "statement": "∀ (q : Portable.Queue) (id : String) (cmd : String), Eq (Option String) (Portable.Queue.blocked q id) (Option.some String cmd) → And (∀ (handler : Option Portable.Step), Eq Portable.Queue (Portable.attempt q id handler) q) (∀ (other : String), Ne String other cmd → Eq Portable.Queue (Portable.retry q id other) q)"
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "Portable.Contract.recovery",
+      "name": "Portable.Proofs.recovery",
+      "statement": "∀ (q : Portable.Queue) (id : String) (c : Portable.Command) (tail : List Portable.Command) (step : Portable.Step), Eq (Option String) (Portable.Queue.blocked q id) (Option.none String) → Eq (List Portable.Command) (Portable.Row.pending (Portable.Queue.rows q id)) (List.cons Portable.Command c tail) → let resumed : Portable.Queue := Portable.retry (Portable.consume q (List.cons String id (List.nil String)) (Option.none Portable.Step)) id (Portable.Command.id c); let after : Portable.Queue := Portable.consume resumed (List.cons String id (List.nil String)) (Option.some Portable.Step step); And (Eq Portable.Queue resumed q) (And (Eq Portable.Store (Portable.Queue.rows after) (Portable.immediate step (Portable.Queue.rows q) id Bool.true)) (And (Eq (List Portable.Command) (Portable.Row.pending (Portable.Queue.rows after id)) tail) (Eq Nat (Portable.Row.version (Portable.Queue.rows after id)) (HAdd.hAdd Nat Nat Nat (instHAdd Nat instAddNat) (Portable.Row.version (Portable.Queue.rows q id)) (OfNat.ofNat Nat 1 (instOfNatNat 1))))))"
     },
     {
       "axioms": [
@@ -137,7 +172,7 @@
       "statement": "∀ (rows : String → Transactional.Row) (id : String) (locked : Bool) (save : Bool), Eq Bool (Bool.and locked save) Bool.false → Eq (String → Transactional.Row) (Transactional.postgres rows id locked save) rows"
     }
   ],
-  "contract_sha256": "88e5467eee6350a20a9eda5dc8162fe6f6c7328ebd597f74f4cc461c98a5e93b",
+  "contract_sha256": "2f8eb7ba9e3c107ed52da6af16ae2543685e3b31db32f79c572a3f915311d59d",
   "generated_manifest_sha256": "623c9befe79e2ba0e97c0f5d90f123cb306269292aa92dc4f5c3824188a657c0",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
@@ -146,8 +181,8 @@
   "project_inputs": {
     "proof/ConnectionContract.lean": "40b5c34dbeb8446d1b28b33bae0c156d503d1dfb35b8c30e9979aef8c4f7a254",
     "proof/ConnectionProofs.lean": "c765dd5abad180388a4da458bfe2a24017d5ed4dc5a3d71b189faddccd4e1ec1",
-    "proof/Portable.lean": "cd1f68a4209d4c820cd85286543146eeb13756bf8e7595bb88557c1001581e20",
-    "proof/PortableProofs.lean": "9529d41435e55b45e9ed45f1d0cc663e8ffa6fa11b1f59c2cdb9ae69847dbba3",
+    "proof/Portable.lean": "1ba6520b2ab62e82a5c1cf2b6b0641acc7226f679e1634d874db256fb503ed37",
+    "proof/PortableProofs.lean": "e56a7221771b6b791d95d8ce8b396823386e5387de689b0ee3de3e026962090d",
     "proof/Transactional.lean": "ddbf418f3fca4459eaa0885dad2ff43319a13f2fb2c89f2839ef4aa975423820",
     "proof/TransactionalProofs.lean": "772f031cf350f804f3c2e54dbf6be03f19aa2b11a8a65e55aeffb359b1b023ff",
     "source/Connection.lean": "10cf8c73f9ce22fd1a32930f9957a576fc4e767555ea5982f82e00bd2c2d22a9",

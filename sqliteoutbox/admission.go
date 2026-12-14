@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+
+	"github.com/franchb/lean-go-fsm/internal/commandblock"
 )
 
 // Admission identifies the same work before and after its transaction commits.
@@ -101,8 +103,11 @@ func (s *Queue[T]) consumeWithDecision(ctx context.Context, instanceID *string, 
 
 func (s *Queue[T]) consumeNext(ctx context.Context, instanceID *string, apply func(*sql.Tx, Admission) (receiptResult, error)) (Admission, bool, error) {
 	a := Admission{Outcome: OutcomePending}
+	var blocked bool
 	err := s.Transaction(ctx, func(tx *sql.Tx) error {
-		const pending = "SELECT upload_id,sequence,command_id,input FROM command_admissions WHERE pending=1"
+		// Exclude the whole run, including any commands behind the blocked head.
+		const pending = `SELECT upload_id,sequence,command_id,input FROM command_admissions a
+			WHERE pending=1 AND NOT EXISTS (SELECT 1 FROM fsm_blocked_commands b WHERE b.run=a.upload_id)`
 		var row *sql.Row
 		if instanceID == nil {
 			row = tx.QueryRowContext(ctx, pending+" ORDER BY upload_id,sequence LIMIT 1")
@@ -116,9 +121,22 @@ func (s *Queue[T]) consumeNext(ctx context.Context, instanceID *string, apply fu
 		if err != nil {
 			return err
 		}
+		// Unlike a portable Step, a queue callback can write through tx. Undo
+		// those writes before committing only the isolation metadata.
+		if _, err := tx.ExecContext(ctx, "SAVEPOINT dispatch"); err != nil {
+			return err
+		}
 		result, err := apply(tx, a)
 		if err != nil {
-			return err
+			block, ok := commandblock.FromError(err, a.InstanceID, a.CommandID, a.Sequence)
+			if !ok {
+				return err
+			}
+			if _, err := tx.ExecContext(ctx, "ROLLBACK TO dispatch"); err != nil {
+				return err
+			}
+			blocked = true
+			return commandblock.Record(ctx, tx, block)
 		}
 		a.Version, a.Outcome, a.Reason, a.Reply = result.version, result.outcome, result.reason, result.reply
 		if err := recordReceipt(ctx, tx, a.InstanceID, a.CommandID, a.Input, result); err != nil {
@@ -129,6 +147,9 @@ func (s *Queue[T]) consumeNext(ctx context.Context, instanceID *string, apply fu
 	})
 	if err != nil || a.Sequence == 0 {
 		return Admission{}, false, err
+	}
+	if blocked {
+		return Admission{}, false, commandblock.ErrBlocked
 	}
 	a.Committed = true
 	return a, true, nil

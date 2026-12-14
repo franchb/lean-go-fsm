@@ -23,8 +23,11 @@ type Worker struct {
 // Once processes at most one queued command and one external action.
 // A crash after Execute can repeat it. Admit persists the result before Ack.
 func (worker Worker) Once(ctx context.Context) (bool, error) {
-	_, consumed, err := worker.Store.ConsumeAny(ctx, commands.Step)
-	if err != nil {
+	_, consumed, err := worker.Store.ConsumeAny(ctx, commands.StepOrBlock)
+	if errors.Is(err, w.ErrBlocked) {
+		// A durable block is progress. Continue delivering committed effects.
+		consumed = true
+	} else if err != nil {
 		return false, err
 	}
 	c, ok, err := worker.Store.ClaimNext(ctx, worker.Lease)

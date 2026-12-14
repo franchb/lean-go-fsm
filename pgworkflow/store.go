@@ -8,6 +8,8 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+
+	"github.com/franchb/lean-go-fsm/internal/commandblock"
 )
 
 // Install creates the tables in the current search path.
@@ -21,6 +23,9 @@ func Install(ctx context.Context, db *sql.DB) error {
  PRIMARY KEY(run,id), UNIQUE(run,seq), UNIQUE(run,version),
  CHECK((version IS NULL)=(accepted IS NULL)), CHECK(reason='' OR accepted IS FALSE));
  ALTER TABLE fsm_commands ADD COLUMN IF NOT EXISTS reply text NOT NULL DEFAULT '';
+ CREATE TABLE IF NOT EXISTS fsm_blocked_commands(
+ run text PRIMARY KEY, command_id text NOT NULL, seq bigint NOT NULL, reason text NOT NULL CHECK(reason<>''),
+ FOREIGN KEY(run,command_id) REFERENCES fsm_commands(run,id));
  CREATE INDEX IF NOT EXISTS fsm_pending ON fsm_commands(run,seq) WHERE version IS NULL;
  CREATE TABLE IF NOT EXISTS fsm_effects(
  run text REFERENCES fsm_runs(id), version bigint, idx integer, kind text NOT NULL, payload bytea NOT NULL,
@@ -120,44 +125,70 @@ func enqueue(ctx context.Context, tx *sql.Tx, run string, v int64, effects []Eff
 	return nil
 }
 
+const eligible = `FROM fsm_runs r WHERE EXISTS
+ (SELECT 1 FROM fsm_commands c WHERE c.run=r.id AND c.version IS NULL)
+ AND NOT EXISTS (SELECT 1 FROM fsm_blocked_commands b WHERE b.run=r.id)`
+
+// lockHead distinguishes an idle queue from contention over eligible runs.
+func lockHead(ctx context.Context, tx *sql.Tx) (Receipt, int64, []byte, error) {
+	var run string
+	var raw []byte
+	var v int64
+	err := tx.QueryRowContext(ctx, "SELECT id,version,snapshot "+eligible+" ORDER BY id LIMIT 1 FOR UPDATE OF r SKIP LOCKED").Scan(&run, &v, &raw)
+	if errors.Is(err, sql.ErrNoRows) {
+		var pending bool
+		if err := tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 "+eligible+")").Scan(&pending); err != nil {
+			return Receipt{}, 0, nil, err
+		}
+		if pending {
+			return Receipt{}, 0, nil, ErrBusy
+		}
+		return Receipt{}, 0, nil, sql.ErrNoRows
+	}
+	if err != nil {
+		return Receipt{}, 0, nil, err
+	}
+	// A competing worker may have blocked the run between the selection
+	// statement's snapshot and our row lock. Recheck under the lock.
+	r, err := read(tx.QueryRowContext(ctx, "SELECT "+columns+` FROM fsm_commands WHERE run=$1 AND version IS NULL
+		AND NOT EXISTS (SELECT 1 FROM fsm_blocked_commands WHERE run=$1)
+		ORDER BY seq LIMIT 1`, run))
+	if errors.Is(err, sql.ErrNoRows) {
+		return Receipt{}, 0, nil, ErrBusy
+	}
+	return r, v, raw, err
+}
+
 // ConsumeAny locks a run before selecting its FIFO head in a fresh statement.
 // The callback must be pure. A failed transaction can retry it. ErrBusy means
-// pending work was observed but no run was selected.
+// eligible work was observed but no run was selected.
 func ConsumeAny(ctx context.Context, db *sql.DB, step func([]byte, string) (Decision, error)) (Receipt, bool, error) {
 	tx, err := db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelReadCommitted})
 	if err != nil {
 		return Receipt{}, false, err
 	}
 	defer tx.Rollback()
-	var run string
-	var raw []byte
-	var v int64
-	err = tx.QueryRowContext(ctx, `SELECT id,version,snapshot FROM fsm_runs r WHERE EXISTS
- (SELECT 1 FROM fsm_commands c WHERE c.run=r.id AND c.version IS NULL)
- ORDER BY id LIMIT 1 FOR UPDATE OF r SKIP LOCKED`).Scan(&run, &v, &raw)
+	r, v, raw, err := lockHead(ctx, tx)
 	if errors.Is(err, sql.ErrNoRows) {
-		var pending bool
-		if err := tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM fsm_commands WHERE version IS NULL)").Scan(&pending); err != nil {
-			return Receipt{}, false, err
-		}
-		if pending {
-			return Receipt{}, false, ErrBusy
-		}
 		return Receipt{}, false, nil
 	}
 	if err != nil {
 		return Receipt{}, false, err
 	}
-	r, err := read(tx.QueryRowContext(ctx, "SELECT "+columns+" FROM fsm_commands WHERE run=$1 AND version IS NULL ORDER BY seq LIMIT 1", run))
-	if errors.Is(err, sql.ErrNoRows) {
-		return Receipt{}, false, ErrBusy
-	}
-	if err != nil {
-		return Receipt{}, false, err
-	}
+	run := r.Run
 	d, err := step(raw, r.Input)
 	if err != nil {
-		return Receipt{}, false, err
+		block, ok := commandblock.FromError(err, run, r.ID, r.Sequence)
+		if !ok {
+			return Receipt{}, false, err
+		}
+		if err := commandblock.Record(ctx, tx, block); err != nil {
+			return Receipt{}, false, err
+		}
+		if err := tx.Commit(); err != nil {
+			return Receipt{}, false, err
+		}
+		return Receipt{}, false, commandblock.ErrBlocked
 	}
 	if v == 1<<63-1 {
 		return Receipt{}, false, fmt.Errorf("version exhausted for %s", run)
