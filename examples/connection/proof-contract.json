@@ -178,6 +178,18 @@
     {
       "theorem": "RetryLimit.Proofs.preserve",
       "expected": "RetryLimit.Contract.preserve"
+    },
+    {
+      "theorem": "EffectTurns.Proofs.service",
+      "expected": "EffectTurns.Contract.service"
+    },
+    {
+      "theorem": "EffectTurns.Proofs.redelivery",
+      "expected": "EffectTurns.Contract.redelivery"
+    },
+    {
+      "theorem": "EffectTurns.Proofs.fifo",
+      "expected": "EffectTurns.Contract.fifo"
     }
   ]
 }

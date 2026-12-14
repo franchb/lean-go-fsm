@@ -128,6 +128,28 @@
       "axioms": [
         "propext"
       ],
+      "expected": "EffectTurns.Contract.fifo",
+      "name": "EffectTurns.Proofs.fifo",
+      "statement": "∀ (h : EffectTurns.Head), Eq (List EffectTurns.Effect) (List.flatMap EffectTurns.Head EffectTurns.Effect (fun (next : EffectTurns.Head) => List.cons EffectTurns.Effect (EffectTurns.Head.effect next) (EffectTurns.Head.tail next)) (EffectTurns.remaining h Bool.true)) (EffectTurns.Head.tail h)"
+    },
+    {
+      "axioms": [],
+      "expected": "EffectTurns.Contract.redelivery",
+      "name": "EffectTurns.Proofs.redelivery",
+      "statement": "∀ (h : EffectTurns.Head), Eq (List EffectTurns.Head) (EffectTurns.remaining h Bool.false) (List.cons EffectTurns.Head h (List.nil EffectTurns.Head))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "EffectTurns.Contract.service",
+      "name": "EffectTurns.Proofs.service",
+      "statement": "∀ (turns : Nat → EffectTurns.Claim) (prefixRuns : List EffectTurns.Head) (h : EffectTurns.Head) (others : List EffectTurns.Head), Eq (List EffectTurns.Effect) (EffectTurns.claims turns (HAdd.hAdd Nat Nat Nat (instHAdd Nat instAddNat) (List.length EffectTurns.Head prefixRuns) (OfNat.ofNat Nat 1 (instOfNatNat 1))) (HAppend.hAppend (List EffectTurns.Head) (List EffectTurns.Head) (List EffectTurns.Head) (instHAppendOfAppend (List EffectTurns.Head) (List.instAppend EffectTurns.Head)) prefixRuns (List.cons EffectTurns.Head h others))) (HAppend.hAppend (List EffectTurns.Effect) (List EffectTurns.Effect) (List EffectTurns.Effect) (instHAppendOfAppend (List EffectTurns.Effect) (List.instAppend EffectTurns.Effect)) (List.map EffectTurns.Head EffectTurns.Effect EffectTurns.Head.effect prefixRuns) (List.cons EffectTurns.Effect (EffectTurns.Head.effect h) (List.nil EffectTurns.Effect)))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
       "expected": "FairScheduling.Contract.boundedService",
       "name": "FairScheduling.Proofs.boundedService",
       "statement": "∀ (turns : Nat → FairScheduling.Turn) (before : List String) (id : String) (after : List String), Eq (List String) (FairScheduling.serve turns (HAdd.hAdd Nat Nat Nat (instHAdd Nat instAddNat) (List.length String before) (OfNat.ofNat Nat 1 (instOfNatNat 1))) (HAppend.hAppend (List String) (List String) (List String) (instHAppendOfAppend (List String) (List.instAppend String)) before (List.cons String id after))) (HAppend.hAppend (List String) (List String) (List String) (instHAppendOfAppend (List String) (List.instAppend String)) before (List.cons String id (List.nil String)))"
@@ -356,7 +378,7 @@
       "statement": "∀ (step : WorkflowHistory.Step) (s : String) (inputs : List String), Eq (Option String) (WorkflowHistory.replay step s (WorkflowHistory.record step s inputs)) (Option.some String (WorkflowHistory.dispatch step s inputs))"
     }
   ],
-  "contract_sha256": "4dba13ec302b1ae1c3b229db856893c67fc0290c849d8f3bd342527ed57bfa8e",
+  "contract_sha256": "ea99f8e421f94c8b18713c1ce1137cb181b284bbb65741fded2392987323dc87",
   "generated_manifest_sha256": "623c9befe79e2ba0e97c0f5d90f123cb306269292aa92dc4f5c3824188a657c0",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
@@ -369,6 +391,8 @@
     "proof/ConnectionProofs.lean": "c765dd5abad180388a4da458bfe2a24017d5ed4dc5a3d71b189faddccd4e1ec1",
     "proof/DurableTimer.lean": "1b04b4e83d3afb75612464e146befc3290d3cbfb30bf34cb698a4b5cce7f731e",
     "proof/DurableTimerProofs.lean": "615c4726639f5553fde9956e171cfc628ed6eb5fb9a543c8a394d0527b0252dc",
+    "proof/EffectTurns.lean": "c751a6ceab86162a20e17402a739fa0e7761b02185b7b0ac9e801f231516a6b9",
+    "proof/EffectTurnsProofs.lean": "c8ddb5af01faa174d7873109da73ea9e8d6df11fd373ca10b5a3507a5e78650e",
     "proof/FairScheduling.lean": "b2502f617bbd5849722c7b8474b86c5a2d5970e9e3349c233f6d6f6898599486",
     "proof/FairSchedulingProofs.lean": "fe21440b10c95bebf29e0b3513607435ff5ea9cb3d29fbb83e259f04daf4c145",
     "proof/LiveUpgrade.lean": "83744129e9532db2a7ccea15ea46f18a97b65eb2d28247a24077af150b88bcc4",

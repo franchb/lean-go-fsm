@@ -38,7 +38,7 @@ func Install(ctx context.Context, db *sql.DB) error {
  CREATE TABLE IF NOT EXISTS fsm_effects(
  run text REFERENCES fsm_runs(id), version bigint, idx integer, kind text NOT NULL, payload bytea NOT NULL,
  token bigint NOT NULL DEFAULT 0, expires timestamptz,
- PRIMARY KEY(run,version,idx));`+alarm.Schema+journal.Schema+turn.TimerSchema+commandblock.RetrySchema)
+ PRIMARY KEY(run,version,idx));`+alarm.Schema+journal.Schema+turn.TimerSchema+commandblock.RetrySchema+turn.PostgresEffects)
 	return err
 }
 
@@ -138,6 +138,9 @@ func enqueue(ctx context.Context, tx *sql.Tx, run string, v int64, effects []Eff
 		if _, err := tx.ExecContext(ctx, "INSERT INTO fsm_effects(run,version,idx,kind,payload) VALUES($1,$2,$3,$4,$5)", run, v, i, e.Kind, e.Payload); err != nil {
 			return err
 		}
+	}
+	if len(effects) > 0 {
+		return turn.EnqueueEffects(ctx, tx, run)
 	}
 	return nil
 }
