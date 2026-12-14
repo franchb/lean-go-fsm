@@ -73,29 +73,7 @@ func (s sqlite) Lookup(ctx context.Context, run, id string) (Receipt, error) {
 }
 func (s sqlite) ConsumeAny(ctx context.Context, step Step) (Receipt, bool, error) {
 	a, ok, err := s.queue.ConsumeAny(ctx, func(tx *sql.Tx, a q.Admission) (q.CommandDecision, error) {
-		var v int64
-		var raw []byte
-		if err := tx.QueryRowContext(ctx, readRun, a.InstanceID).Scan(&v, &raw); err != nil {
-			return q.CommandDecision{}, err
-		}
-		if v == 1<<63-1 {
-			return q.CommandDecision{}, errors.New("version exhausted")
-		}
-		d, err := step(raw, a.Input)
-		if err != nil {
-			return q.CommandDecision{}, err
-		}
-		v++
-		if _, err := tx.ExecContext(ctx, "UPDATE fsm_runs SET version=?,snapshot=? WHERE id=?", v, d.Snapshot, a.InstanceID); err != nil {
-			return q.CommandDecision{}, err
-		}
-		if err := alarm.Apply(ctx, tx, a.InstanceID, v, d.Timers, d.TimerOwners); err != nil {
-			return q.CommandDecision{}, err
-		}
-		if err := journal.Append(ctx, tx, a.InstanceID, HistoryEntry{Version: v, Sequence: a.Sequence, ID: a.CommandID, Input: a.Input, Decision: d}); err != nil {
-			return q.CommandDecision{}, err
-		}
-		return q.CommandDecision{Version: v, Accepted: d.Accepted, Reason: d.Reason, Reply: d.Reply}, s.enqueue(ctx, tx, a.InstanceID, v, d.Effects)
+		return s.apply(ctx, tx, a, func(_ int64, raw []byte, input string) (Decision, error) { return step(raw, input) })
 	})
 	if busy(err) {
 		return Receipt{}, false, ErrBusy
@@ -122,4 +100,30 @@ func (s sqlite) Ack(ctx context.Context, c Claim) (bool, error) {
 		return false, nil
 	}
 	return err == nil, err
+}
+
+func (s sqlite) apply(ctx context.Context, tx *sql.Tx, a q.Admission, step func(int64, []byte, string) (Decision, error)) (q.CommandDecision, error) {
+	var v int64
+	var raw []byte
+	if err := tx.QueryRowContext(ctx, readRun, a.InstanceID).Scan(&v, &raw); err != nil {
+		return q.CommandDecision{}, err
+	}
+	if v == 1<<63-1 {
+		return q.CommandDecision{}, errors.New("version exhausted")
+	}
+	d, err := step(v, raw, a.Input)
+	if err != nil {
+		return q.CommandDecision{}, err
+	}
+	v++
+	if _, err := tx.ExecContext(ctx, "UPDATE fsm_runs SET version=?,snapshot=? WHERE id=?", v, d.Snapshot, a.InstanceID); err != nil {
+		return q.CommandDecision{}, err
+	}
+	if err := alarm.Apply(ctx, tx, a.InstanceID, v, d.Timers, d.TimerOwners); err != nil {
+		return q.CommandDecision{}, err
+	}
+	if err := journal.Append(ctx, tx, a.InstanceID, HistoryEntry{Version: v, Sequence: a.Sequence, ID: a.CommandID, Input: a.Input, Decision: d}); err != nil {
+		return q.CommandDecision{}, err
+	}
+	return q.CommandDecision{Version: v, Accepted: d.Accepted, Reason: d.Reason, Reply: d.Reply}, s.enqueue(ctx, tx, a.InstanceID, v, d.Effects)
 }

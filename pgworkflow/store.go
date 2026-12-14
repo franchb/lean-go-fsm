@@ -207,17 +207,22 @@ func ConsumeAny(ctx context.Context, db *sql.DB, step func([]byte, string) (Deci
 		}
 		return Receipt{}, false, notice
 	}
+	r, err = commitDecision(ctx, tx, r, v, d)
+	return r, err == nil, err
+}
+
+func commitDecision(ctx context.Context, tx *sql.Tx, r Receipt, v int64, d Decision) (Receipt, error) {
 	if v == 1<<63-1 {
-		return Receipt{}, false, fmt.Errorf("version exhausted for %s", run)
+		return Receipt{}, fmt.Errorf("version exhausted for %s", r.Run)
 	}
 	r.Committed, r.Accepted, r.Version, r.Reason, r.Reply = true, d.Accepted, v+1, d.Reason, d.Reply
 	if err := saveDecision(ctx, tx, r, d); err != nil {
-		return Receipt{}, false, err
+		return Receipt{}, err
 	}
 	if err := tx.Commit(); err != nil {
-		return Receipt{}, false, err
+		return Receipt{}, err
 	}
-	return r, true, nil
+	return r, nil
 }
 
 // saveDecision rotates the turn in the same transaction as every business write.

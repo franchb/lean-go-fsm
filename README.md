@@ -13,6 +13,8 @@ A Go service that imports a generated machine needs only Go and the standard lib
 
 ## Features
 
+For busy, long-running services, use [state-owned timers](workflow/README.md#state-owned-timers), [bounded retries](workflow/README.md#bound-automatic-retries) and [fair effect delivery](workflow/README.md#fair-effect-delivery). Clients can [submit conditional commands](workflow/README.md#conditional-commands-from-external-clients). Operators can [compact verified history](workflow/README.md#compact-verified-history) and [archive completed runs](workflow/README.md#terminate-and-archive-a-completed-run).
+
 The [portable workflow API](workflow/README.md) supports SQLite and PostgreSQL. It can [migrate pending commands](workflow/README.md#upgrade-pending-commands), rotate busy queues, [persist timers](workflow/README.md#durable-one-shot-timers), [replay decisions](workflow/README.md#replay-committed-history) and [upgrade active runs](workflow/README.md#upgrade-an-active-run). See [checkout cancellation](examples/checkout/service/README.md#cancel-an-order) for in-flight work and reverse compensation.
 
 | What your Go application needs | What the project provides |
@@ -440,7 +442,7 @@ Lean proves that prepare keeps the source and emits only the approval request. W
 
 ## Generate and verify
 
-Install the CLI with `go install github.com/franchb/lean-go-fsm/cmd/lean-go-fsm@v0.1.0-alpha.28`. Generation requires Go 1.27.4 and Lean/Lake 4.36.0. The Go module pins the extractor to release `v0.1.0-alpha.20`. The generated packages use only Go and the standard library.
+Install the CLI with `go install github.com/franchb/lean-go-fsm/cmd/lean-go-fsm@v0.1.0-alpha.29`. Generation requires Go 1.27.4 and Lean/Lake 4.36.0. The Go module pins the extractor to release `v0.1.0-alpha.20`. The generated packages use only Go and the standard library.
 
 ```sh
 lake build
