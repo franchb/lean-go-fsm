@@ -664,6 +664,22 @@ Use `lean-go-fsm diff --check-snapshots old.json new.json` to check the machine 
 
 The [upgrade consumer test](tests/upgrade/verify.sh) saves two paused uploads with the alpha.6 Go package. In the revised fixture, an upload paused while awaiting an acknowledgement restores successfully and resuming it now emits `SendPart`. The other paused state has a new name, so restoring its old ID returns an error. Run `bash tests/upgrade/verify.sh` to reproduce the comparison.
 
+### Compare finite typed behavior
+
+Use `replay.ExploreTyped(initial, inputs, limit, view, step)` in each version to build a `replay.TypedTable`. Supply comparable states containing every field that affects future behavior, a deterministic step and a finite list of distinct JSON-encodable commands. Normalize each public state label and data view across versions. Use explicit wire types for effects, including their arguments. Exceeding the positive state limit returns an error.
+
+Save both tables as JSON for the CLI comparison.
+
+```sh
+lean-go-fsm diff --typed old.json new.json
+```
+
+The CLI and `replay.DiffTyped` compare the initial views and then search paired reachable states in breadth-first order. The report includes `found`, the shortest input sequence and both observations at the difference. Ties follow the old input order. Refusals, reasons and ordered effect arguments count. Numbers keep their exact JSON spellings and object key order is immaterial. A valid comparison exits 0 whether a difference exists or not.
+
+A `lean-go-fsm/typed-table/v1` table lists inputs, an initial ID and states with local IDs, public labels, data and one step per input in order. Every step needs a target, enabled flag, reason string and effects array. The input sets must agree and all targets must exist. A negative result applies only to these finite models and this alphabet. Compare startup effects separately.
+
+[The upload example](tests/consumer/typed_diff_test.go) detects changes to an acknowledgement reason and a commit argument. [Lean checks the distance certificate rules](examples/approval/proof/TypedDifference.lean) for minimality and agreement. Go builds and checks the search frontier and replays the witness.
+
 ### Find a shortest behavior change
 
 ```sh

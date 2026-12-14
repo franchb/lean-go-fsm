@@ -16,9 +16,10 @@ import (
 
 var errSnapshotMigration = errors.New("state snapshot migration required")
 
-const diffUsage = "lean-go-fsm diff [--check-snapshots] [--renames file.json] [--witness [--from old-state-id]] <old.json> <new.json>"
+const diffUsage = "lean-go-fsm diff --typed <old.json> <new.json>\n       lean-go-fsm diff [--check-snapshots] [--renames file.json] [--witness [--from old-state-id]] <old.json> <new.json>"
 
 type diffOptions struct {
+	typed          bool
 	checkSnapshots bool
 	renameFile     string
 	witness        bool
@@ -32,6 +33,7 @@ func runDiff(args []string, out, diagnostics io.Writer) int {
 		fmt.Fprintln(diagnostics, "usage:", diffUsage)
 	}
 	var opts diffOptions
+	flags.BoolVar(&opts.typed, "typed", false, "compare complete finite typed tables")
 	flags.StringVar(&opts.renameFile, "renames", "", "JSON file of state rename pairs")
 	flags.BoolVar(&opts.checkSnapshots, "check-snapshots", false, "exit 3 when old state snapshots need migration")
 	flags.BoolVar(&opts.witness, "witness", false, "report a shortest distinguishing event sequence as JSON")
@@ -48,7 +50,7 @@ func runDiff(args []string, out, diagnostics io.Writer) int {
 		}
 		return 2
 	}
-	if flags.NArg() != 2 || (opts.from != "" && !opts.witness) {
+	if flags.NArg() != 2 || (opts.from != "" && !opts.witness) || opts.typed && (opts.checkSnapshots || opts.renameFile != "" || opts.from != "") {
 		flags.Usage()
 		return 2
 	}
@@ -63,6 +65,9 @@ func runDiff(args []string, out, diagnostics io.Writer) int {
 }
 
 func writeDiff(out io.Writer, oldPath, newPath string, opts diffOptions) error {
+	if opts.typed {
+		return writeTypedDiff(out, oldPath, newPath)
+	}
 	old, err := readTable(oldPath)
 	if err != nil {
 		return err

@@ -15,6 +15,8 @@
     {"theorem": "GuardBoundaries.Proofs.coverage", "expected": "GuardBoundaries.Contract.coverage"},
     {"theorem": "GuardBoundaries.Proofs.classification", "expected": "GuardBoundaries.Contract.classification"},
     {"theorem": "GuardBoundaries.Proofs.rangeSafe", "expected": "GuardBoundaries.Contract.rangeSafe"},
-    {"theorem": "GuardBoundaries.Proofs.vector", "expected": "GuardBoundaries.Contract.vector"}
+    {"theorem": "GuardBoundaries.Proofs.vector", "expected": "GuardBoundaries.Contract.vector"},
+    {"theorem": "TypedDifference.Proofs.minimal", "expected": "TypedDifference.Contract.minimal"},
+    {"theorem": "TypedDifference.Proofs.exhaustive", "expected": "TypedDifference.Contract.exhaustive"}
   ]
 }
