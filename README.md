@@ -571,6 +571,19 @@ The adapter's `Send` returns acceptance and the symbolic reason. `Observe` suppl
 
 [The independent upload adapter](tests/consumer/uploadhandler/sdk_test.go) runs 16 v1 steps and 23 v2 steps covering 14 classes and seven rejection codes. [Lean checks the model observations and coverage](examples/upload/proof/TypedConformance.lean). The Go tests also inject wrong acceptance, payload and reason values.
 
+### Race typed commands and retry after restart
+
+```go
+fsmtest.CheckTyped(t, spec, durableAdapter,
+    fsmtest.RestartAndRetry(), fsmtest.ConcurrentRetries(), fsmtest.ConcurrentCommands())
+```
+
+Provide a fresh adapter per scenario. With `RestartAndRetry`, the runner reopens the same instance after each step, observes it and resends the same ID and payload. `ConcurrentRetries` races two identical calls after each prefix. Both callers must get the expected decision and the cumulative effect log must match one execution. Set `CommitCount` for durable handlers to detect extra commits even when a refusal emits no effects.
+
+`ConcurrentCommands` races each adjacent pair of typed inputs with distinct IDs. Set `Reference` to an independent serial adapter factory. Each possible order starts from the checked prefix. The runner checks replies by caller, final state, data and ordered effects. A call that finished before the other started must come first. `Send` must be safe for concurrent use and must return errors to the runner. Call testing.T.Fatal only on the test goroutine.
+
+[The SQLite example](tests/consumer/uploadhandler/races_test.go) uses the generated contract with a serial JSON handler for comparison. [The model contract](examples/upload/proof/TypedRaces.lean) checks the two serialized outcomes, identity conflicts and same-ID retry. Actual Go tests sample schedules.
+
 ### Test payload guards and effect arguments
 
 ```sh

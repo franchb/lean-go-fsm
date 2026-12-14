@@ -27,6 +27,31 @@
     },
     {
       "axioms": [
+        "propext"
+      ],
+      "expected": "TypedRaces.Contract.conflict",
+      "name": "TypedRaces.Proofs.conflict",
+      "statement": "∀ (r : TypedRaces.Run) (id : Nat) (a : Upload.Input) (b : Upload.Input), Eq (Option (Prod Upload.Input Upload.RejectionReason)) (TypedRaces.Run.receipts r id) (Option.none (Prod Upload.Input Upload.RejectionReason)) → Ne Upload.Input a b → let first : Prod TypedRaces.Run (Option Upload.RejectionReason) := TypedRaces.send r id a; Eq (Prod TypedRaces.Run (Option Upload.RejectionReason)) (TypedRaces.send (Prod.fst TypedRaces.Run (Option Upload.RejectionReason) first) id b) (Prod.mk TypedRaces.Run (Option Upload.RejectionReason) (Prod.fst TypedRaces.Run (Option Upload.RejectionReason) first) (Option.none Upload.RejectionReason))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "TypedRaces.Contract.retry",
+      "name": "TypedRaces.Proofs.retry",
+      "statement": "∀ (r : TypedRaces.Run) (id : Nat) (i : Upload.Input), Eq (Option (Prod Upload.Input Upload.RejectionReason)) (TypedRaces.Run.receipts r id) (Option.none (Prod Upload.Input Upload.RejectionReason)) → let first : Prod TypedRaces.Run (Option Upload.RejectionReason) := TypedRaces.send r id i; Eq (Prod TypedRaces.Run (Option Upload.RejectionReason)) (TypedRaces.send (Prod.fst TypedRaces.Run (Option Upload.RejectionReason) first) id i) first"
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "TypedRaces.Contract.serial",
+      "name": "TypedRaces.Proofs.serial",
+      "statement": "∀ (r : TypedRaces.Run) (a : Upload.Input) (b : Upload.Input) (order : Bool), Eq (Option (Prod Upload.Input Upload.RejectionReason)) (TypedRaces.Run.receipts r (OfNat.ofNat Nat 0 (instOfNatNat 0))) (Option.none (Prod Upload.Input Upload.RejectionReason)) → Eq (Option (Prod Upload.Input Upload.RejectionReason)) (TypedRaces.Run.receipts r (OfNat.ofNat Nat 1 (instOfNatNat 1))) (Option.none (Prod Upload.Input Upload.RejectionReason)) → Eq TypedRaces.Outcome (TypedRaces.race r a b order) (ite TypedRaces.Outcome (Eq Bool order Bool.true) (instDecidableEqBool order Bool.true) (TypedRaces.serialResult r b a Bool.true) (TypedRaces.serialResult r a b Bool.false))"
+    },
+    {
+      "axioms": [
         "Quot.sound",
         "propext"
       ],
@@ -238,7 +263,7 @@
       "statement": "∀ (s : Upload.State) (d : Upload.Data) (i : Upload.Input), Eq Bool (WorkflowAdapter.Decision.accepted (WorkflowAdapter.adapt s d i)) Bool.false → And (Eq (Prod Upload.State Upload.Data) (WorkflowAdapter.Decision.snapshot (WorkflowAdapter.adapt s d i)) (Prod.mk Upload.State Upload.Data s d)) (Eq (List Upload.Effect) (WorkflowAdapter.Decision.effects (WorkflowAdapter.adapt s d i)) (List.nil Upload.Effect))"
     }
   ],
-  "contract_sha256": "e366e740061c20eb3baef8fb28f792080cc4098a0413761fa5cadf7b7bea4f67",
+  "contract_sha256": "130331203a84a662f77347e66be00903d44e7a4c8cd906076eaad0ecf78a1cdf",
   "generated_manifest_sha256": "f644e3f23a216c519aaa6a7d6af3b8bdcc19b5fb460cefcb63165c8ef9d4f2f3",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
@@ -249,6 +274,8 @@
     "proof/LegacyUploadChart.lean": "08aac3c57a80219ce1b3879c7cb7313969241bc53fdc986c55ff83c2abb9f8b4",
     "proof/TypedConformance.lean": "0dca76fb6472a2f83adfaddc39afd69d72c62f2f1d7b4294cd0f4cc70480f3ce",
     "proof/TypedConformanceProofs.lean": "8e3185d9c94eb964a5ba066f45b736b10c302cf6fa3ed6f722e66812b275ffef",
+    "proof/TypedRaces.lean": "f100c6018f93c15718765ea93cae4f4a528cc860ed2e314c901d9770c47e5f98",
+    "proof/TypedRacesProofs.lean": "548115f9e48015c6ff0dfe09f1487dada1d69ea5fceff1ee2b24e437d06f78e0",
     "proof/UploadContract.lean": "3594e476e1a634370caa4336cae0b9ca96fe72ac5f389b6a79220aee722e3e63",
     "proof/UploadMigration.lean": "e9b16d3f536b9e6fb3200749beabf287829b47d9d0366ca661c49ed89ed643a4",
     "proof/UploadMigrationProofs.lean": "f06a420686d5bfff4ab6220b57c75e88c6096c5bd6aeea17db2673e9fd8ae4c9",
