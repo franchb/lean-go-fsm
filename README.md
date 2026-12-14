@@ -519,6 +519,21 @@ go -C tests/consumer test -run 'TestCheckoutSDK/refused/Order.State.Created/Orde
 
 For concurrent tests, two goroutines send distinct IDs after each setup. The two decisions, final state and action log must match a serial order consistent with completed calls. Order exercises 150 event pairs, 10 handled cases, 20 refusals and 30 restarts. The [Lean contract](examples/order/proof/OrderConformance.lean) covers selection and both serial lookups for a complete table, plus same-ID retry on a restored committed mailbox. The Go tests sample schedules and exercise actual storage. Use the original checked export, since the parser cannot authenticate a modified model.
 
+### Reuse the SDK with typed handlers
+
+Load a v1 or explained v2 export with `fsmtest.LoadTyped(t, path, machine)` or `fsmtest.ParseTyped(data, machine)`. Connect a fresh handler per trace with `fsmtest.TypedAdapter[Input, Data, Effect]`. Use `json.RawMessage` as the input type to send the original JSON to a handler that owns its decoder. Use concrete data and effect types matching the wire representation, including decimal-string integers where required.
+
+```go
+spec := fsmtest.LoadTyped(t, "testdata/upload-reasons.json", "Upload")
+fsmtest.CheckTyped(t, spec, newUploadHandler,
+    fsmtest.AllTransitions(), fsmtest.RefusedCommands(),
+    fsmtest.CheckReasons(), fsmtest.CheckEffects())
+```
+
+The adapter's `Send` returns acceptance and the symbolic reason. `Observe` supplies state, data and the cumulative ordered log of command effects. Exclude startup effects. Both modes check the initial snapshot and all setup steps through the last selected row. V2 always checks reasons, including the acceptance code. `CheckReasons` requires v2. `ReplayTyped` returns an error for callers outside subtests. Structural checks cannot authenticate an export. Use the original checked fixtures.
+
+[The independent upload adapter](tests/consumer/uploadhandler/sdk_test.go) runs 16 v1 steps and 23 v2 steps covering 14 classes and seven rejection codes. [Lean checks the model observations and coverage](examples/upload/proof/TypedConformance.lean). The Go tests also inject wrong acceptance, payload and reason values.
+
 ### Test payload guards and effect arguments
 
 ```sh
