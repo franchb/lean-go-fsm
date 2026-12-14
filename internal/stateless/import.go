@@ -20,6 +20,7 @@ type Declaration struct {
 	Guard         Guard
 	Selector      *Selector
 	Routes        []Route
+	Reentry       bool
 }
 
 // Each literal return has its own route, including repeated destinations.
@@ -43,6 +44,9 @@ type Hierarchy struct {
 	Rows             []Row
 	Guarded, Dynamic bool
 	Dispatch         []Dispatch
+	Actions          []string
+	Entries, Exits   map[string][]string
+	Emissions        map[Row][]string
 }
 
 // A dispatch splits the byte domain into consecutive intervals. Each interval
@@ -62,6 +66,7 @@ type key struct{ state, event string }
 type reader struct {
 	*gofactory.Factory
 	machine         string
+	sink            string
 	configs         map[string]string
 	nodes           map[string]bool
 	events          map[string]bool
@@ -129,7 +134,10 @@ func binding(stmt ast.Stmt) (string, *ast.CallExpr, bool) {
 
 func (r *reader) readFactory() error {
 	f := r.Decl
-	if f.Type.TypeParams != nil || f.Type.Params.NumFields() != 0 || f.Type.Results.NumFields() != 1 ||
+	if err := r.readSink(f.Type.Params); err != nil {
+		return err
+	}
+	if f.Type.TypeParams != nil || f.Type.Results.NumFields() != 1 ||
 		f.Body == nil || len(f.Body.List) < 2 {
 		return r.fail(f.Pos(), "expected a parameterless factory that constructs and returns a StateMachine")
 	}
@@ -140,7 +148,7 @@ func (r *reader) readFactory() error {
 	}
 	stmts := f.Body.List
 	name, call, ok := binding(stmts[0])
-	if !ok || !gofactory.Selected(call.Fun, r.Package, "NewStateMachine") || len(call.Args) != 1 || call.Ellipsis.IsValid() {
+	if !ok || name == r.sink || !gofactory.Selected(call.Fun, r.Package, "NewStateMachine") || len(call.Args) != 1 || call.Ellipsis.IsValid() {
 		return r.fail(stmts[0].Pos(), "expected machine := %s.NewStateMachine(initial)", r.Package)
 	}
 	initial, err := r.literal(call.Args[0])
@@ -171,7 +179,7 @@ func (r *reader) readFactory() error {
 
 func (r *reader) statement(stmt ast.Stmt) error {
 	if name, call, ok := binding(stmt); ok {
-		if _, exists := r.configs[name]; exists || name == r.machine {
+		if _, exists := r.configs[name]; exists || name == r.machine || name == r.sink {
 			return r.fail(stmt.Pos(), "duplicate binding %q", name)
 		}
 		state, err := r.chain(call)
@@ -255,6 +263,10 @@ func (r *reader) setParent(owner, parent string, pos token.Pos) error {
 
 func (r *reader) method(owner string, method *ast.Ident, call *ast.CallExpr) error {
 	switch method.Name {
+	case "PermitReentry":
+		return r.reentry(owner, method.Pos(), call)
+	case "OnEntry", "OnExit":
+		return r.lifecycle(owner, method, call)
 	case "SubstateOf":
 		parent, err := r.singleLabel(call, method, "SubstateOf(parent)")
 		if err != nil {
@@ -418,10 +430,10 @@ func (r *reader) addDispatch(path []string, event string, entry map[string]strin
 					dest = entry[*route.Target]
 				}
 				if !r.model.Guarded {
-					r.model.Rows = append(r.model.Rows, Row{leaf, event, dest})
+					r.addRow(Row{leaf, event, dest}, path, decl, route)
 					return
 				}
-				r.model.Rows = append(r.model.Rows, Row{leaf, fmt.Sprintf("Route%d", route.ID), dest})
+				r.addRow(Row{leaf, fmt.Sprintf("Route%d", route.ID), dest}, path, decl, route)
 			}
 			candidates = append(candidates, i)
 		}

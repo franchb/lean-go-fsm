@@ -17,20 +17,22 @@ def initialChildren : List (String × String) := [
 structure GuardedRow where
   key : String × String
   handler : Selector
-  eligible : UInt8 → Bool
+  eligible : UInt8 → Bool{{if .Actions}}
+  reenter : Bool
+  dynamicTarget : Bool{{end}}
 
 def guardedRows : List GuardedRow := [
 {{- range $i, $r := .Declarations}}{{if $i}},{{end}}
   ⟨({{quote $r.Source}}, {{quote $r.Event}}),
     {{if $r.Selector}}{{template "selector-expr" $r.Selector}}{{else}}{{with index $r.Routes 0}}.result .Route{{.ID}} {{if .Target}}(some {{quote .Target}}){{else}}none{{end}}{{end}}{{end}},
-    (fun {{if $r.Guard}}x{{else}}_{{end}} => {{guard $r.Guard}})⟩{{end}}]
+    (fun {{if $r.Guard}}x{{else}}_{{end}} => {{guard $r.Guard}}){{if $.Actions}}, {{$r.Reentry}}, {{if $r.Selector}}true{{else}}false{{end}}{{end}}⟩{{end}}]
 {{else}}inductive Handler where
-  | permit (target : String)
+  | permit (target : String){{if .Actions}} (reenter : Bool){{end}}
   | ignore
 
 def declarations : List ((String × String) × Handler) := [
 {{- range $i, $r := .Declarations}}{{if $i}},{{end}}
-  (({{quote $r.Source}}, {{quote $r.Event}}), {{with index $r.Routes 0}}{{if .Target}}.permit {{quote .Target}}{{else}}.ignore{{end}}{{end}}){{end}}]{{end}}
+  (({{quote $r.Source}}, {{quote $r.Event}}), {{with index $r.Routes 0}}{{if .Target}}.permit {{quote .Target}}{{if $.Actions}} {{$r.Reentry}}{{end}}{{else}}.ignore{{end}}{{end}}){{end}}]{{end}}
 
 def stateName : State → String
 {{- range .Leaves}}
@@ -72,7 +74,7 @@ def resolve : Nat → String → Option String
 
 def entry := resolve (initialChildren.length + 1)
 def entryTargets := {{if .Guarded}}(guardedRows.flatMap fun row => row.handler.targets){{else}}declarations.filterMap (fun row => match row.2 with
-  | .permit target => some target
+  | .permit target{{if .Actions}} _{{end}} => some target
   | .ignore => none){{end}} ++ initialChildren.map Prod.fst
 
 def entryAgreement : Prop :=
@@ -82,21 +84,30 @@ def entryAgreement : Prop :=
     ∀ other, Enters target other → other = leaf) ∧
   ∀ s : State, entry (stateName s) = some (stateName s)
 
-{{if .Guarded}}{{template "guarded-contract" .}}{{else}}def nearestHandler (s e : String) :=
+{{if .Actions}}{{template "lifecycle" .}}{{end}}{{if .Guarded}}{{template "guarded-contract" .}}{{else}}def nearestHandler (s e : String) :=
   (ancestors s).findSome? (fun owner => declarations.lookup (owner, e))
 
 def referenceStep (s e : String) :=
   match nearestHandler s e with
-  | some (.permit target) => (entry target).getD s
+  | some (.permit target{{if .Actions}} _{{end}}) => (entry target).getD s
   | some .ignore | none => s
 
-def lookupAgreement : Prop :=
+{{if .Actions}}def notifications (s e : String) : List Action :=
+  match nearestHandler s e with
+  | some (.permit t reenter) => lifecycle s t reenter
+  | _ => []
+
+def referenceLog (s : String) : List Event → List Action
+  | [] => []
+  | e :: es => notifications s (eventName e) ++ referenceLog (referenceStep s (eventName e)) es
+
+{{end}}def lookupAgreement : Prop :=
   stateName initialState = {{quote .Initial}} ∧
   (∀ row ∈ declarations, row.1.2 ∈ (LeanGoFsm.Fintype.elems (α := Event)).map eventName) ∧
   ∀ (s : State) (e : Event),
     enabled s e = (nearestHandler (stateName s) (eventName e)).isSome ∧
       stateName (stepResult s e).state = referenceStep (stateName s) (eventName e) ∧
-      (stepResult s e).actions.toList = []
+      (stepResult s e).actions.toList = {{if .Actions}}notifications (stateName s) (eventName e){{else}}[]{{end}}
 
 def referenceRun (s : String) : List Event → String
   | [] => s
@@ -105,7 +116,7 @@ def referenceRun (s : String) : List Event → String
 def traceAgreement : Prop := ∀ (s : State) (es : List Event),
   let actual := machine.runFrom s es
   let wanted := referenceRun (stateName s) es
-  stateName actual.1 = wanted ∧ actual.2 = [] ∧
+  stateName actual.1 = wanted ∧ actual.2 = {{if .Actions}}referenceLog (stateName s) es{{else}}[]{{end}} ∧
     (∀ n : Node, inState actual.1 n = (ancestors wanted).contains (nodeName n)) ∧
     (∀ e : Event, enabled actual.1 e = (nearestHandler wanted (eventName e)).isSome)
 {{end}}

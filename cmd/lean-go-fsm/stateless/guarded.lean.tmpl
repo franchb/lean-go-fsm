@@ -14,7 +14,15 @@ def destination (s : String) (i : Input) (found : Option GuardedRow) : String :=
   let target := found.bind fun row => (row.handler.eval (inputKey i).2).2
   (target.bind entry).getD s
 
-def inputsAt (x : UInt8) : List Input := [{{range $i, $e := .Events}}{{if $i}}, {{end}}.{{ctor $e}} x{{end}}]
+{{if .Actions}}def notifications (s : String) (i : Input) (found : Option GuardedRow) : List Action :=
+  match found with
+  | none => []
+  | some row =>
+    match (row.handler.eval (inputKey i).2).2 with
+    | none => []
+    | some target => lifecycle s target (row.reenter || (row.dynamicTarget && s == target))
+
+{{end}}def inputsAt (x : UInt8) : List Input := [{{range $i, $e := .Events}}{{if $i}}, {{end}}.{{ctor $e}} x{{end}}]
 
 def lookupAgreement : Prop :=
   stateName initialState = {{quote .Initial}} ∧
@@ -24,7 +32,7 @@ def lookupAgreement : Prop :=
     classify s i = (found.map fun row => (row.handler.eval (inputKey i).2).1).getD .Refused ∧
     enabledTrigger s i = found.isSome ∧
     stateName (stepTrigger s i).state = destination (stateName s) i found ∧
-    (stepTrigger s i).actions.toList = []
+    (stepTrigger s i).actions.toList = {{if .Actions}}notifications (stateName s) i found{{else}}[]{{end}}
 
 /-- Record acceptance at each position, even when an ignore or refusal
 leaves the active leaf unchanged. -/
@@ -40,7 +48,7 @@ def referenceRun (s : String) : List Input → String × List Bool × List Actio
   | i :: rest =>
     let found := nearest s i
     let (leaf, accepts, acts) := referenceRun (destination s i found) rest
-    (leaf, found.isSome :: accepts, acts)
+    (leaf, found.isSome :: accepts, {{if .Actions}}notifications s i found ++ {{end}}acts)
 
 def traceAgreement : Prop := ∀ s inputs, actualRun s inputs = referenceRun (stateName s) inputs
 
@@ -84,7 +92,7 @@ theorem agrees_on_traces : traceAgreement := by
     obtain ⟨_, acceptance, target, silent⟩ := agrees_with_declarations.2.2 s i
     have tail := (ih (stepTrigger s i).state).trans
       (congrArg (fun leaf => referenceRun leaf rest) target)
-    simp only [actualRun, referenceRun, tail, acceptance, silent, List.nil_append]
+    simp only [actualRun, referenceRun, tail, acceptance, silent{{if not .Actions}}, List.nil_append{{end}}]
 
 {{if .Dynamic}}theorem selector_partition : selectorPartition := by
   intro row _ x

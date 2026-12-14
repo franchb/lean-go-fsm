@@ -108,6 +108,8 @@ jobs:
             sudo apt-get "${ubuntu[@]}" install -y --no-install-recommends graphviz
           fi
           go test -tags graphcheck -count=1 ./tests/graphs
+      - name: Check Stateless callback order and explicit reentry
+        run: bash tests/stateless/verify-lifecycle.sh
       - name: Extract and replay the child lifecycle and example proof contracts
         run: |
           go run ./cmd/lean-go-fsm gen deadline/source/OneShot.lean -o deadline/machine
