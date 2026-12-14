@@ -309,6 +309,32 @@
       "axioms": [
         "propext"
       ],
+      "expected": "RunArchive.Contract.eligible",
+      "name": "RunArchive.Proofs.eligible",
+      "statement": "∀ (r : RunArchive.Run), Eq Bool (RunArchive.Run.archived r) Bool.false → Iff (Eq Bool (RunArchive.Run.archived (RunArchive.archive r)) Bool.true) (And (Eq Bool (RunArchive.Run.terminal r) Bool.true) (And (Eq (List String) (RunArchive.Run.pending r) (List.nil String)) (And (Eq (List String) (RunArchive.Run.effects r) (List.nil String)) (Eq (List String) (RunArchive.Run.timers r) (List.nil String)))))"
+    },
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "RunArchive.Contract.retry",
+      "name": "RunArchive.Proofs.retry",
+      "statement": "∀ (r : RunArchive.Run) (id : String), Eq (Option String) (List.lookup String String (Std.PreorderPackage.toBEq String (Std.LinearPreorderPackage.toPreorderPackage String (Std.LinearOrderPackage.toLinearPreorderPackage String String.instLinearOrderPackage))) id (RunArchive.Run.receipts (RunArchive.archive r))) (List.lookup String String (Std.PreorderPackage.toBEq String (Std.LinearPreorderPackage.toPreorderPackage String (Std.LinearOrderPackage.toLinearPreorderPackage String String.instLinearOrderPackage))) id (RunArchive.Run.receipts r))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "RunArchive.Contract.stable",
+      "name": "RunArchive.Proofs.stable",
+      "statement": "∀ (r : RunArchive.Run) (ops : List RunArchive.Operation), Eq Bool (RunArchive.Run.archived r) Bool.true → Eq RunArchive.Run (List.foldl RunArchive.Run RunArchive.Operation RunArchive.execute r ops) r"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
       "expected": "TimerFIFO.Contract.invalidated",
       "name": "TimerFIFO.Proofs.invalidated",
       "statement": "∀ (arrivals : Nat → List Nat) (before : List Nat) (g : Nat) (after : List TimerFIFO.Work) (active : Option Nat), Ne (Option Nat) active (Option.some Nat g) → Eq (List Nat) (List.filterMap TimerFIFO.Work Nat (TimerFIFO.emit active) (TimerFIFO.serve arrivals (HAdd.hAdd Nat Nat Nat (instHAdd Nat instAddNat) (List.length Nat before) (OfNat.ofNat Nat 1 (instOfNatNat 1))) (TimerFIFO.reserve before g after))) (List.nil Nat)"
@@ -399,7 +425,7 @@
       "statement": "∀ (step : WorkflowHistory.Step) (s : String) (inputs : List String), Eq (Option String) (WorkflowHistory.replay step s (WorkflowHistory.record step s inputs)) (Option.some String (WorkflowHistory.dispatch step s inputs))"
     }
   ],
-  "contract_sha256": "17fc10ab374ebbb910a927ae97f0ea166baa7818ac873a72702e291e10bb8e3d",
+  "contract_sha256": "71a461ddf19244c29ca32814941620a669baeac036e5b7ce57a9c622aa56a878",
   "generated_manifest_sha256": "623c9befe79e2ba0e97c0f5d90f123cb306269292aa92dc4f5c3824188a657c0",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
@@ -424,6 +450,8 @@
     "proof/PortableProofs.lean": "e56a7221771b6b791d95d8ce8b396823386e5387de689b0ee3de3e026962090d",
     "proof/RetryLimit.lean": "e31b01c43751843f750f6ee7dca937ead2af6bf74f781dce12ff436dcb21a8ec",
     "proof/RetryLimitProofs.lean": "cc114180e7d044bc79507e3643d0183b5f4cf348fdb805a2dea96cddb523a263",
+    "proof/RunArchive.lean": "f73dd2c2377faacc3a3a9f44bb23f4de804c15741e88088f990eb5ca461c7212",
+    "proof/RunArchiveProofs.lean": "c15518d111ca77a3281ed9798170de50215944fb5a366b72c835116b1839edbd",
     "proof/TimerFIFO.lean": "6af14ecf930ac271be71da055c4d9871badbec8cea98ef44b1eec959c08286ae",
     "proof/TimerFIFOProofs.lean": "55778b3557ae002d73f6858db5f6a989f5d21485edc0f7927cade691d6291f8d",
     "proof/TimerOwnership.lean": "dfa249bc265d97a575547e64054ca895dbab790c818cba14e362a6b0398e8c67",

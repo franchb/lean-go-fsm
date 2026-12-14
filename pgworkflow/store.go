@@ -38,7 +38,7 @@ func Install(ctx context.Context, db *sql.DB) error {
  CREATE TABLE IF NOT EXISTS fsm_effects(
  run text REFERENCES fsm_runs(id), version bigint, idx integer, kind text NOT NULL, payload bytea NOT NULL,
  token bigint NOT NULL DEFAULT 0, expires timestamptz,
- PRIMARY KEY(run,version,idx));`+alarm.Schema+journal.Schema+turn.TimerSchema+commandblock.RetrySchema+turn.PostgresEffects)
+ PRIMARY KEY(run,version,idx));`+alarm.Schema+journal.Schema+turn.TimerSchema+commandblock.RetrySchema+turn.PostgresEffects+turn.ArchiveSchema)
 	return err
 }
 

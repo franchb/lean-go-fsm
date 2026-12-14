@@ -18,6 +18,9 @@ const (
 // without moving an existing ticket. SQLite can also register an earlier
 // synchronous receipt, which needs a sequence but no dispatch.
 func (q Queue) Append(ctx context.Context, tx *sql.Tx, run, id, input string, pending bool) (int64, error) {
+	if err := RequireActive(ctx, tx, run); err != nil {
+		return 0, err
+	}
 	seq, err := q.next(ctx, tx, run)
 	if err != nil {
 		return 0, err

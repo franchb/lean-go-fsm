@@ -110,13 +110,11 @@ func UpgradeRun(ctx context.Context, s Store, run string, version int64, expecte
 		return err
 	}
 	defer tx.Rollback()
-	query := "SELECT version,snapshot FROM fsm_runs WHERE id=$1"
-	if q == turn.Postgres {
-		query += " FOR UPDATE"
+	v, raw, err := lockSnapshot(ctx, tx, q, run)
+	if err != nil {
+		return err
 	}
-	var v int64
-	var raw []byte
-	if err := tx.QueryRowContext(ctx, query, run).Scan(&v, &raw); err != nil {
+	if err := turn.RequireActive(ctx, tx, run); err != nil {
 		return err
 	}
 	if v != version || !bytes.Equal(raw, expected) {
