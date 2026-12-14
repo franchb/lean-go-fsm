@@ -238,6 +238,22 @@
     },
     {
       "axioms": [
+        "propext"
+      ],
+      "expected": "TimerFIFO.Contract.invalidated",
+      "name": "TimerFIFO.Proofs.invalidated",
+      "statement": "∀ (arrivals : Nat → List Nat) (before : List Nat) (g : Nat) (after : List TimerFIFO.Work) (active : Option Nat), Ne (Option Nat) active (Option.some Nat g) → Eq (List Nat) (List.filterMap TimerFIFO.Work Nat (TimerFIFO.emit active) (TimerFIFO.serve arrivals (HAdd.hAdd Nat Nat Nat (instHAdd Nat instAddNat) (List.length Nat before) (OfNat.ofNat Nat 1 (instOfNatNat 1))) (TimerFIFO.reserve before g after))) (List.nil Nat)"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "TimerFIFO.Contract.service",
+      "name": "TimerFIFO.Proofs.service",
+      "statement": "∀ (arrivals : Nat → List Nat) (before : List Nat) (generation : Nat) (after : List TimerFIFO.Work), Eq (List TimerFIFO.Work) (TimerFIFO.serve arrivals (HAdd.hAdd Nat Nat Nat (instHAdd Nat instAddNat) (List.length Nat before) (OfNat.ofNat Nat 1 (instOfNatNat 1))) (TimerFIFO.reserve before generation after)) (HAppend.hAppend (List TimerFIFO.Work) (List TimerFIFO.Work) (List TimerFIFO.Work) (instHAppendOfAppend (List TimerFIFO.Work) (List.instAppend TimerFIFO.Work)) (List.map Nat TimerFIFO.Work TimerFIFO.Work.command before) (List.cons TimerFIFO.Work (TimerFIFO.Work.due generation) (List.nil TimerFIFO.Work)))"
+    },
+    {
+      "axioms": [
         "Classical.choice",
         "Quot.sound",
         "propext"
@@ -288,7 +304,7 @@
       "statement": "∀ (step : WorkflowHistory.Step) (s : String) (inputs : List String), Eq (Option String) (WorkflowHistory.replay step s (WorkflowHistory.record step s inputs)) (Option.some String (WorkflowHistory.dispatch step s inputs))"
     }
   ],
-  "contract_sha256": "c8175e7cd375526b70753f29073291e7859a1874b520e98a990a77a7b63b3990",
+  "contract_sha256": "bb7beb5e965572e482d985b8fc148eb7c5e9765a9a04c6dbc0beda855c4ceef5",
   "generated_manifest_sha256": "623c9befe79e2ba0e97c0f5d90f123cb306269292aa92dc4f5c3824188a657c0",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
@@ -307,6 +323,8 @@
     "proof/LiveUpgradeProofs.lean": "1121da4d198e213088987a6d809e3b18ad8b48c76b74dc05bfc9d54724c1cbd2",
     "proof/Portable.lean": "1ba6520b2ab62e82a5c1cf2b6b0641acc7226f679e1634d874db256fb503ed37",
     "proof/PortableProofs.lean": "e56a7221771b6b791d95d8ce8b396823386e5387de689b0ee3de3e026962090d",
+    "proof/TimerFIFO.lean": "6af14ecf930ac271be71da055c4d9871badbec8cea98ef44b1eec959c08286ae",
+    "proof/TimerFIFOProofs.lean": "55778b3557ae002d73f6858db5f6a989f5d21485edc0f7927cade691d6291f8d",
     "proof/Transactional.lean": "ddbf418f3fca4459eaa0885dad2ff43319a13f2fb2c89f2839ef4aa975423820",
     "proof/TransactionalProofs.lean": "772f031cf350f804f3c2e54dbf6be03f19aa2b11a8a65e55aeffb359b1b023ff",
     "proof/WorkflowHistory.lean": "8efb161ce43548013a1a0369a525c7124e74a0fa8e2f32ce404766082d3c1e47",

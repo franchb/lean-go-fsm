@@ -94,7 +94,9 @@ pending, fired, err := workflow.FireDue(ctx, store, time.Now().UnixMilli())
 
 Poll alongside `ConsumeAny`. Each successful fire removes one due timer and admits its input in one transaction under `@timer/<generation>/<name>`. The pending receipt survives a restart. Poll `Lookup` for the committed result. `ListTimers(ctx, store, run)` returns active timers in due order. `Inspect` counts the command only after admission.
 
-An existing command queue takes precedence, so an earlier cancellation or replacement can commit first. A continuously busy or blocked run can delay timers. An already admitted timeout remains an ordinary FIFO command. No background clock runs inside the store. Workers must agree on the clock and all writers must support scheduling tickets.
+When a run has pending commands, a due poll reserves one durable FIFO position and returns false because the timer has no receipt yet. Keep polling and dispatching. Earlier commands can still cancel or replace the timer. The last earlier commit automatically admits a still-current timer at the reserved position. Later arrivals cannot pass it. A cancelled reservation can leave a sequence gap. A blocked run must resume before it can reach the reservation. An already admitted timeout remains an ordinary FIFO command.
+
+[Lean checks the service bound](../examples/connection/proof/TimerFIFO.lean) for a reserved slot with a finite prefix under successful FIFO dispatches. [The SQL test](../tests/postgres/timer_fifo_test.go) races pollers and keeps the queue busy across restart. No background clock runs inside the store. Workers must agree on the clock. Upgrade every writer before reserving timers because earlier versions ignore reservations.
 
 [The Lean slot contract](../examples/connection/proof/DurableTimer.lean) checks eligibility, cancellation, stale generations and single consumption. [The Go tests](../tests/postgres/timers_test.go) exercise both drivers with a controlled clock, restart, rollback and competing callers.
 

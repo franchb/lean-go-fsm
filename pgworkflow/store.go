@@ -38,7 +38,7 @@ func Install(ctx context.Context, db *sql.DB) error {
  CREATE TABLE IF NOT EXISTS fsm_effects(
  run text REFERENCES fsm_runs(id), version bigint, idx integer, kind text NOT NULL, payload bytea NOT NULL,
  token bigint NOT NULL DEFAULT 0, expires timestamptz,
- PRIMARY KEY(run,version,idx));`+alarm.Schema+journal.Schema)
+ PRIMARY KEY(run,version,idx));`+alarm.Schema+journal.Schema+turn.TimerSchema)
 	return err
 }
 
@@ -228,10 +228,10 @@ func saveDecision(ctx context.Context, tx *sql.Tx, r Receipt, d Decision) error 
 	if _, err := tx.ExecContext(ctx, "UPDATE fsm_commands SET version=$3,accepted=$4,reason=$5,reply=$6 WHERE run=$1 AND id=$2", run, r.ID, r.Version, r.Accepted, r.Reason, r.Reply); err != nil {
 		return err
 	}
-	if err := turn.Postgres.Advance(ctx, tx, run); err != nil {
+	if err := alarm.Apply(ctx, tx, run, r.Version, d.Timers); err != nil {
 		return err
 	}
-	if err := alarm.Apply(ctx, tx, run, r.Version, d.Timers); err != nil {
+	if err := turn.Postgres.Advance(ctx, tx, run); err != nil {
 		return err
 	}
 	if err := journal.Append(ctx, tx, run, journal.Entry[Decision]{Version: r.Version, Sequence: r.Sequence, ID: r.ID, Input: r.Input, Decision: d}); err != nil {
