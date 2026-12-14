@@ -6,9 +6,10 @@ trap 'rm -rf "$work"' EXIT
 cp "$here"/labels{,_test}.go "$work/"
 export GOWORK=off
 (cd "$here/../.." && go build -o "$work/lean-go-fsm" ./cmd/lean-go-fsm)
-cp "$here"/{go.mod,go.sum,dynamic.go,dynamic_test.go,link.go,link_test.go,guarded.go,guarded_test.go} "$work/"
+cp "$here"/{go.mod,go.sum,dynamic.go,dynamic_test.go,boundaries_test.go,link.go,link_test.go,guarded.go,guarded_test.go} "$work/"
 cd "$work"
 export PATH="$work:$PATH"
+lean-go-fsm guard-fixtures dynamic.go Triage > boundaries.json
 go generate ./...
 go test -count=1 -v ./...
 

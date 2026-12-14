@@ -85,7 +85,7 @@ srcDir = "examples/approval/source"
 [[lean_lib]]
 name = "ApprovalProofs"
 srcDir = "examples/approval/proof"
-roots = ["ApprovalContract", "ApprovalProofs"]
+roots = ["ApprovalContract", "ApprovalProofs", "GuardBoundaries", "GuardBoundariesProofs"]
 
 [[lean_lib]]
 name = "Device"
