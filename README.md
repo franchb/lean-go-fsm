@@ -238,6 +238,8 @@ Pass the public state directly to `encoding/json`. Its snapshot records a schema
 
 For a flat event loop, pass an initial or restored state, the generated `Step`, and an optional save hook to `runner.New`. `Dispatch` calls the hook with the proposed transition. On a save error the caller receives no actions and can retry from the previous state. The application serializes calls to the runner. [Go runner](runner/runner.go)
 
+To keep other runs moving when a worker encounters an incompatible command, use [StepOrBlock and durable command recovery](workflow/README.md#isolate-a-failed-command) on SQLite or PostgreSQL.
+
 For PostgreSQL, [pgworkflow](pgworkflow/README.md) accepts a Go `*sql.DB` and a pure dispatch function. Workers lock one instance at a time, commit a command receipt with its snapshot and ordered intents, and lease effects separately. Run `bash tests/postgres/verify.sh` to compare a generated connection workflow with SQLite using a temporary PostgreSQL cluster.
 
 For a service that must recover pending effects, open one SQLite database per model with `sqliteoutbox.Open`. In the transaction that saves the next snapshot, call `Enqueue` with the instance ID, transition version, and encoded effects in emission order. Workers can call `DeliverAny` after restart and pass the stable action ID to an idempotent destination. [Shared SQLite outbox](sqliteoutbox)

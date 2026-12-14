@@ -55,6 +55,13 @@ CREATE TABLE IF NOT EXISTS command_admissions (
     PRIMARY KEY (upload_id, sequence),
     UNIQUE (upload_id, command_id)
 );
+CREATE TABLE IF NOT EXISTS fsm_blocked_commands (
+    run TEXT PRIMARY KEY NOT NULL,
+    command_id TEXT NOT NULL,
+    seq INTEGER NOT NULL,
+    reason TEXT NOT NULL CHECK(reason <> ''),
+    FOREIGN KEY (run, command_id) REFERENCES command_admissions(upload_id, command_id)
+);
 CREATE INDEX IF NOT EXISTS command_admissions_pending ON command_admissions(upload_id,sequence) WHERE pending=1;`
 
 type Options struct {

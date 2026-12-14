@@ -62,14 +62,26 @@ func (c Contract[C, R]) Command(input C) (string, error) {
 // Step is the callback for Store.ConsumeAny. Encoding failures roll back
 // the entire dispatch, leaving the original command pending.
 func (c Contract[C, R]) Step(snapshot []byte, wire string) (Decision, error) {
+	return c.step(snapshot, wire, false)
+}
+
+// StepOrBlock isolates incompatible or invalid input for operator recovery.
+// Handler and reply errors retain Step's ordinary retry behavior unless the
+// handler explicitly requests Block. Business refusals still commit.
+func (c Contract[C, R]) StepOrBlock(snapshot []byte, wire string) (Decision, error) {
+	return c.step(snapshot, wire, true)
+}
+
+func (c Contract[C, R]) step(snapshot []byte, wire string, isolate bool) (Decision, error) {
 	input, err := decode[C](c.Schema, wire)
+	if err == nil && c.Validate != nil {
+		err = c.Validate(input)
+	}
+	if err != nil && isolate {
+		return Decision{}, Block("invalid-input")
+	}
 	if err != nil {
 		return Decision{}, err
-	}
-	if c.Validate != nil {
-		if err := c.Validate(input); err != nil {
-			return Decision{}, err
-		}
 	}
 	if c.Handle == nil {
 		return Decision{}, errors.New("missing workflow handler")

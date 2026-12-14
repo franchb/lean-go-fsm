@@ -44,3 +44,25 @@ func TestWireIdentity(t *testing.T) {
 		}
 	}
 }
+
+func TestStepOrBlock(t *testing.T) {
+	transient := errors.New("unavailable")
+	api := Contract[int, string]{Schema: "test/v1", Handle: func([]byte, int) (Result[string], error) {
+		return Result[string]{}, transient
+	}}
+	input, err := api.Command(1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := api.StepOrBlock(nil, input); !errors.Is(err, transient) {
+		t.Fatal("unexpected handler error", err)
+	}
+	invalid := errors.New("invalid input")
+	api.Validate = func(int) error { return invalid }
+	if _, err := api.Step(nil, input); !errors.Is(err, invalid) {
+		t.Fatal("lost validation error", err)
+	}
+	if _, err := api.StepOrBlock(nil, input); !errors.Is(err, Block("invalid-input")) {
+		t.Fatal("expected a block request", err)
+	}
+}

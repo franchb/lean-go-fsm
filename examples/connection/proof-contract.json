@@ -74,6 +74,22 @@
     {
       "theorem": "Portable.Proofs.live",
       "expected": "Portable.Contract.live"
+    },
+    {
+      "theorem": "Portable.Proofs.isolation",
+      "expected": "Portable.Contract.isolation"
+    },
+    {
+      "theorem": "Portable.Proofs.noOvertake",
+      "expected": "Portable.Contract.noOvertake"
+    },
+    {
+      "theorem": "Portable.Proofs.bypass",
+      "expected": "Portable.Contract.bypass"
+    },
+    {
+      "theorem": "Portable.Proofs.recovery",
+      "expected": "Portable.Contract.recovery"
     }
   ]
 }

@@ -41,7 +41,13 @@ type Store interface {
 	Load(context.Context, string) (int64, []byte, error)
 	Admit(context.Context, string, string, string) (Receipt, error)
 	Lookup(context.Context, string, string) (Receipt, error)
+	// ConsumeAny skips blocked runs. ErrBlocked means a new block was saved.
 	ConsumeAny(context.Context, Step) (Receipt, bool, error)
+	// ListBlocked returns pending blocked heads ordered by run.
+	ListBlocked(context.Context) ([]BlockedCommand, error)
+	// RetryBlocked releases the specified run and command without dispatching.
+	// It returns false if that command is not currently blocked.
+	RetryBlocked(ctx context.Context, run, id string) (bool, error)
 	ClaimNext(context.Context, time.Duration) (Claim, bool, error)
 	Ack(context.Context, Claim) (bool, error)
 	Close() error

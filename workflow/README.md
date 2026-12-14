@@ -7,7 +7,7 @@ Use `workflow.SQLite(ctx, path)` with a dedicated file or `workflow.Postgres(ctx
 3. A worker calls `ConsumeAny(ctx, step)`. The deterministic function receives the committed snapshot and input and returns a Decision. Persist a new snapshot on a refusal too. Leave external calls to effect handlers. A failed commit can repeat the callback. Read the latest version and bytes with `Load(ctx, run)`.
 4. Call `ClaimNext(ctx, duration)`, deliver using the stable (run, version, index) key, then call `Ack(ctx, claim)` on the issuing store. An expired worker may lose the acknowledgement even after successful delivery. The recipient must deduplicate. A false claim means no available head right now.
 
-A successful consume saves one receipt, advances one version and appends actions in order. SQLite serializes writers and can return ErrBusy after the busy timeout. PostgreSQL skips locked runs and reports ErrBusy if pending commands remain but it cannot select one. A false consume without error means the worker saw no work. Cross-run schedules may differ.
+A successful consume saves one receipt, advances one version and appends actions in order. SQLite serializes writers and can return ErrBusy after the busy timeout. PostgreSQL skips locked runs and reports ErrBusy if eligible commands remain but it cannot select one. A false consume without error means the worker saw no eligible work. Cross-run schedules may differ.
 
 The [Lean contract](../examples/connection/proof/Portable.lean) relates the two commit models for any deterministic step, including rollback and lease validity. The [separate module](../tests/postgres/portable_test.go) tests real locks, rollback, restart, reason codes, lease expiry and stale acknowledgements. Run `bash tests/postgres/verify.sh` with PostgreSQL tools installed.
 
@@ -18,3 +18,29 @@ Define a `workflow.Contract[C, R]` using concrete JSON types with deterministic 
 The [upload/v1 contract](../examples/upload/durable/replies.go) stores the pre-dispatch attempt, public reason and resulting state. A stale acknowledgement at attempt 8 still reports 8 after a successful resume to 9. Timer actions are intents for the application's worker. The [cross-driver test](../tests/postgres/replies_test.go) checks byte identity, conflict handling, rollback and effect counts.
 
 Opening a store adds a reply text column with an empty default. Use keyed literals for Receipt, Decision, CommandDecision and Admission. Keep old schema decoders while their receipts or pending commands exist. Choose JSON representations that preserve identity, including unsigned integer widths. The Go codec rejects noncanonical encodings. Lean checks the typed upload result and the first-write ledger, assuming correct input identity and restoration of committed data.
+
+## Isolate a failed command
+
+Use `api.StepOrBlock` when a worker must keep serving other runs after it encounters an unreadable or invalid command. This opts into a durable block with reason `invalid-input` on decode or input validation failure. The original `api.Step` keeps those errors immediately retryable. A custom handler can return `workflow.Block("manual-review")` for a permanent failure. Use a stable, nonempty public reason code. Ordinary errors still roll back for retry. A business refusal still commits a decision and reply.
+
+```go
+receipt, committed, err := store.ConsumeAny(ctx, api.StepOrBlock)
+switch {
+case errors.Is(err, workflow.ErrBlocked):
+    // A new block was saved. Continue polling other runs and delivering effects.
+case err != nil:
+    return err
+case committed:
+    log.Printf("committed %s/%s", receipt.Run, receipt.ID)
+default:
+    // No eligible command. Back off before polling again.
+}
+```
+
+A block holds the entire command queue for one run, including commands admitted later. The snapshot, version, receipts and effect intents stay intact. Existing effects remain deliverable. `Lookup` still shows a pending command, and `Inspect` includes it in the backlog. Use `store.ListBlocked(ctx)` to see the run, command ID, sequence and reason without reading any payload.
+
+After deploying a compatible handler, call `released, err := store.RetryBlocked(ctx, runID, commandID)`. Only a matching block is cleared. A missing or mismatched block returns `false, nil`. The next worker retries the original input in its original FIFO slot. Re-admitting the same command does not release it. If the problem persists, the command can block again.
+
+Opening either store adds the `fsm_blocked_commands` table. Upgrade every worker before enabling blocking. Older workers ignore this table, so resolve outstanding blocks before rolling back. Custom implementations of `workflow.Store` need the two new methods.
+
+The [Lean contract](../examples/connection/proof/Portable.lean) checks row preservation, blocked FIFO order, selection of a ready run after a blocked one and agreement with one ordinary commit after repair. It assumes serialized attempts and makes no fairness guarantee. The [separate Go module](../tests/postgres/blocked_test.go) tests both drivers, restart, retry, receipts and effects.
