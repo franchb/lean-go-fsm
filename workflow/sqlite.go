@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"github.com/franchb/lean-go-fsm/internal/alarm"
 	q "github.com/franchb/lean-go-fsm/sqliteoutbox"
 	"time"
 )
@@ -16,7 +17,7 @@ func SQLite(ctx context.Context, path string) (Store, error) {
 	if err != nil {
 		return nil, err
 	}
-	_, err = db.DB().ExecContext(ctx, "CREATE TABLE IF NOT EXISTS fsm_runs(id TEXT PRIMARY KEY CHECK(id<>''),version INTEGER NOT NULL DEFAULT 0, snapshot BLOB NOT NULL)")
+	_, err = db.DB().ExecContext(ctx, "CREATE TABLE IF NOT EXISTS fsm_runs(id TEXT PRIMARY KEY CHECK(id<>''),version INTEGER NOT NULL DEFAULT 0, snapshot BLOB NOT NULL);"+alarm.Schema)
 	if err != nil {
 		db.Close()
 		return nil, err
@@ -82,6 +83,9 @@ func (s sqlite) ConsumeAny(ctx context.Context, step Step) (Receipt, bool, error
 		}
 		v++
 		if _, err := tx.ExecContext(ctx, "UPDATE fsm_runs SET version=?,snapshot=? WHERE id=?", v, d.Snapshot, a.InstanceID); err != nil {
+			return q.CommandDecision{}, err
+		}
+		if err := alarm.Apply(ctx, tx, a.InstanceID, v, d.Timers); err != nil {
 			return q.CommandDecision{}, err
 		}
 		return q.CommandDecision{Version: v, Accepted: d.Accepted, Reason: d.Reason, Reply: d.Reply}, s.enqueue(ctx, tx, a.InstanceID, v, d.Effects)

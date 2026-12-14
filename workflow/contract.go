@@ -21,6 +21,7 @@ type Result[R any] struct {
 	Accepted bool
 	Reason   string
 	Effects  []Effect
+	Timers   []TimerChange
 	Reply    R
 }
 
@@ -94,7 +95,7 @@ func (c Contract[C, R]) step(snapshot []byte, wire string, isolate bool) (Decisi
 	if err != nil {
 		return Decision{}, err
 	}
-	return Decision{Snapshot: d.Snapshot, Accepted: d.Accepted, Reason: d.Reason, Effects: d.Effects, Reply: reply}, nil
+	return Decision{Snapshot: d.Snapshot, Accepted: d.Accepted, Reason: d.Reason, Effects: d.Effects, Timers: d.Timers, Reply: reply}, nil
 }
 
 // Response decodes the stored result without rerunning the handler. Pending
