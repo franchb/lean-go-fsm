@@ -120,6 +120,14 @@
     {
       "theorem": "TypedConformance.Proofs.agreement",
       "expected": "TypedConformance.Contract.agreement"
+    },
+    {
+      "theorem": "WorkflowAdapter.Proofs.agreement",
+      "expected": "WorkflowAdapter.Contract.agreement"
+    },
+    {
+      "theorem": "WorkflowAdapter.Proofs.refusal",
+      "expected": "WorkflowAdapter.Contract.refusal"
     }
   ]
 }

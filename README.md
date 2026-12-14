@@ -455,6 +455,31 @@ To define another machine, copy an example's `source/`, `proof/` and `proof-cont
 
 The CLI runs native extraction with required translation validation, then runs `lean-go check-proofs --require-validation ... --revalidate`. It publishes the Go package, `machine.ir.json`, `machine.validation.json`, and `proof-evidence.json` together after every check succeeds. A directory outside an existing Go module also receives a standalone `go.mod`.
 
+## Generate a typed workflow adapter
+
+After generation, run the optional adapter command on the machine directory. Give the adapter a separate output directory. The generated package name is `adapter`. Import it under a local alias such as `a`.
+
+```sh
+lean-go-fsm workflow examples/upload/machine -o ./uploadadapter
+```
+
+```go
+api := a.Contract("part/v1")
+raw, startup, err := a.Start(machine.Data{})
+if err != nil { return err }
+if err := store.Create(ctx, run, raw, startup...); err != nil { return err }
+wire, err := api.Command(a.Command{Input: machine.InputBegin(42)})
+if err != nil { return err }
+if _, err := store.Admit(ctx, run, "begin", wire); err != nil { return err }
+receipt, committed, err := store.ConsumeAny(ctx, api.Step)
+```
+
+Use `api.Response(receipt)` on a committed receipt and `a.Restore(raw)` on persisted snapshots. The adapter uses the generated typed explanation, keeps symbolic refusal codes and emits ordered workflow effects with a JSON `EffectPayload`. Timer actions remain external intents. Applications choose their database, schema identifier and delivery policy.
+
+The generator expects `ExplainInput`, `Initial` or `StartEffects`, and input constructors with Boolean or fixed-width unsigned arguments. Data must contain exported scalar fields of those types. Effects require `Kind Action` and may include scalar fields and Data. Unsupported layouts fail generation. The wire format uses a JSON array beginning with the constructor name followed by positional arguments. Preserve integer widths and the original canonical encoding across retries. Choose a new schema when changing the wire contract.
+
+See [the independent Go test](tests/consumer/workflow_adapter_test.go) and [the upload adapter model](examples/upload/proof/WorkflowAdapter.lean). The model checks dispatch and refusal semantics. The Go tests cover generated codecs, replay and restart.
+
 ## Test a Go handler against the model
 
 Export fixtures on the machine author's build host, then run them in a consumer module with Go alone.

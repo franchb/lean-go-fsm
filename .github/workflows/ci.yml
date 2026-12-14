@@ -37,6 +37,11 @@ jobs:
         run: go -C tests/consumer test -race -count=1 -run '^(TestDurableMailboxAdmission|TestIncomingDiscovery)$' .
       - name: Race incoming command receipts and recover a committed deployment after worker exit
         run: go -C tests/consumer test -race -count=1 -run '^TestCommandReceipt' .
+      - name: Check typed workflow adapters against direct dispatch
+        run: |
+          go run ./cmd/lean-go-fsm workflow examples/upload/machine -o tests/consumer/uploadadapter
+          go run ./cmd/lean-go-fsm workflow examples/deploy/machine -o tests/consumer/deployadapter
+          go -C tests/consumer test -race -count=1 -run '^TestGeneratedWorkflow' .
       - name: Regenerate checked conformance cases and test the Go consumer
         run: |
           go run ./cmd/lean-go-fsm fixtures examples/order/source/Order.lean > "$RUNNER_TEMP/order-fixtures.json"
