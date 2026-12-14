@@ -17,7 +17,7 @@ type boundaries struct {
 	plans   map[string]UpgradePlan
 }
 
-func newBoundaries(records []UpgradeRecord, plans []UpgradePlan) (boundaries, error) {
+func newBoundaries(base int64, records []UpgradeRecord, plans []UpgradePlan) (boundaries, error) {
 	b := boundaries{pending: records, plans: make(map[string]UpgradePlan)}
 	for _, plan := range plans {
 		if _, ok := b.plans[plan.Name]; ok {
@@ -26,7 +26,7 @@ func newBoundaries(records []UpgradeRecord, plans []UpgradePlan) (boundaries, er
 		b.plans[plan.Name] = plan
 	}
 	for i, u := range records {
-		if u.Ordinal != int64(i)+1 {
+		if u.Ordinal != base+int64(i)+1 {
 			return boundaries{}, fmt.Errorf("%w: upgrade ordinal %d", ErrDiverged, u.Ordinal)
 		}
 	}

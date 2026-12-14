@@ -16,10 +16,12 @@ import (
 type HistoryEntry = journal.Entry[Decision]
 
 // History is an independent snapshot of the committed log. BaseVersion may
-// be nonzero when an older store was opened with history enabled.
+// be nonzero after compaction or installation on an older run. BaseOrdinal
+// counts the upgrades already included in Initial.
 type History struct {
 	Run         string
 	BaseVersion int64
+	BaseOrdinal int64
 	Initial     []byte
 	Entries     []HistoryEntry
 	Upgrades    []UpgradeRecord
@@ -43,7 +45,8 @@ func ReadHistory(ctx context.Context, store Store, run string) (History, error) 
 	}
 	defer tx.Rollback()
 	h := History{Run: run}
-	if err := tx.QueryRowContext(ctx, "SELECT version,snapshot FROM fsm_runs WHERE id=$1", run).Scan(&h.Version, &h.Snapshot); err != nil {
+	if err := tx.QueryRowContext(ctx, `SELECT version,snapshot,COALESCE((SELECT included FROM fsm_history_cuts WHERE run=$1),0)
+		FROM fsm_runs WHERE id=$1`, run).Scan(&h.Version, &h.Snapshot, &h.BaseOrdinal); err != nil {
 		return History{}, err
 	}
 	rows, err := tx.QueryContext(ctx, "SELECT version,checkpoint,entry FROM fsm_history WHERE run=$1 ORDER BY version", run)
@@ -71,7 +74,7 @@ func ReadHistory(ctx context.Context, store Store, run string) (History, error) 
 	if err := rows.Err(); err != nil {
 		return History{}, err
 	}
-	if err := checkRows(ctx, tx, "SELECT ordinal,version,name,prior,revised FROM fsm_upgrades WHERE run=$1 ORDER BY ordinal", run, func(row *sql.Rows) error {
+	if err := checkRows(ctx, tx, "SELECT ordinal,version,name,prior,revised FROM fsm_upgrades WHERE run=$1 AND ordinal>COALESCE((SELECT included FROM fsm_history_cuts WHERE run=$1),0) ORDER BY ordinal", run, func(row *sql.Rows) error {
 		var u UpgradeRecord
 		if err := row.Scan(&u.Ordinal, &u.Version, &u.Name, &u.Before, &u.After); err != nil {
 			return err
@@ -91,7 +94,7 @@ func ReadHistory(ctx context.Context, store Store, run string) (History, error) 
 }
 
 func (h History) validate() error {
-	if h.BaseVersion < 0 || h.Version < h.BaseVersion || h.Version-h.BaseVersion != int64(len(h.Entries)) || h.Initial == nil {
+	if h.BaseOrdinal < 0 || h.BaseVersion < 0 || h.Version < h.BaseVersion || h.Version-h.BaseVersion != int64(len(h.Entries)) || h.Initial == nil {
 		return fmt.Errorf("%w: incomplete history", ErrDiverged)
 	}
 	var seq int64
@@ -117,7 +120,7 @@ func (h History) Replay(step Step, plans ...UpgradePlan) ([]byte, error) {
 	if err := h.validate(); err != nil {
 		return nil, err
 	}
-	boundaries, err := newBoundaries(h.Upgrades, plans)
+	boundaries, err := newBoundaries(h.BaseOrdinal, h.Upgrades, plans)
 	if err != nil {
 		return nil, err
 	}

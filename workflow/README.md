@@ -183,3 +183,13 @@ Explicit blocks bypass the budget. Handler context cancellation, deadline expira
 With k earlier eligible runs, the head of a continuously eligible run is claimed within k+1 successful serial turns, assuming new arrivals join the tail and no older unavailable run rejoins ahead of it. [Lean checks the model](../examples/connection/proof/EffectTurns.lean) for arbitrary acknowledgement outcomes. There is no delivery-time guarantee under contention, failed handlers, deferred attempts or parked leases. [The SQL tests](../tests/postgres/effect_fair_test.go) cover concurrent workers, stale acknowledgements and restart.
 
 Opening an older store backfills tickets for pending effects. Upgrade all writers and delivery workers together. The PostgreSQL acknowledgement transaction serializes ticket removal with enqueue on the same run.
+
+## Compact verified history
+
+Call `workflow.CompactHistory(ctx, store, run, through, step, plans...)` to replace the journal prefix through a committed version with a checkpoint. The cut must be after `BaseVersion` and no later than `Version`. Export the original history first if you need to audit it. Removing journal entries is irreversible.
+
+Compaction reads and replays the entire retained history, including the suffix. It runs application code outside the writer transaction. An invalid decision or missing migration returns `ErrDiverged`. The writer rechecks the snapshot, version, previous checkpoint and upgrade count under lock. A concurrent change returns `ErrHistoryChanged`. Retry with a fresh read.
+
+After compaction, `ReadHistory` starts from the new snapshot. Upgrades through the cut are included in `BaseOrdinal` and no longer need replay plans. Later upgrades still require their named plans. Receipt rows, command identities, outstanding effects, timers and upgrade audit records remain available. Only the command journal is compacted. Choose a cadence that fits the cost of loading the retained history in memory.
+
+[Lean checks prefix replacement and suffix replay](../examples/connection/proof/HistoryCompaction.lean). [The Go tests](../tests/postgres/compact_test.go) cover divergent histories, upgrade boundaries, old receipt retries and concurrent dispatch.
