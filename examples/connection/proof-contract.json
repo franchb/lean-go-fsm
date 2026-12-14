@@ -122,6 +122,18 @@
     {
       "theorem": "DurableTimer.Proofs.once",
       "expected": "DurableTimer.Contract.once"
+    },
+    {
+      "theorem": "WorkflowHistory.Proofs.reconstruction",
+      "expected": "WorkflowHistory.Contract.reconstruction"
+    },
+    {
+      "theorem": "WorkflowHistory.Proofs.checkedResult",
+      "expected": "WorkflowHistory.Contract.checkedResult"
+    },
+    {
+      "theorem": "WorkflowHistory.Proofs.divergence",
+      "expected": "WorkflowHistory.Contract.divergence"
     }
   ]
 }

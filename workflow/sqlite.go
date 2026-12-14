@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"github.com/franchb/lean-go-fsm/internal/alarm"
+	"github.com/franchb/lean-go-fsm/internal/journal"
 	q "github.com/franchb/lean-go-fsm/sqliteoutbox"
 	"time"
 )
@@ -17,7 +18,7 @@ func SQLite(ctx context.Context, path string) (Store, error) {
 	if err != nil {
 		return nil, err
 	}
-	_, err = db.DB().ExecContext(ctx, "CREATE TABLE IF NOT EXISTS fsm_runs(id TEXT PRIMARY KEY CHECK(id<>''),version INTEGER NOT NULL DEFAULT 0, snapshot BLOB NOT NULL);"+alarm.Schema)
+	_, err = db.DB().ExecContext(ctx, "CREATE TABLE IF NOT EXISTS fsm_runs(id TEXT PRIMARY KEY CHECK(id<>''),version INTEGER NOT NULL DEFAULT 0, snapshot BLOB NOT NULL);"+alarm.Schema+journal.Schema)
 	if err != nil {
 		db.Close()
 		return nil, err
@@ -36,6 +37,9 @@ func (s sqlite) enqueue(ctx context.Context, tx *sql.Tx, run string, v int64, ef
 func (s sqlite) Create(ctx context.Context, id string, raw []byte, start ...Effect) error {
 	return s.queue.Transaction(ctx, func(tx *sql.Tx) error {
 		if _, err := tx.ExecContext(ctx, "INSERT INTO fsm_runs(id,snapshot) VALUES(?,?)", id, raw); err != nil {
+			return err
+		}
+		if err := journal.Start(ctx, tx, id, raw); err != nil {
 			return err
 		}
 		return s.enqueue(ctx, tx, id, 0, start)
@@ -86,6 +90,9 @@ func (s sqlite) ConsumeAny(ctx context.Context, step Step) (Receipt, bool, error
 			return q.CommandDecision{}, err
 		}
 		if err := alarm.Apply(ctx, tx, a.InstanceID, v, d.Timers); err != nil {
+			return q.CommandDecision{}, err
+		}
+		if err := journal.Append(ctx, tx, a.InstanceID, HistoryEntry{Version: v, Sequence: a.Sequence, ID: a.CommandID, Input: a.Input, Decision: d}); err != nil {
 			return q.CommandDecision{}, err
 		}
 		return q.CommandDecision{Version: v, Accepted: d.Accepted, Reason: d.Reason, Reply: d.Reply}, s.enqueue(ctx, tx, a.InstanceID, v, d.Effects)

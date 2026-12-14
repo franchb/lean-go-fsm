@@ -97,3 +97,21 @@ Poll alongside `ConsumeAny`. Each successful fire removes one due timer and admi
 An existing command queue takes precedence, so an earlier cancellation or replacement can commit first. A continuously busy or blocked run can delay timers. An already admitted timeout remains an ordinary FIFO command. No background clock runs inside the store. Workers must agree on the clock and all writers must support scheduling tickets.
 
 [The Lean slot contract](../examples/connection/proof/DurableTimer.lean) checks eligibility, cancellation, stale generations and single consumption. [The Go tests](../tests/postgres/timers_test.go) exercise both drivers with a controlled clock, restart, rollback and competing callers.
+
+## Replay committed history
+
+Both stores journal every committed command, including refusals, in the same transaction as its receipt. The log retains the input, sequence, command ID, complete decision, reply, ordered effects and timer changes even after a worker acknowledges an effect or consumes a timer. Failed transactions and pending commands create no entries.
+
+```go
+h, err := workflow.ReadHistory(ctx, store, run)
+if err != nil {
+    return err
+}
+snapshot, err := h.Replay(worker)
+```
+
+Use the same deterministic step and schema adapters as the original worker. Replay checks exact Go decision values, including nil versus empty slices, and compares the reconstructed bytes to the live snapshot captured by the read. A gap, repeated command ID, handler error or different result returns an error matching `workflow.ErrDiverged`. The log provides no tamper protection. Replay calls only your step. It has no store handle and does not send effects, arm timers or write receipts. Keep the step free of external side effects.
+
+For a new run the checkpoint is the initial snapshot at version zero. Startup effects supplied to Create are outside command replay. Opening an earlier store captures its current snapshot as `Initial` at `BaseVersion`. History before that checkpoint is unavailable. Upgrade every writer together. Older writers can create gaps. The journal retains a full snapshot and application data for every commit, and ReadHistory loads the entire history for one run into memory. Plan storage and access accordingly.
+
+[Lean checks reconstruction and decision agreement](../examples/connection/proof/WorkflowHistory.lean) for arbitrary deterministic input sequences. [The cross-driver tests](../tests/postgres/history_test.go) check recovery, divergence and queue isolation.
