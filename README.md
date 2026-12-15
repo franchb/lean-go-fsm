@@ -129,6 +129,14 @@ Each ID starts fresh. `requestA` marks A pending and emits `sendA`. Only a pendi
 
 Use a distinct attempt ID for each retry. The application maps external identifiers to declared attempts and must keep this mapping stable across restarts. The model supports one to six declared IDs, with three states per ID and three events per ID. The combined state count is 3ⁿ, so keep the set small. A new machine starts fresh and has no memory of earlier instances.
 
+### Coordinate parallel regions
+
+[The jobs example](tests/rules/jobs.go) declares a `gotable.Parallel[State, Event, Action]` with three regions. Call `Jobs.Table()` to validate the product, then use the usual `Generate` method. Each region supplies local states, an initial state, an absorbing final state and a list of `Proposal` values.
+
+Every region sees the same event and pre-dispatch configuration. The first enabled proposal for a nonempty `Claim` wins that resource for this dispatch. Independent proposals run in region order. Losing and idle regions keep their state. The reserved `Complete` action runs last when all regions become final. That configuration refuses all further input. The example lets one worker and the audit region finish on the first tick and the remaining worker on the second.
+
+The generated Lean contract checks dispatch against the regional resolver, the completion count and final-state absorption. The Go test also compares the shared-worker case with a conflict-free broadcast. The API models synchronous dispatch. The application owns goroutines and effects. Use at most 256 combined configurations.
+
 ### Replay the shortest failing prefix
 
 When a safety property fails, use `errors.As` with `*gotable.Violation` to inspect the initial state, startup actions and labeled transitions. Call its `Replay` method on a fresh handler to compare the observed targets and action lists. The first failing property in declaration order wins. Breadth-first search breaks equal-length ties in event declaration order. A startup violation has an empty event list.

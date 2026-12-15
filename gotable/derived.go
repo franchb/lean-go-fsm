@@ -14,8 +14,10 @@ type declaration interface {
 
 func (t Table[S, E, A]) checkDeclaration() error {
 	switch {
-	case t.Requests != nil && t.Data != nil:
+	case (t.Requests != nil && t.Data != nil) || (t.Parallel != nil && (t.Requests != nil || t.Data != nil)):
 		return fmt.Errorf("conflicting table declarations")
+	case t.Parallel != nil:
+		return t.matches(t.Parallel)
 	case t.Requests != nil:
 		return t.matches(t.Requests)
 	case t.Data != nil:
