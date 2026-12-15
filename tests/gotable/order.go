@@ -30,7 +30,7 @@ var Order = gotable.Table[State, Event, Action]{
 		{Source: Awaiting, Event: Cancel, Target: Cancelled},
 		{Source: Paid, Event: Cancel, Target: Cancelled, Actions: []Action{Release, Refund}},
 	},
-	Progress: []gotable.ProgressRule{gotable.Within(3, Shipped, Cancelled), gotable.Eventually(Shipped, Cancelled)},
+	Progress: []gotable.ProgressRule{gotable.Within(3, Shipped, Cancelled), gotable.Eventually(Shipped, Cancelled), gotable.After(Submit, gotable.Within(2, Shipped, Cancelled))},
 	Properties: []gotable.Property{
 		gotable.RequiresBefore(Dispatch, ConfirmPayment),
 		gotable.NeverAfter(Dispatch, Cancel),

@@ -32,6 +32,10 @@ var Orders = gotable.Table[State, Event, Action]{
 		{Source: Ready, Event: Cancel, Target: Done},
 	},
 	StrictCoverage: true,
+	Progress: []gotable.ProgressRule{
+		gotable.After(Pay, gotable.Within(1, Done)),
+		gotable.After(Next, gotable.Eventually(Done)),
+	},
 	Properties: []gotable.Property{gotable.PerCycle(Next,
 		gotable.RequiresBefore(Dispatch, Pay),
 		gotable.AtMostOnce(Dispatch),
