@@ -8,10 +8,19 @@ import (
 )
 
 // ProgressRule requires every maximal sequence of handled events from
-// startup to reach at least one goal. A nil bound means eventual response.
+// startup (or each accepted trigger) to reach at least one goal. A nil bound means eventual response.
 type ProgressRule struct {
-	Goals []string `json:"goals"`
-	Bound *uint    `json:"bound,omitempty"`
+	Trigger *string  `json:"trigger,omitempty"`
+	Goals   []string `json:"goals"`
+	Bound   *uint    `json:"bound,omitempty"`
+}
+
+// After starts the response obligation at each accepted trigger's target.
+// A goal reached by that transition costs zero further steps.
+func After[E ~string](event E, requirement ProgressRule) ProgressRule {
+	trigger := string(event)
+	requirement.Trigger = &trigger
+	return requirement
 }
 
 // Within counts accepted transitions, including silent loops.
@@ -43,9 +52,78 @@ type Rank struct {
 }
 
 type ProgressCertificate struct {
-	Rule  ProgressRule
-	Ranks []Rank
-	Bound uint
+	Sources []string
+	Prefix  []string
+	Rule    ProgressRule
+	Ranks   []Rank
+	Bound   uint
+}
+
+type path = temporal.Witness[string, string]
+type successors = func(string) []temporal.Edge[string, string]
+
+func progressFailure(p ProgressRule, start string, size int, next successors, goals map[string]bool) *path {
+	if p.Bound != nil {
+		return temporal.Check(start, *p.Bound, next, func(string) bool { return true }, func(s string) bool { return goals[s] })
+	}
+	if bad := temporal.Eventually(start, next, func(s string) bool { return !goals[s] }, size); bad != nil {
+		return &bad.Witness
+	}
+	return nil
+}
+
+// Prepend the accepted history, including the triggering request, so a
+// witness can be replayed from startup even on a later cycle.
+func (m *Machine[S, E, A]) withPrefix(es []string, bad *path) {
+	var states []string
+	s, _ := m.Start()
+	for _, e := range es {
+		states = append(states, string(s))
+		s, _, _ = m.Step(s, E(e))
+	}
+	bad.States = append(states, bad.States...)
+	bad.Events = slices.Concat(es, bad.Events)
+	if bad.CycleStart >= 0 {
+		bad.CycleStart += len(es)
+	}
+}
+
+func (t Table[S, E, A]) progressStarts(p ProgressRule, m *Machine[S, E, A], coverage CoverageReport, next successors, goals map[string]bool) (ProgressCertificate, []string, error) {
+	c := ProgressCertificate{Rule: p}
+	if p.Trigger == nil {
+		start := string(t.Initial)
+		if bad := progressFailure(p, start, len(t.States), next, goals); bad != nil {
+			return c, nil, &ProgressError{*bad, p}
+		}
+		return c, []string{start}, nil
+	}
+	trigger := *p.Trigger
+	if !slices.Contains(t.Events, E(trigger)) {
+		return c, nil, fmt.Errorf("unknown trigger %q", trigger)
+	}
+	var starts []string
+	for _, s := range coverage.States {
+		if !s.Reachable {
+			continue
+		}
+		c.Sources = append(c.Sources, s.Name)
+		dst, _, ok := m.Step(S(s.Name), E(trigger))
+		if !ok || slices.Contains(starts, string(dst)) {
+			continue
+		}
+		if len(starts) == 0 {
+			c.Prefix = s.Events
+		}
+		if bad := progressFailure(p, string(dst), len(t.States), next, goals); bad != nil {
+			m.withPrefix(append(slices.Clone(s.Events), trigger), bad)
+			return c, nil, &ProgressError{*bad, p}
+		}
+		starts = append(starts, string(dst))
+	}
+	if len(starts) == 0 {
+		return c, nil, fmt.Errorf("no reachable acceptance of %q", trigger)
+	}
+	return c, starts, nil
 }
 
 // ProgressCertificates records the longest remaining path at each state
@@ -71,9 +149,17 @@ func (t Table[S, E, A]) checkProgress(m *Machine[S, E, A]) ([]ProgressCertificat
 		}
 		return edges
 	}
+	var coverage CoverageReport
+	if slices.ContainsFunc(t.Progress, func(p ProgressRule) bool { return p.Trigger != nil }) {
+		var err error
+		coverage, err = t.coverage(m)
+		if err != nil {
+			return nil, err
+		}
+	}
 	var results []ProgressCertificate
 	for i, p := range t.Progress {
-		cert, err := t.progressRule(p, next)
+		cert, err := t.progressRule(p, m, coverage, next)
 		if err != nil {
 			return nil, fmt.Errorf("progress property %d: %w", i, err)
 		}
@@ -82,7 +168,7 @@ func (t Table[S, E, A]) checkProgress(m *Machine[S, E, A]) ([]ProgressCertificat
 	return results, nil
 }
 
-func (t Table[S, E, A]) progressRule(p ProgressRule, next func(string) []temporal.Edge[string, string]) (ProgressCertificate, error) {
+func (t Table[S, E, A]) progressRule(p ProgressRule, m *Machine[S, E, A], coverage CoverageReport, next successors) (ProgressCertificate, error) {
 	if len(p.Goals) == 0 {
 		return ProgressCertificate{}, fmt.Errorf("missing progress goal")
 	}
@@ -93,13 +179,9 @@ func (t Table[S, E, A]) progressRule(p ProgressRule, next func(string) []tempora
 		}
 		goals[g] = true
 	}
-	start := string(t.Initial)
-	if p.Bound != nil {
-		if bad := temporal.Check(start, *p.Bound, next, func(string) bool { return true }, func(s string) bool { return goals[s] }); bad != nil {
-			return ProgressCertificate{}, &ProgressError{*bad, p}
-		}
-	} else if bad := temporal.Eventually(start, next, func(s string) bool { return !goals[s] }, len(t.States)); bad != nil {
-		return ProgressCertificate{}, &ProgressError{bad.Witness, p}
+	result, starts, err := t.progressStarts(p, m, coverage, next, goals)
+	if err != nil {
+		return ProgressCertificate{}, err
 	}
 	// A successful universal check leaves an acyclic graph up to the goals.
 	ranks := map[string]Rank{}
@@ -118,7 +200,9 @@ func (t Table[S, E, A]) progressRule(p ProgressRule, next func(string) []tempora
 		ranks[s] = r
 		return r.Steps
 	}
-	result := ProgressCertificate{Rule: p, Bound: visit(start)}
+	for _, start := range starts {
+		result.Bound = max(result.Bound, visit(start))
+	}
 	for _, s := range t.States {
 		r, found := ranks[string(s)]
 		if !found {

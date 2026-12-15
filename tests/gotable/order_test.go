@@ -118,7 +118,7 @@ func TestRefundOrder(t *testing.T) {
 
 func TestProgressCertificates(t *testing.T) {
 	certs, err := k.Order.ProgressCertificates()
-	if err != nil || len(certs) != 2 || certs[0].Bound != 3 || certs[1].Bound != 3 {
+	if err != nil || len(certs) != 3 || certs[2].Bound != 2 || certs[0].Bound != 3 || certs[1].Bound != 3 {
 		t.Fatal(certs, err)
 	}
 	short := k.Order

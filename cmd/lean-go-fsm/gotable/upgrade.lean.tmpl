@@ -3,7 +3,7 @@
 events absent from the prior declaration. -/
 def inherited : Prop :=
 {{range .Properties}}  safe ({{template "rule" .}}) ∧
-{{end}}{{range .Progress}}  ({{if .Bound}}Reaches (fun s => ({{template "labels" .Goals}} : List State).contains s) {{.Bound}} initialState{{else}}∃ n, Reaches (fun s => ({{template "labels" .Goals}} : List State).contains s) n initialState{{end}}) ∧
+{{end}}{{range .Progress}}  ({{template "progress-test" .}}) ∧
 {{end}}{{if .StrictCoverage}}  fullCoverage ∧
 {{end}}  True
 

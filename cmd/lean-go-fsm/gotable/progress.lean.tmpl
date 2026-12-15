@@ -1,3 +1,4 @@
+{{define "progress-test"}}{{if not .Bound}}∃ n, {{end}}{{if .Trigger}}Responds .{{ctor .Trigger}}{{else}}Reaches{{end}} (fun s => ({{template "labels" .Goals}} : List State).contains s) {{if .Bound}}{{.Bound}}{{else}}n{{end}}{{if not .Trigger}} initialState{{end}}{{end}}
 {{define "progress-contract"}}
 /-- Every maximal path taking enabled transitions reaches a goal before
 the budget expires. A non-goal must have at least one successor. -/
@@ -8,10 +9,21 @@ inductive Reaches (goal : State → Bool) : Nat → State → Prop where
       (∀ e, enabled s e = true → Reaches goal n (stepResult s e).state) →
       Reaches goal (n+1) s
 
+def finish : State → List Event → State
+  | s, [] => s
+  | s, e :: es => finish (stepResult s e).state es
+
+/-- A trigger can occur, and after any history in which it is accepted
+all maximal enabled continuations reach a goal within the budget. -/
+def Responds (trigger : Event) (goal : State → Bool) (n : Nat) : Prop :=
+  (∃ es, enabled (finish initialState es) trigger = true) ∧
+  ∀ es, enabled (finish initialState es) trigger = true →
+    Reaches goal n (stepResult (finish initialState es) trigger).state
+
 {{range $i,$p := .ProgressProofs}}def goal{{$i}} (s : State) : Bool :=
   ([{{range $j,$s := $p.Rule.Goals}}{{if $j}}, {{end}}.{{ctor $s}}{{end}}] : List State).contains s
 
-def progress{{$i}} : Prop := {{if $p.Rule.Bound}}Reaches goal{{$i}} {{$p.Rule.Bound}} initialState{{else}}∃ n, Reaches goal{{$i}} n initialState{{end}}
+def progress{{$i}} : Prop := {{template "progress-test" $p.Rule}}
 
 {{end}}{{end}}
 {{define "progress-proofs"}}
@@ -20,12 +32,12 @@ private structure Ranking where
   steps : Nat
   choice : Event
 
-private theorem byRank (goal : State → Bool) (r : State → Ranking) (budget : Nat)
-    (start : (r initialState).active = true ∧ (r initialState).steps ≤ budget)
+private theorem byRank (goal : State → Bool) (r : State → Ranking) (budget : Nat) (root : State)
+    (start : (r root).active = true ∧ (r root).steps ≤ budget)
     (live : ∀ s, (r s).active = true → goal s = false → enabled s (r s).choice = true)
     (decrease : ∀ s e, (r s).active = true → goal s = false → enabled s e = true →
       (r (stepResult s e).state).active = true ∧ (r (stepResult s e).state).steps < (r s).steps) :
-    Reaches goal budget initialState := by
+    Reaches goal budget root := by
   have go (n : Nat) (s : State) (a : (r s).active = true) (le : (r s).steps ≤ n) :
       Reaches goal n s := by
     induction n generalizing s with
@@ -43,17 +55,36 @@ private theorem byRank (goal : State → Bool) (r : State → Ranking) (budget :
         intro e he
         obtain ⟨active, smaller⟩ := decrease s e a h he
         exact ih _ active (by omega)
-  exact go budget initialState start.1 start.2
+  exact go budget root start.1 start.2
+
+private theorem knownAfter (known : State → Bool) (base : known initialState = true)
+    (closed : ∀ s e, known s = true → known (stepResult s e).state = true)
+    (es : List Event) : known (finish initialState es) = true := by
+  suffices aux : ∀ s, known s = true → known (finish s es) = true from aux _ base
+  induction es with
+  | nil => exact fun _ h => h
+  | cons e es ih => exact fun s h => ih _ (closed s e h)
 
 {{range $i,$p := .ProgressProofs}}private def ranking{{$i}} : State → Ranking
 {{- range $p.Ranks}}
   | .{{ctor .State}} => ⟨{{.Reachable}}, {{.Steps}}, .{{ctor .Choice}}⟩{{end}}
 
-theorem reaches{{$i}} : progress{{$i}} := by
+{{if $p.Rule.Trigger}}private def known{{$i}} (s : State) : Bool :=
+  ({{template "labels" $p.Sources}} : List State).contains s
+
+{{end}}theorem reaches{{$i}} : progress{{$i}} := by
   {{if not $p.Rule.Bound}}refine ⟨{{$p.Bound}}, ?_⟩
-  {{end}}apply byRank goal{{$i}} ranking{{$i}}
+  {{end}}{{if $p.Rule.Trigger}}refine ⟨⟨{{template "labels" $p.Prefix}}, by decide +kernel⟩, ?_⟩
+  intro es accepted
+  have h := knownAfter known{{$i}} (by decide +kernel)
+    (by intro s e; cases s <;> cases e <;> decide +kernel) es
+  apply byRank goal{{$i}} ranking{{$i}}
+  · generalize finish initialState es = s at *
+    revert h accepted
+    cases s <;> decide +kernel
+  {{else}}apply byRank goal{{$i}} ranking{{$i}}
   · decide +kernel
-  · intro s
+  {{end}}· intro s
     cases s <;> decide +kernel
   · intro s e
     cases s <;> cases e <;> decide +kernel

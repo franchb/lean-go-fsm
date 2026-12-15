@@ -85,3 +85,21 @@ func TestSpentAndRevoked(t *testing.T) {
 		}
 	}
 }
+
+func TestProgressOnLaterOrders(t *testing.T) {
+	certs, err := p.Orders.ProgressCertificates()
+	if err != nil || len(certs) != 2 || certs[0].Bound != 1 || certs[1].Bound != 2 {
+		t.Fatal(certs, err)
+	}
+	bad := p.Orders
+	bad.Progress = []gotable.ProgressRule{gotable.After(p.Pay, gotable.Eventually(p.Done))}
+	bad.States = append(slices.Clone(bad.States), "second", "stuck")
+	bad.Rows = slices.Clone(bad.Rows)
+	bad.Rows[2].Target = "second"
+	bad.Rows = append(bad.Rows, p.Row{Source: "second", Event: p.Pay, Target: "stuck"}, p.Row{Source: "stuck", Event: p.Ship, Target: "stuck"})
+	_, err = bad.Check()
+	var v *gotable.ProgressError
+	if !errors.As(err, &v) || v.Problem != "cycle" || v.CycleStart != 4 || !slices.Equal(v.Events, []string{"confirmPayment", "ship", "newOrder", "confirmPayment", "ship"}) {
+		t.Fatal(err)
+	}
+}
