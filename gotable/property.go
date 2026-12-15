@@ -69,6 +69,15 @@ func (t Table[S, E, A]) Check() ([]Certificate, error) {
 		}
 		result = append(result, cert)
 	}
+	if t.StrictCoverage {
+		report, err := t.coverage(m)
+		if err != nil {
+			return nil, err
+		}
+		if err := report.RequireAll(); err != nil {
+			return nil, err
+		}
+	}
 	return result, nil
 }
 

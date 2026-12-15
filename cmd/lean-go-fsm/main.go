@@ -18,6 +18,7 @@ import (
 
 const usage = `usage: lean-go-fsm gen <machine.lean> -o <dir>
        lean-go-fsm workflow <machine-dir> -o <adapter-dir>
+       lean-go-fsm coverage [--strict] <table.json|->
        lean-go-fsm counterexample <table.json|-> -o <diagnostic-dir>
        lean-go-fsm import-go <table.json|-> -o <model-dir>
        lean-go-fsm import-looplab <file.go> <factory> -o <model-dir>
@@ -43,6 +44,8 @@ func main() {
 		err = guardFixtures(os.Stdout, args[1], args[2])
 	case len(args) == 5 && args[0] == "import-stateless" && args[3] == "-o":
 		err = importStateless(args[1], args[2], args[4])
+	case isCoverage(args):
+		err = reportCoverage(args[len(args)-1], len(args) == 3, os.Stdout)
 	case len(args) == 2 && args[0] == "export":
 		var table modelTable
 		table, err = exportTable(args[1])

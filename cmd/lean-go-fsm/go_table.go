@@ -17,24 +17,16 @@ var goTableTemplates = template.Must(template.New("gotable").Funcs(template.Func
 
 type checkedTable struct {
 	gotable.Table[string, string, string]
-	Safety  []gotable.Certificate
-	Failure *gotable.Violation
+	Safety   []gotable.Certificate
+	Coverage *gotable.CoverageReport
+	Failure  *gotable.Violation
 }
 
 func importGo(path, dest string) error       { return writeGoModel(path, dest, nil) }
 func counterexample(path, dest string) error { return writeGoModel(path, dest, os.Stdout) }
 
 func writeGoModel(path, dest string, witness io.Writer) error {
-	var src io.Reader = os.Stdin
-	if path != "-" {
-		f, err := os.Open(path)
-		if err != nil {
-			return err
-		}
-		defer f.Close()
-		src = f
-	}
-	t, err := gotable.Read(src)
+	t, err := readDeclaration(path)
 	if err != nil {
 		return err
 	}
@@ -55,5 +47,47 @@ func writeGoModel(path, dest string, witness io.Writer) error {
 	if err != nil {
 		return err
 	}
-	return writeImport(dest, t.Module(), goTableTemplates, checkedTable{Table: t, Safety: certs})
+	model := checkedTable{Table: t, Safety: certs}
+	if t.StrictCoverage {
+		report, err := t.Coverage()
+		if err != nil {
+			return err
+		}
+		model.Coverage = &report
+	}
+	return writeImport(dest, t.Module(), goTableTemplates, model)
+}
+
+func readDeclaration(path string) (gotable.Table[string, string, string], error) {
+	if path == "-" {
+		return gotable.Read(os.Stdin)
+	}
+	file, err := os.Open(path)
+	if err != nil {
+		return gotable.Table[string, string, string]{}, err
+	}
+	defer file.Close()
+	return gotable.Read(file)
+}
+
+func isCoverage(args []string) bool {
+	return len(args) >= 2 && args[0] == "coverage" && (len(args) == 2 || len(args) == 3 && args[1] == "--strict")
+}
+
+func reportCoverage(path string, strict bool, out io.Writer) error {
+	t, err := readDeclaration(path)
+	if err != nil {
+		return err
+	}
+	report, err := t.Coverage()
+	if err != nil {
+		return err
+	}
+	if err := json.NewEncoder(out).Encode(report); err != nil {
+		return err
+	}
+	if strict || t.StrictCoverage {
+		return report.RequireAll()
+	}
+	return nil
 }

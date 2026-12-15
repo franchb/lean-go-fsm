@@ -73,3 +73,23 @@ func TestPaymentGate(t *testing.T) {
 		t.Fatal(log)
 	}
 }
+
+func TestVacuousCheckout(t *testing.T) {
+	bad := k.Order
+	bad.Rows = append(bad.Rows[:2:2], bad.Rows[3:]...)
+	report, err := bad.Coverage()
+	if err != nil || len(report.Vacuous) != 2 || report.Actions[0].Reachable {
+		t.Fatal(report, err)
+	}
+	if _, err := bad.Check(); !errors.Is(err, gotable.ErrUncovered) {
+		t.Fatal("unreachable shipping passed", err)
+	}
+	report, err = k.Order.Coverage()
+	if err != nil || report.RequireAll() != nil || len(report.Vacuous) != 0 {
+		t.Fatal(report, err)
+	}
+	trace := report.Actions[0].Events
+	if strings.Join(trace, ",") != "submit,confirmPayment,ship" {
+		t.Fatal(trace)
+	}
+}

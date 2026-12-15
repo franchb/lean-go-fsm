@@ -20,14 +20,15 @@ type Row[S, E, A ~string] struct {
 // Table lists the complete alphabet, including events refused in every
 // state. Startup and row actions are ordered and may contain repetitions.
 type Table[S, E, A ~string] struct {
-	Name       string         `json:"name"`
-	States     []S            `json:"states"`
-	Events     []E            `json:"events"`
-	Actions    []A            `json:"actions"`
-	Initial    S              `json:"initial"`
-	Startup    []A            `json:"startup"`
-	Rows       []Row[S, E, A] `json:"rows"`
-	Properties []Property     `json:"properties,omitempty"`
+	Name           string         `json:"name"`
+	States         []S            `json:"states"`
+	Events         []E            `json:"events"`
+	Actions        []A            `json:"actions"`
+	Initial        S              `json:"initial"`
+	Startup        []A            `json:"startup"`
+	Rows           []Row[S, E, A] `json:"rows"`
+	StrictCoverage bool           `json:"strictCoverage,omitempty"`
+	Properties     []Property     `json:"properties,omitempty"`
 }
 
 type key[S, E ~string] struct {

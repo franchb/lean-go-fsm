@@ -1,0 +1,32 @@
+{{define "coverage-contract"}}
+/-- Every witness consists entirely of accepted events, including explicit loops. -/
+def validPath (es : List Event) : Bool :=
+  (actualTrace initialState es).all (fun row => row.1)
+
+/-- Every declared state is reachable, every event can be handled and
+every declared action can actually be emitted, including at startup. -/
+def fullCoverage : Prop :=
+  (∀ s : State, ∃ es, validPath es = true ∧ (machine.runFrom initialState es).1 = s) ∧
+  (∀ e : Event, ∃ es, validPath es = true ∧ e ∈ es) ∧
+  {{if .Actions}}(∀ a : Action, ∃ es, validPath es = true ∧
+    a ∈ startResult.actions.toList ++ (machine.runFrom initialState es).2){{else}}True{{end}}
+
+{{end}}
+{{define "coverage-witness"}}[{{range $i,$e := .Events}}{{if $i}}, {{end}}.{{ctor $e}}{{end}}]{{end}}
+{{define "coverage-proofs"}}
+theorem coversAll : fullCoverage := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro s
+    cases s
+    {{- range .Coverage.States}}
+    · exact ⟨{{template "coverage-witness" .}}, by decide +kernel⟩{{end}}
+  · intro e
+    cases e
+    {{- range .Coverage.Events}}
+    · exact ⟨{{template "coverage-witness" .}}, by decide +kernel⟩{{end}}
+  {{if .Actions}}· intro a
+    cases a
+    {{- range .Coverage.Actions}}
+    · exact ⟨{{template "coverage-witness" .}}, by decide +kernel⟩{{end}}{{else}}· trivial{{end}}
+
+{{end}}
