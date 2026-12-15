@@ -1,0 +1,66 @@
+{{define "partNames"}}[{{range $i,$s := .}}{{if $i}}, {{end}}{{quote $s}}{{end}}]{{end}}
+{{define "parallel-contract"}}{{with .Parallel}}
+structure Proposal where
+  src : String
+  input : String
+  dst : String
+  claim : String
+  effects : List String
+
+def participants : List (List Proposal) := [{{range $i,$r := .Regions}}{{if $i}},{{end}}
+  [{{range $j,$v := .Rows}}{{if $j}},{{end}}
+    ⟨{{quote .Source}}, {{quote .Event}}, {{quote .Target}}, {{quote .Claim}}, {{template "partNames" .Actions}}⟩{{end}}]{{end}}]
+
+def parts : State → List String
+{{- range .Configs}}
+  | .{{ctor .Label}} => {{template "partNames" .Parts}}{{end}}
+
+def starts : List String := [{{range $i,$r := .Regions}}{{if $i}}, {{end}}{{quote .Initial}}{{end}}]
+def finals : List String := [{{range $i,$r := .Regions}}{{if $i}}, {{end}}{{quote .Final}}{{end}}]
+
+/-- Inspect the same pre-state in every region. A conflicting or idle
+participant retains its own state. Claim-free steps always participate. -/
+def resolve (e : String) (used : List String) :
+    List (List Proposal) → List String → Bool × List String × List String
+  | rs :: rest, x :: xs =>
+    let candidate := rs.find? fun r =>
+      r.src == x && r.input == e && (r.claim == "" || !used.contains r.claim)
+    match candidate with
+    | none =>
+      let (ok,ys,as) := resolve e used rest xs
+      (ok,x :: ys,as)
+    | some r =>
+      let (_,ys,as) := resolve e (r.claim :: used) rest xs
+      (true,r.dst :: ys,r.effects ++ as)
+  | _, _ => (false, [], [])
+
+def parallelStep (s : State) (e : Event) : Bool × List String × List String :=
+  let (ok,ys,as) := resolve (event e) [] participants (parts s)
+  (ok,ys,if ok && ys == finals then as ++ [{{quote .Complete}}] else as)
+
+/-- Dispatch matches the priority order and independent winners. -/
+def regionDispatch : Prop :=
+  parts initialState = starts ∧ ∀ s e,
+  (enabled s e, parts (stepResult s e).state, (stepResult s e).actions.toList.map action) =
+    parallelStep s e
+
+/-- Completion occurs exactly once on entry to the all-final configuration.
+That configuration is absorbing and has no enabled events. -/
+def completion : Prop := ∀ s e,
+  let result := stepResult s e
+  (result.actions.toList.map action).count {{quote .Complete}} =
+    (if parts s != finals && parts result.state == finals then 1 else 0) ∧
+  (parts s = finals → enabled s e = false ∧ result.state = s)
+
+{{end}}{{end}}
+{{define "parallel-proofs"}}
+theorem resolveRegions : regionDispatch := by
+  refine ⟨by decide +kernel, ?_⟩
+  intro s e
+  cases s <;> cases e <;> decide +kernel
+
+theorem joinRegions : completion := by
+  intro s e
+  cases s <;> cases e <;> decide +kernel
+
+{{end}}
