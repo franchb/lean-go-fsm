@@ -160,6 +160,22 @@ Persist the checkpoint with the application's state and stream position. Resume 
 
 The generated Lean claims cover each rule's verdict on a sequence of observations and continuation from the saved control and flag. Go tests cover the wrapper, encoding and recovery. At least one safety rule is required. Progress obligations remain model checks. A monitor cannot detect an unreported event or ensure delivery of an external effect.
 
+### Resume a monitor after a compatible upgrade
+
+Keep the original `Write` document with the checkpoint. Call `gotable.Upgrade` or `GenerateUpgrade` and serialize the returned effective table. [The migration test](tests/rules/migration_test.go) adds a decline command to an order service and checks every restart boundary.
+
+```go
+m, err := gotable.MigrateMonitor(oldDocument, effectiveDocument, checkpoint)
+if err != nil {
+    return err
+}
+nextCheckpoint, err := m.Checkpoint()
+```
+
+The generated audit package also exposes `MigrateMonitor(oldDocument, checkpoint)`. Migration validates the old binding, checks the upgrade again and matches each safety flag by the entire rule, including its scope and revocation. It accepts reordering. Changes to the safety rule set or progress declarations require replay and return `ErrReplayRequired` when the upgrade is otherwise compatible. Preserve strict coverage when it was enabled.
+
+Store the new checkpoint atomically with the upgraded application state. Ordinary restore still requires the exact declaration. The Lean upgrade contract checks a shared rule's saved state and verdict across every prior input prefix and any new continuation. The Go tests cover document matching and checkpoint encoding.
+
 ### Replay the shortest failing prefix
 
 When a safety property fails, use `errors.As` with `*gotable.Violation` to inspect the initial state, startup actions and labeled transitions. Call its `Replay` method on a fresh handler to compare the observed targets and action lists. The first failing property in declaration order wins. Breadth-first search breaks equal-length ties in event declaration order. A startup violation has an empty event list.

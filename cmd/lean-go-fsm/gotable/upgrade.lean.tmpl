@@ -35,7 +35,7 @@ def oldPairs : Prop :=
 def oldTraces : Prop := ∀ s, s ∈ priorStates → ∀ es : List Event,
   (∀ e ∈ es, e ∈ priorEvents) → actualTrace s es = legacyRun (label s) es
 
-{{end}}{{end}}
+{{end}}{{if .Previous.Properties}}{{template "migration-contract" .}}{{end}}{{end}}
 {{define "upgrade-proofs"}}
 theorem preserves : inherited := by
   exact {{range $i,$_ := .Previous.Properties}}And.intro safe{{$i}} ({{end}}{{range $i,$_ := .Previous.Progress}}And.intro reaches{{$i}} ({{end}}{{if .Previous.StrictCoverage}}And.intro coversAll ({{end}}True.intro{{if .Previous.StrictCoverage}}){{end}}{{range .Previous.Progress}}){{end}}{{range .Previous.Properties}}){{end}}
@@ -57,4 +57,4 @@ theorem legacyStreams : oldTraces := by
     have tail := ih _ kept (fun k hk => valid k (by simp [hk]))
     simp only [actualTrace,legacyRun,one,tail,dst]
 
-{{end}}
+{{if .Previous.Properties}}{{template "migration-proofs" .}}{{end}}{{end}}
