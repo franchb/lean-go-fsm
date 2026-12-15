@@ -30,6 +30,7 @@ func generate(name string, build func() (compiled, error)) {
 }
 
 func main() {
+	generate("attempts", p.Attempts.Table)
 	generate("sensor", p.Sensor.Table)
 	if len(os.Args) > 1 {
 		if os.Args[1] == "export" {

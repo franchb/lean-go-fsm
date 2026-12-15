@@ -1,0 +1,65 @@
+{{define "requests-contract"}}{{with .Requests}}
+inductive Phase where
+  | Fresh | Pending | Retired
+  deriving DecidableEq, BEq
+
+inductive Op where
+  | request | reply | cancel
+  deriving DecidableEq, BEq
+
+def phases : State → List Phase
+{{- range .Configs}}
+  | .{{ctor .Label}} => [{{range $i,$p := .Phases}}{{if $i}}, {{end}}.{{$p}}{{end}}]{{end}}
+
+def addressed : Event → Op × Nat × String
+{{- range .Inputs}}
+  | .{{ctor .Label}} => (.{{.Operation}}, {{.Index}}, {{quote .ID}}){{end}}
+
+def ids : List String := [{{range $i,$id := .IDs}}{{if $i}}, {{end}}{{quote $id}}{{end}}]
+
+def route (xs : List Phase) (e : Event) : Bool × List Phase × List String :=
+  let (op,i,id) := addressed e
+  match op, xs[i]? with
+  | .request, some .Fresh => (true, xs.set i .Pending, ["send" ++ id])
+  | .reply, some .Pending => (true, xs.set i .Retired, ["complete" ++ id])
+  | .cancel, some .Pending => (true, xs.set i .Retired, [])
+  | _, _ => (false, xs, [])
+
+/-- IDs are distinct. Each event names the ID at its address. -/
+def opLabel : Op → String
+  | .request => "request"
+  | .reply => "reply"
+  | .cancel => "cancel"
+
+def addressing : Prop :=
+  ids.Nodup ∧ phases initialState = List.replicate ids.length .Fresh ∧
+  ∀ e, ids[(addressed e).2.1]? = some (addressed e).2.2 ∧
+    event e = opLabel (addressed e).1 ++ (addressed e).2.2
+
+/-- Dispatch updates exactly one slot on success, leaving every other
+attempt unchanged. A refusal preserves the entire vector and emits nothing. -/
+def correlated : Prop := ∀ s e,
+  (enabled s e, phases (stepResult s e).state, (stepResult s e).actions.toList.map action) =
+    route (phases s) e
+
+/-- A reply for a fresh or retired ID cannot consume pending work. -/
+def staleReply : Prop := ∀ s e, (addressed e).1 = .reply →
+  (phases s)[(addressed e).2.1]? ≠ some .Pending →
+    enabled s e = false ∧ (stepResult s e).state = s ∧ (stepResult s e).actions.toList = []
+
+{{end}}{{end}}
+{{define "requests-proofs"}}
+theorem checkedIDs : addressing := by
+  refine ⟨by decide +kernel, by decide +kernel, ?_⟩
+  intro e
+  cases e <;> decide +kernel
+
+theorem routeAttempts : correlated := by
+  intro s e
+  cases s <;> cases e <;> decide +kernel
+
+theorem ignoreStale : staleReply := by
+  intro s e
+  cases s <;> cases e <;> decide +kernel
+
+{{end}}
