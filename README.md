@@ -33,6 +33,35 @@ The [portable workflow API](workflow/README.md) supports SQLite and PostgreSQL. 
 
 The [examples](#examples) list their kernel-checked claims. The [public roadmap](ROADMAP.md) records the milestones and their Go use cases.
 
+## Start from a typed Go table
+
+Install the [CLI](#generate-and-verify) and add `github.com/franchb/lean-go-fsm/gotable` to your Go module. Use distinct string types for states, events and actions. This example lists a disabled event and an explicit silent loop.
+
+```go
+//go:generate go run ./cmd/generate
+
+type State string
+type Event string
+type Action string
+
+var Door = gotable.Table[State, Event, Action]{
+    Name: "Door", States: []State{"open", "closed"}, Initial: "closed",
+    Events: []Event{"push", "close", "wait", "locked"},
+    Actions: []Action{"notify", "ready"}, Startup: []Action{"ready"},
+    Rows: []gotable.Row[State, Event, Action]{
+        {Source: "closed", Event: "push", Target: "open", Actions: []Action{"notify"}},
+        {Source: "open", Event: "close", Target: "closed"},
+        {Source: "closed", Event: "wait", Target: "closed"},
+    },
+}
+```
+
+In `cmd/generate/main.go`, import the declaration package and call `Door.Generate(context.Background(), "model", "machine")`, checking the returned error. Run `go generate .` from the declaration directory. The generator invokes `lean-go-fsm import-go - -o model` on the validated declaration, then `lean-go-fsm gen model/source/GoDoor.lean -o machine`. Keep the two output directories separate. A second run compares existing files. To review changes, generate into fresh directories.
+
+Use `Door.Compile()` for the independent Go interpreter. Its `Start` and `Step` return copies of ordered actions. A missing row stays in place and reports false. Duplicate keys, undeclared labels and invalid startup actions fail validation. The generated Lean contract checks unique keys, startup, dispatch on every declared pair and agreement of every finite trace with the declared rows. This covers the normalized table. The Go declaration builder, serialization and generated Go runtime are tested separately.
+
+See the [complete kiosk project](tests/gotable/kiosk.go), [generator](tests/gotable/cmd/generate/main.go) and [comparison test](tests/gotable/kiosk_test.go). Run `bash tests/gotable/verify.sh` to generate and test it outside this checkout.
+
 ## Declare a flat machine
 
 ```lean
@@ -473,7 +502,7 @@ Lean proves that prepare keeps the source and emits only the approval request. W
 
 ## Generate and verify
 
-Install the CLI with `go install github.com/franchb/lean-go-fsm/cmd/lean-go-fsm@v0.1.0-alpha.29`. Generation requires Go 1.27.4 and Lean/Lake 4.36.0. The Go module pins the extractor to release `v0.1.0-alpha.20`. The generated packages use only Go and the standard library.
+Install the CLI with `go install github.com/franchb/lean-go-fsm/cmd/lean-go-fsm@v0.1.0-alpha.30`. Generation requires Go 1.27.4 and Lean/Lake 4.36.0. The Go module pins the extractor to release `v0.1.0-alpha.20`. The generated packages use only Go and the standard library.
 
 ```sh
 lake build
