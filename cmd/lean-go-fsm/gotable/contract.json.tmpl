@@ -8,7 +8,9 @@
     {"theorem": "{{.Module}}Proofs.uniqueKeys", "expected": "{{.Module}}Contract.deterministic"},
     {"theorem": "{{.Module}}Proofs.initialActions", "expected": "{{.Module}}Contract.startup"},
     {"theorem": "{{.Module}}Proofs.allPairs", "expected": "{{.Module}}Contract.agreement"},
-    {"theorem": "{{.Module}}Proofs.allTraces", "expected": "{{.Module}}Contract.traces"}{{range $i,$c := .Safety}},
+    {"theorem": "{{.Module}}Proofs.allTraces", "expected": "{{.Module}}Contract.traces"}{{if .Failure}},
+    {"theorem": "{{.Module}}Proofs.violation", "expected": "{{.Module}}Contract.fails"},
+    {"theorem": "{{.Module}}Proofs.minimal", "expected": "{{.Module}}Contract.shortest"}{{end}}{{range $i,$c := .Safety}},
     {"theorem": "{{$.Module}}Proofs.safe{{$i}}", "expected": "{{$.Module}}Contract.property{{$i}}"}{{end}}
   ]
 }

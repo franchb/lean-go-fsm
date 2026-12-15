@@ -78,11 +78,12 @@ func (t Table[S, E, A]) checkRule(m *Machine[S, E, A], p Property) (Certificate,
 		return !slices.Contains(actions, A(p.Action)) || seen == (p.Kind == "requires-before")
 	}
 	if !allowed(false, startup) {
-		return Certificate{}, fmt.Errorf("%s: %q at startup before %q", p.Kind, p.Action, p.Event)
+		return Certificate{}, &Violation{Rule: p, Initial: string(initial), Startup: names(startup), Trace: []Transition{}}
 	}
 	first := Visit{State: string(initial)}
 	visits := []Visit{first}
 	known := map[Visit]bool{first: true}
+	parents := []predecessor{{parent: -1}}
 	for i := 0; i < len(visits); i++ {
 		v := visits[i]
 		for _, event := range t.Events {
@@ -90,11 +91,13 @@ func (t Table[S, E, A]) checkRule(m *Machine[S, E, A], p Property) (Certificate,
 			if !ok {
 				continue
 			}
+			edge := Transition{v.State, string(event), string(next), names(actions)}
 			if !allowed(v.Seen, actions) {
-				return Certificate{}, fmt.Errorf("%s: %q violates rule for %q on %q from %q", p.Kind, p.Action, p.Event, event, v.State)
+				return Certificate{}, failure(p, names(startup), visits, parents, i, edge)
 			}
 			dest := Visit{string(next), v.Seen || string(event) == p.Event}
 			if !known[dest] {
+				parents = append(parents, predecessor{i, edge, parents[i].depth + 1})
 				known[dest] = true
 				visits = append(visits, dest)
 			}

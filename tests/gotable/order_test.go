@@ -2,6 +2,7 @@ package kiosk_test
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -22,6 +23,27 @@ func TestRejectEarlyDispatch(t *testing.T) {
 	dest := t.TempDir()
 	err := unsafeOrder().Generate(context.Background(), filepath.Join(dest, "model"), filepath.Join(dest, "machine"))
 	if err == nil || !strings.Contains(err.Error(), "dispatch") {
+		t.Fatal(err)
+	}
+	var violation *gotable.Violation
+	if !errors.As(err, &violation) || len(violation.Trace) != 2 ||
+		violation.Trace[0].Event != "submit" || violation.Trace[1].Event != "ship" {
+		t.Fatal(err)
+	}
+	ref, err := unsafeOrder().Compile()
+	if err != nil {
+		t.Fatal(err)
+	}
+	state, _ := ref.Start()
+	if err := violation.Replay(string(state), nil, func(event string) (string, []string, bool, error) {
+		next, actions, ok := ref.Step(state, k.Event(event))
+		state = next
+		var got []string
+		for _, a := range actions {
+			got = append(got, string(a))
+		}
+		return string(next), got, ok, nil
+	}); err != nil {
 		t.Fatal(err)
 	}
 	if files, err := os.ReadDir(dest); err != nil || len(files) > 0 {

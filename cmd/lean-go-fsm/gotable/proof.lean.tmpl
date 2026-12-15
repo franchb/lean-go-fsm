@@ -24,4 +24,4 @@ theorem allTraces : traces := by
       congrArg (fun x : Observation => x.2.1) (allPairs s e)
     simp only [actualTrace,referenceTrace,allPairs s e,ih,target]
 
-{{if .Safety}}{{template "safety-proofs" .}}{{end}}end {{.Module}}Proofs
+{{if .Safety}}{{template "safety-proofs" .}}{{end}}{{if .Failure}}{{template "failure-proofs" .}}{{end}}end {{.Module}}Proofs
