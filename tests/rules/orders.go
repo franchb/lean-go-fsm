@@ -36,5 +36,6 @@ var Orders = gotable.Table[State, Event, Action]{
 		gotable.RequiresBefore(Dispatch, Pay),
 		gotable.AtMostOnce(Dispatch),
 		gotable.NeverAfter(Dispatch, Cancel),
+		gotable.Consumes(Dispatch, Pay, Cancel),
 	)},
 }

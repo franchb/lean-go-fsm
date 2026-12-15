@@ -116,6 +116,9 @@ func (t Table[S, E, A]) coverage(m *Machine[S, E, A]) (CoverageReport, error) {
 		if _, ok := actions[p.Prior]; p.Prior != "" && !ok {
 			r.Vacuous = append(r.Vacuous, Gap{i, "action", p.Prior})
 		}
+		if _, ok := events[p.Revoke]; p.Revoke != "" && !ok {
+			r.Vacuous = append(r.Vacuous, Gap{i, "revoke", p.Revoke})
+		}
 		if _, ok := events[p.Event]; p.Event != "" && !ok {
 			r.Vacuous = append(r.Vacuous, Gap{i, "event", p.Event})
 		}

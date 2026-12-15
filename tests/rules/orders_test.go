@@ -53,3 +53,35 @@ func TestUnpaidSecondOrder(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestCancelAndRegrant(t *testing.T) {
+	s, _ := m.Start()
+	for _, e := range []m.Event{m.EventConfirmPayment(), m.EventCancel(), m.EventNewOrder()} {
+		if !m.Enabled(s, e) {
+			t.Fatal(s, e)
+		}
+		s, _ = m.Step(s, e)
+	}
+	if m.Enabled(s, m.EventShip()) {
+		t.Fatal("surviving permission")
+	}
+	s, _ = m.Step(s, m.EventConfirmPayment())
+	s, a := m.Step(s, m.EventShip())
+	if !slices.Equal(a, []m.Action{m.ActionDispatch()}) || m.Enabled(s, m.EventShip()) {
+		t.Fatal(s, a)
+	}
+}
+
+func TestSpentAndRevoked(t *testing.T) {
+	for _, i := range []int{1, 3} {
+		bad := p.Orders
+		bad.Properties = []gotable.Property{gotable.Consumes(p.Dispatch, p.Pay, p.Cancel)}
+		bad.Rows = slices.Clone(bad.Rows)
+		bad.Rows[i].Target = p.Ready
+		_, err := bad.Check()
+		var v *gotable.Violation
+		if !errors.As(err, &v) || len(v.Trace) != 3 || v.Trace[1].Event != string(bad.Rows[i].Event) || v.Trace[2].Event != "ship" {
+			t.Fatal(err)
+		}
+	}
+}
