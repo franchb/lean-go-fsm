@@ -115,3 +115,23 @@ func TestRefundOrder(t *testing.T) {
 		}
 	}
 }
+
+func TestProgressCertificates(t *testing.T) {
+	certs, err := k.Order.ProgressCertificates()
+	if err != nil || len(certs) != 2 || certs[0].Bound != 3 || certs[1].Bound != 3 {
+		t.Fatal(certs, err)
+	}
+	short := k.Order
+	short.Progress = []gotable.ProgressRule{gotable.Within(2, k.Shipped, k.Cancelled)}
+	_, err = short.Check()
+	var failure *gotable.ProgressError
+	if !errors.As(err, &failure) || failure.Problem != "bound" {
+		t.Fatal(err)
+	}
+	loop := k.Order
+	loop.Progress = []gotable.ProgressRule{gotable.Eventually(k.Shipped, k.Cancelled)}
+	loop.Rows = append(loop.Rows, gotable.Row[k.State, k.Event, k.Action]{Source: k.Awaiting, Event: k.Submit, Target: k.Awaiting})
+	if _, err := loop.Check(); !errors.As(err, &failure) || failure.Problem != "cycle" || failure.CycleStart < 0 {
+		t.Fatal(err)
+	}
+}

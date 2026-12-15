@@ -17,9 +17,10 @@ var goTableTemplates = template.Must(template.New("gotable").Funcs(template.Func
 
 type checkedTable struct {
 	gotable.Table[string, string, string]
-	Safety   []gotable.Certificate
-	Coverage *gotable.CoverageReport
-	Failure  *gotable.Violation
+	Safety         []gotable.Certificate
+	ProgressProofs []gotable.ProgressCertificate
+	Coverage       *gotable.CoverageReport
+	Failure        *gotable.Violation
 }
 
 func importGo(path, dest string) error       { return writeGoModel(path, dest, nil) }
@@ -47,7 +48,11 @@ func writeGoModel(path, dest string, witness io.Writer) error {
 	if err != nil {
 		return err
 	}
-	model := checkedTable{Table: t, Safety: certs}
+	progress, err := t.ProgressCertificates()
+	if err != nil {
+		return err
+	}
+	model := checkedTable{Table: t, Safety: certs, ProgressProofs: progress}
 	if t.StrictCoverage {
 		report, err := t.Coverage()
 		if err != nil {
