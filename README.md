@@ -158,7 +158,7 @@ Supply the handler's actual startup and each observed result in order, including
 
 Persist the checkpoint with the application's state and stream position. Resume with `audit.ResumeMonitor(checkpoint)` and feed only the remaining observations. Use one serialized stream per monitor and trusted storage. A checksum detects accidental damage. The declaration digest and per-rule reachability checks reject incompatible snapshots. They cannot authenticate data or detect rollback.
 
-The generated Lean claims cover each rule's verdict on a sequence of observations and continuation from the saved control and flag. Go tests cover the wrapper, encoding and recovery. At least one safety rule is required. Progress obligations remain model checks. A monitor cannot detect an unreported event or ensure delivery of an external effect.
+The generated Lean claims cover each rule's verdict on a sequence of observations and continuation from the saved control and flag. Go tests cover the wrapper, encoding and recovery. Safety constructors require a safety rule. Progress rules also have dedicated runtime observers. A monitor cannot detect an unreported event or ensure delivery of an external effect.
 
 ### Resume a monitor after a compatible upgrade
 
@@ -175,6 +175,14 @@ nextCheckpoint, err := m.Checkpoint()
 The generated audit package also exposes `MigrateMonitor(oldDocument, checkpoint)`. Migration validates the old binding, checks the upgrade again and matches each safety flag by the entire rule, including its scope and revocation. It accepts reordering. Changes to the safety rule set or progress declarations require replay and return `ErrReplayRequired` when the upgrade is otherwise compatible. Preserve strict coverage when it was enabled.
 
 Store the new checkpoint atomically with the upgraded application state. Ordinary restore still requires the exact declaration. The Lean upgrade contract checks a shared rule's saved state and verdict across every prior input prefix and any new continuation. The Go tests cover document matching and checkpoint encoding.
+
+### Track pending progress during dispatch
+
+For a declaration with progress rules, `WriteMonitor` generates `NewProgressMonitor(state, actions)` and `ResumeProgressMonitor(checkpoint)`. Supply actual results through `Observe` or `Replay`. [The order consumer](tests/rules/monitor_test.go) checks pending work across restart.
+
+`Status()` returns one `Obligation` per progress rule in declaration order. `Pending` reports outstanding work. When `Bounded` is true, `Remaining` counts further handled steps. A repeated trigger spends a step on the earlier request. Reaching a goal clears the rule, even on its triggering transition. Refusals spend nothing. Eventual rules report whether a response is pending. A quiet system alone cannot establish a violation.
+
+A progress checkpoint has its own declaration binding. Store it alongside the safety checkpoint and the same stream position. Resume it against the identical declaration. Use replay to rebuild progress after an upgrade. Lean checks that the saved budget represents the oldest outstanding request in the full list and that continuation agrees with uninterrupted tracking.
 
 ### Replay the shortest failing prefix
 
