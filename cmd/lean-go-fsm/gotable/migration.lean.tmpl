@@ -1,0 +1,55 @@
+{{define "migration-contract"}}{{with .Previous}}
+/-- Reinterpret the baseline declaration on the shared constructors. -/
+def baselineRows : List ((State × Event) × (State × List Action)) :=
+  [{{range $i,$r := .Rows}}{{if $i}},{{end}}
+    ((.{{ctor .Source}}, .{{ctor .Event}}), (.{{ctor .Target}}, {{template "labels" .Actions}})){{end}}]
+
+def baselineStep (s : State) (e : Event) : Bool × State × List Action :=
+  match baselineRows.lookup (s,e) with
+  | none => (false,s,[])
+  | some (t,as) => (true,t,as)
+
+def priorMonitor (p : Rule) (c : Saved) : List Sample → Option Saved
+  | [] => some c
+  | o :: os =>
+    let r := baselineStep c.1 o.input
+    if (o.handled = r.1 ∧ o.target = r.2.1 ∧ o.outputs = r.2.2) ∧
+        allows p (prepareFlag p c.2 r.1 o.input) o.outputs = true then
+      priorMonitor p (o.target, nextFlag p c.2 r.1 o.input r.2.2) os
+    else none
+
+/-- For each unchanged rule, a checked old prefix yields the same saved
+control and flag as replay. Continuing from it agrees even on new commands. -/
+def migratePrefix : Prop := ∀ (p : Rule) (c : Saved), c.1 ∈ priorStates →
+  ∀ xs : List Sample, (∀ o ∈ xs, o.input ∈ priorEvents) →
+  ∀ ys, monitor p c (xs ++ ys) = (priorMonitor p c xs).bind (fun saved => monitor p saved ys)
+
+{{end}}{{end}}
+{{define "migration-proofs"}}
+private theorem baselineAgrees : ∀ s e, s ∈ priorStates → e ∈ priorEvents →
+    baselineStep s e = (enabled s e, (stepResult s e).state, (stepResult s e).actions.toList) := by
+  intro s e
+  cases s <;> cases e <;> decide +kernel
+
+theorem migrateMemory : migratePrefix := by
+  intro p c old xs
+  induction xs generalizing c with
+  | nil => intros; rfl
+  | cons o os ih =>
+    intro valid ys
+    have he := valid o (by simp)
+    have inside := (legacyLookup.2.2 c.1 o.input old he).2
+    simp only [List.cons_append, monitor, priorMonitor, baselineAgrees _ _ old he]
+    by_cases h : conforms c.1 o ∧ allows p (beforeStep p c.2 c.1 o.input) o.outputs = true
+    · rw [ite_eq_left h]
+      unfold conforms beforeStep at h
+      rw [ite_eq_left h]
+      have kept : o.target ∈ priorStates := h.1.2.1.symm ▸ inside
+      exact ih (o.target, nextFlag p c.2 (enabled c.1 o.input) o.input
+        (stepResult c.1 o.input).actions.toList) kept (fun k hk => valid k (by simp [hk])) ys
+    · rw [ite_eq_right h]
+      unfold conforms beforeStep at h
+      rw [ite_eq_right h]
+      rfl
+
+{{end}}

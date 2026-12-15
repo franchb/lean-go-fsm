@@ -13,12 +13,15 @@ structure Rule where
   reset : Option Event
 
 /-- A refused boundary does not start a new cycle. -/
-def beforeStep (p : Rule) (seen : Bool) (s : State) (e : Event) : Bool :=
-  if !enabled s e then seen else
+def prepareFlag (p : Rule) (seen accepted : Bool) (e : Event) : Bool :=
+  if !accepted then seen else
   if p.reset == some e then false else
   match p.policy with
   | .consumes _ _ revoke => seen && e != revoke
   | _ => seen
+
+def beforeStep (p : Rule) (seen : Bool) (s : State) (e : Event) :=
+  prepareFlag p seen (enabled s e) e
 
 def allows (p : Rule) (seen : Bool) (actions : List Action) : Bool :=
   match p.policy with
@@ -36,14 +39,15 @@ def markActions (p : Rule) (seen : Bool) (actions : List Action) : Bool :=
 
 def atStart (p : Rule) := markActions p false startResult.actions.toList
 
-def remember (p : Rule) (seen : Bool) (s : State) (e : Event) : Bool :=
-  let seen := beforeStep p seen s e
+def nextFlag (p : Rule) (seen accepted : Bool) (e : Event) (as : List Action) : Bool :=
+  let seen := prepareFlag p seen accepted e
   match p.policy with
-  | .consumes a grant _ =>
-    (enabled s e && e == grant) || (seen && !(stepResult s e).actions.toList.contains a)
-  | .requiresBefore _ prior | .neverAfter _ prior =>
-    seen || (enabled s e && e == prior)
-  | _ => markActions p seen (stepResult s e).actions.toList
+  | .consumes a grant _ => (accepted && e == grant) || (seen && !as.contains a)
+  | .requiresBefore _ prior | .neverAfter _ prior => seen || (accepted && e == prior)
+  | _ => markActions p seen as
+
+def remember (p : Rule) (seen : Bool) (s : State) (e : Event) : Bool :=
+  nextFlag p seen (enabled s e) e (stepResult s e).actions.toList
 
 def respects (p : Rule) (s : State) (seen : Bool) : List Event → Prop
   | [] => True
