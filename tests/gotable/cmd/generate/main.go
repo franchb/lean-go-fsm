@@ -9,6 +9,9 @@ import (
 )
 
 func main() {
+	if _, err := kiosk.Candidate(false).GenerateUpgrade(context.Background(), kiosk.Order, "upgrade", "revised"); err != nil {
+		log.Fatal(err)
+	}
 	if err := kiosk.Transfer.Generate(context.Background(), "transfer-model", "transfer"); err != nil {
 		log.Fatal(err)
 	}

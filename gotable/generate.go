@@ -75,16 +75,63 @@ func (t Table[S, E, A]) Generate(ctx context.Context, modelDir, packageDir strin
 	if modelDir == "" || packageDir == "" || filepath.Clean(modelDir) == filepath.Clean(packageDir) {
 		return fmt.Errorf("expected distinct model and package directories")
 	}
-	run := func(stdin io.Reader, args ...string) error {
-		cmd := exec.CommandContext(ctx, "lean-go-fsm", args...)
-		cmd.Stdin, cmd.Stdout, cmd.Stderr = stdin, os.Stdout, os.Stderr
-		if err := cmd.Run(); err != nil {
-			return fmt.Errorf("lean-go-fsm %s: %w", args[0], err)
-		}
-		return nil
-	}
-	if err := run(&b, "import-go", "-", "-o", modelDir); err != nil {
+	if err := runCLI(ctx, &b, os.Stdout, "import-go", "-", "-o", modelDir); err != nil {
 		return err
 	}
-	return run(nil, "gen", filepath.Join(modelDir, "source", t.Module()+".lean"), "-o", packageDir)
+	return t.extract(ctx, modelDir, packageDir)
+}
+
+func runCLI(ctx context.Context, stdin io.Reader, stdout io.Writer, args ...string) error {
+	cmd := exec.CommandContext(ctx, "lean-go-fsm", args...)
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = stdin, stdout, os.Stderr
+	if err := cmd.Run(); err != nil {
+		return fmt.Errorf("lean-go-fsm %s: %w", args[0], err)
+	}
+	return nil
+}
+
+func (t Table[S, E, A]) extract(ctx context.Context, modelDir, packageDir string) error {
+	return runCLI(ctx, nil, os.Stdout, "gen", filepath.Join(modelDir, "source", t.Module()+".lean"), "-o", packageDir)
+}
+
+// GenerateUpgrade generates the candidate with inherited rules and additional
+// compatibility proofs. Keep the returned effective table as the next baseline.
+func (t Table[S, E, A]) GenerateUpgrade(ctx context.Context, previous Table[S, E, A], modelDir, packageDir string) (Table[S, E, A], error) {
+	var zero Table[S, E, A]
+	next, err := Upgrade(previous, t)
+	if err != nil {
+		return zero, err
+	}
+	if modelDir == "" || packageDir == "" || filepath.Clean(modelDir) == filepath.Clean(packageDir) {
+		return zero, fmt.Errorf("expected distinct model and package directories")
+	}
+	prior, err := os.CreateTemp("", "fsm-prior-*.json")
+	if err != nil {
+		return zero, err
+	}
+	defer os.Remove(prior.Name())
+	writeErr := previous.Write(prior)
+	if err := prior.Close(); err != nil {
+		return zero, err
+	}
+	if writeErr != nil {
+		return zero, writeErr
+	}
+	var input, got, want bytes.Buffer
+	if err := t.Write(&input); err != nil {
+		return zero, err
+	}
+	if err := next.Write(&want); err != nil {
+		return zero, err
+	}
+	if err := runCLI(ctx, &input, &got, "upgrade-go", prior.Name(), "-", "-o", modelDir); err != nil {
+		return zero, err
+	}
+	if !bytes.Equal(got.Bytes(), want.Bytes()) {
+		return zero, fmt.Errorf("CLI and library disagree on effective upgrade")
+	}
+	if err := next.extract(ctx, modelDir, packageDir); err != nil {
+		return zero, err
+	}
+	return next, nil
 }

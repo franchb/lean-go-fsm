@@ -1,0 +1,121 @@
+package gotable
+
+import (
+	"errors"
+	"fmt"
+	"reflect"
+	"slices"
+)
+
+// ErrIncompatible means the candidate removed or changed existing behavior.
+var ErrIncompatible = errors.New("incompatible Go table upgrade")
+
+// Change identifies the exact existing operation whose behavior changed.
+type Change struct {
+	State, Event  string
+	Before, After Result
+}
+
+// Result is an observable dispatch using the public Go labels.
+type Result struct {
+	Enabled bool
+	Target  string
+	Actions []string
+}
+
+func (c *Change) Error() string {
+	return fmt.Sprintf("%v at %q on %q: %+v became %+v", ErrIncompatible, c.State, c.Event, c.Before, c.After)
+}
+func (c *Change) Unwrap() error { return ErrIncompatible }
+
+func retained[T ~string](kind string, before, after []T) error {
+	for _, v := range before {
+		if !slices.Contains(after, v) {
+			return fmt.Errorf("%w: missing %s %q", ErrIncompatible, kind, v)
+		}
+	}
+	return nil
+}
+
+func compatibleLayout(old, next *Layout) error {
+	if old == nil && next == nil {
+		return nil
+	}
+	if old == nil || next == nil {
+		return fmt.Errorf("%w: changed hierarchy kind", ErrIncompatible)
+	}
+	for _, node := range old.Nodes {
+		if !slices.Equal(old.Paths[node.ID], next.Paths[node.ID]) {
+			return fmt.Errorf("%w: changed ancestry for %q", ErrIncompatible, node.ID)
+		}
+	}
+	return nil
+}
+
+func behavior[S, E, A ~string](old, next Table[S, E, A], before, after *Machine[S, E, A]) error {
+	if old.Name != next.Name || old.Initial != next.Initial || !slices.Equal(old.Startup, next.Startup) {
+		return fmt.Errorf("%w: changed machine name, initial state or startup", ErrIncompatible)
+	}
+	if err := retained("state", old.States, next.States); err != nil {
+		return err
+	}
+	if err := retained("event", old.Events, next.Events); err != nil {
+		return err
+	}
+	if err := retained("action", old.Actions, next.Actions); err != nil {
+		return err
+	}
+	if err := compatibleLayout(old.Hierarchy, next.Hierarchy); err != nil {
+		return err
+	}
+	for _, s := range old.States {
+		for _, e := range old.Events {
+			dst, a, ok := before.Step(s, e)
+			target, b, enabled := after.Step(s, e)
+			if dst != target || ok != enabled || !slices.Equal(a, b) {
+				return &Change{string(s), string(e), Result{ok, string(dst), names(a)}, Result{enabled, string(target), names(b)}}
+			}
+		}
+	}
+	return nil
+}
+
+// Upgrade checks all existing state/event pairs, including refusals.
+// It returns a candidate carrying the prior safety, progress and coverage
+// obligations, checked over the expanded alphabet. Persist that effective
+// declaration with Write as the baseline for the next upgrade.
+func Upgrade[S, E, A ~string](old, next Table[S, E, A]) (Table[S, E, A], error) {
+	var zero Table[S, E, A]
+	if _, err := old.Check(); err != nil {
+		return zero, fmt.Errorf("invalid baseline: %w", err)
+	}
+	before, err := old.Compile()
+	if err != nil {
+		return zero, err
+	}
+	after, err := next.Compile()
+	if err != nil {
+		return zero, err
+	}
+	if err := behavior(old, next, before, after); err != nil {
+		return zero, err
+	}
+	props := slices.Clone(old.Properties)
+	for _, p := range next.Properties {
+		if !slices.Contains(props, p) {
+			props = append(props, p)
+		}
+	}
+	progress := slices.Clone(old.Progress)
+	for _, p := range next.Progress {
+		if !slices.ContainsFunc(progress, func(q ProgressRule) bool { return reflect.DeepEqual(p, q) }) {
+			progress = append(progress, p)
+		}
+	}
+	next.Properties, next.Progress = props, progress
+	next.StrictCoverage = old.StrictCoverage || next.StrictCoverage
+	if _, err := next.Check(); err != nil {
+		return zero, fmt.Errorf("%w: %w", ErrIncompatible, err)
+	}
+	return next, nil
+}

@@ -1,0 +1,60 @@
+{{define "upgrade-contract"}}{{with .Previous}}
+/-- Recheck the previous obligations on the entire new alphabet, including
+events absent from the prior declaration. -/
+def inherited : Prop :=
+{{range .Properties}}  safe ({{template "rule" .}}) ∧
+{{end}}{{range .Progress}}  ({{if .Bound}}Reaches (fun s => ({{template "labels" .Goals}} : List State).contains s) {{.Bound}} initialState{{else}}∃ n, Reaches (fun s => ({{template "labels" .Goals}} : List State).contains s) n initialState{{end}}) ∧
+{{end}}{{if .StrictCoverage}}  fullCoverage ∧
+{{end}}  True
+
+/-- Prior public rows, including implicit refusals for missing keys. -/
+def priorRows : List ((String × String) × (String × List String)) := [{{range $i,$r := .Rows}}{{if $i}},{{end}}
+  (({{quote $r.Source}}, {{quote $r.Event}}), ({{quote $r.Target}}, [{{range $j,$a := $r.Actions}}{{if $j}}, {{end}}{{quote $a}}{{end}}])){{end}}]
+
+def priorStates : List State := {{template "labels" .States}}
+def priorEvents : List Event := {{template "labels" .Events}}
+
+def legacy (s : String) (e : Event) : Observation :=
+  match priorRows.lookup (s,event e) with
+  | none => (false,s,[])
+  | some (target,actions) => (true,target,actions)
+
+def legacyRun (s : String) : List Event → List Observation
+  | [] => []
+  | e :: es => legacy s e :: legacyRun (legacy s e).2.1 es
+
+/-- Startup and every old input from any old saved state preserve
+acceptance, destination and ordered actions, and stay in the old domain. -/
+def oldPairs : Prop :=
+  label startResult.state = {{quote .Initial}} ∧
+  startResult.actions.toList.map action = [{{range $i,$a := .Startup}}{{if $i}}, {{end}}{{quote $a}}{{end}}] ∧
+  ∀ s e, s ∈ priorStates → e ∈ priorEvents →
+    observed s e = legacy (label s) e ∧ (stepResult s e).state ∈ priorStates
+
+/-- Every finite sequence of prior events agrees from each old state. -/
+def oldTraces : Prop := ∀ s, s ∈ priorStates → ∀ es : List Event,
+  (∀ e ∈ es, e ∈ priorEvents) → actualTrace s es = legacyRun (label s) es
+
+{{end}}{{end}}
+{{define "upgrade-proofs"}}
+theorem preserves : inherited := by
+  exact {{range $i,$_ := .Previous.Properties}}And.intro safe{{$i}} ({{end}}{{range $i,$_ := .Previous.Progress}}And.intro reaches{{$i}} ({{end}}{{if .Previous.StrictCoverage}}And.intro coversAll ({{end}}True.intro{{if .Previous.StrictCoverage}}){{end}}{{range .Previous.Progress}}){{end}}{{range .Previous.Properties}}){{end}}
+
+theorem legacyLookup : oldPairs := by
+  refine ⟨by decide +kernel, by decide +kernel, ?_⟩
+  intro s e
+  cases s <;> cases e <;> decide +kernel
+
+theorem legacyStreams : oldTraces := by
+  intro s old es
+  induction es generalizing s with
+  | nil => intro; rfl
+  | cons e es ih =>
+    intro valid
+    obtain ⟨one,kept⟩ := legacyLookup.2.2 s e old (valid e (by simp))
+    have dst : label (stepResult s e).state = (legacy (label s) e).2.1 :=
+      congrArg (fun x : Observation => x.2.1) one
+    have tail := ih _ kept (fun k hk => valid k (by simp [hk]))
+    simp only [actualTrace,legacyRun,one,tail,dst]
+
+{{end}}
