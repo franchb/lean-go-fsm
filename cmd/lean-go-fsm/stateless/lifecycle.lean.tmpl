@@ -1,0 +1,24 @@
+{{define "lifecycle"}}/-- Notifications in registration order from the original configuration. -/
+def entries : String → List Action
+{{- range $owner, $actions := .Entries}}
+  | {{quote $owner}} => [{{range $i,$a := $actions}}{{if $i}}, {{end}}.{{ctor $a}}{{end}}]{{end}}
+  | _ => []
+
+def exits : String → List Action
+{{- range $owner, $actions := .Exits}}
+  | {{quote $owner}} => [{{range $i,$a := $actions}}{{if $i}}, {{end}}.{{ctor $a}}{{end}}]{{end}}
+  | _ => []
+
+/-- Exit against the declared destination before descending through defaults.
+Reentry includes the declaring owner and starts again at that owner. -/
+def lifecycle (s target : String) (reenter : Bool) : List Action :=
+  if s == target && !reenter then [] else
+  let sourcePath := ancestors s
+  let leaving := sourcePath.filter fun n =>
+    !(ancestors target).contains n || (reenter && n == target)
+  let entering := (ancestors ((entry target).getD s)).reverse.filter fun n =>
+    if reenter then (ancestors n).contains target
+    else !(sourcePath.contains n) || n == s
+  leaving.flatMap exits ++ entering.flatMap entries
+
+{{end}}

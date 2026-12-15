@@ -59,14 +59,16 @@ theorem agrees_on_traces : traceAgreement := by
   intro s es
   have run : ∀ (start : State) (events : List Event),
       stateName (machine.runFrom start events).1 = referenceRun (stateName start) events ∧
-      (machine.runFrom start events).2 = [] := by
+      (machine.runFrom start events).2 = {{if .Actions}}referenceLog (stateName start) events{{else}}[]{{end}} := by
     intro start events
     induction events generalizing start with
     | nil => exact ⟨rfl, rfl⟩
     | cons e rest ih =>
       obtain ⟨_, dest, silent⟩ := agrees_with_declarations.2.2 start e
-      simpa [LeanGoFsm.Machine.runFrom, machine, step, referenceRun, silent, ← dest] using
-        ih (stepResult start e).state
+{{if .Actions}}      obtain ⟨states, log⟩ := ih (stepResult start e).state
+      simp only [LeanGoFsm.Machine.runFrom, machine, step, referenceRun, referenceLog, silent, ← dest] at *
+      exact ⟨states, congrArg (List.append _) log⟩{{else}}      simpa [LeanGoFsm.Machine.runFrom, machine, step, referenceRun, silent, ← dest] using
+        ih (stepResult start e).state{{end}}
   obtain ⟨same, quiet⟩ := run s es
   refine ⟨same, quiet, ?_, ?_⟩
   · intro n; rw [← same]; exact active_membership _ n
