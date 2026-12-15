@@ -13,22 +13,28 @@ const (
 	Ship           Event  = "ship"
 	Cancel         Event  = "cancel"
 	Dispatch       Action = "dispatch"
+	Charge         Action = "charge"
+	Release        Action = "release"
+	Refund         Action = "refund"
 )
 
 var Order = gotable.Table[State, Event, Action]{
 	Name: "Checkout", StrictCoverage: true, Initial: Created,
 	States:  []State{Created, Awaiting, Paid, Shipped, Cancelled},
 	Events:  []Event{Submit, ConfirmPayment, Ship, Cancel},
-	Actions: []Action{Dispatch},
+	Actions: []Action{Dispatch, Charge, Release, Refund},
 	Rows: []gotable.Row[State, Event, Action]{
 		{Source: Created, Event: Submit, Target: Awaiting},
-		{Source: Awaiting, Event: ConfirmPayment, Target: Paid},
+		{Source: Awaiting, Event: ConfirmPayment, Target: Paid, Actions: []Action{Charge}},
 		{Source: Paid, Event: Ship, Target: Shipped, Actions: []Action{Dispatch}},
 		{Source: Awaiting, Event: Cancel, Target: Cancelled},
-		{Source: Paid, Event: Cancel, Target: Cancelled},
+		{Source: Paid, Event: Cancel, Target: Cancelled, Actions: []Action{Release, Refund}},
 	},
 	Properties: []gotable.Property{
 		gotable.RequiresBefore(Dispatch, ConfirmPayment),
 		gotable.NeverAfter(Dispatch, Cancel),
+		gotable.ActionBefore(Charge, Refund),
+		gotable.ActionBefore(Release, Refund),
+		gotable.AtMostOnce(Charge),
 	},
 }

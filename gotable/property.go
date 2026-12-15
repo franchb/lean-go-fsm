@@ -10,7 +10,8 @@ import (
 type Property struct {
 	Kind   string `json:"kind"`
 	Action string `json:"action"`
-	Event  string `json:"event"`
+	Event  string `json:"event,omitempty"`
+	Prior  string `json:"prior,omitempty"`
 }
 
 // RequiresBefore allows action only after a strictly earlier accepted event.
@@ -24,7 +25,18 @@ func NeverAfter[A, E ~string](action A, event E) Property {
 	return Property{Kind: "never-after", Action: string(action), Event: string(event)}
 }
 
-// Visit is one control state and the remembered event flag for a property.
+// ActionBefore requires an earlier occurrence of first whenever later is
+// emitted, even when both appear in one ordered batch.
+func ActionBefore[A ~string](first, later A) Property {
+	return Property{Kind: "action-before", Prior: string(first), Action: string(later)}
+}
+
+// AtMostOnce counts individual action emissions since startup.
+func AtMostOnce[A ~string](action A) Property {
+	return Property{Kind: "at-most-once", Action: string(action)}
+}
+
+// Visit is one control state and the remembered flag for a property.
 type Visit struct {
 	State string
 	Seen  bool
@@ -38,16 +50,45 @@ type Certificate struct {
 }
 
 func (t Table[S, E, A]) validateRule(p Property) error {
-	if p.Kind != "requires-before" && p.Kind != "never-after" {
-		return fmt.Errorf("unknown property %q", p.Kind)
-	}
 	if !slices.Contains(t.Actions, A(p.Action)) {
 		return fmt.Errorf("unknown protected action %q", p.Action)
 	}
-	if !slices.Contains(t.Events, E(p.Event)) {
-		return fmt.Errorf("unknown prerequisite event %q", p.Event)
+	switch p.Kind {
+	case "requires-before", "never-after":
+		if p.Prior != "" || !slices.Contains(t.Events, E(p.Event)) {
+			return fmt.Errorf("invalid prerequisite event %q", p.Event)
+		}
+	case "action-before":
+		if p.Event != "" || p.Prior == p.Action || !slices.Contains(t.Actions, A(p.Prior)) {
+			return fmt.Errorf("invalid earlier action %q", p.Prior)
+		}
+	case "at-most-once":
+		if p.Event != "" || p.Prior != "" {
+			return fmt.Errorf("unexpected at-most-once operand")
+		}
+	default:
+		return fmt.Errorf("unknown property %q", p.Kind)
 	}
 	return nil
+}
+
+// Observe actions before marking an accepted event. Startup has no event.
+func advance[A ~string](p Property, seen bool, event string, actions []A) (bool, bool) {
+	for _, a := range actions {
+		if string(a) == p.Action {
+			need := p.Kind == "requires-before" || p.Kind == "action-before"
+			if seen != need {
+				return seen, false
+			}
+			if p.Kind == "at-most-once" {
+				seen = true
+			}
+		}
+		if string(a) == p.Prior {
+			seen = true
+		}
+	}
+	return seen || (event != "" && event == p.Event), true
 }
 
 // Check explores the finite product of the machine and each monitor.
@@ -83,13 +124,11 @@ func (t Table[S, E, A]) Check() ([]Certificate, error) {
 
 func (t Table[S, E, A]) checkRule(m *Machine[S, E, A], p Property) (Certificate, error) {
 	initial, startup := m.Start()
-	allowed := func(seen bool, actions []A) bool {
-		return !slices.Contains(actions, A(p.Action)) || seen == (p.Kind == "requires-before")
-	}
-	if !allowed(false, startup) {
+	marked, ok := advance(p, false, "", startup)
+	if !ok {
 		return Certificate{}, &Violation{Rule: p, Initial: string(initial), Startup: names(startup), Trace: []Transition{}}
 	}
-	first := Visit{State: string(initial)}
+	first := Visit{State: string(initial), Seen: marked}
 	visits := []Visit{first}
 	known := map[Visit]bool{first: true}
 	parents := []predecessor{{parent: -1}}
@@ -101,10 +140,11 @@ func (t Table[S, E, A]) checkRule(m *Machine[S, E, A], p Property) (Certificate,
 				continue
 			}
 			edge := Transition{v.State, string(event), string(next), names(actions)}
-			if !allowed(v.Seen, actions) {
+			marked, ok := advance(p, v.Seen, string(event), actions)
+			if !ok {
 				return Certificate{}, failure(p, names(startup), visits, parents, i, edge)
 			}
-			dest := Visit{string(next), v.Seen || string(event) == p.Event}
+			dest := Visit{string(next), marked}
 			if !known[dest] {
 				parents = append(parents, predecessor{i, edge, parents[i].depth + 1})
 				known[dest] = true

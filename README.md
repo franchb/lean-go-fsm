@@ -96,6 +96,12 @@ A rule can hold simply because its action is never emitted. Use `report, err := 
 
 Set `StrictCoverage: true` on the table to require every declared state, event and action to be reachable, including declarations outside the property set. The generated contract then proves each witness from startup. `lean-go-fsm coverage --strict table.json` writes the report and exits nonzero for missing witnesses. Omit strict mode when the alphabet intentionally includes permanently disabled events. Coverage establishes reachability of individual symbols. A reachable rule may still be redundant.
 
+### Order actions and limit duplicate emissions
+
+Use `gotable.ActionBefore(Release, Refund)` to require a release earlier in the ordered stream whenever a refund is emitted. A preceding action in the same dispatch counts. `gotable.AtMostOnce(Charge)` counts individual emissions, including startup and repeats within one row. Both rules span a machine lifetime. The [checkout example](tests/gotable/order.go) also requires a previous charge before any refund.
+
+These rules constrain emitted intents. An external operation may still be retried. Keep idempotency keys at the recipient.
+
 ## Declare a flat machine
 
 ```lean

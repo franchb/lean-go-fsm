@@ -1,18 +1,33 @@
-{{define "rule"}}.{{if eq .Kind "requires-before"}}requiresBefore{{else}}neverAfter{{end}} .{{ctor .Action}} .{{ctor .Event}}{{end}}
+{{define "rule"}}{{if eq .Kind "action-before"}}.actionBefore .{{ctor .Prior}} .{{ctor .Action}}{{else if eq .Kind "at-most-once"}}.atMostOnce .{{ctor .Action}}{{else}}.{{if eq .Kind "requires-before"}}requiresBefore{{else}}neverAfter{{end}} .{{ctor .Action}} .{{ctor .Event}}{{end}}{{end}}
 {{define "safety-contract"}}
 inductive Rule where
   | requiresBefore (protectedAction : Action) (earlier : Event)
   | neverAfter (protectedAction : Action) (earlier : Event)
+
+  | actionBefore (prior later : Action)
+  | atMostOnce (a : Action)
 
 def allows (p : Rule) (seen : Bool) (actions : List Action) : Bool :=
   match p with
   | .requiresBefore a _ => seen || !actions.contains a
   | .neverAfter a _ => !seen || !actions.contains a
 
+  | .actionBefore prior later =>
+    seen || !actions.contains later || (actions.takeWhile (· != later)).contains prior
+  | .atMostOnce a => decide (actions.count a + (if seen then 1 else 0) ≤ 1)
+
+def markActions (p : Rule) (seen : Bool) (actions : List Action) : Bool :=
+  match p with
+  | .actionBefore prior _ | .atMostOnce prior => seen || actions.contains prior
+  | _ => seen
+
+def atStart (p : Rule) := markActions p false startResult.actions.toList
+
 def remember (p : Rule) (seen : Bool) (s : State) (e : Event) : Bool :=
   match p with
   | .requiresBefore _ prior | .neverAfter _ prior =>
     seen || (enabled s e && e == prior)
+  | _ => markActions p seen (stepResult s e).actions.toList
 
 def respects (p : Rule) (s : State) (seen : Bool) : List Event → Prop
   | [] => True
@@ -24,7 +39,7 @@ def respects (p : Rule) (s : State) (seen : Bool) : List Event → Prop
 /-- Startup and every finite event stream respect the declared property. -/
 def safe (p : Rule) : Prop :=
   allows p false startResult.actions.toList = true ∧
-  ∀ es, respects p initialState false es
+  ∀ es, respects p initialState (atStart p) es
 
 {{range $i,$c := .Safety}}def rule{{$i}} : Rule := {{template "rule" $c.Rule}}
 
@@ -33,7 +48,7 @@ def property{{$i}} : Prop := safe rule{{$i}}
 {{end}}{{end}}
 {{define "safety-proofs"}}
 private theorem inductiveSafety (p : Rule) (inv : State → Bool → Bool)
-    (start : allows p false startResult.actions.toList = true ∧ inv initialState false = true)
+    (start : allows p false startResult.actions.toList = true ∧ inv initialState (atStart p) = true)
     (closed : ∀ s seen e, inv s seen = true →
       allows p seen (stepResult s e).actions.toList = true ∧
       inv (stepResult s e).state (remember p seen s e) = true) :

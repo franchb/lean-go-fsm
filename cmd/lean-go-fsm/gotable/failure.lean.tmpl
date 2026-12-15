@@ -4,7 +4,7 @@ def witness : List Event := [{{range $i,$r := .Failure.Trace}}{{if $i}}, {{end}}
 
 def holds (events : List Event) : Prop :=
   allows failedRule false startResult.actions.toList = true ∧
-  respects failedRule initialState false events
+  respects failedRule initialState (atStart failedRule) events
 
 /-- The reported sequence reproduces the expected states and action lists
 and violates the specified property from startup. -/
@@ -28,7 +28,7 @@ theorem violation : fails := by
   decide +kernel
 
 theorem minimal : shortest := by
-  have start : distance initialState false = 0 ∧
+  have start : distance initialState (atStart failedRule) = 0 ∧
       (0 < witness.length → allows failedRule false startResult.actions.toList = true) := by
     decide +kernel
   have closed : ∀ s seen e, distance s seen + 1 < witness.length →
