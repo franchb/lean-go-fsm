@@ -99,6 +99,22 @@ The generated proof checks the rules on the whole trace, including across repeat
 
 The generated safety theorem covers every finite input trace of the model. It assumes the application supplies the correct grant and revocation events and delivers actions as modeled.
 
+### Check typed payloads and updates
+
+[The sensor example](tests/rules/sensor.go) keeps the highest reading since the last reset. It uses a named `uint8` type, three legal register values and four possible inputs.
+
+```go
+table, err := Sensor.Table()
+if err != nil {
+    return err
+}
+return table.Generate(ctx, "sensor-model", "sensor")
+```
+
+Declare a `gotable.DataChart[State, Event, Action, Level]`. List legal state/value pairs in `Configs` and legal event/payload pairs in `Inputs`. Each `Guarded` row compares the payload with the saved register. Use `Any`, `Equal`, `Different`, `Less`, `LessEqual`, `Greater` or `GreaterEqual`. Set `Refuse` for an explicit rejection. Accepted rows can keep the register, use `StorePayload` or assign a `SetValue` constant. The checker reports gaps, overlaps, unused guards and updates that leave the declared set.
+
+Lean checks unique classification, dispatch with ordered actions and closure of the invariant. The Go example checks all 12 pairs against an independent maximum calculation. `Value.Label()` gives the flattened label, such as `sampleV2`. This API enumerates one unsigned register and one payload per event. Validate external values before mapping them to the generated constructors. Cost grows with the product of the two domain sizes.
+
 ### Replay the shortest failing prefix
 
 When a safety property fails, use `errors.As` with `*gotable.Violation` to inspect the initial state, startup actions and labeled transitions. Call its `Replay` method on a fresh handler to compare the observed targets and action lists. The first failing property in declaration order wins. Breadth-first search breaks equal-length ties in event declaration order. A startup violation has an empty event list.
