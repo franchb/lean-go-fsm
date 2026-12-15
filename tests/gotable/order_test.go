@@ -93,3 +93,25 @@ func TestVacuousCheckout(t *testing.T) {
 		t.Fatal(trace)
 	}
 }
+
+func TestRefundOrder(t *testing.T) {
+	s, _ := m.Step(m.Initial(), m.EventSubmit())
+	paid, charge := m.Step(s, m.EventConfirmPayment())
+	if len(charge) != 1 || charge[0] != m.ActionCharge() {
+		t.Fatal(charge)
+	}
+	_, undo := m.Step(paid, m.EventCancel())
+	if len(undo) != 2 || undo[0] != m.ActionRelease() || undo[1] != m.ActionRefund() {
+		t.Fatal(undo)
+	}
+	for _, actions := range [][]k.Action{{k.Refund, k.Release}, {k.Charge, k.Release, k.Refund}} {
+		bad := k.Order
+		bad.Rows = append([]gotable.Row[k.State, k.Event, k.Action](nil), bad.Rows...)
+		bad.Rows[4].Actions = actions
+		_, err := bad.Check()
+		var v *gotable.Violation
+		if !errors.As(err, &v) || len(v.Trace) != 3 {
+			t.Fatal(actions, err)
+		}
+	}
+}

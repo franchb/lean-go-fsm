@@ -1,6 +1,9 @@
 package gotable
 
-import "testing"
+import (
+	"errors"
+	"testing"
+)
 
 func TestStrictlyEarlierAcceptedEvent(t *testing.T) {
 	type R = Row[string, string, string]
@@ -32,5 +35,41 @@ func TestDistinctMonitorVisits(t *testing.T) {
 	x.Rows = x.Rows[1:]
 	if _, err := x.Check(); err != nil {
 		t.Fatal("refused stop counted", err)
+	}
+}
+
+func TestActionOrdering(t *testing.T) {
+	type row = Row[string, string, string]
+	table := Table[string, string, string]{Name: "Refund", Initial: "s", States: []string{"s"}, Events: []string{"cancel"}, Actions: []string{"release", "refund"}, Rows: []row{{"s", "cancel", "s", []string{"release", "refund"}}}, Properties: []Property{ActionBefore("release", "refund")}}
+	if _, err := table.Check(); err != nil {
+		t.Fatal(err)
+	}
+	table.Rows[0].Actions = []string{"refund", "release"}
+	if _, err := table.Check(); err == nil {
+		t.Fatal("accepted reversed order")
+	}
+	table.Startup = []string{"release"}
+	if _, err := table.Check(); err != nil {
+		t.Fatal(err)
+	}
+	table.Startup = []string{"refund", "release"}
+	if _, err := table.Check(); err == nil {
+		t.Fatal("reversed startup allowed")
+	}
+	table.Startup = nil
+	table.Properties = []Property{AtMostOnce("refund")}
+	if _, err := table.Check(); err == nil {
+		t.Fatal("second visit was ignored")
+	}
+	table.Rows[0].Actions = []string{"refund", "refund"}
+	_, err := table.Check()
+	var v *Violation
+	if !errors.As(err, &v) || len(v.Trace) != 1 {
+		t.Fatal("within-batch duplicate missed", err)
+	}
+	table.Startup = []string{"refund", "refund"}
+	_, err = table.Check()
+	if !errors.As(err, &v) || len(v.Trace) != 0 {
+		t.Fatal(err)
 	}
 }

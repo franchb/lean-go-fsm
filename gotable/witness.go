@@ -27,7 +27,14 @@ type Violation struct {
 
 func (v *Violation) Error() string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "%s: %q violates rule for %q; shortest trace: %s", v.Rule.Kind, v.Rule.Action, v.Rule.Event, v.Initial)
+	fmt.Fprintf(&b, "%s failed for %q", v.Rule.Kind, v.Rule.Action)
+	if v.Rule.Event != "" {
+		fmt.Fprintf(&b, " with event %q", v.Rule.Event)
+	}
+	if v.Rule.Prior != "" {
+		fmt.Fprintf(&b, " after %q", v.Rule.Prior)
+	}
+	fmt.Fprintf(&b, ". Shortest trace starts at %s", v.Initial)
 	if len(v.Trace) == 0 {
 		fmt.Fprintf(&b, " (startup %q)", v.Startup)
 	}
