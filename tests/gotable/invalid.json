@@ -1,0 +1,15 @@
+{
+  "schema":"lean-go-fsm/go-table/v1",
+  "name":"EarlyDispatch",
+  "initial":"created",
+  "states":["created","awaiting","paid","shipped"],
+  "events":["submit","confirmPayment","ship"],
+  "actions":["dispatch"],
+  "rows":[
+    {"source":"created","event":"submit","target":"awaiting"},
+    {"source":"awaiting","event":"confirmPayment","target":"paid"},
+    {"source":"awaiting","event":"ship","target":"shipped","actions":["dispatch"]},
+    {"source":"paid","event":"ship","target":"shipped","actions":["dispatch"]}
+  ],
+  "properties":[{"kind":"requires-before","action":"dispatch","event":"confirmPayment"}]
+}

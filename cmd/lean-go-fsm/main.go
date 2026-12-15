@@ -18,6 +18,7 @@ import (
 
 const usage = `usage: lean-go-fsm gen <machine.lean> -o <dir>
        lean-go-fsm workflow <machine-dir> -o <adapter-dir>
+       lean-go-fsm counterexample <table.json|-> -o <diagnostic-dir>
        lean-go-fsm import-go <table.json|-> -o <model-dir>
        lean-go-fsm import-looplab <file.go> <factory> -o <model-dir>
        lean-go-fsm guard-fixtures <file.go> <factory>
@@ -30,7 +31,7 @@ const usage = `usage: lean-go-fsm gen <machine.lean> -o <dir>
 func main() {
 	args := os.Args[1:]
 	outputs := map[string]func(string, string) error{
-		"gen": generate, "workflow": generateWorkflow, "import-go": importGo,
+		"gen": generate, "workflow": generateWorkflow, "import-go": importGo, "counterexample": counterexample,
 	}
 	var err error
 	switch {

@@ -77,6 +77,19 @@ Only an accepted event in a strictly earlier dispatch counts. Startup has no pri
 
 `Compile` validates the table structure. `Check` also explores each property from startup. `Generate` and `import-go` reject a violation. For each passing property the generated Lean contract checks an inductive invariant on the extracted model for every finite event trace. The application is responsible for the meaning of payment confirmation and delivery of emitted actions.
 
+### Replay the shortest failing prefix
+
+When a safety property fails, use `errors.As` with `*gotable.Violation` to inspect the initial state, startup actions and labeled transitions. Call its `Replay` method on a fresh handler to compare the observed targets and action lists. The first failing property in declaration order wins. Breadth-first search breaks equal-length ties in event declaration order. A startup violation has an empty event list.
+
+For an independent check, write the declaration with `Table.Write` and run the diagnostic command on it. Keep the diagnostic project separate from deployable output.
+
+```sh
+lean-go-fsm counterexample tests/gotable/invalid.json -o diagnostic > trace.json
+lean-go-fsm gen diagnostic/source/GoEarlyDispatch.lean -o diagnostic-package
+```
+
+The first command writes JSON for the shortest failure and a Lean proof project. The second checks that the trace really violates the rule and every strictly shorter event stream satisfies it. The proof uses distance labels on control states paired with the remembered flag. This certificate establishes a violation. Normal generation still rejects the table.
+
 ## Declare a flat machine
 
 ```lean

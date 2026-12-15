@@ -13,3 +13,14 @@ export PATH="$work:$PATH"
 go generate .
 go vet ./...
 go test -race -count=1 -v ./...
+# A diagnostic proof is deliberately separate from normal generation.
+if lean-go-fsm import-go "$here/invalid.json" -o unsafe 2>failure.log; then
+  echo "accepted early dispatch"
+  exit 1
+fi
+test ! -e unsafe
+grep -F 'dispatch' failure.log
+lean-go-fsm counterexample "$here/invalid.json" -o diagnostic > witness.json
+grep -F '"event":"ship"' witness.json
+lean-go-fsm gen diagnostic/source/GoEarlyDispatch.lean -o diagnostic-package
+grep -F 'GoEarlyDispatchProofs.minimal' diagnostic-package/proof-evidence.json

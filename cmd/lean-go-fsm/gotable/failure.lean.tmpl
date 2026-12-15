@@ -1,0 +1,50 @@
+{{define "failure-contract"}}
+def failedRule : Rule := {{template "rule" .Failure.Rule}}
+def witness : List Event := [{{range $i,$r := .Failure.Trace}}{{if $i}}, {{end}}.{{ctor $r.Event}}{{end}}]
+
+def holds (events : List Event) : Prop :=
+  allows failedRule false startResult.actions.toList = true ∧
+  respects failedRule initialState false events
+
+/-- The reported sequence reproduces the expected states and action lists
+and violates the specified property from startup. -/
+def fails : Prop :=
+  actualTrace initialState witness = [{{range $i,$r := .Failure.Trace}}{{if $i}}, {{end}}
+    (true, {{quote $r.Target}}, [{{range $j,$a := $r.Actions}}{{if $j}}, {{end}}{{quote $a}}{{end}}]){{end}}] ∧
+  ¬holds witness
+
+/-- Every strictly shorter sequence is safe, even with refused events. -/
+def shortest : Prop := ∀ events : List Event, events.length < witness.length → holds events
+
+{{end}}
+{{define "failure-proofs"}}
+private def distance (s : State) (seen : Bool) : Nat :=
+  (([{{range $i,$v := .Failure.Distances}}{{if $i}}, {{end}}
+    ((.{{ctor $v.State}}, {{$v.Seen}}), {{$v.Depth}}){{end}}] : List ((State × Bool) × Nat)).lookup (s, seen)).getD witness.length
+
+theorem violation : fails := by
+  unfold fails holds
+  simp only [witness, respects]
+  decide +kernel
+
+theorem minimal : shortest := by
+  have start : distance initialState false = 0 ∧
+      (0 < witness.length → allows failedRule false startResult.actions.toList = true) := by
+    decide +kernel
+  have closed : ∀ s seen e, distance s seen + 1 < witness.length →
+      allows failedRule seen (stepResult s e).actions.toList = true ∧
+      distance (stepResult s e).state (remember failedRule seen s e) ≤ distance s seen + 1 := by
+    intro s seen e
+    cases s <;> cases seen <;> cases e <;> decide +kernel
+  have go (s : State) (seen : Bool) (es : List Event)
+      (h : distance s seen + es.length < witness.length) : respects failedRule s seen es := by
+    induction es generalizing s seen with
+    | nil => trivial
+    | cons e rest ih =>
+      simp only [List.length_cons] at h
+      obtain ⟨ok, d⟩ := closed s seen e (by omega)
+      exact ⟨ok, ih _ _ (by omega)⟩
+  intro es shorter
+  exact ⟨start.2 (by omega), go _ _ es (by rw [start.1]; omega)⟩
+
+{{end}}
