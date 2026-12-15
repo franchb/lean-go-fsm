@@ -12,6 +12,11 @@ var goTableTemplates = template.Must(template.New("gotable").Funcs(template.Func
 	"ctor": statelessConstructor, "quote": leanString,
 }).ParseFS(importFiles, "gotable/*.tmpl"))
 
+type checkedTable struct {
+	gotable.Table[string, string, string]
+	Safety []gotable.Certificate
+}
+
 func importGo(path, dest string) error {
 	var src io.Reader = os.Stdin
 	if path != "-" {
@@ -26,5 +31,9 @@ func importGo(path, dest string) error {
 	if err != nil {
 		return err
 	}
-	return writeImport(dest, t.Module(), goTableTemplates, t)
+	certs, err := t.Check()
+	if err != nil {
+		return err
+	}
+	return writeImport(dest, t.Module(), goTableTemplates, checkedTable{t, certs})
 }

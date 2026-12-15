@@ -32,7 +32,7 @@ func (t Table[S, E, A]) Write(w io.Writer) error {
 	if _, err := t.Compile(); err != nil {
 		return err
 	}
-	d := document{Schema: schema, Table: Table[string, string, string]{Name: t.Name, States: names(t.States), Events: names(t.Events), Actions: names(t.Actions), Initial: string(t.Initial), Startup: names(t.Startup)}}
+	d := document{Schema: schema, Table: Table[string, string, string]{Name: t.Name, States: names(t.States), Events: names(t.Events), Actions: names(t.Actions), Initial: string(t.Initial), Startup: names(t.Startup), Properties: t.Properties}}
 	for _, r := range t.Rows {
 		d.Rows = append(d.Rows, Row[string, string, string]{string(r.Source), string(r.Event), string(r.Target), names(r.Actions)})
 	}
@@ -62,6 +62,9 @@ func (t Table[S, E, A]) Module() string { return "Go" + t.Name }
 // Generate invokes lean-go-fsm on PATH. Existing outputs must be identical.
 // Keep the handwritten declaration and generator outside the output trees.
 func (t Table[S, E, A]) Generate(ctx context.Context, modelDir, packageDir string) error {
+	if _, err := t.Check(); err != nil {
+		return err
+	}
 	var b bytes.Buffer
 	if err := t.Write(&b); err != nil {
 		return err

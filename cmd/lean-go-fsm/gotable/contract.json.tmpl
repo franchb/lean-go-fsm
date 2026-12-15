@@ -8,6 +8,7 @@
     {"theorem": "{{.Module}}Proofs.uniqueKeys", "expected": "{{.Module}}Contract.deterministic"},
     {"theorem": "{{.Module}}Proofs.initialActions", "expected": "{{.Module}}Contract.startup"},
     {"theorem": "{{.Module}}Proofs.allPairs", "expected": "{{.Module}}Contract.agreement"},
-    {"theorem": "{{.Module}}Proofs.allTraces", "expected": "{{.Module}}Contract.traces"}
+    {"theorem": "{{.Module}}Proofs.allTraces", "expected": "{{.Module}}Contract.traces"}{{range $i,$c := .Safety}},
+    {"theorem": "{{$.Module}}Proofs.safe{{$i}}", "expected": "{{$.Module}}Contract.property{{$i}}"}{{end}}
   ]
 }

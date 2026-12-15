@@ -6,7 +6,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 export GOWORK=off
 (cd "$root" && go build -o "$work/lean-go-fsm" ./cmd/lean-go-fsm)
-cp -R "$here"/{go.mod,kiosk.go,kiosk_test.go,cmd} "$work/"
+cp -R "$here"/{go.mod,*.go,cmd} "$work/"
 cd "$work"
 go mod edit -replace "github.com/franchb/lean-go-fsm=$root"
 export PATH="$work:$PATH"
