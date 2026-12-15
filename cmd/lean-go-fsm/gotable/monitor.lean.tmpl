@@ -1,0 +1,69 @@
+{{define "monitor-contract"}}
+structure Sample where
+  input : Event
+  handled : Bool
+  target : State
+  outputs : List Action
+
+abbrev Saved := State × Bool
+
+def conforms (s : State) (o : Sample) : Prop :=
+  o.handled = enabled s o.input ∧ o.target = (stepResult s o.input).state ∧
+    o.outputs = (stepResult s o.input).actions.toList
+
+instance (s : State) (o : Sample) : Decidable (conforms s o) := by
+  unfold conforms
+  infer_instance
+
+def monitor (p : Rule) (c : Saved) : List Sample → Option Saved
+  | [] => some c
+  | o :: os =>
+    if conforms c.1 o ∧ allows p (beforeStep p c.2 c.1 o.input) o.outputs = true then
+      monitor p (o.target, remember p c.2 c.1 o.input) os
+    else none
+
+def accurate (s : State) : List Sample → Prop
+  | [] => True
+  | o :: os => conforms s o ∧ accurate (stepResult s o.input).state os
+
+/-- For any rule and saved flag, a successful verdict is equivalent to
+matching the model and respecting the rule on the whole continuation. -/
+def verdict : Prop := ∀ p c os,
+  (monitor p c os).isSome = true ↔
+    accurate c.1 os ∧ respects p c.1 c.2 (os.map Sample.input)
+
+/-- Replay from a successful prefix gives exactly the uninterrupted
+verdict and saved state, even for a failing suffix. -/
+def resumeVerdict : Prop := ∀ p c xs ys,
+  monitor p c (xs ++ ys) = (monitor p c xs).bind (fun saved => monitor p saved ys)
+
+{{end}}
+{{define "monitor-proofs"}}
+theorem monitorVerdict : verdict := by
+  intro p c os
+  induction os generalizing c with
+  | nil => simp [monitor, accurate, respects]
+  | cons o os ih =>
+    simp only [monitor, accurate, List.map_cons, respects]
+    split
+    · rename_i h
+      rw [ih, h.1.2.1]
+      have allowed := h.2
+      rw [h.1.2.2] at allowed
+      simp only [h.1, allowed, true_and]
+    · rename_i h
+      simp only [Option.isSome_none, Bool.false_eq_true, false_iff]
+      rintro ⟨⟨matched, _⟩, allowed, _⟩
+      exact h ⟨matched, by rw [matched.2.2]; exact allowed⟩
+
+theorem resumeMonitor : resumeVerdict := by
+  intro p c xs ys
+  induction xs generalizing c with
+  | nil => rfl
+  | cons o os ih =>
+    simp only [List.cons_append, monitor]
+    split
+    · exact ih _
+    · rfl
+
+{{end}}

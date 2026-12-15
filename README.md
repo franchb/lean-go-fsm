@@ -137,6 +137,29 @@ Every region sees the same event and pre-dispatch configuration. The first enabl
 
 The generated Lean contract checks dispatch against the regional resolver, the completion count and final-state absorption. The Go test also compares the shared-worker case with a conflict-free broadcast. The API models synchronous dispatch. The application owns goroutines and effects. Use at most 256 combined configurations.
 
+### Monitor a running handler
+
+Call `Orders.WriteMonitor(w, "audit")` during generation, where `w` writes a Go file in package `audit`. Use the same declaration for `Generate`. [The generator](tests/rules/cmd/generate/main.go) and [the external test](tests/rules/monitor_test.go) show live monitoring, replay, recovery and deliberate violations.
+
+```go
+m, err := audit.NewMonitor("awaiting", nil)
+if err != nil {
+    return err
+}
+if err := m.Observe(gotable.Observation{
+    Event: "confirmPayment", Handled: true, State: "ready",
+}); err != nil {
+    return err
+}
+checkpoint, err := m.Checkpoint()
+```
+
+Supply the handler's actual startup and each observed result in order, including refused commands. Use the declaration's original labels. `Observe` checks the handled bit, target, ordered action list and safety properties. A failed observation leaves the last good checkpoint intact. `Replay` stops at the first failure. Use `errors.Is` with `gotable.ErrProperty`, `gotable.ErrDiverged` or `gotable.ErrCheckpoint`.
+
+Persist the checkpoint with the application's state and stream position. Resume with `audit.ResumeMonitor(checkpoint)` and feed only the remaining observations. Use one serialized stream per monitor and trusted storage. A checksum detects accidental damage. The declaration digest and per-rule reachability checks reject incompatible snapshots. They cannot authenticate data or detect rollback.
+
+The generated Lean claims cover each rule's verdict on a sequence of observations and continuation from the saved control and flag. Go tests cover the wrapper, encoding and recovery. At least one safety rule is required. Progress obligations remain model checks. A monitor cannot detect an unreported event or ensure delivery of an external effect.
+
 ### Replay the shortest failing prefix
 
 When a safety property fails, use `errors.As` with `*gotable.Violation` to inspect the initial state, startup actions and labeled transitions. Call its `Replay` method on a fresh handler to compare the observed targets and action lists. The first failing property in declaration order wins. Breadth-first search breaks equal-length ties in event declaration order. A startup violation has an empty event list.
@@ -643,7 +666,7 @@ Lean proves that prepare keeps the source and emits only the approval request. W
 
 ## Generate and verify
 
-Install the CLI with `go install github.com/franchb/lean-go-fsm/cmd/lean-go-fsm@v0.1.0-alpha.31`. Generation requires Go 1.27.4 and Lean/Lake 4.36.0. The Go module pins the extractor to release `v0.1.0-alpha.20`. The generated packages use only Go and the standard library.
+Install the CLI with `go install github.com/franchb/lean-go-fsm/cmd/lean-go-fsm@v0.1.0-alpha.32`. Generation requires Go 1.27.4 and Lean/Lake 4.36.0. The Go module pins the extractor to release `v0.1.0-alpha.20`. The generated packages use only Go and the standard library.
 
 ```sh
 lake build
