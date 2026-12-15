@@ -6,6 +6,13 @@ notes and links to them. Generated packages, IR, validation reports and proof
 evidence are tied to the version that produced them; pair the CLI and examples
 from the same tag or commit.
 
+## v0.1.0-alpha.30 (2026-12-15)
+
+Go developers can now declare typed finite state machines in Go, generate Lean proof projects and test real handlers against typed fixtures. [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.30)
+
+- [Roadmap #151](https://github.com/franchb/lean-go-fsm/issues/151) adds typed conformance, workflow adapters, guard boundaries, typed restart and race tests, finite payload-aware diff, Stateless lifecycle notifications and Go declarations.
+- Use keyed literals for typed adapters. Finite comparisons apply only to the supplied domain. See [Go-native generation](README.md#start-from-a-typed-go-table) and [typed testing](README.md#reuse-the-sdk-with-typed-handlers).
+
 ## v0.1.0-alpha.29 (2026-12-14)
 
 Go workflows can now keep overdue timers moving under continuous traffic, bound command retries and safely compact or seal long-running instances. [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.29)

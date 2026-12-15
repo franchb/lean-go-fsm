@@ -16,7 +16,7 @@ import (
 	"github.com/franchb/lean-go-fsm/internal/stateless"
 )
 
-//go:embed looplab/*.tmpl stateless/*.tmpl
+//go:embed looplab/*.tmpl stateless/*.tmpl gotable/*.tmpl
 var importFiles embed.FS
 
 var looplabTemplates = template.Must(template.New("looplab").Funcs(template.FuncMap{

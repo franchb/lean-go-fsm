@@ -1,0 +1,27 @@
+import {{.Module}}Contract
+
+namespace {{.Module}}Proofs
+open {{.Module}} {{.Module}}Contract
+
+theorem uniqueKeys : deterministic := by
+  unfold deterministic
+  decide +kernel
+
+theorem initialActions : startup := by
+  unfold startup
+  decide +kernel
+
+theorem allPairs : agreement := by
+  intro s e
+  cases s <;> cases e <;> decide +kernel
+
+theorem allTraces : traces := by
+  intro s events
+  induction events generalizing s with
+  | nil => rfl
+  | cons e rest ih =>
+    have target : label (stepResult s e).state = (expected (label s) e).2.1 :=
+      congrArg (fun x : Observation => x.2.1) (allPairs s e)
+    simp only [actualTrace,referenceTrace,allPairs s e,ih,target]
+
+end {{.Module}}Proofs

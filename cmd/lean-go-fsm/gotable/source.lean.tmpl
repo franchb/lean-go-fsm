@@ -1,0 +1,15 @@
+import LeanGoFsm.Specialize
+
+open LeanGoFsm
+
+private def table : FlatTable where
+  states := [{{range $i,$v := .States}}{{if $i}}, {{end}}"{{ctor $v}}"{{end}}]
+  events := [{{range $i,$v := .Events}}{{if $i}}, {{end}}"{{ctor $v}}"{{end}}]
+  actions := [{{if .Actions}}{{range $i,$v := .Actions}}{{if $i}}, {{end}}"{{ctor $v}}"{{end}}{{else}}"NoAction"{{end}}]
+  initial := "{{ctor .Initial}}"
+  startup := [{{range $i,$v := .Startup}}{{if $i}}, {{end}}"{{ctor $v}}"{{end}}]
+  rows := [{{range $i,$r := .Rows}}{{if $i}},{{end}}
+    ⟨"{{ctor $r.Source}}", "{{ctor $r.Event}}", "{{ctor $r.Target}}",
+      [{{range $j,$v := $r.Actions}}{{if $j}}, {{end}}"{{ctor $v}}"{{end}}]⟩{{end}}]
+
+specialize_fsm {{.Module}} from table

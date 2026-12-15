@@ -1,0 +1,57 @@
+import {{.Module}}
+
+namespace {{.Module}}Contract
+open {{.Module}}
+
+/-- The original table with Go labels, independent of generated constructors. -/
+def rows : List ((String × String) × (String × List String)) := [{{range $i,$r := .Rows}}{{if $i}},{{end}}
+  (({{quote $r.Source}}, {{quote $r.Event}}), ({{quote $r.Target}},
+    [{{range $j,$v := $r.Actions}}{{if $j}}, {{end}}{{quote $v}}{{end}}])){{end}}]
+
+def label : State → String
+{{- range .States}}
+  | .{{ctor .}} => {{quote .}}{{end}}
+
+def event : Event → String
+{{- range .Events}}
+  | .{{ctor .}} => {{quote .}}{{end}}
+
+def action : Action → String
+{{- range .Actions}}
+  | .{{ctor .}} => {{quote .}}{{else}}
+  | .NoAction => ""{{end}}
+
+/-- No two declarations can compete for the same source and event. -/
+def deterministic : Prop := (rows.map Prod.fst).Nodup
+
+/-- Initialization chooses the declared state and emits exactly the ordered startup list. -/
+def startup : Prop :=
+  label initialState = {{quote .Initial}} ∧ startResult.state = initialState ∧
+  startResult.actions.toList.map action = [{{range $i,$v := .Startup}}{{if $i}}, {{end}}{{quote $v}}{{end}}]
+
+abbrev Observation := Bool × String × List String
+
+def expected (s : String) (e : Event) : Observation :=
+  match rows.lookup (s, event e) with
+  | none => (false,s,[])
+  | some (target,actions) => (true,target,actions)
+
+def observed (s : State) (e : Event) : Observation :=
+  let result := stepResult s e
+  (enabled s e, label result.state, result.actions.toList.map action)
+
+/-- Explicit silent loops are handled. Missing rows decline without effects. -/
+def agreement : Prop := ∀ s e, observed s e = expected (label s) e
+
+def actualTrace (s : State) : List Event → List Observation
+  | [] => []
+  | e :: rest => observed s e :: actualTrace (stepResult s e).state rest
+
+def referenceTrace (s : String) : List Event → List Observation
+  | [] => []
+  | e :: rest => expected s e :: referenceTrace (expected s e).2.1 rest
+
+/-- Every event sequence preserves all intermediate observations. -/
+def traces : Prop := ∀ s events, actualTrace s events = referenceTrace (label s) events
+
+end {{.Module}}Contract
