@@ -1,10 +1,10 @@
 {{define "rule"}}⟨{{template "policy" .}}, {{if .Reset}}some .{{ctor .Reset}}{{else}}none{{end}}⟩{{end}}
-{{define "policy"}}{{if eq .Kind "action-before"}}.actionBefore .{{ctor .Prior}} .{{ctor .Action}}{{else if eq .Kind "at-most-once"}}.atMostOnce .{{ctor .Action}}{{else}}.{{if eq .Kind "requires-before"}}requiresBefore{{else}}neverAfter{{end}} .{{ctor .Action}} .{{ctor .Event}}{{end}}{{end}}
+{{define "policy"}}{{if eq .Kind "consumes"}}.consumes .{{ctor .Action}} .{{ctor .Event}} .{{ctor .Revoke}}{{else if eq .Kind "action-before"}}.actionBefore .{{ctor .Prior}} .{{ctor .Action}}{{else if eq .Kind "at-most-once"}}.atMostOnce .{{ctor .Action}}{{else}}.{{if eq .Kind "requires-before"}}requiresBefore{{else}}neverAfter{{end}} .{{ctor .Action}} .{{ctor .Event}}{{end}}{{end}}
 {{define "safety-contract"}}
 inductive Policy where
   | requiresBefore (protectedAction : Action) (earlier : Event)
   | neverAfter (protectedAction : Action) (earlier : Event)
-
+  | consumes (protectedAction : Action) (grant revoke : Event)
   | actionBefore (prior later : Action)
   | atMostOnce (a : Action)
 
@@ -14,13 +14,17 @@ structure Rule where
 
 /-- A refused boundary does not start a new cycle. -/
 def beforeStep (p : Rule) (seen : Bool) (s : State) (e : Event) : Bool :=
-  if enabled s e && p.reset == some e then false else seen
+  if !enabled s e then seen else
+  if p.reset == some e then false else
+  match p.policy with
+  | .consumes _ _ revoke => seen && e != revoke
+  | _ => seen
 
 def allows (p : Rule) (seen : Bool) (actions : List Action) : Bool :=
   match p.policy with
   | .requiresBefore a _ => seen || !actions.contains a
   | .neverAfter a _ => !seen || !actions.contains a
-
+  | .consumes a _ _ => decide (actions.count a ≤ if seen then 1 else 0)
   | .actionBefore prior later =>
     seen || !actions.contains later || (actions.takeWhile (· != later)).contains prior
   | .atMostOnce a => decide (actions.count a + (if seen then 1 else 0) ≤ 1)
@@ -35,6 +39,8 @@ def atStart (p : Rule) := markActions p false startResult.actions.toList
 def remember (p : Rule) (seen : Bool) (s : State) (e : Event) : Bool :=
   let seen := beforeStep p seen s e
   match p.policy with
+  | .consumes a grant _ =>
+    (enabled s e && e == grant) || (seen && !(stepResult s e).actions.toList.contains a)
   | .requiresBefore _ prior | .neverAfter _ prior =>
     seen || (enabled s e && e == prior)
   | _ => markActions p seen (stepResult s e).actions.toList

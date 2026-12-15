@@ -12,6 +12,7 @@ type Property struct {
 	Action string     `json:"action"`
 	Event  string     `json:"event,omitempty"`
 	Prior  string     `json:"prior,omitempty"`
+	Revoke string     `json:"revoke,omitempty"`
 	Reset  string     `json:"reset,omitempty"`
 	Rules  []Property `json:"rules,omitempty"`
 }
@@ -33,7 +34,7 @@ func expandRules(input []Property) ([]Property, error) {
 			out = append(out, p)
 			continue
 		}
-		if p.Reset == "" || len(p.Rules) == 0 || p.Event != "" || p.Action != "" || p.Prior != "" {
+		if p.Reset == "" || len(p.Rules) == 0 || p.Event != "" || p.Action != "" || p.Prior != "" || p.Revoke != "" {
 			return nil, fmt.Errorf("invalid cycle declaration")
 		}
 		for _, rule := range p.Rules {
@@ -45,6 +46,12 @@ func expandRules(input []Property) ([]Property, error) {
 		}
 	}
 	return out, nil
+}
+
+// Consumes permits one action after an accepted grant. Repeated grants
+// replace the permission. Revocation takes effect before its own actions.
+func Consumes[A, E ~string](action A, grant, revoke E) Property {
+	return Property{Kind: "consumes", Action: string(action), Event: string(grant), Revoke: string(revoke)}
 }
 
 // RequiresBefore allows action only after a strictly earlier accepted event.
@@ -89,7 +96,15 @@ func (t Table[S, E, A]) validateRule(p Property) error {
 	if !slices.Contains(t.Actions, A(p.Action)) {
 		return fmt.Errorf("unknown protected action %q", p.Action)
 	}
+	if p.Kind != "consumes" && p.Revoke != "" {
+		return fmt.Errorf("unexpected revoke event %q", p.Revoke)
+	}
 	switch p.Kind {
+	case "consumes":
+		if p.Revoke == p.Event || !slices.Contains(t.Events, E(p.Revoke)) {
+			return fmt.Errorf("invalid revoke event %q", p.Revoke)
+		}
+		fallthrough
 	case "requires-before", "never-after":
 		if p.Prior != "" || !slices.Contains(t.Events, E(p.Event)) {
 			return fmt.Errorf("invalid prerequisite event %q", p.Event)
@@ -113,6 +128,9 @@ func advance[A ~string](p Property, seen bool, event string, actions []A) (bool,
 	if p.Reset != "" && event == p.Reset {
 		seen = false
 	}
+	if p.Kind == "consumes" {
+		return spend(p, seen, event, actions)
+	}
 	for _, a := range actions {
 		if string(a) == p.Action {
 			need := p.Kind == "requires-before" || p.Kind == "action-before"
@@ -128,6 +146,22 @@ func advance[A ~string](p Property, seen bool, event string, actions []A) (bool,
 		}
 	}
 	return seen || (event != "" && event == p.Event), true
+}
+
+func spend[A ~string](p Property, available bool, event string, actions []A) (bool, bool) {
+	if event == p.Revoke {
+		available = false
+	}
+	for _, a := range actions {
+		if string(a) != p.Action {
+			continue
+		}
+		if !available {
+			return false, false
+		}
+		available = false
+	}
+	return available || event == p.Event, true
 }
 
 // Check explores the finite product of the machine and each monitor.

@@ -93,6 +93,12 @@ Startup opens the first cycle. An accepted `NewOrder` resets the enclosed rules 
 
 The generated proof checks the rules on the whole trace, including across repeated visits to the same state. JSON restoration recovers the flattened control and chart history. An application that independently monitors observed events also needs its rule memory.
 
+### Spend a permission once
+
+`gotable.Consumes(Dispatch, ConfirmPayment, Cancel)` gives each payment one shipment. A handled grant makes a single permission available **after** its actions. Another grant replaces an unspent permission. Revocation clears the permission **before** its actions. Each protected emission spends one, even within the same batch. Startup has no grant. Refused events have no effect. Wrap this rule in `PerCycle` to clear any unused permission at the boundary.
+
+The generated safety theorem covers every finite input trace of the model. It assumes the application supplies the correct grant and revocation events and delivers actions as modeled.
+
 ### Replay the shortest failing prefix
 
 When a safety property fails, use `errors.As` with `*gotable.Violation` to inspect the initial state, startup actions and labeled transitions. Call its `Replay` method on a fresh handler to compare the observed targets and action lists. The first failing property in declaration order wins. Breadth-first search breaks equal-length ties in event declaration order. A startup violation has an empty event list.
