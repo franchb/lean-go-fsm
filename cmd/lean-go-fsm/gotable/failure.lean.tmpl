@@ -32,7 +32,7 @@ theorem minimal : shortest := by
       (0 < witness.length → allows failedRule false startResult.actions.toList = true) := by
     decide +kernel
   have closed : ∀ s seen e, distance s seen + 1 < witness.length →
-      allows failedRule seen (stepResult s e).actions.toList = true ∧
+      allows failedRule (beforeStep failedRule seen s e) (stepResult s e).actions.toList = true ∧
       distance (stepResult s e).state (remember failedRule seen s e) ≤ distance s seen + 1 := by
     intro s seen e
     cases s <;> cases seen <;> cases e <;> decide +kernel

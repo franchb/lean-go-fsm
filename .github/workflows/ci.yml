@@ -142,8 +142,19 @@ jobs:
           done
           UPLOAD_ORACLE="$PWD/.lake/build/bin/uploadOracle" go test -count=1 -run '^$' -fuzz '^FuzzStep$' -fuzztime=10s ./examples/upload
 
+  go-rules:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-fsm
+      - run: lake build
+      - run: bash tests/rules/verify.sh
+
   verify:
-    needs: [model-tests, upgrades, generated]
+    needs: [model-tests, upgrades, generated, go-rules]
     if: always()
     runs-on: ubuntu-24.04
     steps:
@@ -151,5 +162,6 @@ jobs:
         env:
           MODEL_TESTS: ${{ needs['model-tests'].result }}
           UPGRADES: ${{ needs.upgrades.result }}
+          GO_RULES: ${{ needs['go-rules'].result }}
           GENERATED: ${{ needs.generated.result }}
-        run: test "$MODEL_TESTS" = success && test "$UPGRADES" = success && test "$GENERATED" = success
+        run: test "$MODEL_TESTS" = success && test "$UPGRADES" = success && test "$GENERATED" = success && test "$GO_RULES" = success

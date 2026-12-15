@@ -99,7 +99,14 @@ func (t Table[S, E, A]) coverage(m *Machine[S, E, A]) (CoverageReport, error) {
 		}
 	}
 	r := CoverageReport{reportPaths(t.States, states), reportPaths(t.Events, events), reportPaths(t.Actions, actions), []Gap{}}
-	for i, p := range t.Properties {
+	rules, err := expandRules(t.Properties)
+	if err != nil {
+		return CoverageReport{}, err
+	}
+	for i, p := range rules {
+		if _, ok := events[p.Reset]; p.Reset != "" && !ok {
+			r.Vacuous = append(r.Vacuous, Gap{i, "boundary", p.Reset})
+		}
 		if err := t.validateRule(p); err != nil {
 			return CoverageReport{}, err
 		}

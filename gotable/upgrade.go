@@ -100,9 +100,16 @@ func Upgrade[S, E, A ~string](old, next Table[S, E, A]) (Table[S, E, A], error) 
 	if err := behavior(old, next, before, after); err != nil {
 		return zero, err
 	}
-	props := slices.Clone(old.Properties)
-	for _, p := range next.Properties {
-		if !slices.Contains(props, p) {
+	props, err := expandRules(old.Properties)
+	if err != nil {
+		return zero, err
+	}
+	rules, err := expandRules(next.Properties)
+	if err != nil {
+		return zero, err
+	}
+	for _, p := range rules {
+		if !slices.ContainsFunc(props, func(q Property) bool { return reflect.DeepEqual(p, q) }) {
 			props = append(props, p)
 		}
 	}
