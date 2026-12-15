@@ -23,5 +23,5 @@ var Transfer = gotable.Chart[State, Event, Action]{
 		{Source: "live", Event: "cancel", Target: "cancelled"},
 		{Source: "waiting", Event: "cancel", Stay: true},
 	},
-	Properties: []gotable.Property{gotable.ActionBefore(Action("start"), Action("arm"))},
+	Properties: []gotable.Property{gotable.ActionBefore(Action("start"), Action("arm")), gotable.PerCycle(Event("resume"), gotable.AtMostOnce(Action("arm")))},
 }

@@ -8,10 +8,43 @@ import (
 // Property describes an invariant over the entire lifetime of one machine.
 // Use the constructors to bind named Go event and action constants.
 type Property struct {
-	Kind   string `json:"kind"`
-	Action string `json:"action"`
-	Event  string `json:"event,omitempty"`
-	Prior  string `json:"prior,omitempty"`
+	Kind   string     `json:"kind"`
+	Action string     `json:"action"`
+	Event  string     `json:"event,omitempty"`
+	Prior  string     `json:"prior,omitempty"`
+	Reset  string     `json:"reset,omitempty"`
+	Rules  []Property `json:"rules,omitempty"`
+}
+
+// PerCycle starts the enclosed rules afresh before the actions of each
+// accepted boundary. Unhandled events do not change the cycle.
+func PerCycle[E ~string](boundary E, rules ...Property) Property {
+	return Property{Kind: "per-cycle", Reset: string(boundary), Rules: slices.Clone(rules)}
+}
+
+// Each elementary rule has its own independent monitor and proof.
+func expandRules(input []Property) ([]Property, error) {
+	var out []Property
+	for _, p := range input {
+		if p.Kind != "per-cycle" {
+			if len(p.Rules) > 0 {
+				return nil, fmt.Errorf("unexpected nested rules for %q", p.Kind)
+			}
+			out = append(out, p)
+			continue
+		}
+		if p.Reset == "" || len(p.Rules) == 0 || p.Event != "" || p.Action != "" || p.Prior != "" {
+			return nil, fmt.Errorf("invalid cycle declaration")
+		}
+		for _, rule := range p.Rules {
+			if rule.Reset != "" || rule.Kind == "per-cycle" || len(rule.Rules) != 0 {
+				return nil, fmt.Errorf("nested property scopes are not supported")
+			}
+			rule.Reset = p.Reset
+			out = append(out, rule)
+		}
+	}
+	return out, nil
 }
 
 // RequiresBefore allows action only after a strictly earlier accepted event.
@@ -50,6 +83,9 @@ type Certificate struct {
 }
 
 func (t Table[S, E, A]) validateRule(p Property) error {
+	if p.Reset != "" && !slices.Contains(t.Events, E(p.Reset)) {
+		return fmt.Errorf("unknown cycle event %q", p.Reset)
+	}
 	if !slices.Contains(t.Actions, A(p.Action)) {
 		return fmt.Errorf("unknown protected action %q", p.Action)
 	}
@@ -74,6 +110,9 @@ func (t Table[S, E, A]) validateRule(p Property) error {
 
 // Observe actions before marking an accepted event. Startup has no event.
 func advance[A ~string](p Property, seen bool, event string, actions []A) (bool, bool) {
+	if p.Reset != "" && event == p.Reset {
+		seen = false
+	}
 	for _, a := range actions {
 		if string(a) == p.Action {
 			need := p.Kind == "requires-before" || p.Kind == "action-before"
@@ -99,8 +138,12 @@ func (t Table[S, E, A]) Check() ([]Certificate, error) {
 	if err != nil {
 		return nil, err
 	}
+	rules, err := expandRules(t.Properties)
+	if err != nil {
+		return nil, err
+	}
 	var result []Certificate
-	for i, p := range t.Properties {
+	for i, p := range rules {
 		if err := t.validateRule(p); err != nil {
 			return nil, fmt.Errorf("property %d: %w", i, err)
 		}

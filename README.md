@@ -77,6 +77,22 @@ Only an accepted event in a strictly earlier dispatch counts. Startup has no pri
 
 `Compile` validates the table structure. `Check` also explores each property from startup. `Generate` and `import-go` reject a violation. For each passing property the generated Lean contract checks an inductive invariant on the extracted model for every finite event trace. The application is responsible for the meaning of payment confirmation and delivery of emitted actions.
 
+### Scope safety rules to a cycle
+
+[Repeated orders](tests/rules/orders.go) use a fresh set of rules for every accepted boundary.
+
+```go
+gotable.PerCycle(NewOrder,
+    gotable.RequiresBefore(Dispatch, ConfirmPayment),
+    gotable.AtMostOnce(Dispatch),
+    gotable.NeverAfter(Dispatch, Cancel),
+)
+```
+
+Startup opens the first cycle. An accepted `NewOrder` resets the enclosed rules **before** the boundary's actions. A refused boundary leaves their memory intact. The boundary itself can count as a prerequisite only for future dispatches. Other rules keep their lifetime scope. Nested scopes are rejected. Coverage reports and proof indexes refer to individual rules in declaration order. Use keyed literals for `Property` and compare fields individually because a group contains a slice.
+
+The generated proof checks the rules on the whole trace, including across repeated visits to the same state. JSON restoration recovers the flattened control and chart history. An application that independently monitors observed events also needs its rule memory.
+
 ### Replay the shortest failing prefix
 
 When a safety property fails, use `errors.As` with `*gotable.Violation` to inspect the initial state, startup actions and labeled transitions. Call its `Replay` method on a fresh handler to compare the observed targets and action lists. The first failing property in declaration order wins. Breadth-first search breaks equal-length ties in event declaration order. A startup violation has an empty event list.

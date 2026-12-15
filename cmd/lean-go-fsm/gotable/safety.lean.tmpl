@@ -1,14 +1,23 @@
-{{define "rule"}}{{if eq .Kind "action-before"}}.actionBefore .{{ctor .Prior}} .{{ctor .Action}}{{else if eq .Kind "at-most-once"}}.atMostOnce .{{ctor .Action}}{{else}}.{{if eq .Kind "requires-before"}}requiresBefore{{else}}neverAfter{{end}} .{{ctor .Action}} .{{ctor .Event}}{{end}}{{end}}
+{{define "rule"}}⟨{{template "policy" .}}, {{if .Reset}}some .{{ctor .Reset}}{{else}}none{{end}}⟩{{end}}
+{{define "policy"}}{{if eq .Kind "action-before"}}.actionBefore .{{ctor .Prior}} .{{ctor .Action}}{{else if eq .Kind "at-most-once"}}.atMostOnce .{{ctor .Action}}{{else}}.{{if eq .Kind "requires-before"}}requiresBefore{{else}}neverAfter{{end}} .{{ctor .Action}} .{{ctor .Event}}{{end}}{{end}}
 {{define "safety-contract"}}
-inductive Rule where
+inductive Policy where
   | requiresBefore (protectedAction : Action) (earlier : Event)
   | neverAfter (protectedAction : Action) (earlier : Event)
 
   | actionBefore (prior later : Action)
   | atMostOnce (a : Action)
 
+structure Rule where
+  policy : Policy
+  reset : Option Event
+
+/-- A refused boundary does not start a new cycle. -/
+def beforeStep (p : Rule) (seen : Bool) (s : State) (e : Event) : Bool :=
+  if enabled s e && p.reset == some e then false else seen
+
 def allows (p : Rule) (seen : Bool) (actions : List Action) : Bool :=
-  match p with
+  match p.policy with
   | .requiresBefore a _ => seen || !actions.contains a
   | .neverAfter a _ => !seen || !actions.contains a
 
@@ -17,14 +26,15 @@ def allows (p : Rule) (seen : Bool) (actions : List Action) : Bool :=
   | .atMostOnce a => decide (actions.count a + (if seen then 1 else 0) ≤ 1)
 
 def markActions (p : Rule) (seen : Bool) (actions : List Action) : Bool :=
-  match p with
+  match p.policy with
   | .actionBefore prior _ | .atMostOnce prior => seen || actions.contains prior
   | _ => seen
 
 def atStart (p : Rule) := markActions p false startResult.actions.toList
 
 def remember (p : Rule) (seen : Bool) (s : State) (e : Event) : Bool :=
-  match p with
+  let seen := beforeStep p seen s e
+  match p.policy with
   | .requiresBefore _ prior | .neverAfter _ prior =>
     seen || (enabled s e && e == prior)
   | _ => markActions p seen (stepResult s e).actions.toList
@@ -33,7 +43,7 @@ def respects (p : Rule) (s : State) (seen : Bool) : List Event → Prop
   | [] => True
   | e :: rest =>
     let r := stepResult s e
-    allows p seen r.actions.toList = true ∧
+    allows p (beforeStep p seen s e) r.actions.toList = true ∧
       respects p r.state (remember p seen s e) rest
 
 /-- Startup and every finite event stream respect the declared property. -/
@@ -50,7 +60,7 @@ def property{{$i}} : Prop := safe rule{{$i}}
 private theorem inductiveSafety (p : Rule) (inv : State → Bool → Bool)
     (start : allows p false startResult.actions.toList = true ∧ inv initialState (atStart p) = true)
     (closed : ∀ s seen e, inv s seen = true →
-      allows p seen (stepResult s e).actions.toList = true ∧
+      allows p (beforeStep p seen s e) (stepResult s e).actions.toList = true ∧
       inv (stepResult s e).state (remember p seen s e) = true) :
     safe p := by
   have go (s : State) (seen : Bool) (es : List Event) (h : inv s seen = true) :
