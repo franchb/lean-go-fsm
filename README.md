@@ -108,6 +108,24 @@ Set `Progress: []gotable.ProgressRule{gotable.Within(3, Shipped, Cancelled)}` fo
 
 Call `table.ProgressCertificates()` for the computed longest paths. Use `errors.As` with `*gotable.ProgressError` for a failing path, the problem kind and any cycle start index. A successful generated Lean proof checks a decreasing rank on all enabled edges before a goal, and an enabled successor at every reachable non-goal. This assumes the environment continues taking enabled steps. It does not require fairness among them or guarantee that an external event will arrive.
 
+### Declare a hierarchical machine in Go
+
+Use a [typed chart](tests/gotable/chart.go) for one active leaf with nested parents. Declare each node's ID, parent, initial child and ordered entry and exit actions. Every composite needs an immediate initial child. Each handler names its source node, event, target and ordered actions. A handled `Stay` has no target. It can suppress an inherited handler without leaving the state.
+
+Choose `gotable.Shallow` to remember the direct child or `gotable.Deep` to remember the active leaf. Set `Resume: true` on a transition to the history owner. Before the first visit it uses the owner's initial descendant. External moves search from the leaf upward, exit inside out, emit transition actions and enter outside in.
+
+```go
+flat, err := Transfer.Flatten()
+if err != nil {
+    return err
+}
+return flat.Generate(ctx, "transfer-model", "transfer")
+```
+
+`Transfer.Generate` combines both steps. The default limit is 4096 reachable configurations. Set `Limit` explicitly for larger models. A limit failure publishes no partial table. Configuration IDs include nonempty history slots, so reserve `__h_` in node names. The generated package exposes `InState` and preserves history in JSON snapshots. Refer to `flat.Hierarchy.Configs` for configuration IDs when adding progress goals to a flattened chart.
+
+The generated Lean contract checks paths and initial children, startup, membership, enabledness, lifecycle action order and all future configuration traces against the Lean statechart interpreter. [The Go test](tests/gotable/chart_test.go) pauses, restores the snapshot and resumes the remembered leaf.
+
 ## Declare a flat machine
 
 ```lean

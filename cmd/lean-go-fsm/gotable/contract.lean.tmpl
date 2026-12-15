@@ -54,4 +54,4 @@ def referenceTrace (s : String) : List Event → List Observation
 /-- Every event sequence preserves all intermediate observations. -/
 def traces : Prop := ∀ s events, actualTrace s events = referenceTrace (label s) events
 
-{{if or .Safety .Failure}}{{template "safety-contract" .}}{{end}}{{if .Failure}}{{template "failure-contract" .}}{{end}}{{if .ProgressProofs}}{{template "progress-contract" .}}{{end}}{{if .Coverage}}{{template "coverage-contract" .}}{{end}}end {{.Module}}Contract
+{{if or .Safety .Failure}}{{template "safety-contract" .}}{{end}}{{if .Failure}}{{template "failure-contract" .}}{{end}}{{if .Hierarchy}}{{template "chart-contract" .}}{{end}}{{if .ProgressProofs}}{{template "progress-contract" .}}{{end}}{{if .Coverage}}{{template "coverage-contract" .}}{{end}}end {{.Module}}Contract

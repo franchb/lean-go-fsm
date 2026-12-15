@@ -12,4 +12,9 @@ private def table : FlatTable where
     ⟨"{{ctor $r.Source}}", "{{ctor $r.Event}}", "{{ctor $r.Target}}",
       [{{range $j,$v := $r.Actions}}{{if $j}}, {{end}}"{{ctor $v}}"{{end}}]⟩{{end}}]
 
-specialize_fsm {{.Module}} from table
+{{with .Hierarchy}}private def membership : DSL.NodePaths where
+  nodes := [{{range $i,$n := .Nodes}}{{if $i}}, {{end}}"{{ctor $n.ID}}"{{end}}]
+  paths := [{{range $i,$s := .Configs}}{{if $i}},{{end}}
+    ("{{ctor $s.Label}}", [{{range $j,$n := index $.Hierarchy.Paths $s.Leaf}}{{if $j}}, {{end}}"{{ctor $n}}"{{end}}]){{end}}]
+
+{{end}}specialize_fsm {{.Module}} from table{{if .Hierarchy}} with_nodes membership{{end}}
