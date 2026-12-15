@@ -28,6 +28,7 @@ type Table[S, E, A ~string] struct {
 	Startup        []A            `json:"startup"`
 	Rows           []Row[S, E, A] `json:"rows"`
 	Progress       []ProgressRule `json:"progress,omitempty"`
+	Data           *DataSpec      `json:"data,omitempty"`
 	Hierarchy      *Layout        `json:"hierarchy,omitempty"`
 	StrictCoverage bool           `json:"strictCoverage,omitempty"`
 	Properties     []Property     `json:"properties,omitempty"`
@@ -73,6 +74,11 @@ func checkActions[A ~string](known map[A]bool, actions []A) error {
 // Compile rejects undeclared labels and repeated state/event pairs before
 // the reference interpreter or generation can use the table.
 func (t Table[S, E, A]) Compile() (*Machine[S, E, A], error) {
+	if t.Data != nil {
+		if err := t.matches(t.Data); err != nil {
+			return nil, err
+		}
+	}
 	if !validName.MatchString(t.Name) {
 		return nil, fmt.Errorf("invalid machine name %q", t.Name)
 	}

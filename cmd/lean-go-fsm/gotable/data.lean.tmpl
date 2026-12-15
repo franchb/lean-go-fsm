@@ -1,0 +1,89 @@
+{{define "datum"}}({{quote .Kind}}, {{.N}}){{end}}
+{{define "data-contract"}}{{with .Data}}
+abbrev Datum := String × Nat
+
+def stored : State → Datum
+{{- range .Configs}}
+  | .{{ctor .Label}} => {{template "datum" .}}{{end}}
+
+def payload : Event → Datum
+{{- range .Inputs}}
+  | .{{ctor .Label}} => {{template "datum" .}}{{end}}
+
+def invariant (v : Datum) : Prop :=
+  v ∈ ([{{range $i,$v := .Configs}}{{if $i}}, {{end}}{{template "datum" $v}}{{end}}] : List Datum)
+
+instance (v : Datum) : Decidable (invariant v) := by unfold invariant; infer_instance
+
+inductive Comparison where
+  | any | lt | le | eq | ne | ge | gt
+
+def matchesValue (n x : Nat) : Comparison → Bool
+  | .any => true
+  | .lt => decide (n < x)
+  | .le => decide (n ≤ x)
+  | .eq => n == x
+  | .ne => n != x
+  | .ge => decide (n ≥ x)
+  | .gt => decide (n > x)
+
+inductive Assignment where
+  | keep | payload | constant (v : Nat)
+
+structure GuardRow where
+  source : String
+  kind : String
+  guard : Comparison
+  refuse : Bool
+  target : String
+  assignment : Assignment
+  actions : List String
+
+def declarations : List GuardRow := [{{range $i,$r := .Rows}}{{if $i}},{{end}}
+  ⟨{{quote .Source}}, {{quote .Event}}, .{{.When}}, {{.Refuse}}, {{quote .Target}},
+    {{if eq .Update "constant"}}.constant {{.Constant}}{{else if eq .Update "payload"}}.payload{{else}}.keep{{end}},
+    [{{range $j,$a := .Actions}}{{if $j}}, {{end}}{{quote $a}}{{end}}]⟩{{end}}]
+
+def classify (s e : Datum) := declarations.filter fun r =>
+  r.source == s.1 && r.kind == e.1 && matchesValue e.2 s.2 r.guard
+
+def evaluate (s e : Datum) : Bool × Datum × List String :=
+  match classify s e with
+  | [r] =>
+    if r.refuse then (false, s, []) else
+    let v := match r.assignment with
+      | .keep => s.2
+      | .payload => e.2
+      | .constant x => x
+    (true, (r.target, v), r.actions)
+  | _ => (false, s, [])
+
+/-- Every declared configuration/input pair selects exactly one guard. -/
+def classified : Prop := ∀ s e, (classify (stored s) (payload e)).length = 1
+
+/-- Updates and refusals agree with dispatch, including ordered effects. -/
+def guardDispatch : Prop := ∀ s e,
+  (enabled s e, stored (stepResult s e).state, (stepResult s e).actions.toList.map action) =
+    evaluate (stored s) (payload e)
+
+/-- The initial configuration and all guard outcomes satisfy the declared invariant. -/
+def dataInvariant : Prop :=
+  stored initialState = {{template "datum" .Initial}} ∧ invariant (stored initialState) ∧
+  ∀ s e, invariant (evaluate (stored s) (payload e)).2.1
+
+{{end}}{{end}}
+{{define "data-proofs"}}
+theorem classifyInputs : classified := by
+  intro s e
+  cases s <;> cases e <;> decide +kernel
+
+theorem applyGuards : guardDispatch := by
+  intro s e
+  cases s <;> cases e <;> decide +kernel
+
+theorem preserveData : dataInvariant := by
+  refine ⟨by decide +kernel, by decide +kernel, ?_⟩
+  intro s e
+  cases s <;> cases e <;> decide +kernel
+
+{{end}}

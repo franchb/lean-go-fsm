@@ -2,15 +2,40 @@ package main
 
 import (
 	"context"
-	p "example.org/policy"
 	"log"
 	"os"
+
+	p "example.org/policy"
+	"github.com/franchb/lean-go-fsm/gotable"
 )
 
+type compiled = gotable.Table[string, string, string]
+
+func generate(name string, build func() (compiled, error)) {
+	if len(os.Args) > 1 && os.Args[1] != name {
+		return
+	}
+	table, err := build()
+	if err != nil {
+		log.Fatal(err)
+	}
+	if len(os.Args) > 1 {
+		err = table.Write(os.Stdout)
+	} else {
+		err = table.Generate(context.Background(), name+"-model", name)
+	}
+	if err != nil {
+		log.Fatal(err)
+	}
+}
+
 func main() {
-	if len(os.Args) > 1 && os.Args[1] == "export" {
-		if err := p.Orders.Write(os.Stdout); err != nil {
-			log.Fatal(err)
+	generate("sensor", p.Sensor.Table)
+	if len(os.Args) > 1 {
+		if os.Args[1] == "export" {
+			if err := p.Orders.Write(os.Stdout); err != nil {
+				log.Fatal(err)
+			}
 		}
 		return
 	}
