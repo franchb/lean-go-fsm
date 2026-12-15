@@ -32,7 +32,7 @@ func (t Table[S, E, A]) Write(w io.Writer) error {
 	if _, err := t.Compile(); err != nil {
 		return err
 	}
-	d := document{Schema: schema, Table: Table[string, string, string]{Name: t.Name, States: names(t.States), Events: names(t.Events), Actions: names(t.Actions), Initial: string(t.Initial), Startup: names(t.Startup), Properties: t.Properties, Progress: t.Progress, StrictCoverage: t.StrictCoverage}}
+	d := document{Schema: schema, Table: Table[string, string, string]{Name: t.Name, States: names(t.States), Events: names(t.Events), Actions: names(t.Actions), Initial: string(t.Initial), Startup: names(t.Startup), Properties: t.Properties, Progress: t.Progress, Hierarchy: t.Hierarchy, StrictCoverage: t.StrictCoverage}}
 	for _, r := range t.Rows {
 		d.Rows = append(d.Rows, Row[string, string, string]{string(r.Source), string(r.Event), string(r.Target), names(r.Actions)})
 	}
@@ -51,6 +51,9 @@ func Read(r io.Reader) (Table[string, string, string], error) {
 		return Table[string, string, string]{}, fmt.Errorf("expected one %s document", schema)
 	}
 	if _, err := d.Compile(); err != nil {
+		return Table[string, string, string]{}, err
+	}
+	if err := restoreLayout(&d.Table); err != nil {
 		return Table[string, string, string]{}, err
 	}
 	return d.Table, nil

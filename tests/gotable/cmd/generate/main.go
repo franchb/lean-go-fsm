@@ -9,6 +9,9 @@ import (
 )
 
 func main() {
+	if err := kiosk.Transfer.Generate(context.Background(), "transfer-model", "transfer"); err != nil {
+		log.Fatal(err)
+	}
 	if err := kiosk.Order.Generate(context.Background(), "checkout-model", "checkout"); err != nil {
 		log.Fatal(err)
 	}

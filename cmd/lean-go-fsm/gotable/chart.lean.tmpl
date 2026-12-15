@@ -1,0 +1,126 @@
+{{define "labels"}}[{{range $i,$n := .}}{{if $i}}, {{end}}.{{ctor $n}}{{end}}]{{end}}
+{{define "chart-contract"}}{{with .Hierarchy}}
+inductive Leaf where
+{{- range .Leaves}}
+  | {{ctor .}}{{end}}
+  deriving DecidableEq, Repr
+
+def tip : Leaf → Node
+{{- range .Leaves}}
+  | .{{ctor .}} => .{{ctor .}}{{end}}
+
+def parent : Node → Option Node
+{{- range .Nodes}}
+  | .{{ctor .ID}} => {{if .Parent}}some .{{ctor .Parent}}{{else}}none{{end}}{{end}}
+
+def child : Node → Option Node
+{{- range .Nodes}}
+  | .{{ctor .ID}} => {{if .Initial}}some .{{ctor .Initial}}{{else}}none{{end}}{{end}}
+
+def ascend : Nat → Node → List Node
+  | 0, _ => []
+  | n+1, s => ((parent s).map (ascend n)).getD [] ++ [s]
+
+def descend : Nat → Node → Option Node
+  | 0, _ => none
+  | n+1, s => match child s with
+    | some next => descend n next
+    | none => some s
+
+def chart : LeanGoFsm.Statechart Leaf Node Event Action {{len .Owners}} where
+  initial := .{{ctor (index .Defaults .Initial)}}
+  path
+  {{- range .Leaves}}
+    | .{{ctor .}} => {{template "labels" (index $.Hierarchy.Paths .)}}{{end}}
+  initialLeaf
+  {{- range .Nodes}}
+    | .{{ctor .ID}} => .{{ctor (index $.Hierarchy.Defaults .ID)}}{{end}}
+  slot
+  {{- range .Nodes}}
+    | .{{ctor .ID}} => {{if .History}}some {{index $.Hierarchy.Slots .ID}}{{else}}none{{end}}{{end}}
+  {{if .Owners}}historyDepth i := {{range $i,$s := .Owners}}if i.val = {{$i}} then .{{range $.Hierarchy.Nodes}}{{if eq .ID $s}}{{.History}}{{end}}{{end}} else {{end}}.shallow
+  {{end}}entry
+  {{- range .Nodes}}
+    | .{{ctor .ID}} => {{template "labels" .Entry}}{{end}}
+  exitActions
+  {{- range .Nodes}}
+    | .{{ctor .ID}} => {{template "labels" .Exit}}{{end}}
+  handle n e :=
+    {{range .Handlers}}if n == .{{ctor .Source}} && e == .{{ctor .Event}} then
+      some ({{if .Stay}}.stay{{else}}.external (.{{if .Resume}}history{{else}}direct{{end}} .{{ctor .Target}}){{end}} {{template "labels" .Actions}})
+    else {{end}}none
+
+abbrev Config := LeanGoFsm.Statechart.Config Leaf Node {{len .Owners}}
+
+def config : State → Config
+{{- range .Configs}}
+  | .{{ctor .Label}} => (.{{ctor .Leaf}}, {{range .Memory}}({{if .}}some .{{ctor .}}{{else}}none{{end}}, {{end}}(){{range .Memory}}){{end}}){{end}}
+
+/-- Check paths and default descent against the supplied parent and child links. -/
+def chartStructure : Prop :=
+  chart.WellFormed ∧ chart.initial = chart.initialLeaf .{{ctor .Initial}} ∧
+  (∀ l, chart.path l = ascend {{len .Nodes}} (tip l)) ∧
+  ∀ n, descend {{len .Nodes}} n = some (tip (chart.initialLeaf n)) ∧
+    ∀ c, child n = some c → parent c = some n
+
+/-- Startup includes all initial entries with empty memory. -/
+def chartStartup : Prop :=
+  (config startResult.state, startResult.actions.toList) = chart.start
+
+/-- Check the selected handler, memory, ordered lifecycle and active ancestors. -/
+def chartDispatch : Prop :=
+  (∀ s n, inState s n = (chart.path (config s).1).contains n) ∧
+  ∀ s e, let r := stepResult s e
+    enabled s e = (chart.selectHandler (config s).1 e).isSome ∧
+    (config r.state, r.actions.toList) = chart.step (config s) e
+
+def referenceChart (s : Config) : List Event → List (Config × List Action)
+  | [] => []
+  | e :: es =>
+    let r := chart.step s e
+    r :: referenceChart r.1 es
+
+def actualChart (s : State) : List Event → List (Config × List Action)
+  | [] => []
+  | e :: es =>
+    let r := stepResult s e
+    (config r.state,r.actions.toList) :: actualChart r.state es
+
+/-- Every suffix from a stored flat configuration agrees with the chart. -/
+def chartTraces : Prop := ∀ s es, actualChart s es = referenceChart (config s) es
+
+{{end}}{{end}}
+{{define "chart-proofs"}}
+theorem validChart : chartStructure := by
+  refine ⟨?_, rfl, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+    · intro l; cases l <;> decide +kernel
+    · intro n; cases n <;> decide +kernel
+    · intro l n; cases l <;> cases n <;> decide +kernel
+    · intro l n; cases l <;> cases n <;> decide +kernel
+    · intro n m; cases n <;> cases m <;> decide +kernel
+    · intro n m i; cases n <;> cases m <;> simp [chart] <;> grind
+  · intro l; cases l <;> decide +kernel
+  · intro n
+    constructor
+    · cases n <;> decide +kernel
+    · intro c; cases n <;> cases c <;> decide +kernel
+
+theorem chartStart : chartStartup := by
+  unfold chartStartup
+  decide +kernel
+
+theorem chartSteps : chartDispatch := by
+  constructor
+  · intro s n; cases s <;> cases n <;> decide +kernel
+  · intro s e; cases s <;> cases e <;> decide +kernel
+
+theorem chartRuns : chartTraces := by
+  intro s es
+  induction es generalizing s with
+  | nil => rfl
+  | cons e es ih =>
+    have stepEq := (chartSteps.2 s e).2
+    simp only [actualChart,referenceChart,← stepEq,ih]
+
+{{end}}
