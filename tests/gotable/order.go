@@ -16,7 +16,7 @@ const (
 )
 
 var Order = gotable.Table[State, Event, Action]{
-	Name: "Checkout", Initial: Created,
+	Name: "Checkout", StrictCoverage: true, Initial: Created,
 	States:  []State{Created, Awaiting, Paid, Shipped, Cancelled},
 	Events:  []Event{Submit, ConfirmPayment, Ship, Cancel},
 	Actions: []Action{Dispatch},

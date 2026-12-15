@@ -90,6 +90,12 @@ lean-go-fsm gen diagnostic/source/GoEarlyDispatch.lean -o diagnostic-package
 
 The first command writes JSON for the shortest failure and a Lean proof project. The second checks that the trace really violates the rule and every strictly shorter event stream satisfies it. The proof uses distance labels on control states paired with the remembered flag. This certificate establishes a violation. Normal generation still rejects the table.
 
+### Check coverage before trusting a rule
+
+A rule can hold simply because its action is never emitted. Use `report, err := table.Coverage()` or `lean-go-fsm coverage table.json`. The report includes shortest accepted event paths for states, handled events and actions. Startup actions and the initial state have zero-length paths. Refused inputs never count as event witnesses. `Vacuous` identifies rules with unreachable action or trigger labels.
+
+Set `StrictCoverage: true` on the table to require every declared state, event and action to be reachable, including declarations outside the property set. The generated contract then proves each witness from startup. `lean-go-fsm coverage --strict table.json` writes the report and exits nonzero for missing witnesses. Omit strict mode when the alphabet intentionally includes permanently disabled events. Coverage establishes reachability of individual symbols. A reachable rule may still be redundant.
+
 ## Declare a flat machine
 
 ```lean
