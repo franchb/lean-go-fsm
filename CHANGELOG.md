@@ -6,6 +6,13 @@ notes and links to them. Generated packages, IR, validation reports and proof
 evidence are tied to the version that produced them; pair the CLI and examples
 from the same tag or commit.
 
+## v0.1.0-alpha.32 (2026-12-15)
+
+Go developers can now check recurring orders, finite data guards, correlated requests and parallel regions, then monitor a running handler and resume checks after a restart. [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.32)
+
+- [Roadmap #167](https://github.com/franchb/lean-go-fsm/issues/167) adds scoped rules, consumable permissions, recurring progress, typed data guards, request IDs, parallel regions and generated safety monitors.
+- [Try the Go examples](tests/rules). Pair the CLI and library from the same tag. Use keyed literals. Property groups contain slices, so compare individual fields. Checkpoints bind to one declaration and need trusted storage.
+
 ## v0.1.0-alpha.31 (2026-12-15)
 
 Go developers can now declare business rules and hierarchical machines in Go, obtain Lean 4 proofs for the modeled behavior and check upgrades against earlier rules. [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.31)

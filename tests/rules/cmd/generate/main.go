@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"log"
 	"os"
@@ -40,6 +41,16 @@ func main() {
 			}
 		}
 		return
+	}
+	var src bytes.Buffer
+	if err := p.Orders.WriteMonitor(&src, "audit"); err != nil {
+		log.Fatal(err)
+	}
+	if err := os.MkdirAll("audit", 0755); err != nil {
+		log.Fatal(err)
+	}
+	if err := os.WriteFile("audit/monitor.go", src.Bytes(), 0644); err != nil {
+		log.Fatal(err)
 	}
 	if err := p.Orders.Generate(context.Background(), "order-model", "orders"); err != nil {
 		log.Fatal(err)
