@@ -36,7 +36,7 @@ func (t Table[S, E, A]) Write(w io.Writer) error {
 	if err != nil {
 		return err
 	}
-	d := document{Schema: schema, Table: Table[string, string, string]{Name: t.Name, States: names(t.States), Events: names(t.Events), Actions: names(t.Actions), Initial: string(t.Initial), Startup: names(t.Startup), Properties: rules, Progress: t.Progress, Data: t.Data, Hierarchy: t.Hierarchy, StrictCoverage: t.StrictCoverage}}
+	d := document{Schema: schema, Table: Table[string, string, string]{Name: t.Name, States: names(t.States), Events: names(t.Events), Actions: names(t.Actions), Initial: string(t.Initial), Startup: names(t.Startup), Properties: rules, Progress: t.Progress, Data: t.Data, Requests: t.Requests, Hierarchy: t.Hierarchy, StrictCoverage: t.StrictCoverage}}
 	for _, r := range t.Rows {
 		d.Rows = append(d.Rows, Row[string, string, string]{string(r.Source), string(r.Event), string(r.Target), names(r.Actions)})
 	}

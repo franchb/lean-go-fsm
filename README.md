@@ -115,6 +115,20 @@ Declare a `gotable.DataChart[State, Event, Action, Level]`. List legal state/val
 
 Lean checks unique classification, dispatch with ordered actions and closure of the invariant. The Go example checks all 12 pairs against an independent maximum calculation. `Value.Label()` gives the flattened label, such as `sampleV2`. This API enumerates one unsigned register and one payload per event. Validate external values before mapping them to the generated constructors. Cost grows with the product of the two domain sizes.
 
+### Match replies to single-use attempts
+
+[The interleaved request example](tests/rules/attempts_test.go) uses two typed attempt IDs.
+
+```go
+type AttemptID string
+requests := gotable.Requests[AttemptID]{Name: "Attempts", IDs: []AttemptID{"A", "B"}}
+table, err := requests.Table()
+```
+
+Each ID starts fresh. `requestA` marks A pending and emits `sendA`. Only a pending A accepts `replyA` or `cancelA`. Either retires A, and only a reply emits `completeA`. Other IDs keep their status. Duplicate, premature and late replies are silent refusals. The generated Lean contract checks addressing, routing and stale replies. The Go example also tests JSON restoration with both requests pending.
+
+Use a distinct attempt ID for each retry. The application maps external identifiers to declared attempts and must keep this mapping stable across restarts. The model supports one to six declared IDs, with three states per ID and three events per ID. The combined state count is 3ⁿ, so keep the set small. A new machine starts fresh and has no memory of earlier instances.
+
 ### Replay the shortest failing prefix
 
 When a safety property fails, use `errors.As` with `*gotable.Violation` to inspect the initial state, startup actions and labeled transitions. Call its `Replay` method on a fresh handler to compare the observed targets and action lists. The first failing property in declaration order wins. Breadth-first search breaks equal-length ties in event declaration order. A startup violation has an empty event list.

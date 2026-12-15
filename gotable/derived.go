@@ -12,6 +12,19 @@ type declaration interface {
 	lower() (Table[string, string, string], error)
 }
 
+func (t Table[S, E, A]) checkDeclaration() error {
+	switch {
+	case t.Requests != nil && t.Data != nil:
+		return fmt.Errorf("conflicting table declarations")
+	case t.Requests != nil:
+		return t.matches(t.Requests)
+	case t.Data != nil:
+		return t.matches(t.Data)
+	default:
+		return nil
+	}
+}
+
 func (t Table[S, E, A]) matches(d declaration) error {
 	want, err := d.lower()
 	if err != nil {
