@@ -1,0 +1,61 @@
+{{define "progress-contract"}}
+/-- Every maximal path taking enabled transitions reaches a goal before
+the budget expires. A non-goal must have at least one successor. -/
+inductive Reaches (goal : State → Bool) : Nat → State → Prop where
+  | done {n s} : goal s = true → Reaches goal n s
+  | more {n s} : goal s = false →
+      (∃ e, enabled s e = true) →
+      (∀ e, enabled s e = true → Reaches goal n (stepResult s e).state) →
+      Reaches goal (n+1) s
+
+{{range $i,$p := .ProgressProofs}}def goal{{$i}} (s : State) : Bool :=
+  ([{{range $j,$s := $p.Rule.Goals}}{{if $j}}, {{end}}.{{ctor $s}}{{end}}] : List State).contains s
+
+def progress{{$i}} : Prop := {{if $p.Rule.Bound}}Reaches goal{{$i}} {{$p.Rule.Bound}} initialState{{else}}∃ n, Reaches goal{{$i}} n initialState{{end}}
+
+{{end}}{{end}}
+{{define "progress-proofs"}}
+private structure Ranking where
+  active : Bool
+  steps : Nat
+  choice : Event
+
+private theorem byRank (goal : State → Bool) (r : State → Ranking) (budget : Nat)
+    (start : (r initialState).active = true ∧ (r initialState).steps ≤ budget)
+    (live : ∀ s, (r s).active = true → goal s = false → enabled s (r s).choice = true)
+    (decrease : ∀ s e, (r s).active = true → goal s = false → enabled s e = true →
+      (r (stepResult s e).state).active = true ∧ (r (stepResult s e).state).steps < (r s).steps) :
+    Reaches goal budget initialState := by
+  have go (n : Nat) (s : State) (a : (r s).active = true) (le : (r s).steps ≤ n) :
+      Reaches goal n s := by
+    induction n generalizing s with
+    | zero =>
+      cases h : goal s with
+      | true => exact .done h
+      | false =>
+        have d := (decrease s _ a h (live s a h)).2
+        omega
+    | succ n ih =>
+      cases h : goal s with
+      | true => exact .done h
+      | false =>
+        refine .more h ⟨_, live s a h⟩ ?_
+        intro e he
+        obtain ⟨active, smaller⟩ := decrease s e a h he
+        exact ih _ active (by omega)
+  exact go budget initialState start.1 start.2
+
+{{range $i,$p := .ProgressProofs}}private def ranking{{$i}} : State → Ranking
+{{- range $p.Ranks}}
+  | .{{ctor .State}} => ⟨{{.Reachable}}, {{.Steps}}, .{{ctor .Choice}}⟩{{end}}
+
+theorem reaches{{$i}} : progress{{$i}} := by
+  {{if not $p.Rule.Bound}}refine ⟨{{$p.Bound}}, ?_⟩
+  {{end}}apply byRank goal{{$i}} ranking{{$i}}
+  · decide +kernel
+  · intro s
+    cases s <;> decide +kernel
+  · intro s e
+    cases s <;> cases e <;> decide +kernel
+
+{{end}}{{end}}

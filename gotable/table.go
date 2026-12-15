@@ -27,6 +27,7 @@ type Table[S, E, A ~string] struct {
 	Initial        S              `json:"initial"`
 	Startup        []A            `json:"startup"`
 	Rows           []Row[S, E, A] `json:"rows"`
+	Progress       []ProgressRule `json:"progress,omitempty"`
 	StrictCoverage bool           `json:"strictCoverage,omitempty"`
 	Properties     []Property     `json:"properties,omitempty"`
 }

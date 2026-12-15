@@ -32,7 +32,7 @@ func (t Table[S, E, A]) Write(w io.Writer) error {
 	if _, err := t.Compile(); err != nil {
 		return err
 	}
-	d := document{Schema: schema, Table: Table[string, string, string]{Name: t.Name, States: names(t.States), Events: names(t.Events), Actions: names(t.Actions), Initial: string(t.Initial), Startup: names(t.Startup), Properties: t.Properties, StrictCoverage: t.StrictCoverage}}
+	d := document{Schema: schema, Table: Table[string, string, string]{Name: t.Name, States: names(t.States), Events: names(t.Events), Actions: names(t.Actions), Initial: string(t.Initial), Startup: names(t.Startup), Properties: t.Properties, Progress: t.Progress, StrictCoverage: t.StrictCoverage}}
 	for _, r := range t.Rows {
 		d.Rows = append(d.Rows, Row[string, string, string]{string(r.Source), string(r.Event), string(r.Target), names(r.Actions)})
 	}

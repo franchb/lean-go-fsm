@@ -102,6 +102,12 @@ Use `gotable.ActionBefore(Release, Refund)` to require a release earlier in the 
 
 These rules constrain emitted intents. An external operation may still be retried. Keep idempotency keys at the recipient.
 
+### Require a terminal outcome
+
+Set `Progress: []gotable.ProgressRule{gotable.Within(3, Shipped, Cancelled)}` for a step budget. Use `gotable.Eventually(Shipped, Cancelled)` to ask for progress without choosing a limit. Each rule starts at initialization and stops at the first listed goal. The checker considers every enabled transition, including silent loops. A cycle fails even if another edge could escape it. Refused events and elapsed time do not count.
+
+Call `table.ProgressCertificates()` for the computed longest paths. Use `errors.As` with `*gotable.ProgressError` for a failing path, the problem kind and any cycle start index. A successful generated Lean proof checks a decreasing rank on all enabled edges before a goal, and an enabled successor at every reachable non-goal. This assumes the environment continues taking enabled steps. It does not require fairness among them or guarantee that an external event will arrive.
+
 ## Declare a flat machine
 
 ```lean

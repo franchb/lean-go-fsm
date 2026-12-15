@@ -119,6 +119,9 @@ func (t Table[S, E, A]) Check() ([]Certificate, error) {
 			return nil, err
 		}
 	}
+	if _, err := t.checkProgress(m); err != nil {
+		return nil, err
+	}
 	return result, nil
 }
 
