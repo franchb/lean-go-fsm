@@ -126,6 +126,21 @@ return flat.Generate(ctx, "transfer-model", "transfer")
 
 The generated Lean contract checks paths and initial children, startup, membership, enabledness, lifecycle action order and all future configuration traces against the Lean statechart interpreter. [The Go test](tests/gotable/chart_test.go) pauses, restores the snapshot and resumes the remembered leaf.
 
+### Preserve rules across upgrades
+
+Use `effective, err := gotable.Upgrade(previous, candidate)` for an in-process check. To generate a proof project and checked package, call `candidate.GenerateUpgrade(ctx, previous, "upgrade", "revised")`. Keep the returned effective table as the next baseline. The [checkout example](tests/gotable/upgrade.go) adds a new way to decline payment without copying the old rules.
+
+The checker requires the same machine identity, startup and existing state, event and action labels. It checks every old state and event pair, including prior refusals, for identical acceptance, target and action order. An incompatible pair returns a `*gotable.Change`. Hierarchical upgrades also check the existing ancestor paths in Go. Use a separate migration for renamed states.
+
+All prior safety and progress obligations and any strict coverage requirement are carried over to the new declaration. They must hold over the expanded alphabet. A new command can therefore fail a previously declared rule even when all old commands behave identically. For chained upgrades, always use the effective declaration produced by the prior upgrade.
+
+```sh
+lean-go-fsm upgrade-go old.json candidate.json -o upgrade > effective.json
+lean-go-fsm gen upgrade/source/GoCheckout.lean -o revised
+```
+
+Use separate output paths. Run the second command only after the first succeeds. The checked Lean contract includes the inherited obligations, startup, per-pair checks and agreement for every old event sequence from every old state. This concerns finite declarations and emitted intents. Check application snapshot migration and external effects separately.
+
 ## Declare a flat machine
 
 ```lean
@@ -566,7 +581,7 @@ Lean proves that prepare keeps the source and emits only the approval request. W
 
 ## Generate and verify
 
-Install the CLI with `go install github.com/franchb/lean-go-fsm/cmd/lean-go-fsm@v0.1.0-alpha.30`. Generation requires Go 1.27.4 and Lean/Lake 4.36.0. The Go module pins the extractor to release `v0.1.0-alpha.20`. The generated packages use only Go and the standard library.
+Install the CLI with `go install github.com/franchb/lean-go-fsm/cmd/lean-go-fsm@v0.1.0-alpha.31`. Generation requires Go 1.27.4 and Lean/Lake 4.36.0. The Go module pins the extractor to release `v0.1.0-alpha.20`. The generated packages use only Go and the standard library.
 
 ```sh
 lake build

@@ -6,6 +6,13 @@ notes and links to them. Generated packages, IR, validation reports and proof
 evidence are tied to the version that produced them; pair the CLI and examples
 from the same tag or commit.
 
+## v0.1.0-alpha.31 (2026-12-15)
+
+Go developers can now declare business rules and hierarchical machines in Go, obtain Lean 4 proofs for the modeled behavior and check upgrades against earlier rules. [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.31)
+
+- [Roadmap #159](https://github.com/franchb/lean-go-fsm/issues/159) adds safety rules, shortest counterexamples, coverage witnesses, action order and uniqueness, progress bounds, Go-native charts and upgrade checks.
+- Use keyed literals and a matching CLI. Review the generated contracts and retain the effective table for the next upgrade. [Go declaration guide](README.md#start-from-a-typed-go-table)
+
 ## v0.1.0-alpha.30 (2026-12-15)
 
 Go developers can now declare typed finite state machines in Go, generate Lean proof projects and test real handlers against typed fixtures. [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.30)

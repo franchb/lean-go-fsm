@@ -20,6 +20,7 @@ const usage = `usage: lean-go-fsm gen <machine.lean> -o <dir>
        lean-go-fsm workflow <machine-dir> -o <adapter-dir>
        lean-go-fsm coverage [--strict] <table.json|->
        lean-go-fsm counterexample <table.json|-> -o <diagnostic-dir>
+       lean-go-fsm upgrade-go <prior.json> <candidate.json> -o <model-dir>
        lean-go-fsm import-go <table.json|-> -o <model-dir>
        lean-go-fsm import-looplab <file.go> <factory> -o <model-dir>
        lean-go-fsm guard-fixtures <file.go> <factory>
@@ -34,16 +35,17 @@ func main() {
 	outputs := map[string]func(string, string) error{
 		"gen": generate, "workflow": generateWorkflow, "import-go": importGo, "counterexample": counterexample,
 	}
+	factories := map[string]func(string, string, string) error{
+		"upgrade-go": upgradeGo, "import-looplab": importLooplab, "import-stateless": importStateless,
+	}
 	var err error
 	switch {
 	case len(args) == 4 && args[2] == "-o" && outputs[args[0]] != nil:
 		err = outputs[args[0]](args[1], args[3])
-	case len(args) == 5 && args[0] == "import-looplab" && args[3] == "-o":
-		err = importLooplab(args[1], args[2], args[4])
+	case len(args) == 5 && args[3] == "-o" && factories[args[0]] != nil:
+		err = factories[args[0]](args[1], args[2], args[4])
 	case len(args) == 3 && args[0] == "guard-fixtures":
 		err = guardFixtures(os.Stdout, args[1], args[2])
-	case len(args) == 5 && args[0] == "import-stateless" && args[3] == "-o":
-		err = importStateless(args[1], args[2], args[4])
 	case isCoverage(args):
 		err = reportCoverage(args[len(args)-1], len(args) == 3, os.Stdout)
 	case len(args) == 2 && args[0] == "export":

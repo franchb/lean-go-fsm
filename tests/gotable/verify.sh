@@ -11,6 +11,18 @@ cd "$work"
 go mod edit -replace "github.com/franchb/lean-go-fsm=$root"
 export PATH="$work:$PATH"
 go generate .
+for table in old new unsafe; do
+  go run ./cmd/export "$table" > "$table.json"
+done
+if lean-go-fsm upgrade-go old.json unsafe.json -o invalid-update > invalid-effective.json 2> incompatible.log; then
+  echo "accepted an unsafe added command"
+  exit 1
+fi
+grep -F "decline" incompatible.log
+test ! -e invalid-update
+test ! -s invalid-effective.json
+lean-go-fsm upgrade-go old.json new.json -o upgrade > effective.json
+grep -F 'GoCheckoutProofs.preserves' revised/proof-evidence.json
 go vet ./...
 go test -race -count=1 -v ./...
 # A diagnostic proof is deliberately separate from normal generation.

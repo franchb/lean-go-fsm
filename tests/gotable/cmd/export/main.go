@@ -1,18 +1,34 @@
+// Command export writes normalized Go declarations for the CLI.
 package main
 
 import (
-	"example.org/kiosk"
 	"log"
 	"os"
+
+	"example.org/kiosk"
 )
 
-func main() {
-	chart := kiosk.Transfer
-	table, err := chart.Flatten()
-	if err != nil {
-		log.Fatal(err)
+func export() error {
+	if len(os.Args) == 2 {
+		switch os.Args[1] {
+		case "old":
+			return kiosk.Order.Write(os.Stdout)
+		case "new", "unsafe":
+			return kiosk.Candidate(os.Args[1] == "unsafe").Write(os.Stdout)
+		}
 	}
-	if err := table.Write(os.Stdout); err != nil {
+	if len(os.Args) != 1 {
+		log.Fatal("expected old, new, unsafe or no argument for transfer")
+	}
+	table, err := kiosk.Transfer.Flatten()
+	if err != nil {
+		return err
+	}
+	return table.Write(os.Stdout)
+}
+
+func main() {
+	if err := export(); err != nil {
 		log.Fatal(err)
 	}
 }

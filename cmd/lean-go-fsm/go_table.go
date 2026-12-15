@@ -17,6 +17,7 @@ var goTableTemplates = template.Must(template.New("gotable").Funcs(template.Func
 
 type checkedTable struct {
 	gotable.Table[string, string, string]
+	Previous       *gotable.Table[string, string, string]
 	Safety         []gotable.Certificate
 	ProgressProofs []gotable.ProgressCertificate
 	Coverage       *gotable.CoverageReport
@@ -31,6 +32,29 @@ func writeGoModel(path, dest string, witness io.Writer) error {
 	if err != nil {
 		return err
 	}
+	return publishTable(t, dest, witness, nil)
+}
+
+func upgradeGo(prior, next, dest string) error {
+	old, err := readDeclaration(prior)
+	if err != nil {
+		return err
+	}
+	candidate, err := readDeclaration(next)
+	if err != nil {
+		return err
+	}
+	effective, err := gotable.Upgrade(old, candidate)
+	if err != nil {
+		return err
+	}
+	if err := publishTable(effective, dest, nil, &old); err != nil {
+		return err
+	}
+	return effective.Write(os.Stdout)
+}
+
+func publishTable(t gotable.Table[string, string, string], dest string, witness io.Writer, old *gotable.Table[string, string, string]) error {
 	certs, err := t.Check()
 	if witness != nil {
 		var v *gotable.Violation
@@ -52,7 +76,7 @@ func writeGoModel(path, dest string, witness io.Writer) error {
 	if err != nil {
 		return err
 	}
-	model := checkedTable{Table: t, Safety: certs, ProgressProofs: progress}
+	model := checkedTable{Table: t, Previous: old, Safety: certs, ProgressProofs: progress}
 	if t.StrictCoverage {
 		report, err := t.Coverage()
 		if err != nil {
