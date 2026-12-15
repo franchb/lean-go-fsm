@@ -62,6 +62,21 @@ Use `Door.Compile()` for the independent Go interpreter. Its `Start` and `Step` 
 
 See the [complete kiosk project](tests/gotable/kiosk.go), [generator](tests/gotable/cmd/generate/main.go) and [comparison test](tests/gotable/kiosk_test.go). Run `bash tests/gotable/verify.sh` to generate and test it outside this checkout.
 
+### Check business rules declared in Go
+
+Attach `Properties` to a [typed checkout table](tests/gotable/order.go). Run `go generate .` with the matching CLI.
+
+```go
+Properties: []gotable.Property{
+    gotable.RequiresBefore(Dispatch, ConfirmPayment),
+    gotable.NeverAfter(Dispatch, Cancel),
+},
+```
+
+Only an accepted event in a strictly earlier dispatch counts. Startup has no prior events. A refused confirmation does not count. An explicitly handled silent loop does. A cancellation blocks the protected action on later inputs. Each rule spans one machine lifetime.
+
+`Compile` validates the table structure. `Check` also explores each property from startup. `Generate` and `import-go` reject a violation. For each passing property the generated Lean contract checks an inductive invariant on the extracted model for every finite event trace. The application is responsible for the meaning of payment confirmation and delivery of emitted actions.
+
 ## Declare a flat machine
 
 ```lean

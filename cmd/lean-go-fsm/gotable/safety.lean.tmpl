@@ -1,0 +1,58 @@
+{{define "safety-contract"}}
+inductive Rule where
+  | requiresBefore (protectedAction : Action) (earlier : Event)
+  | neverAfter (protectedAction : Action) (earlier : Event)
+
+def allows (p : Rule) (seen : Bool) (actions : List Action) : Bool :=
+  match p with
+  | .requiresBefore a _ => seen || !actions.contains a
+  | .neverAfter a _ => !seen || !actions.contains a
+
+def remember (p : Rule) (seen : Bool) (s : State) (e : Event) : Bool :=
+  match p with
+  | .requiresBefore _ prior | .neverAfter _ prior =>
+    seen || (enabled s e && e == prior)
+
+def respects (p : Rule) (s : State) (seen : Bool) : List Event → Prop
+  | [] => True
+  | e :: rest =>
+    let r := stepResult s e
+    allows p seen r.actions.toList = true ∧
+      respects p r.state (remember p seen s e) rest
+
+/-- Startup and every finite event stream respect the declared property. -/
+def safe (p : Rule) : Prop :=
+  allows p false startResult.actions.toList = true ∧
+  ∀ es, respects p initialState false es
+
+{{range $i,$c := .Safety}}def rule{{$i}} : Rule := .{{if eq $c.Rule.Kind "requires-before"}}requiresBefore{{else}}neverAfter{{end}} .{{ctor $c.Rule.Action}} .{{ctor $c.Rule.Event}}
+
+def property{{$i}} : Prop := safe rule{{$i}}
+
+{{end}}{{end}}
+{{define "safety-proofs"}}
+private theorem inductiveSafety (p : Rule) (inv : State → Bool → Bool)
+    (start : allows p false startResult.actions.toList = true ∧ inv initialState false = true)
+    (closed : ∀ s seen e, inv s seen = true →
+      allows p seen (stepResult s e).actions.toList = true ∧
+      inv (stepResult s e).state (remember p seen s e) = true) :
+    safe p := by
+  have go (s : State) (seen : Bool) (es : List Event) (h : inv s seen = true) :
+      respects p s seen es := by
+    induction es generalizing s seen with
+    | nil => trivial
+    | cons e rest ih =>
+      obtain ⟨ok, next⟩ := closed s seen e h
+      exact ⟨ok, ih _ _ next⟩
+  exact ⟨start.1, fun es => go _ _ es start.2⟩
+
+{{range $i,$c := .Safety}}private def inv{{$i}} (s : State) (seen : Bool) : Bool :=
+  decide ((s,seen) ∈ ([{{range $j,$v := $c.Visits}}{{if $j}}, {{end}}(.{{ctor $v.State}}, {{$v.Seen}}){{end}}] : List (State × Bool)))
+
+theorem safe{{$i}} : property{{$i}} := by
+  apply inductiveSafety rule{{$i}} inv{{$i}}
+  · decide +kernel
+  · intro s seen e
+    cases s <;> cases seen <;> cases e <;> decide +kernel
+
+{{end}}{{end}}
