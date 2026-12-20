@@ -76,17 +76,34 @@
       "expected": "ChildWorkContract.retiredReportsSilent",
       "name": "ChildWorkProofs.retired_reports_silent",
       "statement": "∀ (id : UInt64) (s : ChildWork.State) (d : ChildWork.Data), ChildWorkContract.Retired id s d → ∀ (inputs : List ChildWork.Input) (success : Bool), ChildWorkContract.retiredReportsSilent.match_1 (fun (x : ChildWorkContract.Session) => Prop) (ChildWorkContract.runFrom s d inputs) (fun (next : ChildWork.State) => fun (after : ChildWork.Data) => And (Eq Bool (ChildWork.enabledInput next after (ChildWorkContract.report success id)) Bool.false) (Eq (Prod ChildWorkContract.Session (List ChildWork.Effect)) (ChildWorkContract.observe next after (ChildWorkContract.report success id)) (Prod.mk (Prod ChildWork.State ChildWork.Data) (List ChildWork.Effect) (Prod.mk ChildWork.State ChildWork.Data next after) (List.nil ChildWork.Effect))))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "ChildWorkContract.slotIsolation",
+      "name": "ChildWorkProofs.slot_isolation",
+      "statement": "And (∀ (slots : ChildWorkContract.Pool) (k : ChildWorkContract.Address) (i : ChildWork.Input) (j : ChildWorkContract.Address), Ne ChildWorkContract.Address j k → Eq ChildWorkContract.Session (ChildWorkContract.updateSlot slots k i j) (slots j)) (∀ (slots : ChildWorkContract.Pool) (k : ChildWorkContract.Address) (id : UInt64) (cancel : Bool), Iff (Eq Bool (Prod.fst Bool ChildWorkContract.Pool (ChildWorkContract.retireTicket slots k id cancel)) Bool.true) (ChildWorkContract.liveTicket (slots k) id))"
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "ChildWorkContract.slotRetirement",
+      "name": "ChildWorkProofs.slot_retirement",
+      "statement": "∀ (slots : ChildWorkContract.Pool) (k : ChildWorkContract.Address) (id : UInt64) (cancel : Bool), Eq Bool (Prod.fst Bool ChildWorkContract.Pool (ChildWorkContract.retireTicket slots k id cancel)) Bool.true → ∀ (xs : List (Prod ChildWorkContract.Address ChildWork.Input)) (later : Bool), let after : ChildWorkContract.Pool := ChildWorkContract.runSlots (Prod.snd Bool ChildWorkContract.Pool (ChildWorkContract.retireTicket slots k id cancel)) xs; Eq (Prod Bool ChildWorkContract.Pool) (ChildWorkContract.retireTicket after k id later) (Prod.mk Bool ChildWorkContract.Pool Bool.false after)"
     }
   ],
-  "contract_sha256": "ddcea3f79d094c100b663532cada82fab75f8c084b90c7908f9e1120ad8edbfb",
+  "contract_sha256": "48d76b6e1732a53a1c949af6cdcaa5941503a5f20bf9e629b0e6d2d6b308cb31",
   "generated_manifest_sha256": "641ee2be9a3b6e98b823d1dbb953f0fa12011094ae385e0a7bcab91ea6f622e3",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
   "lean_version": "4.36.0",
   "module": "ChildWork",
   "project_inputs": {
-    "proof/ChildWorkContract.lean": "53b0fc4497a3b16a08509a50f4165e9828bec361aca3ae6a53ab2438a943fe7e",
-    "proof/ChildWorkProofs.lean": "bd2e646201ddb681c18f4c61ed9f164d99403767cab67587908f8e0c3433c27f",
+    "proof/ChildWorkContract.lean": "7c24d1e9d23aaa99a3a94b8a30f3949d3b3c9db77745140667986f7404708ae3",
+    "proof/ChildWorkProofs.lean": "cd8a8fcd75d64b5c6eab90aedf3a1355343d5b0286ef2227e50e051587e00688",
     "source/ChildWork.lean": "1043f113203f8d9d13769617c6a60c6934fd0e270698e71dfb8fc09ec90b7093",
     "source/LeanGoFsm.lean": "2ab7564e18572f509e709ab9b6bc91f571186dca49da9a0916fddfe9767b536c",
     "source/LeanGoFsm/Completion.lean": "d5a27dc4c10947c379cf6605ea88cd3956ab645117be14401b43ccdb49c17ce8",

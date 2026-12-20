@@ -85,4 +85,40 @@ def retiredProgressSilent : Prop := ∀ id s d, Retired id s d → ∀ inputs ow
   let (control, data) := restore (save (runFrom s d inputs))
   observe control data (progressInput owner sender id seq units) = ((control, data), [])
 
+/-- A request is addressed by instance and slot. Each high-water mark
+survives retirement and is independent of the other slots. -/
+abbrev Address := String × String
+abbrev Pool := Address → Session
+
+def updateSlot (slots : Pool) (k : Address) (i : Input) : Pool :=
+  fun j => if j = k then (observe (slots k).1 (slots k).2 i).1 else slots j
+
+def runSlots (slots : Pool) : List (Address × Input) → Pool
+  | [] => slots
+  | (k,i) :: xs => runSlots (updateSlot slots k i) xs
+
+def liveTicket (s : Session) (id : UInt64) : Prop :=
+  s.1 = .Running ∧ s.2.attempt = id
+
+instance (s : Session) (id : UInt64) : Decidable (liveTicket s id) := by
+  unfold liveTicket
+  infer_instance
+
+def retireTicket (slots : Pool) (k : Address) (id : UInt64) (cancel : Bool) : Bool × Pool :=
+  if liveTicket (slots k) id then
+    (true, updateSlot slots k (if cancel then .Cancel else .Success id))
+  else (false, slots)
+
+/-- Other slots are unaffected and only a live generation may be retired. -/
+def slotIsolation : Prop :=
+  (∀ slots k i j, j ≠ k → updateSlot slots k i j = slots j) ∧
+  (∀ slots k id cancel, (retireTicket slots k id cancel).1 = true ↔ liveTicket (slots k) id)
+
+/-- Once retired, neither a duplicate reply nor a delayed cancellation
+can consume the replacement even after arbitrary interleaved operations. -/
+def slotRetirement : Prop := ∀ slots k id cancel,
+  (retireTicket slots k id cancel).1 = true → ∀ xs later,
+    let after := runSlots (retireTicket slots k id cancel).2 xs
+    retireTicket after k id later = (false, after)
+
 end ChildWorkContract

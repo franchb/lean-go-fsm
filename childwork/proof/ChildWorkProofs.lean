@@ -99,4 +99,43 @@ theorem retired_progress_silent : retiredProgressSilent := by
     simp only [impossible, ↓reduceIte] at h
     exact h.2
 
+theorem slot_isolation : slotIsolation := by
+  constructor
+  · intro slots k i j different
+    simp [updateSlot, different]
+  · intro slots k id cancel
+    by_cases h : liveTicket (slots k) id <;> simp [retireTicket, h]
+
+private theorem stillRetired (k : Address) (id : UInt64) (xs : List (Address × Input))
+    (pool : Pool) (old : Retired id (pool k).1 (pool k).2) :
+    Retired id (runSlots pool xs k).1 (runSlots pool xs k).2 := by
+  induction xs generalizing pool with
+  | nil => exact old
+  | cons cmd rest ih =>
+    rcases cmd with ⟨j,i⟩
+    apply ih
+    by_cases h : k = j
+    · subst j
+      simpa [updateSlot, observe] using preserved id (pool k).1 (pool k).2 i old
+    · simpa [updateSlot, h] using old
+
+theorem slot_retirement : slotRetirement := by
+  intro slots k id cancel success xs later
+  have live := (slot_isolation.2 slots k id cancel).mp success
+  have old : Retired id ((retireTicket slots k id cancel).2 k).1
+      ((retireTicket slots k id cancel).2 k).2 := by
+    rw [retireTicket, ite_eq_left live]
+    obtain ⟨active, key⟩ := live
+    cases cancel <;> simp [updateSlot, active, observe, stepInput, classify, key,
+      enabled, stepResult, Retired]
+  have h := stillRetired k id xs _ old
+  let after := runSlots (retireTicket slots k id cancel).2 xs
+  have inactive : ¬ liveTicket (after k) id := by
+    rintro ⟨active, key⟩
+    rcases h with older | ⟨_,idle⟩
+    · exact (UInt64.ne_of_lt older) key.symm
+    · exact idle active
+  unfold retireTicket
+  exact ite_eq_right inactive
+
 end ChildWorkProofs
