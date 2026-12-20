@@ -16,7 +16,7 @@ import (
 	library "github.com/franchb/lean-go-fsm/Lean"
 )
 
-const usage = `usage: lean-go-fsm gen <machine.lean> -o <dir>
+const usage = `usage: lean-go-fsm gen [--snapshot=none] <machine.lean> -o <dir>
        lean-go-fsm workflow <machine-dir> -o <adapter-dir>
        lean-go-fsm coverage [--strict] <table.json|->
        lean-go-fsm counterexample <table.json|-> -o <diagnostic-dir>
@@ -35,16 +35,16 @@ func main() {
 	outputs := map[string]func(string, string) error{
 		"gen": generate, "workflow": generateWorkflow, "import-go": importGo, "counterexample": counterexample,
 	}
-	factories := map[string]func(string, string, string) error{
-		"upgrade-go": upgradeGo, "import-looplab": importLooplab, "import-stateless": importStateless,
+	threeArgs := map[string]func(string, string, string) error{
+		"gen": generateWithOption, "upgrade-go": upgradeGo, "import-looplab": importLooplab, "import-stateless": importStateless,
 	}
 	var err error
 	flat, isFlat := flatFixtureArgs(args)
 	switch {
 	case len(args) == 4 && args[2] == "-o" && outputs[args[0]] != nil:
 		err = outputs[args[0]](args[1], args[3])
-	case len(args) == 5 && args[3] == "-o" && factories[args[0]] != nil:
-		err = factories[args[0]](args[1], args[2], args[4])
+	case len(args) == 5 && args[3] == "-o" && threeArgs[args[0]] != nil:
+		err = threeArgs[args[0]](args[1], args[2], args[4])
 	case len(args) == 3 && args[0] == "guard-fixtures":
 		err = guardFixtures(os.Stdout, args[1], args[2])
 	case isCoverage(args):
@@ -165,6 +165,17 @@ func runExtractor(toolDir string, args ...string) error {
 }
 
 func generate(machine, dest string) error {
+	return generatePackage(machine, dest, true)
+}
+
+func generateWithOption(option, machine, dest string) error {
+	if option != "--snapshot=none" {
+		return fmt.Errorf("unknown gen option %q, expected --snapshot=none", option)
+	}
+	return generatePackage(machine, dest, false)
+}
+
+func generatePackage(machine, dest string, snapshots bool) error {
 	machine, err := filepath.Abs(machine)
 	if err != nil {
 		return err
@@ -221,7 +232,7 @@ func generate(machine, dest string) error {
 		"--output", filepath.Join(stage, "proof-evidence.json")); err != nil {
 		return err
 	}
-	if err := writeAPI(stage, dest, c); err != nil {
+	if err := writeAPI(stage, dest, c, snapshots); err != nil {
 		return err
 	}
 	return publishGenerated(stage, dest)
