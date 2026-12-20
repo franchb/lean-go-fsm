@@ -129,6 +129,22 @@ Each ID starts fresh. `requestA` marks A pending and emits `sendA`. Only a pendi
 
 Use a distinct attempt ID for each retry. The application maps external identifiers to declared attempts and must keep this mapping stable across restarts. The model supports one to six declared IDs, with three states per ID and three events per ID. The combined state count is 3ⁿ, so keep the set small. A new machine starts fresh and has no memory of earlier instances.
 
+### Reuse request slots across retries
+
+For a long-running workflow, use [childwork.Slots](childwork/slots.go) with stable names for the operations that can run at the same time.
+
+```go
+slots, err := childwork.NewSlots("order-9", "scan", "index")
+if err != nil { return err }
+ticket, err := slots.Request("scan")
+if err != nil { return err }
+snapshot, err := slots.Checkpoint()
+```
+
+Commit the checkpoint with application state before sending the ticket. Serialize calls per workflow. A worker returns the entire ticket, including its generation. Apply a result only when `slots.Reply(ticket)` succeeds. `slots.Cancel(ticket)` retires the same request. Deliver any external cancellation separately. Another `Request` reuses that slot with a new generation. Generations stop at the largest uint64.
+
+Resume with `childwork.RestoreSlots("order-9", snapshot, "scan", "index")`. Keep the latest trusted checkpoint and never reuse a workflow identity after losing its history. Lean checks slot isolation and retirement after arbitrary future interleavings. [The Go test](tests/rules/slots_test.go) exercises cancellation, restart, late replies and 100 generations.
+
 ### Coordinate parallel regions
 
 [The jobs example](tests/rules/jobs.go) declares a `gotable.Parallel[State, Event, Action]` with three regions. Call `Jobs.Table()` to validate the product, then use the usual `Generate` method. Each region supplies local states, an initial state, an absorbing final state and a list of `Proposal` values.

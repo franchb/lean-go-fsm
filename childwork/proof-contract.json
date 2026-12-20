@@ -5,6 +5,8 @@
   "module": "ChildWork",
   "roots": ["ChildWork.initialState", "ChildWork.stepResult", "ChildWork.stepInput", "ChildWork.enabledInput", "ChildWork.bindEffect"],
   "claims": [
+    {"theorem": "ChildWorkProofs.slot_isolation", "expected": "ChildWorkContract.slotIsolation"},
+    {"theorem": "ChildWorkProofs.slot_retirement", "expected": "ChildWorkContract.slotRetirement"},
     {"theorem": "ChildWorkProofs.fresh_entry", "expected": "ChildWorkContract.freshEntry"},
     {"theorem": "ChildWorkProofs.owned_report", "expected": "ChildWorkContract.ownedReport"},
     {"theorem": "ChildWorkProofs.cancel_exit", "expected": "ChildWorkContract.cancelExit"},
