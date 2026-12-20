@@ -4,6 +4,8 @@ import "github.com/franchb/lean-go-fsm/gotable"
 
 // Original is the upgrade baseline, before the audit event.
 var Original = gotable.Table[string, string, string]{
+	Properties: []gotable.Property{gotable.Absorbing("declined")},
+	Progress:   []gotable.ProgressRule{gotable.Within(1, "held", "declined")}, FixtureLimit: 16,
 	Name: "Reservation", States: []string{"new", "held", "declined"}, Initial: "new",
 	Events:  []string{"reserveAvailable", "reserveUnavailable", "retry", "confirm"},
 	Actions: []string{"hold", "log"},

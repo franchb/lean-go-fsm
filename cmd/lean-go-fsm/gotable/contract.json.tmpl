@@ -42,7 +42,8 @@
     {"theorem": "{{$.Module}}Proofs.reaches{{$i}}", "expected": "{{$.Module}}Contract.progress{{$i}}"}{{end}}{{if .Coverage}},
     {"theorem": "{{.Module}}Proofs.coversAll", "expected": "{{.Module}}Contract.fullCoverage"}{{end}}{{if .Failure}},
     {"theorem": "{{.Module}}Proofs.violation", "expected": "{{.Module}}Contract.fails"},
-    {"theorem": "{{.Module}}Proofs.minimal", "expected": "{{.Module}}Contract.shortest"}{{end}}{{if .Safety}},
+    {"theorem": "{{.Module}}Proofs.minimal", "expected": "{{.Module}}Contract.shortest"}{{end}}{{if .Safety}}{{if .Outcomes}},
+    {"theorem":"{{.Module}}Proofs.rejectReply","expected":"{{.Module}}Contract.wrongReply"}{{end}},
     {"theorem":"{{.Module}}Proofs.monitorVerdict","expected":"{{.Module}}Contract.verdict"},
     {"theorem":"{{.Module}}Proofs.resumeMonitor","expected":"{{.Module}}Contract.resumeVerdict"}{{end}}{{range $i,$c := .Safety}},
     {"theorem": "{{$.Module}}Proofs.safe{{$i}}", "expected": "{{$.Module}}Contract.property{{$i}}"}{{end}}

@@ -13,7 +13,7 @@ def baselineStep (s : State) (e : Event) : Bool × State × List Action :=
   | [] => some c
   | o :: os =>
     let r := baselineStep c.1 o.input
-    if (o.handled = r.1 ∧ o.target = r.2.1 ∧ o.outputs = r.2.2) ∧
+    if ((o.handled = r.1{{if $.Outcomes}} ∧ o.result = outcomeName (outcomeFor c.1 o.input){{end}}) ∧ o.target = r.2.1 ∧ o.outputs = r.2.2) ∧
         allowsStep p c.2 c.1 o.input r.1 r.2.1 o.outputs = true then
       priorMonitor p (o.target, nextFlag p c.2 r.1 o.input r.2.2) os
     else none

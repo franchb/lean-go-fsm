@@ -18,17 +18,19 @@ structure MonitorCase where
   setup : List Event
   before : Memory
   input : Event
-  handled : Bool
+  handled : Bool{{if .Outcomes}}
+  result : String{{end}}
   effects : List Action
   after : Memory
 
 def examples : List MonitorCase := [{{range $i,$case := .Fixtures.Cases}}{{if $i}},{{end}}
   ⟨{{template "labels" .Prefix}}, {{template "memory" .Before}}, .{{ctor .Expected.Event}},
-    {{.Expected.Handled}}, {{template "labels" .Expected.Actions}}, {{template "memory" .After}}⟩{{end}}]
+    {{.Expected.Handled}}, {{if $.Outcomes}}{{quote .Result}},{{end}} {{template "labels" .Expected.Actions}}, {{template "memory" .After}}⟩{{end}}]
 
 def replayable (c : MonitorCase) : Bool :=
   decide (c.setup.foldl advanceMemory fixtureStart = c.before ∧
-    c.handled = enabled c.before.1 c.input ∧
+    c.handled = enabled c.before.1 c.input ∧{{if .Outcomes}}
+    c.result = outcomeName (outcomeFor c.before.1 c.input) ∧{{end}}
     c.effects = (stepResult c.before.1 c.input).actions.toList ∧
     c.after = advanceMemory c.before c.input)
 
