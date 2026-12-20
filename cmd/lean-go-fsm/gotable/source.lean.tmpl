@@ -17,4 +17,4 @@ private def table : FlatTable where
   paths := [{{range $i,$s := .Configs}}{{if $i}},{{end}}
     ("{{ctor $s.Label}}", [{{range $j,$n := index $.Hierarchy.Paths $s.Leaf}}{{if $j}}, {{end}}"{{ctor $n}}"{{end}}]){{end}}]
 
-{{end}}specialize_fsm {{.Module}} from table{{if .Hierarchy}} with_nodes membership{{end}}
+{{end}}specialize_fsm {{.Module}} from table{{if .Hierarchy}} with_nodes membership{{end}}{{if .Outcomes}}{{template "outcome-source" .}}{{end}}

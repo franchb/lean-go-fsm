@@ -33,8 +33,12 @@ type Table[S, E, A ~string] struct {
 	Requests       *RequestSpec   `json:"requests,omitempty"`
 	Parallel       *ParallelSpec  `json:"parallel,omitempty"`
 	Hierarchy      *Layout        `json:"hierarchy,omitempty"`
+	FixtureLimit   int            `json:"fixtureLimit,omitempty"`
 	StrictCoverage bool           `json:"strictCoverage,omitempty"`
 	Properties     []Property     `json:"properties,omitempty"`
+
+	// Outcomes opts in to one business reply per handled pair.
+	Outcomes []Outcome[S, E] `json:"outcomes,omitempty"`
 }
 
 type key[S, E ~string] struct {
@@ -44,17 +48,22 @@ type key[S, E ~string] struct {
 
 // Machine owns copies of all actions and can be used concurrently.
 type Machine[S, E, A ~string] struct {
-	initial S
-	startup []A
-	rows    map[key[S, E]]Row[S, E, A]
+	initial  S
+	startup  []A
+	rows     map[key[S, E]]Row[S, E, A]
+	outcomes map[key[S, E]]string
 }
 
 var validName = regexp.MustCompile("^[A-Za-z][A-Za-z0-9_]*$")
 
+func validLabel(v string) bool {
+	return v != "" && utf8.ValidString(v) && !slices.ContainsFunc([]rune(v), unicode.IsControl)
+}
+
 func inventory[T ~string](what string, labels []T) (map[T]bool, error) {
 	seen := make(map[T]bool, len(labels))
 	for _, v := range labels {
-		if v == "" || !utf8.ValidString(string(v)) || slices.ContainsFunc([]rune(string(v)), unicode.IsControl) {
+		if !validLabel(string(v)) {
 			return nil, fmt.Errorf("invalid %s label %q", what, v)
 		}
 		if seen[v] {
@@ -108,7 +117,11 @@ func (t Table[S, E, A]) compileFlat() (*Machine[S, E, A], error) {
 	if err := checkActions(actions, t.Startup); err != nil {
 		return nil, err
 	}
-	m := &Machine[S, E, A]{t.Initial, slices.Clone(t.Startup), make(map[key[S, E]]Row[S, E, A])}
+	return t.compileRows(states, events, actions)
+}
+
+func (t Table[S, E, A]) compileRows(states map[S]bool, events map[E]bool, actions map[A]bool) (*Machine[S, E, A], error) {
+	m := &Machine[S, E, A]{initial: t.Initial, startup: slices.Clone(t.Startup), rows: make(map[key[S, E]]Row[S, E, A], len(t.Rows))}
 	for i, row := range t.Rows {
 		if !states[row.Source] || !states[row.Target] || !events[row.Event] {
 			return nil, fmt.Errorf("row %d contains an unknown state or event", i)
@@ -122,6 +135,9 @@ func (t Table[S, E, A]) compileFlat() (*Machine[S, E, A], error) {
 		}
 		row.Actions = slices.Clone(row.Actions)
 		m.rows[k] = row
+	}
+	if err := m.indexOutcomes(t.Outcomes, t.Rows); err != nil {
+		return nil, err
 	}
 	return m, nil
 }

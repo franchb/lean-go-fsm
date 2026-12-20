@@ -18,7 +18,7 @@ instance (s : State) (o : Sample) : Decidable (conforms s o) := by
 def monitor (p : Rule) (c : Saved) : List Sample → Option Saved
   | [] => some c
   | o :: os =>
-    if conforms c.1 o ∧ allows p (beforeStep p c.2 c.1 o.input) o.outputs = true then
+    if conforms c.1 o ∧ modelAllows p c.2 c.1 o.input o.outputs = true then
       monitor p (o.target, remember p c.2 c.1 o.input) os
     else none
 

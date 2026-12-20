@@ -1,0 +1,60 @@
+{{define "named-contract"}}
+abbrev Record := String × List (String × Nat)
+def namedRecord (fields : List String) (t : Tuple) : Record := (t.1,fields.zip t.2)
+def fieldNames : List String := {{template "field-list" .Tuples.Fields}}
+def decodeEvent (e : Event) := namedRecord fieldNames (inputFields e)
+def decodeState (s : State) := namedRecord fieldNames (savedFields s)
+def codes : List (Record × Event) := [{{range $i,$e := .Tuples.Inputs}}{{if $i}},{{end}}
+  (namedRecord fieldNames {{template "tuple-value" .}},.{{ctor .Label}}){{end}}]
+
+def encodeEvent (x : Record) : Option Event := codes.lookup x
+
+def dispatchNamed (s : State) (x : Record) : Option (Bool × Record × List Action) :=
+  (encodeEvent x).map fun e =>
+    (enabled s e, decodeState (stepResult s e).state, (stepResult s e).actions.toList)
+
+/-- Named events and codes are a bijection on the declared inputs.
+No extra record dispatches, and fields name distinct configurations. -/
+def namedCodec : Prop :=
+  fieldNames.Nodup ∧
+  (∀ s t, decodeState s = decodeState t → s = t) ∧
+  (∀ x e, encodeEvent x = some e ↔ x = decodeEvent e) ∧
+  ∀ s e, dispatchNamed s (decodeEvent e) =
+    some (enabled s e, decodeState (stepResult s e).state, (stepResult s e).actions.toList)
+
+{{end}}
+{{define "named-proofs"}}
+private theorem lookupCode (xs : List (Record × Event)) (x : Record) (e : Event)
+    (h : xs.lookup x = some e) : (x,e) ∈ xs := by
+  induction xs with
+  | nil => simp at h
+  | cons p ps ih =>
+    rcases p with ⟨a,b⟩
+    by_cases same : a = x
+    · subst a
+      simp [List.lookup] at h
+      simp [h]
+    · right
+      apply ih
+      have different : (x == a) = false := beq_eq_false_iff_ne.mpr (Ne.symm same)
+      simpa [List.lookup, different] using h
+
+theorem namedRoundtrip : namedCodec := by
+  have roundtrip : ∀ e, encodeEvent (decodeEvent e) = some e := by
+    intro e
+    cases e <;> decide +kernel
+  refine ⟨by decide +kernel, ?_, ?_, ?_⟩
+  · intro s t
+    cases s <;> cases t <;> decide +kernel
+  · intro x e
+    constructor
+    · intro h
+      have member := lookupCode codes x e h
+      have sound : codes.all (fun p => p.1 == decodeEvent p.2) = true := by decide +kernel
+      exact eq_of_beq (List.all_eq_true.mp sound _ member)
+    · rintro rfl
+      exact roundtrip e
+  · intro s e
+    simp [dispatchNamed, roundtrip]
+
+{{end}}

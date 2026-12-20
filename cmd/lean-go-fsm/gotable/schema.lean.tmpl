@@ -1,8 +1,5 @@
 {{define "field-list"}}[{{range $i,$name := .}}{{if $i}}, {{end}}{{quote $name}}{{end}}]{{end}}
 {{define "schema-contract"}}
-abbrev Record := String × List (String × Nat)
-
-def namedRecord (fields : List String) (t : Tuple) : Record := (t.1,fields.zip t.2)
 def oldFields : List String := {{template "field-list" .Previous.Tuples.Fields}}
 def newFields : List String := {{template "field-list" .Tuples.Fields}}
 
