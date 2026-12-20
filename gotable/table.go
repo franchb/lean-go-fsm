@@ -28,6 +28,7 @@ type Table[S, E, A ~string] struct {
 	Startup        []A            `json:"startup"`
 	Rows           []Row[S, E, A] `json:"rows"`
 	Progress       []ProgressRule `json:"progress,omitempty"`
+	Tuples         *TupleSpec     `json:"tuples,omitempty"`
 	Data           *DataSpec      `json:"data,omitempty"`
 	Requests       *RequestSpec   `json:"requests,omitempty"`
 	Parallel       *ParallelSpec  `json:"parallel,omitempty"`

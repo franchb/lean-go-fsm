@@ -13,17 +13,26 @@ type declaration interface {
 }
 
 func (t Table[S, E, A]) checkDeclaration() error {
-	switch {
-	case (t.Requests != nil && t.Data != nil) || (t.Parallel != nil && (t.Requests != nil || t.Data != nil)):
-		return fmt.Errorf("conflicting table declarations")
-	case t.Parallel != nil:
-		return t.matches(t.Parallel)
-	case t.Requests != nil:
-		return t.matches(t.Requests)
-	case t.Data != nil:
-		return t.matches(t.Data)
-	default:
+	var inputs []declaration
+	if t.Requests != nil {
+		inputs = append(inputs, t.Requests)
+	}
+	if t.Data != nil {
+		inputs = append(inputs, t.Data)
+	}
+	if t.Parallel != nil {
+		inputs = append(inputs, t.Parallel)
+	}
+	if t.Tuples != nil {
+		inputs = append(inputs, t.Tuples)
+	}
+	switch len(inputs) {
+	case 0:
 		return nil
+	case 1:
+		return t.matches(inputs[0])
+	default:
+		return fmt.Errorf("conflicting table declarations")
 	}
 }
 

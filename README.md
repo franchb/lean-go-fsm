@@ -115,6 +115,22 @@ Declare a `gotable.DataChart[State, Event, Action, Level]`. List legal state/val
 
 Lean checks unique classification, dispatch with ordered actions and closure of the invariant. The Go example checks all 12 pairs against an independent maximum calculation. `Value.Label()` gives the flattened label, such as `sampleV2`. This API enumerates one unsigned register and one payload per event. Validate external values before mapping them to the generated constructors. Cost grows with the product of the two domain sizes.
 
+### Compare multiple typed fields
+
+Use `gotable.TupleChart[State, Event, Action, PartNumber]` for a fixed list of unsigned fields sharing one Go type. [The upload example](tests/rules/parts.go) checks the part and attempt together.
+
+```go
+PartRule{
+    Source: "waiting", Event: "ack", Target: "waiting",
+    When: []gotable.Compare{gotable.Equal, gotable.Equal},
+    Actions: []Action{"commit"},
+}
+```
+
+`Fields` names the positions. Declare the legal tuples in `Configs` and `Inputs`. Each guard compares every incoming field with its corresponding saved value. All comparisons must match. Use `Any` for a field that cannot affect selection. An empty `Set` keeps the tuple. Otherwise give each field a `Keep`, `StorePayload` or `SetValue` assignment. Updates are simultaneous and must land in a declared configuration. Explicit refusals preserve the entire tuple and emit nothing.
+
+Call `Parts.Table()` and generate the returned table. The Lean contract checks unique selection, dispatch agreement and closure over the declared combinations. [The Go test](tests/rules/parts_test.go) exercises each pair, including correct parts with stale attempts.
+
 ### Match replies to single-use attempts
 
 [The interleaved request example](tests/rules/attempts_test.go) uses two typed attempt IDs.

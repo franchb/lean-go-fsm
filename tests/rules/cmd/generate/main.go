@@ -31,6 +31,7 @@ func generate(name string, build func() (compiled, error)) {
 }
 
 func main() {
+	generate("parts", p.Parts.Table)
 	generate("jobs", p.Jobs.Table)
 	generate("attempts", p.Attempts.Table)
 	generate("sensor", p.Sensor.Table)

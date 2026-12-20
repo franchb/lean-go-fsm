@@ -1,3 +1,19 @@
+{{define "field-ops"}}inductive Comparison where
+  | any | lt | le | eq | ne | ge | gt
+
+def matchesValue (n x : Nat) : Comparison → Bool
+  | .any => true
+  | .lt => decide (n < x)
+  | .le => decide (n ≤ x)
+  | .eq => n == x
+  | .ne => n != x
+  | .ge => decide (n ≥ x)
+  | .gt => decide (n > x)
+
+inductive Assignment where
+  | keep | payload | constant (v : Nat)
+
+{{end}}
 {{define "datum"}}({{quote .Kind}}, {{.N}}){{end}}
 {{define "data-contract"}}{{with .Data}}
 abbrev Datum := String × Nat
@@ -15,22 +31,7 @@ def invariant (v : Datum) : Prop :=
 
 instance (v : Datum) : Decidable (invariant v) := by unfold invariant; infer_instance
 
-inductive Comparison where
-  | any | lt | le | eq | ne | ge | gt
-
-def matchesValue (n x : Nat) : Comparison → Bool
-  | .any => true
-  | .lt => decide (n < x)
-  | .le => decide (n ≤ x)
-  | .eq => n == x
-  | .ne => n != x
-  | .ge => decide (n ≥ x)
-  | .gt => decide (n > x)
-
-inductive Assignment where
-  | keep | payload | constant (v : Nat)
-
-structure GuardRow where
+{{template "field-ops" .}}structure GuardRow where
   source : String
   kind : String
   guard : Comparison
