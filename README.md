@@ -63,6 +63,7 @@ Use `Door.Compile()` for the independent Go interpreter. Its `Start` and `Step` 
 See the [complete kiosk project](tests/gotable/kiosk.go), [generator](tests/gotable/cmd/generate/main.go) and [comparison test](tests/gotable/kiosk_test.go). Run `bash tests/gotable/verify.sh` to generate and test it outside this checkout.
 
 ### Check business rules declared in Go
+Use [control properties](docs/control-properties.md) to check closed sets, absorbing states and explicit refusals on reachable states.
 
 Attach `Properties` to a [typed checkout table](tests/gotable/order.go). Run `go generate .` with the matching CLI.
 

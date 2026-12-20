@@ -1,6 +1,7 @@
 {{define "rule"}}⟨{{template "policy" .}}, {{if .Reset}}some .{{ctor .Reset}}{{else}}none{{end}}⟩{{end}}
 {{define "policy"}}
 {{- if eq .Kind "closed-set" "absorbing"}}.closedSet {{template "labels" .States}}
+{{- else if eq .Kind "refused"}}.refused .{{ctor (index .States 0)}} .{{ctor .Event}}
 {{- else if eq .Kind "consumes"}}.consumes .{{ctor .Action}} .{{ctor .Event}} .{{ctor .Revoke}}
 {{- else if eq .Kind "action-before"}}.actionBefore .{{ctor .Prior}} .{{ctor .Action}}
 {{- else if eq .Kind "at-most-once"}}.atMostOnce .{{ctor .Action}}
@@ -14,6 +15,7 @@ inductive Policy where
   | actionBefore (prior later : Action)
   | atMostOnce (a : Action)
   | closedSet (states : List State)
+  | refused (source : State) (input : Event)
 
 structure Rule where
   policy : Policy
@@ -35,14 +37,15 @@ def allows (p : Rule) (seen : Bool) (actions : List Action) : Bool :=
   | .actionBefore prior later =>
     seen || !actions.contains later || (actions.takeWhile (· != later)).contains prior
   | .atMostOnce a => decide (actions.count a + (if seen then 1 else 0) ≤ 1)
-  | .closedSet _ => true
+  | .closedSet _ | .refused _ _ => true
 
-/-- Check closure on the source and destination even when the action list is empty.
-An absorbing state is a singleton closed set. -/
+/-- An absorbing state is a singleton closed set. A refusal checks
+enabledness even when the state and actions match a silent self-loop. -/
 def allowsStep (p : Rule) (seen : Bool) (s : State) (e : Event)
     (accepted : Bool) (target : State) (actions : List Action) : Bool :=
   match p.policy with
   | .closedSet states => !states.contains s || states.contains target
+  | .refused source input => s != source || e != input || !accepted
   | _ => allows p (prepareFlag p seen accepted e) actions
 
 def modelAllows (p : Rule) (seen : Bool) (s : State) (e : Event) (actions : List Action) :=

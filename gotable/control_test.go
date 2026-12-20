@@ -65,6 +65,10 @@ func TestControlOperands(t *testing.T) {
 		{Kind: "closed-set", States: []string{"s"}, Event: "e"},
 		{Kind: "at-most-once", Action: "a", States: []string{"s"}},
 		PerCycle("e", Absorbing("s")),
+		Refused("unknown", "e"), Refused("s", "unknown"), Refused("s", ""),
+		{Kind: "refused", Event: "e"},
+		{Kind: "refused", States: []string{"s", "t"}, Event: "e"},
+		PerCycle("e", Refused("s", "e")),
 	} {
 		tab.Properties = []Property{p}
 		if _, err := tab.Check(); err == nil {
@@ -92,5 +96,54 @@ func TestControlMonitor(t *testing.T) {
 	}
 	if err := m.Replay([]Observation{{"missing", false, "s", nil}, {"stay", true, "s", nil}}); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestRefusedNeedsDisabledEvent(t *testing.T) {
+	type row = Row[string, string, string]
+	tab := Table[string, string, string]{
+		Name: "Refusal", Initial: "open", States: []string{"open", "closed"}, Events: []string{"close", "ack"},
+		Rows:       []row{{"open", "close", "closed", nil}, {"closed", "ack", "closed", nil}},
+		Properties: []Property{Refused("closed", "close")},
+	}
+	certs, err := tab.Check()
+	if err != nil || len(certs) != 1 || !slices.Equal(certs[0].Visits, []Visit{{"open", false}, {"closed", false}}) {
+		t.Fatal("a refusal only constrains its specific pair", certs, err)
+	}
+	tab.Rows = append(tab.Rows, row{"closed", "close", "closed", nil})
+	var v *Violation
+	if _, err := tab.Check(); !errors.As(err, &v) || len(v.Trace) != 2 || v.Trace[1].Event != "close" {
+		t.Fatal("silent loop passed as disabled", err)
+	}
+	for _, handled := range []bool{true, false} {
+		first := true
+		err = v.Replay("open", nil, func(event string) (string, []string, bool, error) {
+			accepted := first || handled
+			first = false
+			return "closed", nil, accepted, nil
+		})
+		if (err == nil) != handled {
+			t.Fatal("witness must reproduce the handled bit", err)
+		}
+	}
+}
+
+func TestRefusedCoverage(t *testing.T) {
+	tab := Table[string, string, string]{
+		Name: "Closed", Initial: "done", States: []string{"done"}, Events: []string{"cancel"},
+		Properties: []Property{Refused("done", "cancel")},
+	}
+	if _, err := tab.Check(); err != nil {
+		t.Fatal(err)
+	}
+	report, err := tab.Coverage()
+	if err != nil || len(report.Vacuous) != 0 || report.Events[0].Reachable || !errors.Is(report.RequireAll(), ErrUncovered) {
+		t.Fatal("a refused input covers the rule but cannot witness an accepted event", report, err)
+	}
+	tab.States = append(tab.States, "lost")
+	tab.Properties = append(tab.Properties, Refused("lost", "cancel"))
+	report, err = tab.Coverage()
+	if err != nil || !slices.Equal(report.Vacuous, []Gap{{1, "state", "lost"}}) {
+		t.Fatal("expected a gap only for the unreachable subject", report, err)
 	}
 }
