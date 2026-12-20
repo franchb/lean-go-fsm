@@ -1,0 +1,18 @@
+syntax = "proto3";
+package checkout;
+option go_package = "example.org/orderwire/wire";
+
+enum Event {
+  option allow_alias = true;
+  EVENT_UNSPECIFIED = 0;
+  EVENT_PAY = 1;
+  EVENT_CHARGE = 1;
+  EVENT_SHIP = 2;
+  EVENT_DELIVER = 3;
+  EVENT_CANCEL = 4;
+  EVENT_REFUND = 5;
+}
+
+message Request {
+  Event event = 1;
+}

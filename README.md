@@ -933,6 +933,14 @@ For concurrent tests, two goroutines send distinct IDs after each setup. The two
 
 For a handler that owns its transactions, see [how to test revision conflicts and crash recovery](docs/recovery.md). The examples interrupt SQLite workers before commit, during delivery and between two durable writes.
 
+### Connect the SDK to application data
+
+| What the handler uses | What to check |
+| --- | --- |
+| [Opaque IDs and versions](docs/opaque.md) | Compare instance identity before version order. Distinguish missing values from zero when a scanner restarts or a document name is reused. |
+| [TLA+ counterexamples](docs/tlc.md) | Map TLC actions to Go requests and expected observations. Mark ignored actions explicitly and locate the first mismatch in the original trace. |
+| [Protobuf enums](docs/protobuf.md) | Generate typed conversions between wire numbers and fixture symbols. Check aliases, unspecified values and unknown numbers without adding Protobuf to the SDK. |
+
 ### Reuse the SDK with typed handlers
 
 Load a v1 or explained v2 export with `fsmtest.LoadTyped(t, path, machine)` or `fsmtest.ParseTyped(data, machine)`. Connect a fresh handler per trace with `fsmtest.TypedAdapter[Input, Data, Effect]`. Use `json.RawMessage` as the input type to send the original JSON to a handler that owns its decoder. Use concrete data and effect types matching the wire representation, including decimal-string integers where required.
