@@ -102,6 +102,18 @@ The generated proof checks the rules on the whole trace, including across repeat
 
 The generated safety theorem covers every finite input trace of the model. It assumes the application supplies the correct grant and revocation events and delivers actions as modeled.
 
+### Start a rule on a business outcome
+
+```go
+gotable.RequiresResult(Ship, Retry, "Reserved")
+gotable.ConsumesResult(Ship, Retry, "Reserved", Cancel)
+gotable.AfterResult(Retry, "Reserved", gotable.Within(2, Done))
+```
+
+Each qualifier must name a declared event and one of its nonempty outcomes. A matching handled decision grants permission after its actions. Revocation still takes effect before its own actions. The response budget starts at the trigger's destination and includes every later handled step. A different result neither grants the permission nor restarts the budget. A disabled command costs zero steps.
+
+[The fulfillment consumer](tests/outcomes/fulfillment_test.go) observes both `SoldOut` and `Reserved` on retry. It checks a refusal during an outstanding request and a later `SoldOut` that spends one step. Generated Lean safety, response, coverage and migration contracts use the decision's result when matching the trigger.
+
 ### Check typed payloads and updates
 
 [The sensor example](tests/rules/sensor.go) keeps the highest reading since the last reset. It uses a named `uint8` type, three legal register values and four possible inputs.

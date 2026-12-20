@@ -15,7 +15,7 @@ def baselineStep (s : State) (e : Event) : Bool × State × List Action :=
     let r := baselineStep c.1 o.input
     if ((o.handled = r.1{{if $.Outcomes}} ∧ o.result = outcomeName (outcomeFor c.1 o.input){{end}}) ∧ o.target = r.2.1 ∧ o.outputs = r.2.2) ∧
         allowsStep p c.2 c.1 o.input r.1 r.2.1 o.outputs = true then
-      priorMonitor p (o.target, nextFlag p c.2 r.1 o.input r.2.2) os
+      priorMonitor p (o.target, nextFlag p c.1 c.2 r.1 o.input r.2.2) os
     else none
 
 /-- For each unchanged rule, a checked old prefix yields the same saved
@@ -45,7 +45,7 @@ private theorem baselineAgrees : ∀ s e, s ∈ priorStates → e ∈ priorEvent
       unfold conforms modelAllows at h
       rw [ite_eq_left h]
       have kept : o.target ∈ priorStates := h.1.2.1.symm ▸ inside
-      exact ih (o.target, nextFlag p c.2 (enabled c.1 o.input) o.input
+      exact ih (o.target, nextFlag p c.1 c.2 (enabled c.1 o.input) o.input
         (stepResult c.1 o.input).actions.toList) kept (fun k hk => valid k (by simp [hk])) ys
     · rw [ite_eq_right h]
       unfold conforms modelAllows at h

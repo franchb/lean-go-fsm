@@ -55,4 +55,7 @@ def referenceTrace (s : String) : List Event → List Observation
 /-- Every event sequence preserves all intermediate observations. -/
 def traces : Prop := ∀ s events, actualTrace s events = referenceTrace (label s) events
 
+def matchesReply (wanted : Option String) {{if .Outcomes}}(s : State) (e : Event){{else}}(_ : State) (_ : Event){{end}} : Bool :=
+  wanted.isNone || wanted == some ({{if .Outcomes}}outcomeName (outcomeFor s e){{else}}""{{end}})
+
 {{if or .Safety .Failure}}{{template "safety-contract" .}}{{end}}{{if .Safety}}{{template "monitor-contract" .}}{{end}}{{if .Failure}}{{template "failure-contract" .}}{{end}}{{if .Calls}}{{template "calls-contract" .}}{{end}}{{if .Tuples}}{{template "tuple-contract" .}}{{template "named-contract" .}}{{end}}{{if .Data}}{{template "data-contract" .}}{{end}}{{if .Requests}}{{template "requests-contract" .}}{{end}}{{if .Parallel}}{{template "parallel-contract" .}}{{end}}{{if .Hierarchy}}{{template "chart-contract" .}}{{if .Hierarchy.Timers}}{{template "timer-contract" .}}{{end}}{{end}}{{if .ProgressProofs}}{{template "progress-contract" .}}{{end}}{{if .Fixtures}}{{template "fixtures-contract" .}}{{end}}{{if .Coverage}}{{template "coverage-contract" .}}{{end}}{{if .Previous}}{{template "upgrade-contract" .}}{{end}}end {{.Module}}Contract

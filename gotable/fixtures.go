@@ -42,14 +42,14 @@ func (m Memory) key() string {
 	return string(b)
 }
 
-func (m Memory) next(rules []Certificate, progress []ProgressRule, o Observation) Memory {
+func (m Memory) next(rules []Certificate, progress []ProgressRule, o Observation, result string) Memory {
 	next := Memory{o.State, slices.Clone(m.Flags), slices.Clone(m.Progress)}
 	edge := Transition{m.State, o.Event, o.State, o.Actions}
 	for i, c := range rules {
-		next.Flags[i], _ = advanceStep(c.Rule, m.Flags[i], edge, o.Handled)
+		next.Flags[i], _ = advanceStep(c.Rule, m.Flags[i], edge, o.Handled, result)
 	}
 	if o.Handled {
-		updateObligations(progress, next.Progress, o)
+		updateObligations(progress, next.Progress, o, result)
 	}
 	return next
 }
@@ -91,7 +91,7 @@ func (t Table[S, E, A]) MonitorFixtures() (MonitorSuite, error) {
 		for _, e := range t.Events {
 			decision := machine.Decide(S(m.State), e)
 			o := Observation{string(e), decision.Handled, string(decision.State), names(decision.Actions)}
-			next := m.next(certs, t.Progress, o)
+			next := m.next(certs, t.Progress, o, decision.Result)
 			key := next.key()
 			if _, seen := paths[key]; !seen {
 				if len(queue) >= t.FixtureLimit {

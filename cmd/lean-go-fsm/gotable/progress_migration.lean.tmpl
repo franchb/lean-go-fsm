@@ -1,12 +1,12 @@
 {{define "progress-migration-contract"}}
 /-- The previous declaration independently supplies acceptance and next
 states during the prefix. Preserve the oldest budget for any new suffix. -/
-def priorBudget (b : Option Nat) (trigger : Option Event) (goal : State → Bool) :
+def priorBudget (b : Option Nat) (trigger : Option (Event × Option String)) (goal : State → Bool) :
     State → Budget → List Event → State × Budget
   | s, c, [] => (s,c)
   | s, c, e :: es =>
     let r := baselineStep s e
-    let o : RequestStep := ⟨r.1,goal r.2.1,trigger == some e⟩
+    let o : RequestStep := ⟨r.1,goal r.2.1,triggered trigger s e⟩
     priorBudget b trigger goal r.2.1 (track b c o) es
 
 def progressMigration : Prop :=

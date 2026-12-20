@@ -95,12 +95,12 @@ func (m *ProgressMonitor) ObserveDecision(d ObservedDecision) error {
 	if !ok {
 		return nil
 	}
-	updateObligations(m.table.Progress, m.saved.Status, o)
+	updateObligations(m.table.Progress, m.saved.Status, o, d.Result)
 	m.saved.State = s
 	return nil
 }
 
-func updateObligations(rules []ProgressRule, statuses []Obligation, o Observation) {
+func updateObligations(rules []ProgressRule, statuses []Obligation, o Observation, result string) {
 	s := o.State
 	for i, p := range rules {
 		status := statuses[i]
@@ -111,7 +111,7 @@ func updateObligations(rules []ProgressRule, statuses []Obligation, o Observatio
 			if status.Bounded && status.Remaining > 0 {
 				status.Remaining--
 			}
-		case p.Trigger != nil && *p.Trigger == o.Event:
+		case p.accepts(o.Event, result):
 			status = startObligation(p, true)
 		}
 		statuses[i] = status

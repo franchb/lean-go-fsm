@@ -1,4 +1,4 @@
-{{define "progress-test"}}{{if not .Bound}}∃ n, {{end}}{{if .Trigger}}Responds .{{ctor .Trigger}}{{else}}Reaches{{end}} (fun s => ({{template "labels" .Goals}} : List State).contains s) {{if .Bound}}{{.Bound}}{{else}}n{{end}}{{if not .Trigger}} initialState{{end}}{{end}}
+{{define "progress-test"}}{{if not .Bound}}∃ n, {{end}}{{if .Trigger}}Responds .{{ctor .Trigger}} ({{template "result" .}}){{else}}Reaches{{end}} (fun s => ({{template "labels" .Goals}} : List State).contains s) {{if .Bound}}{{.Bound}}{{else}}n{{end}}{{if not .Trigger}} initialState{{end}}{{end}}
 {{define "progress-contract"}}
 /-- Every maximal path taking enabled transitions reaches a goal before
 the budget expires. A non-goal must have at least one successor. -/
@@ -15,9 +15,9 @@ def finish : State → List Event → State
 
 {{template "obligations-contract" .}}/-- A trigger can occur, and after any history in which it is accepted
 all maximal enabled continuations reach a goal within the budget. -/
-def Responds (trigger : Event) (goal : State → Bool) (n : Nat) : Prop :=
-  (∃ es, enabled (finish initialState es) trigger = true) ∧
-  ∀ es, enabled (finish initialState es) trigger = true →
+def Responds (trigger : Event) (wanted : Option String) (goal : State → Bool) (n : Nat) : Prop :=
+  (∃ es, (enabled (finish initialState es) trigger && matchesReply wanted (finish initialState es) trigger) = true) ∧
+  ∀ es, (enabled (finish initialState es) trigger && matchesReply wanted (finish initialState es) trigger) = true →
     Reaches goal n (stepResult (finish initialState es) trigger).state
 
 {{range $i,$p := .ProgressProofs}}def goal{{$i}} (s : State) : Bool :=
