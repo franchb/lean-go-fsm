@@ -1,0 +1,55 @@
+{{define "async-contract"}}
+/-- Associate each suspended control with its original leave operation. -/
+def reservations : List ((String × String) × String) := [{{range $i,$r := .Pending}}{{if $i}},{{end}}
+  (("{{.Source}}","{{.Event}}"),"{{.Name}}"){{end}}]
+
+def suspended : String → Option (String × String)
+{{- range .Pending}}
+  | "{{.Name}}" => some ("{{.Source}}","{{.Event}}"){{end}}
+  | _ => none
+
+def asyncOwners : List String := [{{range $i,$owner := .AsyncOwners}}{{if $i}},{{end}}"{{$owner}}"{{end}}]
+
+def waits (s t : String) : Bool :=
+  s != t && (asyncOwners.contains s || asyncOwners.contains "")
+
+def front (s e : String) :=
+  phase "before" e ++ (hooks.lookup ("leave",s)).toList ++
+    (if asyncOwners.contains s then [] else (hooks.lookup ("leave","")).toList)
+
+def protocol (s e : String) : Bool × String × List Action :=
+  match suspended s with
+  | some (src,ev) =>
+    if e == "completeAsync" then
+      let dst := (rows.lookup (src,ev)).getD src
+      (true,dst,phase "enter" dst ++ phase "after" ev)
+    else (false,s,[])
+  | none =>
+    match rows.lookup (s,e) with
+    | none => (false,s,[])
+    | some t =>
+      if waits s t then (true,(reservations.lookup (s,e)).getD s,front s e)
+      else (true,t,notifications s e (some t))
+
+/-- The projected current state remains the source. Completion is the only
+enabled command during suspension. It clears the wait and cannot run twice. -/
+def heldTransition : Prop :=
+  (∀ s, stateName (asyncSource s) =
+    ((suspended (stateName s)).map Prod.fst).getD (stateName s)) ∧
+  (∀ s e, let r := stepResult s e
+    if (suspended (stateName s)).isSome then
+      if e = .CompleteAsync then
+        enabled s e = true ∧ suspended (stateName r.state) = none ∧
+        enabled r.state .CompleteAsync = false
+      else enabled s e = false ∧ r.state = s ∧ r.actions.toList = []
+    else
+      enabled s .CompleteAsync = false ∧
+      (suspended (stateName r.state) = some (stateName s, eventName e) ↔
+        waits (stateName s) ((rows.lookup (stateName s,eventName e)).getD (stateName s)) = true))
+
+def lookupAgreement : Prop :=
+  stateName initialState = "{{.Initial}}" ∧
+  ∀ (s : State) (e : Event), let v := protocol (stateName s) (eventName e)
+    enabled s e = v.1 ∧ stateName (stepResult s e).state = v.2.1 ∧
+    (stepResult s e).actions.toList = v.2.2
+{{end}}

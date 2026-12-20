@@ -23,4 +23,12 @@ theorem agrees_on_traces : traceAgreement := by
   intro s e held
   cases s <;> cases e <;> cases held <;> decide +kernel
 
+{{end}}{{if .Pending}}open {{.Module}} {{.Module}}Contract in
+theorem held_once : heldTransition := by
+  constructor
+  · intro s
+    cases s <;> decide +kernel
+  · intro s e
+    cases s <;> cases e <;> decide +kernel
+
 {{end}}end {{.Module}}Proofs

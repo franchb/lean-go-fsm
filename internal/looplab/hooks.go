@@ -11,6 +11,7 @@ import (
 
 // Hook uses an empty target for a general hook. Effect is the sink's literal argument.
 type Hook struct {
+	Async                 bool
 	Phase, Target, Effect string
 	Veto                  *Veto
 }
@@ -104,7 +105,15 @@ func (t *Table) readHooks(callbacks *ast.CompositeLit, sink, pkg, contextPkg, er
 		}
 		hook := Hook{Phase: phase, Target: target}
 		if fn, ok := kv.Value.(*ast.FuncLit); ok && len(fn.Body.List) > 0 {
-			if cond, ok := fn.Body.List[len(fn.Body.List)-1].(*ast.IfStmt); ok {
+			if effect, async, err := readAsync(fn, sink, pkg, contextPkg); err != nil {
+				return fmt.Errorf("hook %q: %w", key, err)
+			} else if async {
+				if phase != "leave" {
+					return fmt.Errorf("hook %q: async requires a leave callback", key)
+				}
+				hook.Async, hook.Effect = true, effect
+				t.AsyncOwners = append(t.AsyncOwners, target)
+			} else if cond, ok := fn.Body.List[len(fn.Body.List)-1].(*ast.IfStmt); ok {
 				if phase != "before" && phase != "leave" {
 					return fmt.Errorf("hook %q: veto requires a before or leave callback", key)
 				}
@@ -116,7 +125,7 @@ func (t *Table) readHooks(callbacks *ast.CompositeLit, sink, pkg, contextPkg, er
 				t.Reasons = append(t.Reasons, veto.Reason)
 			}
 		}
-		if hook.Veto == nil {
+		if hook.Veto == nil && !hook.Async {
 			if sink == "" {
 				return fmt.Errorf("callback-free factory requires an empty callback map; declare a func(string) notification sink for hooks")
 			}

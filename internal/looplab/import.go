@@ -20,6 +20,8 @@ type Table struct {
 	Hooks           []Hook
 	Effects         []string
 	Reasons         []string
+	AsyncOwners     []string
+	Pending         []PendingRow
 }
 
 // Parse reads a literal factory with an optional func(string) notification sink.
@@ -84,7 +86,8 @@ func parseFactory(f *ast.FuncDecl, pkg, contextPkg, errorsPkg string) (Table, er
 	if err := table.readHooks(callbacks, sink, pkg, contextPkg, errorsPkg); err != nil {
 		return Table{}, err
 	}
-	return table, nil
+	err = table.expandAsync()
+	return table, err
 }
 
 func parseEvents(expr ast.Expr, pkg string, table Table) (Table, error) {
