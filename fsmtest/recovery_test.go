@@ -75,3 +75,32 @@ func TestRecoveryChecks(t *testing.T) {
 		})
 	}
 }
+
+func TestNamedPointIdentity(t *testing.T) {
+	state := RecoveryObservation{Observation: Observation{State: "open"}}
+	c := RecoveryCase{
+		ID: "a", Event: "reserve", Initial: state, Reopened: state, Final: state,
+		Interrupted: ClientOutcome{Failure: "no reply"}, Retried: ClientOutcome{Reply: "ok"},
+	}
+	a := RecoveryAdapter{
+		Observe: func() (RecoveryObservation, error) { return state, nil },
+		Interrupt: func(id, event string, p RecoveryPoint) (Interruption, error) {
+			return Interruption{ID: id, Point: NamedPoint("other"), Client: c.Interrupted}, nil
+		},
+		Restart: func() error { t.Fatal("restarted after a missed checkpoint"); return nil },
+		Retry: func(id, event string) (ClientOutcome, error) {
+			t.Fatal("retried after a missed checkpoint")
+			return ClientOutcome{}, nil
+		},
+	}
+	for _, point := range []RecoveryPoint{"", NamedPoint(""), NamedPoint("   "), "typo"} {
+		c.Point = point
+		if err := CheckRecovery(c, a); err == nil || !strings.Contains(err.Error(), "invalid recovery point") {
+			t.Fatalf("point %q: %v", point, err)
+		}
+	}
+	c.Point = NamedPoint("held")
+	if err := CheckRecovery(c, a); err == nil || !strings.Contains(err.Error(), "boundary was not reached") {
+		t.Fatalf("wrong point: %v", err)
+	}
+}

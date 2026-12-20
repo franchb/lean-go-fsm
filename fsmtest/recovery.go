@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strings"
 )
 
 // RecoveryPoint identifies the boundary at which the adapter must stop.
@@ -14,6 +15,24 @@ const (
 	AfterCommit   RecoveryPoint = "after-commit"   // Durable, before delivery.
 	AfterDelivery RecoveryPoint = "after-delivery" // Provider called, before acknowledgement.
 )
+
+const namedPrefix = "named/"
+
+// NamedPoint identifies an application boundary between durable writes.
+// Give the point a nonblank name. Report the checkpoint actually reached.
+// Leave Interruption.Point empty if the command returned without pausing.
+func NamedPoint(name string) RecoveryPoint {
+	return RecoveryPoint(namedPrefix + name)
+}
+
+func (p RecoveryPoint) valid() bool {
+	switch p {
+	case BeforeCommit, AfterCommit, AfterDelivery:
+		return true
+	}
+	name, named := strings.CutPrefix(string(p), namedPrefix)
+	return named && strings.TrimSpace(name) != ""
+}
 
 // ClientOutcome records exactly one business reply or transport failure.
 // Use a distinct failure such as "no reply" when the caller lost the reply.
@@ -73,9 +92,7 @@ func CheckRecovery(c RecoveryCase, a RecoveryAdapter) error {
 		c.Initial.State == "" || c.Reopened.State == "" || c.Final.State == "" {
 		return fmt.Errorf("fsmtest: expected a command, three states and one reply or failure per call")
 	}
-	switch c.Point {
-	case BeforeCommit, AfterCommit, AfterDelivery:
-	default:
+	if !c.Point.valid() {
 		return fmt.Errorf("fsmtest: invalid recovery point %q", c.Point)
 	}
 	if err := c.checkRecovery(a); err != nil {

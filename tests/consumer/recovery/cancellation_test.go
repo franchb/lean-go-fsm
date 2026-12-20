@@ -174,6 +174,11 @@ func recoveryAdapter(t *testing.T, bug string, setup func(*service) error, obser
 			return interrupt(t.Context(), workerRequest{dir, bug, id, event, point})
 		},
 		Restart: func() error {
+			if s != nil {
+				if err := s.close(); err != nil {
+					return err
+				}
+			}
 			s, err = openService(dir, bug)
 			return err
 		},

@@ -84,3 +84,28 @@ the boundary over a pipe and blocks there. The test kills the process and
 reopens the SQLite files. Consumer callbacks that only return an error can
 test a failure response, but cannot establish what survives a process
 crash. These checks do not guarantee exactly-once delivery.
+
+## Recover a command split across two commits
+
+Use `fsmtest.NamedPoint("inventory-held")` for an application checkpoint.
+In the [reservation test](../tests/consumer/recovery/reservation_test.go),
+one transaction debits inventory and records the operation ID. A later
+commit writes the customer receipt in the same SQLite file.
+
+| Observation | Available | Hold IDs | Receipt IDs | Caller |
+| --- | --- | --- | --- | --- |
+| Initial | 2 | None | None | No command yet |
+| Reopened at the named point | 1 | A | None | No reply |
+| After retrying A | 1 | A | A | Reserved |
+| After reopening and retrying A again | 1 | A | A | Reserved |
+
+Declare the allowed intermediate state in `RecoveryCase.Reopened`. Include
+the actual capacity and both sets of IDs in `RecoveryObservation.Details`.
+A unique hold row alone would hide a second debit.
+
+The worker sends any caller reply over the pipe before it announces the
+checkpoint and blocks the receipt write. A premature success therefore
+fails even if the local hold is correct. Return an empty
+`Interruption.Point` if the handler exits without pausing. The runner
+rejects missing checkpoints and signals for a different command or point.
+The test also injects a lost hold and a repeated debit.
