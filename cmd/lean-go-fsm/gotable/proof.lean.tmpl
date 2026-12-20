@@ -15,7 +15,7 @@ theorem allPairs : agreement := by
   intro s e
   cases s <;> cases e <;> decide +kernel
 
-theorem allTraces : traces := by
+{{if .Outcomes}}{{template "outcome-proof" .}}{{end}}theorem allTraces : traces := by
   intro s events
   induction events generalizing s with
   | nil => rfl

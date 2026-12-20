@@ -40,7 +40,7 @@ def observed (s : State) (e : Event) : Observation :=
   let result := stepResult s e
   (enabled s e, label result.state, result.actions.toList.map action)
 
-/-- Explicit silent loops are handled. Missing rows decline without effects. -/
+{{if .Outcomes}}{{template "outcome-contract" .}}{{end}}/-- Explicit silent loops are handled. Missing rows decline without effects. -/
 def agreement : Prop := ∀ s e, observed s e = expected (label s) e
 
 def actualTrace (s : State) : List Event → List Observation
