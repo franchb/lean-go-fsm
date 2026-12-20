@@ -188,6 +188,10 @@ func NewMonitor(state string, actions []string)(*gotable.Monitor,error){
  return gotable.StartMonitor(declaration,state,actions)
 }
 
+func MigrateMonitor(previous string,data []byte)(*gotable.Monitor,error){
+ return gotable.MigrateMonitor(previous,declaration,data)
+}
+
 func ResumeMonitor(data []byte)(*gotable.Monitor,error){
  return gotable.RestoreMonitor(declaration,data)
 }
