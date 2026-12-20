@@ -17,6 +17,7 @@ import (
 )
 
 const usage = `usage: lean-go-fsm gen [--snapshot=none] <machine.lean> -o <dir>
+       lean-go-fsm preflight
        lean-go-fsm workflow <machine-dir> -o <adapter-dir>
        lean-go-fsm coverage [--strict] <table.json|->
        lean-go-fsm counterexample <table.json|-> -o <diagnostic-dir>
@@ -31,7 +32,13 @@ const usage = `usage: lean-go-fsm gen [--snapshot=none] <machine.lean> -o <dir>
        ` + diffUsage
 
 func main() {
-	args := os.Args[1:]
+	if err := runCommand(os.Args[1:]); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
+
+func runCommand(args []string) error {
 	outputs := map[string]func(string, string) error{
 		"gen": generate, "workflow": generateWorkflow, "import-go": importGo, "counterexample": counterexample,
 	}
@@ -40,6 +47,8 @@ func main() {
 	}
 	var err error
 	switch {
+	case len(args) == 1 && args[0] == "preflight":
+		err = preflight(os.Stdout)
 	case len(args) == 4 && args[2] == "-o" && outputs[args[0]] != nil:
 		err = outputs[args[0]](args[1], args[3])
 	case len(args) == 5 && args[3] == "-o" && threeArgs[args[0]] != nil:
@@ -78,10 +87,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, usage)
 		os.Exit(2)
 	}
-	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
-	}
+	return err
 }
 
 type contract struct {
