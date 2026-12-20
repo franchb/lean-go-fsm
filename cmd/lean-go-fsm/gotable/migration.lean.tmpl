@@ -14,7 +14,7 @@ def baselineStep (s : State) (e : Event) : Bool × State × List Action :=
   | o :: os =>
     let r := baselineStep c.1 o.input
     if (o.handled = r.1 ∧ o.target = r.2.1 ∧ o.outputs = r.2.2) ∧
-        allows p (prepareFlag p c.2 r.1 o.input) o.outputs = true then
+        allowsStep p c.2 c.1 o.input r.1 r.2.1 o.outputs = true then
       priorMonitor p (o.target, nextFlag p c.2 r.1 o.input r.2.2) os
     else none
 
@@ -40,15 +40,15 @@ private theorem baselineAgrees : ∀ s e, s ∈ priorStates → e ∈ priorEvent
     have he := valid o (by simp)
     have inside := (legacyLookup.2.2 c.1 o.input old he).2
     simp only [List.cons_append, monitor, priorMonitor, baselineAgrees _ _ old he]
-    by_cases h : conforms c.1 o ∧ allows p (beforeStep p c.2 c.1 o.input) o.outputs = true
+    by_cases h : conforms c.1 o ∧ modelAllows p c.2 c.1 o.input o.outputs = true
     · rw [ite_eq_left h]
-      unfold conforms beforeStep at h
+      unfold conforms modelAllows at h
       rw [ite_eq_left h]
       have kept : o.target ∈ priorStates := h.1.2.1.symm ▸ inside
       exact ih (o.target, nextFlag p c.2 (enabled c.1 o.input) o.input
         (stepResult c.1 o.input).actions.toList) kept (fun k hk => valid k (by simp [hk])) ys
     · rw [ite_eq_right h]
-      unfold conforms beforeStep at h
+      unfold conforms modelAllows at h
       rw [ite_eq_right h]
       rfl
 

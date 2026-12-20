@@ -104,24 +104,25 @@ func (t Table[S, E, A]) coverage(m *Machine[S, E, A]) (CoverageReport, error) {
 		return CoverageReport{}, err
 	}
 	for i, p := range rules {
-		if _, ok := events[p.Reset]; p.Reset != "" && !ok {
-			r.Vacuous = append(r.Vacuous, Gap{i, "boundary", p.Reset})
-		}
 		if err := t.validateRule(p); err != nil {
 			return CoverageReport{}, err
 		}
-		if _, ok := actions[p.Action]; !ok {
-			r.Vacuous = append(r.Vacuous, Gap{i, "action", p.Action})
+		check := func(kind, name string, paths map[string][]string) {
+			if _, ok := paths[name]; name != "" && !ok {
+				r.Vacuous = append(r.Vacuous, Gap{i, kind, name})
+			}
 		}
-		if _, ok := actions[p.Prior]; p.Prior != "" && !ok {
-			r.Vacuous = append(r.Vacuous, Gap{i, "action", p.Prior})
+		if len(p.States) != 0 {
+			for _, state := range p.States {
+				check("state", state, states)
+			}
+			continue
 		}
-		if _, ok := events[p.Revoke]; p.Revoke != "" && !ok {
-			r.Vacuous = append(r.Vacuous, Gap{i, "revoke", p.Revoke})
-		}
-		if _, ok := events[p.Event]; p.Event != "" && !ok {
-			r.Vacuous = append(r.Vacuous, Gap{i, "event", p.Event})
-		}
+		check("boundary", p.Reset, events)
+		check("action", p.Action, actions)
+		check("action", p.Prior, actions)
+		check("revoke", p.Revoke, events)
+		check("event", p.Event, events)
 	}
 	return r, nil
 }
