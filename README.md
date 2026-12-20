@@ -228,7 +228,19 @@ For a declaration with progress rules, `WriteMonitor` generates `NewProgressMoni
 
 `Status()` returns one `Obligation` per progress rule in declaration order. `Pending` reports outstanding work. When `Bounded` is true, `Remaining` counts further handled steps. A repeated trigger spends a step on the earlier request. Reaching a goal clears the rule, even on its triggering transition. Refusals spend nothing. Eventual rules report whether a response is pending. A quiet system alone cannot establish a violation.
 
-A progress checkpoint has its own declaration binding. Store it alongside the safety checkpoint and the same stream position. Resume it against the identical declaration. Use replay to rebuild progress after an upgrade. Lean checks that the saved budget represents the oldest outstanding request in the full list and that continuation agrees with uninterrupted tracking.
+Direct progress restore requires the identical declaration. For an existing progress-only checkpoint use `gotable.MigrateProgressMonitor(previous, effective, raw)`. Keep the original write document. Rule changes require replay when their memory cannot be recovered. The supported migration keeps progress rules in the same order with identical goals, bounds and triggers. Lean checks that the saved budget represents the oldest outstanding request in the full list and that continuation agrees with uninterrupted tracking.
+
+### Save safety and progress together
+
+Use `audit.NewMonitorPair(state, actions)` when the table declares both kinds of rules. Feed each observed result to `Observe`. `Position()` starts at zero and counts matching observations including refusals. A divergent observation changes neither summary. Store `Checkpoint()` with the corresponding application snapshot and position in trusted storage.
+
+```go
+live, err := gotable.MigrateMonitorPair(previous, effective, raw, position)
+```
+
+For an unchanged deployment use `audit.ResumeMonitorPair(raw, position)`. Keep positions relative to the start of this stream. A pair requires its own combined checkpoint. Older standalone snapshots do not record their stream position. Migrate those separately only when your storage already guarantees a common prefix, or replay the prefix to create a pair.
+
+The generated upgrade proof checks that preserving the modeled outstanding budget and continuing agrees with replay, including new events in the suffix. [The independent test](tests/rules/pair_test.go) checks encoding, position validation, upgrade and restart midway through a second order.
 
 ### Replay the shortest failing prefix
 

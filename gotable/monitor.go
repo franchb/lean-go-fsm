@@ -178,6 +178,9 @@ func (t Table[S, E, A]) WriteMonitor(w io.Writer, pkg string) error {
 	}
 	if len(t.Progress) > 0 {
 		source += progressConstructors
+		if len(t.Properties) > 0 {
+			source += pairConstructors
+		}
 	}
 	src, err := format.Source([]byte(source))
 	if err != nil {
