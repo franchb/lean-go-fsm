@@ -9,7 +9,7 @@ import (
 //go:generate lean-go-fsm gen session-model/source/StatelessSession.lean -o session
 func Session(emit func(string)) *stateless.StateMachine {
 	sm := stateless.NewStateMachine("offline")
-	sm.Configure("offline").Permit("login", "connected").Permit("recover", "connected").
+	sm.Configure("offline").InternalTransition("probe", func(context.Context, ...any) error { emit("ping"); return nil }).Permit("login", "connected").Permit("recover", "connected").
 		OnExitWith("recover", func(context.Context, ...any) error { emit("saveRecovery"); return nil }).
 		OnExit(func(context.Context, ...any) error { emit("leaveOffline"); return nil }).
 		OnEntry(func(context.Context, ...any) error { emit("enterOffline"); return nil })

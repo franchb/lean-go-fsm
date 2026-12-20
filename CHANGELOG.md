@@ -6,6 +6,14 @@ notes and links to them. Generated packages, IR, validation reports and proof
 evidence are tied to the version that produced them; pair the CLI and examples
 from the same tag or commit.
 
+## v0.1.0-alpha.34 (2026-12-20)
+
+Go services can now check named tuple upgrades, dispatch named inputs, migrate progress checkpoints and test every reachable combination of control and monitor memory. [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.34)
+
+- [Go chart declarations](README.md#start-from-a-typed-go-table) support hierarchical data guards and reusable child charts with named ports. [Stateless internal transitions](tests/stateless/heartbeat.go) preserve the active leaf and emit their own notifications.
+- Tuple field changes now fail compatibility checks unless the declaration is explicitly normalized to the old order. Keep prior monitor documents, trusted snapshots and stream positions. Fixture exploration has an explicit limit.
+- The release also includes the [business outcomes](docs/business-outcomes.md) and [control properties](docs/control-properties.md) merged during this cycle.
+
 ## v0.1.0-alpha.33 (2026-12-20)
 
 Go services can now migrate safety checkpoints, track pending progress and reuse request slots across restarts. [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.33)

@@ -74,4 +74,22 @@ theorem agrees_on_traces : traceAgreement := by
   · intro n; rw [← same]; exact active_membership _ n
   · intro e; rw [← same]; exact (agrees_with_declarations.2.2 _ e).1
 {{end}}
-end {{.Module}}Proofs
+{{if .Actions}}
+theorem internal_actions : internalAgreement := by
+  have inj : ∀ s t, stateName s = stateName t → s = t := by
+    intro s t
+    cases s <;> cases t <;> decide +kernel
+{{if .Guarded}}  intro s i row found stay
+  have h := (agrees_with_declarations.2.2 s i).2
+  refine ⟨?_, inj _ _ ?_, ?_⟩
+  · simpa [found] using h.1
+  · exact h.2.1.trans (by simp [found, destination, stay])
+  · simpa [found, notifications, stay] using h.2.2
+{{else}}  intro s e log found
+  have h := agrees_with_declarations.2.2 s e
+  refine ⟨?_, inj _ _ ?_, ?_⟩
+  · simpa [found] using h.1
+  · simpa [referenceStep, found] using h.2.1
+  · simpa [notifications, found] using h.2.2
+{{end}}
+{{end}}end {{.Module}}Proofs
