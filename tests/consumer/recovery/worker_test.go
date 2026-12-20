@@ -66,13 +66,18 @@ func TestRecoveryWorker(t *testing.T) {
 	switch req.Event {
 	case "Cancel":
 		err = s.cancel(c, 7)
+	case "Reserve":
+		err = s.reserve(c)
 	default:
 		t.Fatalf("unknown command %q", req.Event)
 	}
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Fatalf("worker never reached %q", req.Point)
+	// A normal return without a stop must not count as a successful crash test.
+	if err := out.Encode(fsmtest.Interruption{ID: req.ID}); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func interrupt(ctx context.Context, req workerRequest) (fsmtest.Interruption, error) {
@@ -99,6 +104,9 @@ func interrupt(ctx context.Context, req workerRequest) (fsmtest.Interruption, er
 		return stop, err
 	}
 	stop, readErr := readStop(stdout)
+	if readErr == nil && stop.Point == "" {
+		return stop, cmd.Wait()
+	}
 	killErr := cmd.Process.Kill()
 	waitErr := cmd.Wait()
 	if ctx.Err() != nil {
@@ -120,7 +128,7 @@ func readStop(stdout io.Reader) (fsmtest.Interruption, error) {
 		return msg, err
 	}
 	client := fsmtest.ClientOutcome{Failure: "no reply"}
-	if msg.Point == "" {
+	if msg.Client.Reply != "" {
 		client = msg.Client
 		msg = fsmtest.Interruption{}
 		if err := d.Decode(&msg); err != nil {

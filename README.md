@@ -917,6 +917,8 @@ go -C tests/consumer test -run 'TestCheckoutSDK/refused/Order.State.Created/Orde
 
 For concurrent tests, two goroutines send distinct IDs after each setup. The two decisions, final state and action log must match a serial order consistent with completed calls. Order exercises 150 event pairs, 10 handled cases, 20 refusals and 30 restarts. The [Lean contract](examples/order/proof/OrderConformance.lean) covers selection and both serial lookups for a complete table, plus same-ID retry on a restored committed mailbox. The Go tests sample schedules and exercise actual storage. Use the original checked export, since the parser cannot authenticate a modified model.
 
+For a handler that owns its transactions, see [how to test revision conflicts and crash recovery](docs/recovery.md). The examples interrupt SQLite workers before commit, during delivery and between two durable writes.
+
 ### Reuse the SDK with typed handlers
 
 Load a v1 or explained v2 export with `fsmtest.LoadTyped(t, path, machine)` or `fsmtest.ParseTyped(data, machine)`. Connect a fresh handler per trace with `fsmtest.TypedAdapter[Input, Data, Effect]`. Use `json.RawMessage` as the input type to send the original JSON to a handler that owns its decoder. Use concrete data and effect types matching the wire representation, including decimal-string integers where required.
