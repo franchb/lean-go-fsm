@@ -71,3 +71,5 @@ Check `spec.TestedCommands() == 2` to require pair coverage. When
 `ConcurrentCommands()` is selected with a v3 suite, the SDK runs the
 handled setup and races the final two commands from their common starting
 state. The default sequential replay still observes both decisions in order.
+When selecting handled or refused cases, a pair qualifies if either tested
+command matches. The runner executes the entire pair once per selection.

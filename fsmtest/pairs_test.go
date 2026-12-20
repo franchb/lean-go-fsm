@@ -89,6 +89,13 @@ func TestPairRaceStartsBeforeEitherCommand(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	for modes, want := range map[Option]int{handled: 1, refused: 2, handled | refused: 2} {
+		count := 0
+		spec.scenarios(modes, func(_ string, _ []row, _ string, _ bool) { count++ })
+		if count != want {
+			t.Errorf("option %v selected %d pairs, want %d", modes, count, want)
+		}
+	}
 	seen := map[string]int{}
 	spec.scenarios(concurrent, func(name string, trace []row, second string, restart bool) {
 		start := trace[len(trace)-1]
