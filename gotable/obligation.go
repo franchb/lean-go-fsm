@@ -173,6 +173,9 @@ const progressConstructors = `
 func NewProgressMonitor(state string,actions []string)(*gotable.ProgressMonitor,error){
  return gotable.StartProgressMonitor(declaration,state,actions)
 }
+func MigrateProgressMonitor(previous string,data []byte)(*gotable.ProgressMonitor,error){
+ return gotable.MigrateProgressMonitor(previous,declaration,data)
+}
 func ResumeProgressMonitor(data []byte)(*gotable.ProgressMonitor,error){
  return gotable.RestoreProgressMonitor(declaration,data)
 }

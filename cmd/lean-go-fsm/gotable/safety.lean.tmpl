@@ -1,5 +1,11 @@
 {{define "rule"}}⟨{{template "policy" .}}, {{if .Reset}}some .{{ctor .Reset}}{{else}}none{{end}}⟩{{end}}
-{{define "policy"}}{{if eq .Kind "consumes"}}.consumes .{{ctor .Action}} .{{ctor .Event}} .{{ctor .Revoke}}{{else if eq .Kind "action-before"}}.actionBefore .{{ctor .Prior}} .{{ctor .Action}}{{else if eq .Kind "at-most-once"}}.atMostOnce .{{ctor .Action}}{{else}}.{{if eq .Kind "requires-before"}}requiresBefore{{else}}neverAfter{{end}} .{{ctor .Action}} .{{ctor .Event}}{{end}}{{end}}
+{{define "policy"}}
+{{- if eq .Kind "closed-set" "absorbing"}}.closedSet {{template "labels" .States}}
+{{- else if eq .Kind "consumes"}}.consumes .{{ctor .Action}} .{{ctor .Event}} .{{ctor .Revoke}}
+{{- else if eq .Kind "action-before"}}.actionBefore .{{ctor .Prior}} .{{ctor .Action}}
+{{- else if eq .Kind "at-most-once"}}.atMostOnce .{{ctor .Action}}
+{{- else}}.{{if eq .Kind "requires-before"}}requiresBefore{{else}}neverAfter{{end}} .{{ctor .Action}} .{{ctor .Event}}
+{{- end}}{{end}}
 {{define "safety-contract"}}
 inductive Policy where
   | requiresBefore (protectedAction : Action) (earlier : Event)
@@ -7,6 +13,7 @@ inductive Policy where
   | consumes (protectedAction : Action) (grant revoke : Event)
   | actionBefore (prior later : Action)
   | atMostOnce (a : Action)
+  | closedSet (states : List State)
 
 structure Rule where
   policy : Policy
@@ -20,9 +27,6 @@ def prepareFlag (p : Rule) (seen accepted : Bool) (e : Event) : Bool :=
   | .consumes _ _ revoke => seen && e != revoke
   | _ => seen
 
-def beforeStep (p : Rule) (seen : Bool) (s : State) (e : Event) :=
-  prepareFlag p seen (enabled s e) e
-
 def allows (p : Rule) (seen : Bool) (actions : List Action) : Bool :=
   match p.policy with
   | .requiresBefore a _ => seen || !actions.contains a
@@ -31,6 +35,18 @@ def allows (p : Rule) (seen : Bool) (actions : List Action) : Bool :=
   | .actionBefore prior later =>
     seen || !actions.contains later || (actions.takeWhile (· != later)).contains prior
   | .atMostOnce a => decide (actions.count a + (if seen then 1 else 0) ≤ 1)
+  | .closedSet _ => true
+
+/-- Check closure on the source and destination even when the action list is empty.
+An absorbing state is a singleton closed set. -/
+def allowsStep (p : Rule) (seen : Bool) (s : State) (e : Event)
+    (accepted : Bool) (target : State) (actions : List Action) : Bool :=
+  match p.policy with
+  | .closedSet states => !states.contains s || states.contains target
+  | _ => allows p (prepareFlag p seen accepted e) actions
+
+def modelAllows (p : Rule) (seen : Bool) (s : State) (e : Event) (actions : List Action) :=
+  allowsStep p seen s e (enabled s e) (stepResult s e).state actions
 
 def markActions (p : Rule) (seen : Bool) (actions : List Action) : Bool :=
   match p.policy with
@@ -53,7 +69,7 @@ def respects (p : Rule) (s : State) (seen : Bool) : List Event → Prop
   | [] => True
   | e :: rest =>
     let r := stepResult s e
-    allows p (beforeStep p seen s e) r.actions.toList = true ∧
+    modelAllows p seen s e r.actions.toList = true ∧
       respects p r.state (remember p seen s e) rest
 
 /-- Startup and every finite event stream respect the declared property. -/
@@ -70,7 +86,7 @@ def property{{$i}} : Prop := safe rule{{$i}}
 private theorem inductiveSafety (p : Rule) (inv : State → Bool → Bool)
     (start : allows p false startResult.actions.toList = true ∧ inv initialState (atStart p) = true)
     (closed : ∀ s seen e, inv s seen = true →
-      allows p (beforeStep p seen s e) (stepResult s e).actions.toList = true ∧
+      modelAllows p seen s e (stepResult s e).actions.toList = true ∧
       inv (stepResult s e).state (remember p seen s e) = true) :
     safe p := by
   have go (s : State) (seen : Bool) (es : List Event) (h : inv s seen = true) :
