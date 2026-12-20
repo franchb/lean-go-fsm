@@ -70,6 +70,9 @@ func behavior[S, E, A ~string](old, next Table[S, E, A], before, after *Machine[
 	if err := retained("action", old.Actions, next.Actions); err != nil {
 		return err
 	}
+	if err := compatibleFields(old.Tuples, next.Tuples); err != nil {
+		return err
+	}
 	if err := compatibleLayout(old.Hierarchy, next.Hierarchy); err != nil {
 		return err
 	}

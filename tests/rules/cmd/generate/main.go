@@ -42,6 +42,9 @@ func main() {
 		}
 		return
 	}
+	if err := upgradeParts(); err != nil {
+		log.Fatal(err)
+	}
 	var src bytes.Buffer
 	if err := p.Orders.WriteMonitor(&src, "audit"); err != nil {
 		log.Fatal(err)
@@ -55,4 +58,26 @@ func main() {
 	if err := p.Orders.Generate(context.Background(), "order-model", "orders"); err != nil {
 		log.Fatal(err)
 	}
+}
+
+func upgradeParts() error {
+	old, err := p.Parts.Table()
+	if err != nil {
+		return err
+	}
+	alternate, err := p.Parts.InFieldOrder("attempt", "part")
+	if err != nil {
+		return err
+	}
+	alternate.Inputs = append(alternate.Inputs, p.Command{Kind: "retry", Values: []p.PartNumber{1, 1}})
+	aligned, err := alternate.InFieldOrder(old.Tuples.Fields...)
+	if err != nil {
+		return err
+	}
+	next, err := aligned.Table()
+	if err != nil {
+		return err
+	}
+	_, err = next.GenerateUpgrade(context.Background(), old, "parts-upgrade", "revisedparts")
+	return err
 }
