@@ -25,9 +25,16 @@ type Violation struct {
 	Distances []Distance   `json:"-"`
 }
 
+func (p Property) subject() string {
+	if len(p.States) != 0 {
+		return fmt.Sprintf("%q", p.States)
+	}
+	return fmt.Sprintf("%q", p.Action)
+}
+
 func (v *Violation) Error() string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "%s failed for %q", v.Rule.Kind, v.Rule.Action)
+	fmt.Fprintf(&b, "%s failed for %s", v.Rule.Kind, v.Rule.subject())
 	if v.Rule.Event != "" {
 		fmt.Fprintf(&b, " with event %q", v.Rule.Event)
 	}

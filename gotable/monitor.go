@@ -95,14 +95,13 @@ func (m *Monitor) Observe(o Observation) error {
 		return fmt.Errorf("%w: handled %q", ErrDiverged, o.Event)
 	}
 	flags := slices.Clone(m.saved.Flags)
-	if accepted {
-		for i, c := range m.certificates {
-			flag, ok := advance(c.Rule, flags[i], o.Event, o.Actions)
-			if !ok {
-				return fmt.Errorf("%w: rule %d %s for %q on %q", ErrProperty, i, c.Rule.Kind, c.Rule.Action, o.Event)
-			}
-			flags[i] = flag
+	edge := Transition{m.saved.State, o.Event, o.State, o.Actions}
+	for i, c := range m.certificates {
+		flag, ok := advanceStep(c.Rule, flags[i], edge, o.Handled)
+		if !ok {
+			return fmt.Errorf("%w: rule %d %s for %s on %q", ErrProperty, i, c.Rule.Kind, c.Rule.subject(), o.Event)
 		}
+		flags[i] = flag
 	}
 	if next != o.State || !slices.Equal(actions, o.Actions) {
 		return fmt.Errorf("%w on %q: expected %q with %q", ErrDiverged, o.Event, next, actions)

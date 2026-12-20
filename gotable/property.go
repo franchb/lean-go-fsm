@@ -6,10 +6,11 @@ import (
 )
 
 // Property describes an invariant over the entire lifetime of one machine.
-// Use the constructors to bind named Go event and action constants.
+// Use the constructors to bind named Go state, event and action constants.
 type Property struct {
 	Kind   string     `json:"kind"`
-	Action string     `json:"action"`
+	States []string   `json:"states,omitempty"`
+	Action string     `json:"action,omitempty"`
 	Event  string     `json:"event,omitempty"`
 	Prior  string     `json:"prior,omitempty"`
 	Revoke string     `json:"revoke,omitempty"`
@@ -34,7 +35,7 @@ func expandRules(input []Property) ([]Property, error) {
 			out = append(out, p)
 			continue
 		}
-		if p.Reset == "" || len(p.Rules) == 0 || p.Event != "" || p.Action != "" || p.Prior != "" || p.Revoke != "" {
+		if p.Reset == "" || len(p.Rules) == 0 || len(p.States) != 0 || p.Event != "" || p.Action != "" || p.Prior != "" || p.Revoke != "" {
 			return nil, fmt.Errorf("invalid cycle declaration")
 		}
 		for _, rule := range p.Rules {
@@ -90,6 +91,12 @@ type Certificate struct {
 }
 
 func (t Table[S, E, A]) validateRule(p Property) error {
+	if p.Kind == "closed-set" || p.Kind == "absorbing" {
+		return t.validateControl(p)
+	}
+	if len(p.States) != 0 {
+		return fmt.Errorf("unexpected state operands for %q", p.Kind)
+	}
 	if p.Reset != "" && !slices.Contains(t.Events, E(p.Reset)) {
 		return fmt.Errorf("unknown cycle event %q", p.Reset)
 	}
@@ -215,12 +222,9 @@ func (t Table[S, E, A]) checkRule(m *Machine[S, E, A], p Property) (Certificate,
 	for i := 0; i < len(visits); i++ {
 		v := visits[i]
 		for _, event := range t.Events {
-			next, actions, ok := m.Step(S(v.State), event)
-			if !ok {
-				continue
-			}
+			next, actions, handled := m.Step(S(v.State), event)
 			edge := Transition{v.State, string(event), string(next), names(actions)}
-			marked, ok := advance(p, v.Seen, string(event), actions)
+			marked, ok := advanceStep(p, v.Seen, edge, handled)
 			if !ok {
 				return Certificate{}, failure(p, names(startup), visits, parents, i, edge)
 			}

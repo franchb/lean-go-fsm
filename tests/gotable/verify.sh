@@ -11,6 +11,9 @@ cd "$work"
 go mod edit -replace "github.com/franchb/lean-go-fsm=$root"
 export PATH="$work:$PATH"
 go generate .
+for claim in safe0 safe1 preserves migrateMemory; do
+  grep -F "GoCancellationProofs.$claim" cancellation/proof-evidence.json
+done
 for table in old new unsafe; do
   go run ./cmd/export "$table" > "$table.json"
 done
@@ -36,3 +39,16 @@ lean-go-fsm counterexample "$here/invalid.json" -o diagnostic > witness.json
 grep -F '"event":"ship"' witness.json
 lean-go-fsm gen diagnostic/source/GoEarlyDispatch.lean -o diagnostic-package
 grep -F 'GoEarlyDispatchProofs.minimal' diagnostic-package/proof-evidence.json
+
+# Check the failing model separately, including minimality over refused inputs.
+go run ./cmd/export escape > escape.json
+if lean-go-fsm import-go escape.json -o unsafe-escape; then
+  echo "accepted a silent escape from a closed set" >&2
+  exit 1
+fi
+test ! -e unsafe-escape
+lean-go-fsm counterexample escape.json -o escape-diagnostic > escape-witness.json
+jq -e '.property.kind == "closed-set" and [.trace[].event] == ["cancel", "inspect"]' escape-witness.json
+lean-go-fsm gen escape-diagnostic/source/GoCancellation.lean -o escape-package
+grep -F 'GoCancellationProofs.violation' escape-package/proof-evidence.json
+grep -F 'GoCancellationProofs.minimal' escape-package/proof-evidence.json
