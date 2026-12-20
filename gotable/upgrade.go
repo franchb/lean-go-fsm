@@ -76,6 +76,9 @@ func behavior[S, E, A ~string](old, next Table[S, E, A], before, after *Machine[
 	if err := compatibleLayout(old.Hierarchy, next.Hierarchy); err != nil {
 		return err
 	}
+	if err := before.compatibleOutcomes(after, old.Outcomes); err != nil {
+		return err
+	}
 	for _, s := range old.States {
 		for _, e := range old.Events {
 			dst, a, ok := before.Step(s, e)

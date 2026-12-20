@@ -209,4 +209,25 @@ func Dispatch(state State, event Event, flag bool) DispatchOutcome {
     next, actions := unpack(native.VetoStep(state.stateValue,event,flag))
     return DispatchOutcome{State:next, Actions:actions, Outcome:native.VetoDecision(state.stateValue,event,flag)}
 }
+{{end}}{{if .outcomeFor}}
+// Decision reports the modeled business result independently of dispatch.
+type Decision struct {
+    Handled bool
+    Result string
+    State State
+    Actions []Action
+}
+
+// Decide returns an empty result exactly when the event is disabled.
+func Decide(s State, e Event) Decision {
+    next, actions := Step(s,e)
+    result := native.OutcomeFor(s.stateValue,e)
+    var label []byte
+    for rest:=native.OutcomeBytes(result); !rest.IsNil(); {
+        b, tail, _ := rest.AsCons()
+        label=append(label,b)
+        rest=tail
+    }
+    return Decision{Enabled(s,e),string(label),next,actions}
+}
 {{end}}
