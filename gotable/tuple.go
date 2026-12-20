@@ -53,11 +53,7 @@ type TupleChart[S, E, A ~string, D Number] struct {
 type TupleSpec = TupleChart[string, string, string, uint64]
 
 func unsignedTuple[K ~string, D Number](v Tuple[K, D]) Tuple[string, uint64] {
-	t := Tuple[string, uint64]{Kind: string(v.Kind)}
-	for _, n := range v.Values {
-		t.Values = append(t.Values, uint64(n))
-	}
-	return t
+	return Tuple[string, uint64]{Kind: string(v.Kind), Values: unsignedValues(v.Values)}
 }
 
 func unsignedTuples[K ~string, D Number](in []Tuple[K, D]) []Tuple[string, uint64] {
@@ -68,17 +64,21 @@ func unsignedTuples[K ~string, D Number](in []Tuple[K, D]) []Tuple[string, uint6
 	return out
 }
 
+func unsignedRule[S, E, A ~string, D Number](r TupleRule[S, E, A, D]) TupleRule[string, string, string, uint64] {
+	row := TupleRule[string, string, string, uint64]{Source: string(r.Source), Event: string(r.Event), When: slices.Clone(r.When), Target: string(r.Target), Refuse: r.Refuse, Actions: names(r.Actions)}
+	for _, a := range r.Set {
+		row.Set = append(row.Set, Assignment[uint64]{a.Op, uint64(a.Value)})
+	}
+	return row
+}
+
 // Table validates the entire product and retains the predicates for Lean.
 func (c TupleChart[S, E, A, D]) Table() (Table[string, string, string], error) {
 	spec := &TupleSpec{Name: c.Name, Fields: slices.Clone(c.Fields), Initial: unsignedTuple(c.Initial), Actions: names(c.Actions)}
 	spec.Configs = unsignedTuples(c.Configs)
 	spec.Inputs = unsignedTuples(c.Inputs)
 	for _, r := range c.Rows {
-		row := TupleRule[string, string, string, uint64]{Source: string(r.Source), Event: string(r.Event), When: slices.Clone(r.When), Target: string(r.Target), Refuse: r.Refuse, Actions: names(r.Actions)}
-		for _, a := range r.Set {
-			row.Set = append(row.Set, Assignment[uint64]{a.Op, uint64(a.Value)})
-		}
-		spec.Rows = append(spec.Rows, row)
+		spec.Rows = append(spec.Rows, unsignedRule(r))
 	}
 	t, err := spec.lower()
 	if err != nil {
@@ -148,7 +148,6 @@ func (c TupleChart[S, E, A, D]) lower() (Table[string, string, string], error) {
 
 func (c TupleChart[S, E, A, D]) choose(s Tuple[S, D], e Tuple[E, D]) (int, error) {
 	selected := -1
-scan:
 	for i, r := range c.Rows {
 		if r.Source != s.Kind || r.Event != e.Kind {
 			continue
@@ -156,10 +155,8 @@ scan:
 		if len(r.When) != len(c.Fields) {
 			return -1, fmt.Errorf("wrong comparison count for tuple guard %d", i)
 		}
-		for j, op := range r.When {
-			if !op.accepts(uint64(e.Values[j]), uint64(s.Values[j])) {
-				continue scan
-			}
+		if !matchesFields(r.When, s.Values, e.Values) {
+			continue
 		}
 		if selected >= 0 {
 			return -1, fmt.Errorf("overlapping tuple guards %d and %d at %s on %s", selected, i, s.Label(), e.Label())
@@ -180,18 +177,35 @@ func (r TupleRule[S, E, A, D]) assign(s Tuple[S, D], e Tuple[E, D]) (Row[string,
 		}
 		return row, nil
 	}
-	dst := Tuple[S, D]{r.Target, slices.Clone(s.Values)}
-	if len(r.Set) != 0 && len(r.Set) != len(s.Values) {
-		return row, fmt.Errorf("wrong assignment count")
+	values, err := r.updated(s.Values, e.Values)
+	if err != nil {
+		return row, err
 	}
+	row.Target = (Tuple[S, D]{r.Target, values}).Label()
+	return row, nil
+}
+
+func matchesFields[D Number](ops []Compare, stored, input []D) bool {
+	for i, op := range ops {
+		if !op.accepts(uint64(input[i]), uint64(stored[i])) {
+			return false
+		}
+	}
+	return true
+}
+
+func (r TupleRule[S, E, A, D]) updated(stored, input []D) ([]D, error) {
+	if len(r.Set) != 0 && len(r.Set) != len(stored) {
+		return nil, fmt.Errorf("wrong assignment count")
+	}
+	dst := slices.Clone(stored)
 	for j, a := range r.Set {
 		field := Guarded[S, E, A, D]{Update: a.Op, Constant: a.Value}
-		value, err := field.destination(s.Values[j], e.Values[j])
+		value, err := field.destination(stored[j], input[j])
 		if err != nil {
-			return row, err
+			return nil, err
 		}
-		dst.Values[j] = value.N
+		dst[j] = value.N
 	}
-	row.Target = dst.Label()
-	return row, nil
+	return dst, nil
 }

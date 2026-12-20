@@ -41,6 +41,8 @@ jobs:
         run: go -C tests/consumer test -race -count=1 -run '^(TestDurableMailboxAdmission|TestIncomingDiscovery)$' .
       - name: Race incoming command receipts and recover a committed deployment after worker exit
         run: go -C tests/consumer test -race -count=1 -run '^TestCommandReceipt' .
+      - name: Check revision policies and kill SQLite workers across commits and delivery
+        run: go -C tests/consumer test -race -count=1 ./recovery
       - name: Check typed workflow adapters against direct dispatch
         run: |
           go run ./cmd/lean-go-fsm workflow examples/upload/machine -o tests/consumer/uploadadapter

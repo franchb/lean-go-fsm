@@ -1,3 +1,15 @@
+{{define "field-eval"}}def matchesFields : List Comparison → List Nat → List Nat → Bool
+  | [], [], [] => true
+  | op :: ops, x :: xs, n :: ns => matchesValue n x op && matchesFields ops xs ns
+  | _, _, _ => false
+
+def replaceFields : List Assignment → List Nat → List Nat → List Nat
+  | .keep :: ops, x :: xs, _ :: ns => x :: replaceFields ops xs ns
+  | .constant v :: ops, _ :: xs, _ :: ns => v :: replaceFields ops xs ns
+  | .payload :: ops, _ :: xs, n :: ns => n :: replaceFields ops xs ns
+  | _, xs, _ => xs
+
+{{end}}
 {{define "tuple-value"}}({{quote .Kind}}, [{{range $i,$v := .Values}}{{if $i}}, {{end}}{{$v}}{{end}}]){{end}}
 {{define "tuple-contract"}}{{with .Tuples}}
 {{template "field-ops" .}}
@@ -27,18 +39,7 @@ def guardRows : List TupleGuard := [{{range $i,$r := .Rows}}{{if $i}},{{end}}
    {{.Refuse}}, {{quote .Target}}, [{{range $j,$op := .Set}}{{if $j}},{{end}}{{if eq .Op "constant"}}.constant {{.Value}}{{else if eq .Op "payload"}}.payload{{else}}.keep{{end}}{{end}}],
    [{{range $j,$a := .Actions}}{{if $j}}, {{end}}{{quote $a}}{{end}}]⟩{{end}}]
 
-def matchesFields : List Comparison → List Nat → List Nat → Bool
-  | [], [], [] => true
-  | op :: ops, x :: xs, n :: ns => matchesValue n x op && matchesFields ops xs ns
-  | _, _, _ => false
-
-def replaceFields : List Assignment → List Nat → List Nat → List Nat
-  | .keep :: ops, x :: xs, _ :: ns => x :: replaceFields ops xs ns
-  | .constant v :: ops, _ :: xs, _ :: ns => v :: replaceFields ops xs ns
-  | .payload :: ops, _ :: xs, n :: ns => n :: replaceFields ops xs ns
-  | _, xs, _ => xs
-
-def selectRows (s i : Tuple) := guardRows.filter fun r =>
+{{template "field-eval" .}}def selectRows (s i : Tuple) := guardRows.filter fun r =>
   r.source == s.1 && r.kind == i.1 && matchesFields r.tests s.2 i.2
 
 def applyTuple (s i : Tuple) : Bool × Tuple × List String :=

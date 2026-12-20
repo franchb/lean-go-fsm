@@ -29,6 +29,8 @@ func generate[E, A ~string](name string, build func() (gotable.Table[string, E, 
 }
 
 func main() {
+	generate("shared", p.Shared.Flatten)
+	generate("upload", p.Upload.Flatten)
 	generate("link", p.Link.Flatten)
 	generate("parts", p.Parts.Table)
 	generate("jobs", p.Jobs.Table)
@@ -45,6 +47,16 @@ func main() {
 	if err := upgradeParts(); err != nil {
 		log.Fatal(err)
 	}
+	var named bytes.Buffer
+	if err := p.Parts.WriteNamed(&named, "named", "example.org/policy/parts"); err != nil {
+		log.Fatal(err)
+	}
+	if err := os.MkdirAll("named", 0755); err != nil {
+		log.Fatal(err)
+	}
+	if err := os.WriteFile("named/parts.go", named.Bytes(), 0644); err != nil {
+		log.Fatal(err)
+	}
 	var src bytes.Buffer
 	if err := p.Orders.WriteMonitor(&src, "audit"); err != nil {
 		log.Fatal(err)
@@ -56,6 +68,13 @@ func main() {
 		log.Fatal(err)
 	}
 	if err := p.Orders.Generate(context.Background(), "order-model", "orders"); err != nil {
+		log.Fatal(err)
+	}
+	var cases bytes.Buffer
+	if err := p.Orders.WriteMonitorFixtures(&cases); err != nil {
+		log.Fatal(err)
+	}
+	if err := os.WriteFile("monitor-cases.json", cases.Bytes(), 0644); err != nil {
 		log.Fatal(err)
 	}
 }

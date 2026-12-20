@@ -86,8 +86,15 @@ func (m *ProgressMonitor) Observe(o Observation) error {
 	if !ok {
 		return nil
 	}
-	for i, p := range m.table.Progress {
-		status := m.saved.Status[i]
+	updateObligations(m.table.Progress, m.saved.Status, o)
+	m.saved.State = s
+	return nil
+}
+
+func updateObligations(rules []ProgressRule, statuses []Obligation, o Observation) {
+	s := o.State
+	for i, p := range rules {
+		status := statuses[i]
 		switch {
 		case slices.Contains(p.Goals, s):
 			status = startObligation(p, false)
@@ -98,10 +105,8 @@ func (m *ProgressMonitor) Observe(o Observation) error {
 		case p.Trigger != nil && *p.Trigger == o.Event:
 			status = startObligation(p, true)
 		}
-		m.saved.Status[i] = status
+		statuses[i] = status
 	}
-	m.saved.State = s
-	return nil
 }
 
 // Replay retains the last matching prefix when an observation diverges.
@@ -172,6 +177,9 @@ func RestoreProgressMonitor(declaration string, raw []byte) (*ProgressMonitor, e
 const progressConstructors = `
 func NewProgressMonitor(state string,actions []string)(*gotable.ProgressMonitor,error){
  return gotable.StartProgressMonitor(declaration,state,actions)
+}
+func MigrateProgressMonitor(previous string,data []byte)(*gotable.ProgressMonitor,error){
+ return gotable.MigrateProgressMonitor(previous,declaration,data)
 }
 func ResumeProgressMonitor(data []byte)(*gotable.ProgressMonitor,error){
  return gotable.RestoreProgressMonitor(declaration,data)

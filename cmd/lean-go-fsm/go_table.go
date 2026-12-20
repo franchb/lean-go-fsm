@@ -21,6 +21,7 @@ type checkedTable struct {
 	Safety         []gotable.Certificate
 	ProgressProofs []gotable.ProgressCertificate
 	Coverage       *gotable.CoverageReport
+	Fixtures       *gotable.MonitorSuite
 	Failure        *gotable.Violation
 }
 
@@ -94,6 +95,13 @@ func publishTable(t gotable.Table[string, string, string], dest string, witness 
 		return err
 	}
 	model := checkedTable{Table: t, Previous: old, Safety: certs, ProgressProofs: progress}
+	if t.FixtureLimit != 0 {
+		suite, err := t.MonitorFixtures()
+		if err != nil {
+			return err
+		}
+		model.Fixtures = &suite
+	}
 	if t.StrictCoverage {
 		report, err := t.Coverage()
 		if err != nil {

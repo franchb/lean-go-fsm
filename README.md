@@ -65,6 +65,7 @@ See the [complete kiosk project](tests/gotable/kiosk.go), [generator](tests/gota
 Add [business outcomes](docs/business-outcomes.md) to distinguish a handled refusal such as `SoldOut` from a disabled command. `Decide` returns the reply alongside the state and ordered actions.
 
 ### Check business rules declared in Go
+Use [control properties](docs/control-properties.md) to check closed sets, absorbing states and explicit refusals on reachable states.
 
 Attach `Properties` to a [typed checkout table](tests/gotable/order.go). Run `go generate .` with the matching CLI.
 
@@ -132,6 +133,18 @@ PartRule{
 `Fields` names the positions. Declare the legal tuples in `Configs` and `Inputs`. Each guard compares every incoming field with its corresponding saved value. All comparisons must match. Use `Any` for a field that cannot affect selection. An empty `Set` keeps the tuple. Otherwise give each field a `Keep`, `StorePayload` or `SetValue` assignment. Updates are simultaneous and must land in a declared configuration. Explicit refusals preserve the entire tuple and emit nothing.
 
 Call `Parts.Table()` and generate the returned table. The Lean contract checks unique selection, dispatch agreement and closure over the declared combinations. [The Go test](tests/rules/parts_test.go) exercises each pair, including correct parts with stale attempts.
+
+### Generate named tuple inputs
+
+Use `Parts.WriteNamed(w, "named", "example.org/policy/parts")` to write a Go file in a companion package. Supply the import path of the machine generated from the same declaration. [The generator](tests/rules/cmd/generate/main.go) creates both packages.
+
+```go
+next, actions, handled, err := named.Dispatch(state, named.Ack{Part: 1, Attempt: 2})
+```
+
+Pass value inputs. An undeclared tuple returns `ErrDomain` with the original state and no actions. A declared refusal returns false with a nil error. `Encode` and `Decode` translate events, and `Inspect` returns the original control name and a `Fields` value. Field types use the underlying unsigned width of the chart's numeric type. Use ASCII identifiers beginning with a letter for input kinds and field names. Generated names must be distinct after capitalization.
+
+Lean checks the modeled named codec on the declared domain, including uniqueness and dispatch agreement. [Go tests](tests/rules/named_test.go) exercise generated conversions, every input and state, and out-of-domain handling.
 
 ### Match replies to single-use attempts
 
@@ -216,7 +229,27 @@ For a declaration with progress rules, `WriteMonitor` generates `NewProgressMoni
 
 `Status()` returns one `Obligation` per progress rule in declaration order. `Pending` reports outstanding work. When `Bounded` is true, `Remaining` counts further handled steps. A repeated trigger spends a step on the earlier request. Reaching a goal clears the rule, even on its triggering transition. Refusals spend nothing. Eventual rules report whether a response is pending. A quiet system alone cannot establish a violation.
 
-A progress checkpoint has its own declaration binding. Store it alongside the safety checkpoint and the same stream position. Resume it against the identical declaration. Use replay to rebuild progress after an upgrade. Lean checks that the saved budget represents the oldest outstanding request in the full list and that continuation agrees with uninterrupted tracking.
+Direct progress restore requires the identical declaration. For an existing progress-only checkpoint use `gotable.MigrateProgressMonitor(previous, effective, raw)`. Keep the original write document. Rule changes require replay when their memory cannot be recovered. The supported migration keeps progress rules in the same order with identical goals, bounds and triggers. Lean checks that the saved budget represents the oldest outstanding request in the full list and that continuation agrees with uninterrupted tracking.
+
+### Save safety and progress together
+
+Use `audit.NewMonitorPair(state, actions)` when the table declares both kinds of rules. Feed each observed result to `Observe`. `Position()` starts at zero and counts matching observations including refusals. A divergent observation changes neither summary. Store `Checkpoint()` with the corresponding application snapshot and position in trusted storage.
+
+```go
+live, err := gotable.MigrateMonitorPair(previous, effective, raw, position)
+```
+
+For an unchanged deployment use `audit.ResumeMonitorPair(raw, position)`. Keep positions relative to the start of this stream. A pair requires its own combined checkpoint. Older standalone snapshots do not record their stream position. Migrate those separately only when your storage already guarantees a common prefix, or replay the prefix to create a pair.
+
+The generated upgrade proof checks that preserving the modeled outstanding budget and continuing agrees with replay, including new events in the suffix. [The independent test](tests/rules/pair_test.go) checks encoding, position validation, upgrade and restart midway through a second order.
+
+### Cover monitor memory in conformance tests
+
+Set `FixtureLimit` on a Go table to a positive maximum number of reachable combinations of control, safety flags and progress summaries. Zero disables fixture generation. Use `Generate` and then `WriteMonitorFixtures(w)` on the same declaration. Exceeding the limit returns an error with no partial suite. The absolute log position is excluded because it does not affect dispatch.
+
+[The order generator](tests/rules/cmd/generate/main.go) emits `monitor-cases.json`. Decode it into `gotable.MonitorSuite` and call `Check` with a fresh handler per case. Replay the supplied prefix, restore the checkpoint, and return observed memory before the final input, its dispatch and memory afterwards. `MonitorPair.Memory()` returns a copy. Keep the original checked file. The Go runner compares observations and assumes the suite has not been modified.
+
+Lean checks replay of the generated cases and coverage of every declared input at every reachable combination, including refusals. [The Go example](tests/rules/fixtures_test.go) distinguishes the first and second paid orders and detects a deliberately forgotten obligation. They share a visible state, but their pending work differs.
 
 ### Replay the shortest failing prefix
 
@@ -268,6 +301,22 @@ return flat.Generate(ctx, "transfer-model", "transfer")
 `Transfer.Generate` combines both steps. The default limit is 4096 reachable configurations. Set `Limit` explicitly for larger models. A limit failure publishes no partial table. Configuration IDs include nonempty history slots, so reserve `__h_` in node names. The generated package exposes `InState` and preserves history in JSON snapshots. Refer to `flat.Hierarchy.Configs` for configuration IDs when adding progress goals to a flattened chart.
 
 The generated Lean contract checks paths and initial children, startup, membership, enabledness, lifecycle action order and all future configuration traces against the Lean statechart interpreter. [The Go test](tests/gotable/chart_test.go) pauses, restores the snapshot and resumes the remembered leaf.
+
+### Combine tuple guards with hierarchical handlers
+
+Use [GuardedChart](tests/rules/upload.go) when a decision depends on both the active leaf and saved fields. Declare the legal data tuples in `Domain` and finite event payloads in `Inputs`. A `GuardedHandler` embeds a tuple rule and can stay, move to a target or resume a history owner. Call `Flatten()`, attach properties as needed, then generate the table.
+
+Dispatch searches the active path from leaf to root. A failed comparison allows an ancestor to handle the same input. A matching `Refuse` stops the search, preserves the fields and history, and emits nothing. A matching `Stay` can update fields and emit actions without leaving the node. Multiple matching rows on one node are rejected. No match anywhere is a refusal.
+
+The generated Lean contract compares the flattened trace with a leaf-first interpreter, including acceptance, data, remembered configuration and ordered effects. [The Go upload test](tests/rules/upload_test.go) distinguishes an old attempt from a different part and restores deep history after a pause. The finite domain shares one unsigned type. This declaration uses guarded handlers throughout and has no separate timer bindings.
+
+### Share one child chart across callers
+
+[The handshake example](tests/rules/shared.go) declares a `gotable.Subchart[State, Event, Action, Port, Outcome]` with a flat parent, an ordinary child `Chart` and two call sites. Use the child's event and action lists for the entire alphabet. Map entry names to live leaves and terminal leaves to named outcomes. Each `Call` has a distinct site name, one parent command and one return destination per outcome. Optional fallback commands belong to that site. The child gets the first chance to handle an event, including a silent stay.
+
+Call `Flatten()` and generate the resulting table. The stored control includes the site, active leaf and child history. New calls begin with empty history. A return exits the remaining child path, emits owner exit actions and takes the site's continuation in the same dispatch. Use stable site names and preserve the full snapshot. `Limit` bounds active configurations across sites and defaults to 4096. Attach policies to the composed table. This API takes one reusable child without child-local timer bindings.
+
+Lean checks the flat rows against inlining and relates every action trace to the [named-port interpreter](docs/statecharts.md#reuse-a-child-through-named-ports). [The external Go test](tests/rules/shared_test.go) restores the same child leaf at two sites, checks their distinct returns and exercises cancellation.
 
 ### Attach a one-shot deadline to a Go chart
 
@@ -868,6 +917,8 @@ go -C tests/consumer test -run 'TestCheckoutSDK/refused/Order.State.Created/Orde
 ```
 
 For concurrent tests, two goroutines send distinct IDs after each setup. The two decisions, final state and action log must match a serial order consistent with completed calls. Order exercises 150 event pairs, 10 handled cases, 20 refusals and 30 restarts. The [Lean contract](examples/order/proof/OrderConformance.lean) covers selection and both serial lookups for a complete table, plus same-ID retry on a restored committed mailbox. The Go tests sample schedules and exercise actual storage. Use the original checked export, since the parser cannot authenticate a modified model.
+
+For a handler that owns its transactions, see [how to test revision conflicts and crash recovery](docs/recovery.md). The examples interrupt SQLite workers before commit, during delivery and between two durable writes.
 
 ### Reuse the SDK with typed handlers
 

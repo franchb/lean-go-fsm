@@ -1,0 +1,87 @@
+{{define "nums"}}[{{range $i,$x := .}}{{if $i}},{{end}}{{$x}}{{end}}]{{end}}
+{{define "guard-contract"}}{{with .Hierarchy.Guards}}
+{{template "field-ops" .}}
+{{template "field-eval" .}}
+def saved : State → List Nat
+{{- range $.Hierarchy.Configs}}
+  | .{{ctor .Label}} => {{template "nums" .Data}}{{end}}
+
+def payload : Event → String × List Nat
+{{- range .Inputs}}
+  | .{{ctor .Label}} => {{template "tuple-value" .}}{{end}}
+
+def legal : List (List Nat) := [{{range $i,$xs := .Domain}}{{if $i}},{{end}}{{template "nums" $xs}}{{end}}]
+structure Candidate where
+  owner : Node
+  kind : String
+  tests : List Comparison
+  move : Option (LeanGoFsm.Transition Node Action)
+  updates : List Assignment
+
+def candidates : List Candidate := [{{range $i,$r := .Rules}}{{if $i}},{{end}}
+  ⟨.{{ctor .Source}}, {{quote .Event}}, [{{range $j,$op := .When}}{{if $j}},{{end}}.{{$op}}{{end}}],
+    {{if .Refuse}}none{{else}}some ({{if .Stay}}.stay{{else}}.external (.{{if .Resume}}history{{else}}direct{{end}} .{{ctor .Target}}){{end}} {{template "labels" .Actions}}){{end}},
+    [{{range $j,$a := .Set}}{{if $j}},{{end}}{{if eq .Op "constant"}}.constant {{.Value}}{{else if eq .Op "payload"}}.payload{{else}}.keep{{end}}{{end}}]⟩{{end}}]
+
+def eligible (xs : List Nat) (e : Event) (n : Node) :=
+  candidates.filter fun h => h.owner == n && h.kind == (payload e).1 &&
+    matchesFields h.tests xs (payload e).2
+
+abbrev Full := Config × List Nat
+
+def full (s : State) : Full := (config s,saved s)
+
+def guarded (s : Full) (e : Event) : Full × Bool × List Action :=
+  let selected := (chart.path s.1.1).reverse.findSome? fun n => (eligible s.2 e n).head?
+  match selected with
+  | none => (s,false,[])
+  | some h =>
+    match h.move with
+    | none => (s,false,[])
+    | some move =>
+      let r := chart.applyRule s.1 h.owner move
+      ((r.1,replaceFields h.updates s.2 (payload e).2),true,r.2)
+
+/-- At most one local guard matches, and the nearest match determines
+acceptance, remembered history, updated fields and lifecycle actions. -/
+def guardAgreement : Prop :=
+  saved initialState = {{template "nums" .Initial}} ∧
+  (∀ s, saved s ∈ legal) ∧
+  (∀ s e n, (eligible (saved s) e n).length ≤ 1) ∧
+  ∀ s e, let r := stepResult s e
+    (full r.state,enabled s e,r.actions.toList) = guarded (full s) e
+
+def referenceChart (s : Full) : List Event → List (Full × Bool × List Action)
+  | [] => []
+  | e :: es =>
+    let r := guarded s e
+    r :: referenceChart r.1 es
+
+def actualChart (s : State) : List Event → List (Full × Bool × List Action)
+  | [] => []
+  | e :: es =>
+    let r := stepResult s e
+    (full r.state,enabled s e,r.actions.toList) :: actualChart r.state es
+
+def chartDispatch : Prop :=
+  (∀ s n, inState s n = (chart.path (config s).1).contains n) ∧ guardAgreement
+def chartTraces : Prop := ∀ s es, actualChart s es = referenceChart (full s) es
+
+{{end}}{{end}}
+{{define "guard-proofs"}}
+theorem chartSteps : chartDispatch := by
+  refine ⟨?_, by decide +kernel, ?_, ?_, ?_⟩
+  · intro s n; cases s <;> cases n <;> decide +kernel
+  · intro s; cases s <;> decide +kernel
+  · intro s e n; cases s <;> cases e <;> cases n <;> decide +kernel
+  · intro s e; cases s <;> cases e <;> decide +kernel
+
+theorem chartRuns : chartTraces := by
+  intro s es
+  induction es generalizing s with
+  | nil => rfl
+  | cons e es ih =>
+    have stepEq := chartSteps.2.2.2.2 s e
+    simp only [actualChart,referenceChart,← stepEq,ih]
+
+{{end}}
