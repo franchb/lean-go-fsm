@@ -1,0 +1,107 @@
+{{define "calls-contract"}}{{with .Calls.Expand}}
+inductive Node where
+{{- range .Tree.Nodes}}
+  | {{ctor .ID}}{{end}}
+  deriving DecidableEq, Repr
+
+{{template "tree" .Tree}}
+inductive Phase where
+{{- range .States}}
+  | {{ctor .}}{{end}}
+  deriving DecidableEq
+
+inductive Site where
+{{- range .Calls}}
+  | {{ctor .Site}}{{end}}
+  deriving DecidableEq
+
+inductive Port where
+{{- range $name,$v := .Entries}}
+  | {{ctor $name}}{{end}}
+
+inductive Outcome where
+{{- range .Outcomes}}
+  | {{ctor .}}{{end}}
+
+def component : LeanGoFsm.Subchart Leaf Node Event Action Port Outcome {{len .Tree.Owners}} where
+  chart := chart
+  entryLeaf
+  {{- range $port,$leaf := .Entries}}
+    | .{{ctor $port}} => .{{ctor $leaf}}{{end}}
+  exitPort l :=
+    {{range $leaf,$out := .Exits}}if l == .{{ctor $leaf}} then some .{{ctor $out}} else
+    {{end}}none
+  liveEntry := by intro p; cases p <;> decide +kernel
+
+def caller : LeanGoFsm.Subchart.Caller Phase Site Event Action Port Outcome where
+  initial := .{{ctor .Initial}}
+  enter _ := []
+  leave _ := []
+  ownerEntry
+  {{- range .Calls}}
+    | .{{ctor .Site}} => {{template "labels" .OwnerEntry}}{{end}}
+  ownerExit
+  {{- range .Calls}}
+    | .{{ctor .Site}} => {{template "labels" .OwnerExit}}{{end}}
+  handle p e :=
+    {{range .Rows}}if p == .{{ctor .Source}} && e == .{{ctor .Event}} then
+      some (.inl .{{ctor .Target}},{{template "labels" .Actions}}) else
+    {{end}}{{range .Calls}}if p == .{{ctor .Source}} && e == .{{ctor .Event}} then
+      some (.inr (.{{ctor .Site}},.{{ctor .Entry}}),{{template "labels" .Actions}}) else
+    {{end}}none
+  continuation
+  {{- range $c := .Calls}}{{range $out,$route := $c.Returns}}
+    | .{{ctor $c.Site}}, .{{ctor $out}} => (.{{ctor $route.Target}},{{template "labels" $route.Actions}}){{end}}{{end}}
+  ownerFallback _site _e :=
+    {{range $c := .Calls}}{{range $e,$r := $c.Fallback}}if _site == .{{ctor $c.Site}} && _e == .{{ctor $e}} then
+      some (.{{ctor $r.Target}},{{template "labels" $r.Actions}}) else
+    {{end}}{{end}}none
+
+abbrev Location := LeanGoFsm.Subchart.Location Phase Site Leaf Node {{len .Tree.Owners}}
+
+def decode : State → Location
+{{- range .States}}
+  | .{{ctor .}} => .inl .{{ctor .}}{{end}}
+{{- range .Active}}
+  | .{{ctor .Label}} => .inr (.{{ctor .Site}},.{{ctor .Leaf}},{{range .Memory}}({{if .}}some .{{ctor .}}{{else}}none{{end}}, {{end}}(){{range .Memory}}){{end}}){{end}}
+
+/-- Each caller and outcome has exactly one continuation by construction.
+The flat row agrees with the inlined edge, including owner fallback. -/
+def callAgreement : Prop :=
+  decode initialState = .inl caller.initial ∧
+  (∀ s t, decode s = decode t → s = t) ∧
+  ∀ s e, let edge := component.inlineEdge caller (decode s) e
+    enabled s e = edge.isSome ∧
+    (decode (stepResult s e).state,(stepResult s e).actions.toList) = edge.getD (decode s,[])
+
+def delegated (s : Location) : List Event → List (Location × List Action)
+  | [] => []
+  | e :: es =>
+    let r := component.dispatch caller s e
+    r :: delegated r.1 es
+
+def expanded (s : State) : List Event → List (Location × List Action)
+  | [] => []
+  | e :: es =>
+    let r := stepResult s e
+    (decode r.state,r.actions.toList) :: expanded r.state es
+
+def callTraces : Prop := ∀ s es, expanded s es = delegated (decode s) es
+
+{{end}}{{end}}
+{{define "calls-proofs"}}
+{{template "tree-proof" .}}
+theorem callSteps : callAgreement := by
+  refine ⟨by decide +kernel, ?_, ?_⟩
+  · intro s t; cases s <;> cases t <;> decide +kernel
+  · intro s e; cases s <;> cases e <;> decide +kernel
+
+theorem callRuns : callTraces := by
+  intro s es
+  induction es generalizing s with
+  | nil => rfl
+  | cons e es ih =>
+    have h := (callSteps.2.2 s e).2.trans (component.inlineEdge_dispatch caller (decode s) e)
+    simp only [expanded,delegated,← h,ih]
+
+{{end}}

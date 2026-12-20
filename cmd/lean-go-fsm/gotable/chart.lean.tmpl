@@ -1,5 +1,21 @@
-{{define "labels"}}[{{range $i,$n := .}}{{if $i}}, {{end}}.{{ctor $n}}{{end}}]{{end}}
-{{define "chart-contract"}}{{with .Hierarchy}}
+{{define "tree-proof"}}
+theorem validChart : chartStructure := by
+  refine ⟨?_, rfl, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+    · intro l; cases l <;> decide +kernel
+    · intro n; cases n <;> decide +kernel
+    · intro l n; cases l <;> cases n <;> decide +kernel
+    · intro l n; cases l <;> cases n <;> decide +kernel
+    · intro n m; cases n <;> cases m <;> decide +kernel
+    · intro n m i; cases n <;> cases m <;> simp [chart] <;> grind
+  · intro l; cases l <;> decide +kernel
+  · intro n
+    constructor
+    · cases n <;> decide +kernel
+    · intro c; cases n <;> cases c <;> decide +kernel
+
+{{end}}
+{{define "tree"}}
 inductive Leaf where
 {{- range .Leaves}}
   | {{ctor .}}{{end}}
@@ -31,14 +47,14 @@ def chart : LeanGoFsm.Statechart Leaf Node Event Action {{len .Owners}} where
   initial := .{{ctor (index .Defaults .Initial)}}
   path
   {{- range .Leaves}}
-    | .{{ctor .}} => {{template "labels" (index $.Hierarchy.Paths .)}}{{end}}
+    | .{{ctor .}} => {{template "labels" (index $.Paths .)}}{{end}}
   initialLeaf
   {{- range .Nodes}}
-    | .{{ctor .ID}} => .{{ctor (index $.Hierarchy.Defaults .ID)}}{{end}}
+    | .{{ctor .ID}} => .{{ctor (index $.Defaults .ID)}}{{end}}
   slot
   {{- range .Nodes}}
-    | .{{ctor .ID}} => {{if .History}}some {{index $.Hierarchy.Slots .ID}}{{else}}none{{end}}{{end}}
-  {{if .Owners}}historyDepth i := {{range $i,$s := .Owners}}if i.val = {{$i}} then .{{range $.Hierarchy.Nodes}}{{if eq .ID $s}}{{.History}}{{end}}{{end}} else {{end}}.shallow
+    | .{{ctor .ID}} => {{if .History}}some {{index $.Slots .ID}}{{else}}none{{end}}{{end}}
+  {{if .Owners}}historyDepth i := {{range $i,$s := .Owners}}if i.val = {{$i}} then .{{range $.Nodes}}{{if eq .ID $s}}{{.History}}{{end}}{{end}} else {{end}}.shallow
   {{end}}entry
   {{- range .Nodes}}
     | .{{ctor .ID}} => {{template "labels" .Entry}}{{end}}
@@ -52,16 +68,19 @@ def chart : LeanGoFsm.Statechart Leaf Node Event Action {{len .Owners}} where
 
 abbrev Config := LeanGoFsm.Statechart.Config Leaf Node {{len .Owners}}
 
-def config : State → Config
-{{- range .Configs}}
-  | .{{ctor .Label}} => (.{{ctor .Leaf}}, {{range .Memory}}({{if .}}some .{{ctor .}}{{else}}none{{end}}, {{end}}(){{range .Memory}}){{end}}){{end}}
-
 /-- Check paths and default descent against the supplied parent and child links. -/
 def chartStructure : Prop :=
   chart.WellFormed ∧ chart.initial = chart.initialLeaf .{{ctor .Initial}} ∧
   (∀ l, chart.path l = ascend {{len .Nodes}} (tip l)) ∧
   ∀ n, descend {{len .Nodes}} n = some (tip (chart.initialLeaf n)) ∧
     ∀ c, child n = some c → parent c = some n
+
+{{end}}
+{{define "labels"}}[{{range $i,$n := .}}{{if $i}}, {{end}}.{{ctor $n}}{{end}}]{{end}}
+{{define "chart-contract"}}{{with .Hierarchy}}
+{{template "tree" .}}def config : State → Config
+{{- range .Configs}}
+  | .{{ctor .Label}} => (.{{ctor .Leaf}}, {{range .Memory}}({{if .}}some .{{ctor .}}{{else}}none{{end}}, {{end}}(){{range .Memory}}){{end}}){{end}}
 
 /-- Startup includes all initial entries with empty memory. -/
 def chartStartup : Prop :=
@@ -91,22 +110,7 @@ def chartTraces : Prop := ∀ s es, actualChart s es = referenceChart (config s)
 
 {{end}}{{end}}{{end}}
 {{define "chart-proofs"}}
-theorem validChart : chartStructure := by
-  refine ⟨?_, rfl, ?_, ?_⟩
-  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-    · intro l; cases l <;> decide +kernel
-    · intro n; cases n <;> decide +kernel
-    · intro l n; cases l <;> cases n <;> decide +kernel
-    · intro l n; cases l <;> cases n <;> decide +kernel
-    · intro n m; cases n <;> cases m <;> decide +kernel
-    · intro n m i; cases n <;> cases m <;> simp [chart] <;> grind
-  · intro l; cases l <;> decide +kernel
-  · intro n
-    constructor
-    · cases n <;> decide +kernel
-    · intro c; cases n <;> cases c <;> decide +kernel
-
-theorem chartStart : chartStartup := by
+{{template "tree-proof" .}}theorem chartStart : chartStartup := by
   unfold chartStartup
   decide +kernel
 

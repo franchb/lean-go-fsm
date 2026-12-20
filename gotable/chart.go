@@ -87,11 +87,8 @@ func (c Chart[S, E, A]) Generate(ctx context.Context, modelDir, packageDir strin
 // Flatten returns a regular table with stable configuration labels. Attach
 // progress goals to the flattened table using the desired configuration IDs.
 func (c Chart[S, E, A]) Flatten() (Table[string, E, A], error) {
-	l := &Layout{Initial: string(c.Initial), Limit: c.Limit}
-	l.Nodes = normalizedNodes(c.Nodes)
-	for _, h := range c.Handlers {
-		l.Handlers = append(l.Handlers, Handler[string, string, string]{string(h.Source), string(h.Event), string(h.Target), names(h.Actions), h.Stay, h.Resume})
-	}
+	layout := c.layout()
+	l := &layout
 	for _, d := range c.Timers {
 		if err := l.addTimer(TimerSpec{Owner: string(d.Owner), Target: string(d.Target), Arm: string(d.Arm), Cancel: string(d.Cancel), Timeout: string(d.Timeout), Delay: d.Delay}); err != nil {
 			return Table[string, E, A]{}, err
@@ -112,6 +109,14 @@ func (c Chart[S, E, A]) Flatten() (Table[string, E, A], error) {
 		return Table[string, E, A]{}, err
 	}
 	return out, nil
+}
+
+func (c Chart[S, E, A]) layout() Layout {
+	l := Layout{Initial: string(c.Initial), Nodes: normalizedNodes(c.Nodes), Limit: c.Limit}
+	for _, h := range c.Handlers {
+		l.Handlers = append(l.Handlers, Handler[string, string, string]{string(h.Source), string(h.Event), string(h.Target), names(h.Actions), h.Stay, h.Resume})
+	}
+	return l
 }
 
 func normalizedNodes[S, A ~string](nodes []Node[S, A]) []Node[string, string] {
