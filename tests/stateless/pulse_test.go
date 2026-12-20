@@ -18,6 +18,8 @@ func TestGuardedReentry(t *testing.T) {
 		var got []string
 		for _, a := range actions {
 			switch a {
+			case m.ActionRecord():
+				got = append(got, "record")
 			case m.ActionStop():
 				got = append(got, "stop")
 			case m.ActionStart():

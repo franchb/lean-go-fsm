@@ -13,6 +13,7 @@ func Pulse(emit func(string)) *stateless.StateMachine {
 	sm.Configure("ready").
 		OnExit(func(context.Context, ...any) error { emit("stop"); return nil }).
 		OnEntry(func(context.Context, ...any) error { emit("start"); return nil }).
+		OnEntryFrom("repeat", func(context.Context, ...any) error { emit("record"); return nil }).
 		PermitReentry("repeat", func(_ context.Context, args ...any) bool { return args[0].(uint8) > 0 })
 	return sm
 }

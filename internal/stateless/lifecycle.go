@@ -31,14 +31,56 @@ func (r *reader) readSink(params *ast.FieldList) error {
 	return nil
 }
 
+// Notification keeps the public trigger separate from internal guarded routes.
+// A nil trigger runs unconditionally. An empty string is a valid filter.
+type Notification struct {
+	Trigger *string
+	Action  string
+}
+
+func emitMatching(dst []string, hooks []Notification, trigger string) []string {
+	for _, hook := range hooks {
+		if hook.Trigger == nil || *hook.Trigger == trigger {
+			dst = append(dst, hook.Action)
+		}
+	}
+	return dst
+}
+
 func (r *reader) lifecycle(owner string, method *ast.Ident, call *ast.CallExpr) error {
-	if r.sink == "" || len(call.Args) != 1 || call.Ellipsis.IsValid() {
+	var trigger *string
+	argsList := call.Args
+	if method.Name == "OnEntryFrom" || method.Name == "OnExitWith" {
+		if len(argsList) != 2 {
+			return r.fail(method.Pos(), "expected a literal trigger and one callback")
+		}
+		name, err := r.literal(argsList[0])
+		if err != nil {
+			return err
+		}
+		trigger = &name.value
+		argsList = argsList[1:]
+	}
+	if r.sink == "" || len(argsList) != 1 || call.Ellipsis.IsValid() {
 		return r.fail(method.Pos(), "unsupported configuration method %s: expected a factory notification sink and one inline callback", method.Name)
 	}
-	f, ok := ast.Unparen(call.Args[0]).(*ast.FuncLit)
+	f, ok := ast.Unparen(argsList[0]).(*ast.FuncLit)
 	if !ok || f.Type.Params.NumFields() != 2 || len(f.Type.Params.List) != 2 || f.Type.Results.NumFields() != 1 {
-		return r.fail(call.Args[0].Pos(), "expected func(context.Context, ...any) error")
+		return r.fail(argsList[0].Pos(), "expected func(context.Context, ...any) error")
 	}
+	if err := r.validateNotification(f); err != nil {
+		return err
+	}
+	body := f.Body.List
+	for _, stmt := range body[:len(body)-1] {
+		if err := r.notification(owner, method.Name, trigger, stmt); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (r *reader) validateNotification(f *ast.FuncLit) error {
 	ctx, args := f.Type.Params.List[0], f.Type.Params.List[1]
 	tail, ok := args.Type.(*ast.Ellipsis)
 	result := f.Type.Results.List[0]
@@ -64,15 +106,10 @@ func (r *reader) lifecycle(owner string, method *ast.Ident, call *ast.CallExpr) 
 	if _, shadow := r.configs["nil"]; r.machine == "nil" || shadow {
 		return r.fail(ret.Pos(), "shadowed nil")
 	}
-	for _, stmt := range body[:len(body)-1] {
-		if err := r.notification(owner, method.Name, stmt); err != nil {
-			return err
-		}
-	}
 	return nil
 }
 
-func (r *reader) notification(owner, method string, stmt ast.Stmt) error {
+func (r *reader) notification(owner, method string, trigger *string, stmt ast.Stmt) error {
 	expr, ok := stmt.(*ast.ExprStmt)
 	if !ok {
 		return r.fail(stmt.Pos(), "expected a literal notification")
@@ -86,15 +123,15 @@ func (r *reader) notification(owner, method string, stmt ast.Stmt) error {
 		return err
 	}
 	if r.model.Entries == nil {
-		r.model.Entries = make(map[string][]string)
-		r.model.Exits = make(map[string][]string)
+		r.model.Entries = make(map[string][]Notification)
+		r.model.Exits = make(map[string][]Notification)
 		r.model.Emissions = make(map[Row][]string)
 	}
 	callbacks := r.model.Entries
-	if method == "OnExit" {
+	if method == "OnExit" || method == "OnExitWith" {
 		callbacks = r.model.Exits
 	}
-	callbacks[owner] = append(callbacks[owner], label.value)
+	callbacks[owner] = append(callbacks[owner], Notification{trigger, label.value})
 	if !slices.Contains(r.model.Actions, label.value) {
 		r.model.Actions = append(r.model.Actions, label.value)
 	}
@@ -142,7 +179,7 @@ func (r *reader) addRow(row Row, path []string, d Declaration, route Route) {
 		if slices.Contains(shared, owner) && !(reenter && owner == target) {
 			break
 		}
-		actions = append(actions, r.model.Exits[owner]...)
+		actions = emitMatching(actions, r.model.Exits[owner], d.Event)
 	}
 	entering := r.ancestors(row.Target)
 	if reenter {
@@ -151,7 +188,7 @@ func (r *reader) addRow(row Row, path []string, d Declaration, route Route) {
 	slices.Reverse(entering)
 	for _, owner := range entering {
 		if reenter || owner == row.Source || !slices.Contains(path, owner) {
-			actions = append(actions, r.model.Entries[owner]...)
+			actions = emitMatching(actions, r.model.Entries[owner], d.Event)
 		}
 	}
 	r.model.Emissions[row] = actions

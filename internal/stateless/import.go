@@ -45,7 +45,7 @@ type Hierarchy struct {
 	Guarded, Dynamic bool
 	Dispatch         []Dispatch
 	Actions          []string
-	Entries, Exits   map[string][]string
+	Entries, Exits   map[string][]Notification
 	Emissions        map[Row][]string
 }
 
@@ -265,7 +265,7 @@ func (r *reader) method(owner string, method *ast.Ident, call *ast.CallExpr) err
 	switch method.Name {
 	case "PermitReentry":
 		return r.reentry(owner, method.Pos(), call)
-	case "OnEntry", "OnExit":
+	case "OnEntry", "OnExit", "OnEntryFrom", "OnExitWith":
 		return r.lifecycle(owner, method, call)
 	case "SubstateOf":
 		parent, err := r.singleLabel(call, method, "SubstateOf(parent)")

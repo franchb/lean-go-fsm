@@ -21,6 +21,8 @@ func Factory(emit func(string))*stateless.StateMachine{
 }`
 	for _, bad := range []struct{ old, replacement string }{
 		{"", ""},
+		{"OnEntry(", "OnEntryFrom(computed,"},
+		{"OnExit(", "OnExitWith("},
 		{"return nil", "return failed"},
 		{`emit("enter")`, `emit(x)`},
 		{`emit("enter")`, `emit("enter");other()`},
