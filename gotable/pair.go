@@ -56,14 +56,20 @@ func (m *MonitorPair) Status() []Obligation { return m.progress.Status() }
 
 // Observe advances both monitors or neither.
 func (m *MonitorPair) Observe(o Observation) error {
+	return m.ObserveDecision(ObservedDecision{Observation: o})
+}
+
+// ObserveDecision checks the business reply before advancing this monitor.
+func (m *MonitorPair) ObserveDecision(d ObservedDecision) error {
+
 	if m.position == math.MaxUint64 {
 		return fmt.Errorf("monitor position exhausted")
 	}
 	candidate := *m.safety
-	if err := candidate.Observe(o); err != nil {
+	if err := candidate.ObserveDecision(d); err != nil {
 		return err
 	}
-	if err := m.progress.Observe(o); err != nil {
+	if err := m.progress.ObserveDecision(d); err != nil {
 		return err
 	}
 	m.safety = &candidate

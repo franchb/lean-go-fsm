@@ -207,6 +207,19 @@ Persist the checkpoint with the application's state and stream position. Resume 
 
 The generated Lean claims cover each rule's verdict on a sequence of observations and continuation from the saved control and flag. Go tests cover the wrapper, encoding and recovery. Safety constructors require a safety rule. Progress rules also have dedicated runtime observers. A monitor cannot detect an unreported event or ensure delivery of an external effect.
 
+### Check the business reply at runtime
+
+For a table with `Outcomes`, use `ObserveDecision` on the safety, progress or paired monitor. The new method takes a `gotable.ObservedDecision` containing the usual `Observation` and the actual `Result`. An empty result denotes a disabled command. A handled command needs its declared nonempty result, including an explicit `NoReply`. A transport failure is a separate error. Resolve it before submitting an observation.
+
+```go
+err := monitor.ObserveDecision(gotable.ObservedDecision{
+    Observation: gotable.Observation{Event: "retry", Handled: true, State: "declined"},
+    Result: "SoldOut",
+})
+```
+
+A wrong or missing reply returns `ErrDiverged` without advancing the checkpoint. Use `gotable.ReplayDecisions` for a stream. `WriteMonitorFixtures` selects v2 for declarations with outcomes. Compare the actual handler with `MonitorSuite.CheckDecisions`. Tables without outcomes keep the v1 format and the original `Observe` and `Check` methods. [The reservation consumer](tests/outcomes/monitor_test.go) changes only a retry reply after restart. The generated Lean contract checks decision agreement, preservation of the modeled checkpoint on a wrong result, and fixture coverage when enabled.
+
 ### Resume a monitor after a compatible upgrade
 
 Keep the original `Write` document with the checkpoint. Call `gotable.Upgrade` or `GenerateUpgrade` and serialize the returned effective table. [The migration test](tests/rules/migration_test.go) adds a decline command to an order service and checks every restart boundary.

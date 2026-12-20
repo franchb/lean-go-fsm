@@ -18,6 +18,7 @@ type Memory struct {
 // MonitorCase starts at startup, runs Prefix, checks Before and exercises
 // one event, including refusals. Observe the ordered actions before saving.
 type MonitorCase struct {
+	Result   string      `json:"result,omitempty"`
 	Prefix   []string    `json:"prefix"`
 	Before   Memory      `json:"before"`
 	Expected Observation `json:"expected"`
@@ -79,14 +80,17 @@ func (t Table[S, E, A]) MonitorFixtures() (MonitorSuite, error) {
 		first.Progress[i] = startObligation(p, p.Trigger == nil && !slices.Contains(p.Goals, first.State))
 	}
 	suite := MonitorSuite{Schema: "lean-go-fsm/monitor-fixtures/v1", Machine: t.Name, Initial: first}
+	if t.Outcomes != nil {
+		suite.Schema = "lean-go-fsm/monitor-fixtures/v2"
+	}
 	queue := []Memory{first}
 	paths := map[string][]string{first.key(): {}}
 	for i := 0; i < len(queue); i++ {
 		m := queue[i]
 		path := paths[m.key()]
 		for _, e := range t.Events {
-			dst, actions, ok := machine.Step(S(m.State), e)
-			o := Observation{string(e), ok, string(dst), names(actions)}
+			decision := machine.Decide(S(m.State), e)
+			o := Observation{string(e), decision.Handled, string(decision.State), names(decision.Actions)}
 			next := m.next(certs, t.Progress, o)
 			key := next.key()
 			if _, seen := paths[key]; !seen {
@@ -96,7 +100,7 @@ func (t Table[S, E, A]) MonitorFixtures() (MonitorSuite, error) {
 				queue = append(queue, next)
 				paths[key] = append(slices.Clone(path), string(e))
 			}
-			suite.Cases = append(suite.Cases, MonitorCase{path, m, o, next})
+			suite.Cases = append(suite.Cases, MonitorCase{Prefix: path, Before: m, Expected: o, Result: decision.Result, After: next})
 		}
 	}
 	suite.Memories = queue
@@ -119,10 +123,34 @@ func (s MonitorSuite) Check(run func([]string, string) (Memory, Observation, Mem
 	if s.Schema != "lean-go-fsm/monitor-fixtures/v1" || len(s.Cases) == 0 || run == nil {
 		return fmt.Errorf("invalid monitor fixture suite")
 	}
+	return s.check(func(prefix []string, event string) (Memory, ObservedDecision, Memory, error) {
+		before, o, after, err := run(prefix, event)
+		return before, ObservedDecision{Observation: o}, after, err
+	})
+}
+
+// CheckDecisions checks a v2 suite including the business reply.
+// A callback error represents a transport or adapter failure.
+func (s MonitorSuite) CheckDecisions(run func([]string, string) (Memory, ObservedDecision, Memory, error)) error {
+	if s.Schema != "lean-go-fsm/monitor-fixtures/v2" || len(s.Cases) == 0 || run == nil {
+		return fmt.Errorf("invalid decision fixture suite")
+	}
+	for i, c := range s.Cases {
+		if c.Expected.Handled != (c.Result != "") {
+			return fmt.Errorf("invalid expected result in case %d", i)
+		}
+	}
+	return s.check(run)
+}
+
+func (s MonitorSuite) check(run func([]string, string) (Memory, ObservedDecision, Memory, error)) error {
 	for i, c := range s.Cases {
 		before, observed, after, err := run(slices.Clone(c.Prefix), c.Expected.Event)
 		if err != nil {
 			return fmt.Errorf("monitor case %d: %w", i, err)
+		}
+		if observed.Result != c.Result {
+			return fmt.Errorf("monitor case %d on %q: %w: result %q, expected %q", i, c.Expected.Event, ErrDiverged, observed.Result, c.Result)
 		}
 		if !before.Equal(c.Before) || !after.Equal(c.After) || observed.Event != c.Expected.Event || observed.Handled != c.Expected.Handled || observed.State != c.Expected.State || !slices.Equal(observed.Actions, c.Expected.Actions) {
 			return fmt.Errorf("monitor case %d on %q: %w", i, c.Expected.Event, ErrDiverged)

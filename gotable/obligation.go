@@ -79,6 +79,15 @@ func (m *ProgressMonitor) Status() []Obligation { return slices.Clone(m.saved.St
 // Observe counts handled steps only. A goal clears all outstanding requests
 // for its rule. Repeating a trigger never extends the earliest deadline.
 func (m *ProgressMonitor) Observe(o Observation) error {
+	return m.ObserveDecision(ObservedDecision{Observation: o})
+}
+
+// ObserveDecision checks the business reply before advancing this monitor.
+func (m *ProgressMonitor) ObserveDecision(d ObservedDecision) error {
+	o := d.Observation
+	if err := m.machine.checkReply(m.saved.State, o.Event, d.Result); err != nil {
+		return err
+	}
 	s, a, ok := m.machine.Step(m.saved.State, o.Event)
 	if !slices.Contains(m.table.Events, o.Event) || o.Handled != ok || o.State != s || !slices.Equal(o.Actions, a) {
 		return fmt.Errorf("%w on %q", ErrDiverged, o.Event)
@@ -111,12 +120,7 @@ func updateObligations(rules []ProgressRule, statuses []Obligation, o Observatio
 
 // Replay retains the last matching prefix when an observation diverges.
 func (m *ProgressMonitor) Replay(os []Observation) error {
-	for i, o := range os {
-		if err := m.Observe(o); err != nil {
-			return fmt.Errorf("observation %d: %w", i, err)
-		}
-	}
-	return nil
+	return replayStream(os, m.Observe)
 }
 
 type progressEnvelope struct {

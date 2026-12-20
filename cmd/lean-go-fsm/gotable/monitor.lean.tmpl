@@ -1,14 +1,15 @@
 {{define "monitor-contract"}}
 structure Sample where
   input : Event
-  handled : Bool
+  handled : Bool{{if .Outcomes}}
+  result : String{{end}}
   target : State
   outputs : List Action
 
 abbrev Saved := State × Bool
 
 def conforms (s : State) (o : Sample) : Prop :=
-  o.handled = enabled s o.input ∧ o.target = (stepResult s o.input).state ∧
+  (o.handled = enabled s o.input{{if .Outcomes}} ∧ o.result = outcomeName (outcomeFor s o.input){{end}}) ∧ o.target = (stepResult s o.input).state ∧
     o.outputs = (stepResult s o.input).actions.toList
 
 instance (s : State) (o : Sample) : Decidable (conforms s o) := by
@@ -37,7 +38,11 @@ verdict and saved state, even for a failing suffix. -/
 def resumeVerdict : Prop := ∀ p c xs ys,
   monitor p c (xs ++ ys) = (monitor p c xs).bind (fun saved => monitor p saved ys)
 
-{{end}}
+{{if .Outcomes}}/-- A wrong reply cannot change the last good checkpoint. -/
+def wrongReply : Prop := ∀ p (c : Saved) (o : Sample), o.result ≠ outcomeName (outcomeFor c.1 o.input) →
+  monitor p c [o] = none ∧ (monitor p c [o]).getD c = c
+
+{{end}}{{end}}
 {{define "monitor-proofs"}}
 theorem monitorVerdict : verdict := by
   intro p c os
@@ -56,7 +61,11 @@ theorem monitorVerdict : verdict := by
       rintro ⟨⟨matched, _⟩, allowed, _⟩
       exact h ⟨matched, by rw [matched.2.2]; exact allowed⟩
 
-theorem resumeMonitor : resumeVerdict := by
+{{if .Outcomes}}theorem rejectReply : wrongReply := by
+  intro p c o bad
+  simp [monitor,conforms,bad]
+
+{{end}}theorem resumeMonitor : resumeVerdict := by
   intro p c xs ys
   induction xs generalizing c with
   | nil => rfl

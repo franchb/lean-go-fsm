@@ -87,6 +87,15 @@ func StartMonitor(declaration, state string, actions []string) (*Monitor, error)
 
 // Observe checks one input. Failed observations do not advance the checkpoint.
 func (m *Monitor) Observe(o Observation) error {
+	return m.ObserveDecision(ObservedDecision{Observation: o})
+}
+
+// ObserveDecision checks the business reply before advancing this monitor.
+func (m *Monitor) ObserveDecision(d ObservedDecision) error {
+	o := d.Observation
+	if err := m.model.checkReply(m.saved.State, o.Event, d.Result); err != nil {
+		return err
+	}
 	if !slices.Contains(m.events, o.Event) {
 		return fmt.Errorf("%w: unknown event %q", ErrDiverged, o.Event)
 	}
@@ -112,12 +121,7 @@ func (m *Monitor) Observe(o Observation) error {
 
 // Replay stops at the first failure and retains the valid prefix.
 func (m *Monitor) Replay(stream []Observation) error {
-	for i, o := range stream {
-		if err := m.Observe(o); err != nil {
-			return fmt.Errorf("observation %d: %w", i, err)
-		}
-	}
-	return nil
+	return replayStream(stream, m.Observe)
 }
 
 func (s monitorState) checksum() string {
