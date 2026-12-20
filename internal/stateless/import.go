@@ -16,6 +16,7 @@ import (
 type Parent struct{ Child, Parent string }
 type InitialChild struct{ Owner, Child string }
 type Declaration struct {
+	Internal      []string
 	Source, Event string
 	Guard         Guard
 	Selector      *Selector
@@ -263,8 +264,8 @@ func (r *reader) setParent(owner, parent string, pos token.Pos) error {
 
 func (r *reader) method(owner string, method *ast.Ident, call *ast.CallExpr) error {
 	switch method.Name {
-	case "PermitReentry":
-		return r.reentry(owner, method.Pos(), call)
+	case "InternalTransition", "PermitReentry":
+		return r.localAction(owner, method, call)
 	case "OnEntry", "OnExit", "OnEntryFrom", "OnExitWith":
 		return r.lifecycle(owner, method, call)
 	case "SubstateOf":

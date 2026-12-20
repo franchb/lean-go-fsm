@@ -5,7 +5,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 export GOWORK=off
 (cd "$here/../.." && go build -o "$work/lean-go-fsm" ./cmd/lean-go-fsm)
-cp "$here"/{go.mod,go.sum,lifecycle.go,lifecycle_test.go,pulse.go,pulse_test.go} "$work/"
+cp "$here"/{go.mod,go.sum,heartbeat.go,heartbeat_test.go,lifecycle.go,lifecycle_test.go,pulse.go,pulse_test.go} "$work/"
 cd "$work"
 export PATH="$work:$PATH"
 go generate ./...

@@ -2,7 +2,7 @@ package stateless
 
 import (
 	"go/ast"
-	"go/token"
+
 	"slices"
 
 	"github.com/franchb/lean-go-fsm/internal/gofactory"
@@ -64,20 +64,73 @@ func (r *reader) lifecycle(owner string, method *ast.Ident, call *ast.CallExpr) 
 	if r.sink == "" || len(argsList) != 1 || call.Ellipsis.IsValid() {
 		return r.fail(method.Pos(), "unsupported configuration method %s: expected a factory notification sink and one inline callback", method.Name)
 	}
-	f, ok := ast.Unparen(argsList[0]).(*ast.FuncLit)
-	if !ok || f.Type.Params.NumFields() != 2 || len(f.Type.Params.List) != 2 || f.Type.Results.NumFields() != 1 {
-		return r.fail(argsList[0].Pos(), "expected func(context.Context, ...any) error")
-	}
-	if err := r.validateNotification(f); err != nil {
+	actions, err := r.notifications(argsList[0])
+	if err != nil {
 		return err
 	}
-	body := f.Body.List
-	for _, stmt := range body[:len(body)-1] {
-		if err := r.notification(owner, method.Name, trigger, stmt); err != nil {
-			return err
-		}
+	callbacks := r.model.Entries
+	if method.Name == "OnExit" || method.Name == "OnExitWith" {
+		callbacks = r.model.Exits
+	}
+	for _, label := range actions {
+		callbacks[owner] = append(callbacks[owner], Notification{trigger, label})
 	}
 	return nil
+}
+
+// localAction distinguishes a re-entry to the declaring node from an
+// internal action that retains the active leaf.
+func (r *reader) localAction(owner string, method *ast.Ident, call *ast.CallExpr) error {
+	pos := method.Pos()
+	if len(call.Args) == 0 || call.Ellipsis.IsValid() {
+		return r.fail(pos, "expected a literal trigger for %s", method.Name)
+	}
+	event, err := r.literal(call.Args[0])
+	if err != nil {
+		return err
+	}
+	guards := call.Args[1:]
+	var actions []string
+	var target *string
+	if method.Name == "PermitReentry" {
+		target = &owner
+		r.targets = append(r.targets, label{owner, pos})
+	} else {
+		if r.sink == "" || len(guards) == 0 {
+			return r.fail(pos, "expected InternalTransition(trigger, notification[, guards...])")
+		}
+		actions, err = r.notifications(guards[0])
+		if err != nil {
+			return err
+		}
+		guards = guards[1:]
+	}
+	if err = r.declare(owner, event.value, target, nil, pos, guards); err != nil {
+		return err
+	}
+	decl := &r.model.Declarations[len(r.model.Declarations)-1]
+	decl.Reentry, decl.Internal = target != nil, actions
+	return nil
+}
+
+func (r *reader) notifications(arg ast.Expr) ([]string, error) {
+	f, ok := ast.Unparen(arg).(*ast.FuncLit)
+	if !ok || f.Type.Params.NumFields() != 2 || len(f.Type.Params.List) != 2 || f.Type.Results.NumFields() != 1 {
+		return nil, r.fail(arg.Pos(), "expected func(context.Context, ...any) error")
+	}
+	if err := r.validateNotification(f); err != nil {
+		return nil, err
+	}
+	body := f.Body.List
+	var actions []string
+	for _, stmt := range body[:len(body)-1] {
+		label, err := r.notification(stmt)
+		if err != nil {
+			return nil, err
+		}
+		actions = append(actions, label)
+	}
+	return actions, nil
 }
 
 func (r *reader) validateNotification(f *ast.FuncLit) error {
@@ -109,49 +162,28 @@ func (r *reader) validateNotification(f *ast.FuncLit) error {
 	return nil
 }
 
-func (r *reader) notification(owner, method string, trigger *string, stmt ast.Stmt) error {
+func (r *reader) notification(stmt ast.Stmt) (string, error) {
 	expr, ok := stmt.(*ast.ExprStmt)
 	if !ok {
-		return r.fail(stmt.Pos(), "expected a literal notification")
+		return "", r.fail(stmt.Pos(), "expected a literal notification")
 	}
 	call, ok := expr.X.(*ast.CallExpr)
 	if !ok || identName(call.Fun) != r.sink || len(call.Args) != 1 || call.Ellipsis.IsValid() {
-		return r.fail(stmt.Pos(), "expected %s with one literal notification", r.sink)
+		return "", r.fail(stmt.Pos(), "expected %s with one literal notification", r.sink)
 	}
 	label, err := r.literal(call.Args[0])
 	if err != nil {
-		return err
+		return "", err
 	}
 	if r.model.Entries == nil {
 		r.model.Entries = make(map[string][]Notification)
 		r.model.Exits = make(map[string][]Notification)
 		r.model.Emissions = make(map[Row][]string)
 	}
-	callbacks := r.model.Entries
-	if method == "OnExit" || method == "OnExitWith" {
-		callbacks = r.model.Exits
-	}
-	callbacks[owner] = append(callbacks[owner], Notification{trigger, label.value})
 	if !slices.Contains(r.model.Actions, label.value) {
 		r.model.Actions = append(r.model.Actions, label.value)
 	}
-	return nil
-}
-
-func (r *reader) reentry(owner string, pos token.Pos, call *ast.CallExpr) error {
-	if len(call.Args) == 0 || call.Ellipsis.IsValid() {
-		return r.fail(pos, "expected PermitReentry(trigger[, guards...])")
-	}
-	event, err := r.literal(call.Args[0])
-	if err != nil {
-		return err
-	}
-	r.targets = append(r.targets, label{owner, pos})
-	if err := r.declare(owner, event.value, &owner, nil, pos, call.Args[1:]); err != nil {
-		return err
-	}
-	r.model.Declarations[len(r.model.Declarations)-1].Reentry = true
-	return nil
+	return label.value, nil
 }
 
 func (r *reader) ancestors(node string) []string {
@@ -164,6 +196,10 @@ func (r *reader) ancestors(node string) []string {
 
 func (r *reader) addRow(row Row, path []string, d Declaration, route Route) {
 	r.model.Rows = append(r.model.Rows, row)
+	if len(d.Internal) > 0 {
+		r.model.Emissions[row] = slices.Clone(d.Internal)
+		return
+	}
 	if route.Target == nil || len(r.model.Actions) == 0 {
 		return
 	}

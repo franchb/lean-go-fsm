@@ -10,7 +10,7 @@ import (
 )
 
 func TestLifecycle(t *testing.T) {
-	triggers := map[string]m.Event{"login": m.EventLogin(), "recover": m.EventRecover(), "logout": m.EventLogout(), "ping": m.EventPing(),
+	triggers := map[string]m.Event{"probe": m.EventProbe(), "login": m.EventLogin(), "recover": m.EventRecover(), "logout": m.EventLogout(), "ping": m.EventPing(),
 		"ready": m.EventReady(), "reconnect": m.EventReconnect(), "reset": m.EventReset(), "retry": m.EventRetry()}
 	leaves := map[string]m.State{"offline": m.StateOffline(), "hello": m.StateHello(), "open": m.StateOpen()}
 	for name, prefix := range map[string][]string{"offline": nil, "hello": {"login"}, "open": {"login", "ready"}} {

@@ -19,20 +19,22 @@ structure GuardedRow where
   handler : Selector
   eligible : UInt8 → Bool{{if .Actions}}
   reenter : Bool
-  dynamicTarget : Bool{{end}}
+  dynamicTarget : Bool
+  internalLog : List Action{{end}}
 
 def guardedRows : List GuardedRow := [
 {{- range $i, $r := .Declarations}}{{if $i}},{{end}}
   ⟨({{quote $r.Source}}, {{quote $r.Event}}),
     {{if $r.Selector}}{{template "selector-expr" $r.Selector}}{{else}}{{with index $r.Routes 0}}.result .Route{{.ID}} {{if .Target}}(some {{quote .Target}}){{else}}none{{end}}{{end}}{{end}},
-    (fun {{if $r.Guard}}x{{else}}_{{end}} => {{guard $r.Guard}}){{if $.Actions}}, {{$r.Reentry}}, {{if $r.Selector}}true{{else}}false{{end}}{{end}}⟩{{end}}]
+    (fun {{if $r.Guard}}x{{else}}_{{end}} => {{guard $r.Guard}}){{if $.Actions}}, {{$r.Reentry}}, {{if $r.Selector}}true{{else}}false{{end}}, [{{range $j,$a := $r.Internal}}{{if $j}},{{end}}.{{ctor $a}}{{end}}]{{end}}⟩{{end}}]
 {{else}}inductive Handler where
   | permit (target : String){{if .Actions}} (reenter : Bool){{end}}
-  | ignore
+  | ignore{{if .Actions}}
+  | inside (effects : List Action){{end}}
 
 def declarations : List ((String × String) × Handler) := [
 {{- range $i, $r := .Declarations}}{{if $i}},{{end}}
-  (({{quote $r.Source}}, {{quote $r.Event}}), {{with index $r.Routes 0}}{{if .Target}}.permit {{quote .Target}}{{if $.Actions}} {{$r.Reentry}}{{end}}{{else}}.ignore{{end}}{{end}}){{end}}]{{end}}
+  (({{quote $r.Source}}, {{quote $r.Event}}), {{with index $r.Routes 0}}{{if .Target}}.permit {{quote .Target}}{{if $.Actions}} {{$r.Reentry}}{{end}}{{else if $r.Internal}}.inside [{{range $j,$a := $r.Internal}}{{if $j}},{{end}}.{{ctor $a}}{{end}}]{{else}}.ignore{{end}}{{end}}){{end}}]{{end}}
 
 def stateName : State → String
 {{- range .Leaves}}
@@ -75,7 +77,7 @@ def resolve : Nat → String → Option String
 def entry := resolve (initialChildren.length + 1)
 def entryTargets := {{if .Guarded}}(guardedRows.flatMap fun row => row.handler.targets){{else}}declarations.filterMap (fun row => match row.2 with
   | .permit target{{if .Actions}} _{{end}} => some target
-  | .ignore => none){{end}} ++ initialChildren.map Prod.fst
+  | _ => none){{end}} ++ initialChildren.map Prod.fst
 
 def entryAgreement : Prop :=
   (initialChildren.map Prod.fst).Nodup ∧
@@ -90,10 +92,11 @@ def entryAgreement : Prop :=
 def referenceStep (s e : String) :=
   match nearestHandler s e with
   | some (.permit target{{if .Actions}} _{{end}}) => (entry target).getD s
-  | some .ignore | none => s
+  | _ => s
 
 {{if .Actions}}def notifications (s e : String) : List Action :=
   match nearestHandler s e with
+  | some (.inside effects) => effects
   | some (.permit t reenter) => lifecycle s t e reenter
   | _ => []
 
@@ -120,4 +123,15 @@ def traceAgreement : Prop := ∀ (s : State) (es : List Event),
     (∀ n : Node, inState actual.1 n = (ancestors wanted).contains (nodeName n)) ∧
     (∀ e : Event, enabled actual.1 e = (nearestHandler wanted (eventName e)).isSome)
 {{end}}
-end {{.Module}}Contract
+{{if .Actions}}
+/-- An internal action handles the trigger, keeps the leaf and emits
+precisely the requested notifications without entry or exit hooks. -/
+def internalAgreement : Prop :=
+{{if .Guarded}}  ∀ s i row, nearest (stateName s) i = some row →
+    (row.handler.eval (inputKey i).2).2 = none →
+    enabledTrigger s i = true ∧ (stepTrigger s i).state = s ∧
+    (stepTrigger s i).actions.toList = row.internalLog
+{{else}}  ∀ s e log, nearestHandler (stateName s) (eventName e) = some (.inside log) →
+    enabled s e = true ∧ (stepResult s e).state = s ∧
+    (stepResult s e).actions.toList = log
+{{end}}{{end}}end {{.Module}}Contract

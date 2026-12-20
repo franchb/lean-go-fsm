@@ -19,7 +19,7 @@ def destination (s : String) (i : Input) (found : Option GuardedRow) : String :=
   | none => []
   | some row =>
     match (row.handler.eval (inputKey i).2).2 with
-    | none => []
+    | none => row.internalLog
     | some target => lifecycle s target (inputKey i).1 (row.reenter || (row.dynamicTarget && s == target))
 
 {{end}}def inputsAt (x : UInt8) : List Input := [{{range $i, $e := .Events}}{{if $i}}, {{end}}.{{ctor $e}} x{{end}}]

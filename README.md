@@ -448,7 +448,7 @@ func NewLink() *stateless.StateMachine {
 
 From `offline`, `connect` enters `connected → negotiating → hello`. The explicit `recover` target goes directly to `open`. The nearest declaration handles a trigger. On `disconnect`, `hello` inherits the transition to `offline` and `open` accepts the trigger and stays put. Both also inherit the ignored `heartbeat`, which keeps the current leaf and emits no actions. In `offline`, `heartbeat` is disabled.
 
-The importer reads a factory that creates and returns one machine. It takes either no arguments or one named notification sink of type `func(string)`. Its name starts with an ASCII letter and may contain letters, digits and underscores. Use literal UTF-8 string labels and declare at least one trigger with `Permit`, `PermitDynamic`, `PermitReentry` or `Ignore`. Chain configuration calls, or bind a configuration to a local with `:=`. Start the machine in a leaf. A composite used as a destination needs an `InitialTransition` to one immediate child, continuing to a leaf. A composite used only for grouping needs no default. An invalid child, an incomplete entry chain, unsupported callback bodies, conflicting declarations and cycles produce source-located errors.
+The importer reads a factory that creates and returns one machine. It takes either no arguments or one named notification sink of type `func(string)`. Its name starts with an ASCII letter and may contain letters, digits and underscores. Use literal UTF-8 string labels and declare at least one trigger with `Permit`, `PermitDynamic`, `PermitReentry`, `InternalTransition` or `Ignore`. Chain configuration calls, or bind a configuration to a local with `:=`. Start the machine in a leaf. A composite used as a destination needs an `InitialTransition` to one immediate child, continuing to a leaf. A composite used only for grouping needs no default. An invalid child, an incomplete entry chain, unsupported callback bodies, conflicting declarations and cycles produce source-located errors.
 
 The proof contract retains the factory's original parents, initial children, permits and ignores. Lean checks that each destination enters a unique leaf, that explicit leaf targets enter themselves, and that dispatch agrees with those declarations for every event trace, including final state, ancestry membership, enabled triggers and emitted actions. Run `bash tests/stateless/verify.sh` to generate into a separate Go module, compare every leaf and trigger with Stateless v1.8.0 using `go test`, and exercise invalid imports. [Go fixture and comparison](tests/stateless)
 
@@ -482,6 +482,19 @@ Firing `retry` emits `Stop` then `Start`. A leaf re-entry keeps its parent activ
 The generated Lean contract derives the expected action trace from the declared callbacks, parents, destinations and initial children. The [separate Go test](tests/stateless/lifecycle_test.go) compares each leaf and trigger with Stateless v1.8.0. Run `bash tests/stateless/verify-lifecycle.sh` to include all 256 byte values of a guarded re-entry.
 
 Use `OnEntryFrom("login", callback)` or `OnExitWith("logout", callback)` to bind a notification to a literal trigger. The importer keeps unconditional and matching notifications in registration order at each visited node. Guarded routes use the original public trigger. In [the session factory](tests/stateless/lifecycle.go), login and recovery enter the same nested leaf but produce different notifications. The generated Lean reference filters callbacks by trigger independently of the expanded rows.
+
+### Import internal actions from Stateless
+
+Use an `InternalTransition` with an inline notification callback and optional byte guards. [The heartbeat example](tests/stateless/heartbeat.go) lets a child handle some values and inherit others.
+
+```go
+sm.Configure("session").InternalTransition("beat",
+    func(context.Context, ...any) error { emit("heartbeat"); return nil },
+    func(_ context.Context, args ...any) bool { return args[0].(uint8) < 255 },
+)
+```
+
+The callback must emit one or more literal labels to the factory sink and return nil. A selected internal transition keeps the current leaf and emits the callback's labels once in order. It skips entry and exit hooks. Ignore has an empty log. Re-entry runs the lifecycle callbacks. The generated Lean contract checks the internal action against the selected declaration and checks the resulting trace. [The Go comparison](tests/stateless/heartbeat_test.go) exercises all 256 byte values at each of two leaves.
 
 ### Generate guard boundary cases
 
@@ -816,7 +829,7 @@ Lean proves that prepare keeps the source and emits only the approval request. W
 ## Generate and verify
 For application-owned state identifiers, see [generation without JSON snapshots](docs/generation-options.md).
 
-Install the CLI with `go install github.com/franchb/lean-go-fsm/cmd/lean-go-fsm@v0.1.0-alpha.33`. Generation requires Go 1.27.4 and Lean/Lake 4.36.0. The Go module pins the extractor to release `v0.1.0-alpha.20`. The generated packages use only Go and the standard library.
+Install the CLI with `go install github.com/franchb/lean-go-fsm/cmd/lean-go-fsm@v0.1.0-alpha.34`. Generation requires Go 1.27.4 and Lean/Lake 4.36.0. The Go module pins the extractor to release `v0.1.0-alpha.20`. The generated packages use only Go and the standard library.
 
 ```sh
 lake build
