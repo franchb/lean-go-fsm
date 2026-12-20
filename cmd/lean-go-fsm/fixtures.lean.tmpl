@@ -11,11 +11,12 @@ private structure Row where
   event : Event
   target : State
   actions : List Action
-  enabled : Bool
+  enabled : Bool{{if .Outcomes}}
+  result : String{{end}}
 
 private def observe (source : State) (event : Event) : Row :=
   let (target, actions) := step source event
-  ⟨source, event, target, actions, enabled source event⟩
+  ⟨source, event, target, actions, enabled source event{{if .Outcomes}}, outcomeName (outcomeFor source event){{end}}⟩
 
 -- A frontier stores one reversed path per newly discovered state. Extend each
 -- path once per selected event. Only handled events extend the frontier.
@@ -56,7 +57,9 @@ private def fixtures :=
 private def validFrom (s : State) : List Row → Bool
   | [] => true
   | row :: rest =>
-    row.source == s && row.enabled == enabled s row.event &&
+    row.source == s && row.enabled == enabled s row.event &&{{if .Outcomes}}
+      row.result == outcomeName (outcomeFor s row.event) &&
+      row.enabled == !row.result.isEmpty &&{{end}}
       (row.enabled || (includeRefused && rest.length < testedCommands)) &&
       decide (step s row.event = (row.target, row.actions)) &&
       validFrom row.target rest
@@ -86,7 +89,8 @@ private theorem fixtures_cover (s : State) (reachable : machine.Reachable s)
   exact complete s reachable e (Fintype.complete e) selected
 {{end}}
 private def rowJson (row : Row) : Json := Json.mkObj <|
-  (if includeRefused then [("enabled", toJson row.enabled)] else []) ++ [
+  (if includeRefused then [("enabled", toJson row.enabled)] else []) ++ [{{if .Outcomes}}
+  ("result", toJson row.result),{{end}}
   ("source", toJson (reprStr row.source)), ("event", toJson (reprStr row.event)),
   ("target", toJson (reprStr row.target)), ("actions", toJson (row.actions.map reprStr))]
 
@@ -94,5 +98,7 @@ private def rowJson (row : Row) : Json := Json.mkObj <|
   let some output ← IO.getEnv "LEAN_GO_FSM_TABLE" | throw (IO.userError "missing export path")
   let suite := Json.mkObj [
     ("schema", toJson "lean-go-fsm/fixtures/{{.Version}}"), ("machine", toJson (`@MODULE@.machine).getPrefix.toString),
-    ("initial", toJson (reprStr initialState)), ("cases", toJson (fixtures.map (List.map rowJson)))]
+    {{if .Outcomes}}("testedCommands", toJson testedCommands),
+    ("startup", toJson (startResult.actions.toList.map reprStr)),
+    {{end}}("initial", toJson (reprStr initialState)), ("cases", toJson (fixtures.map (List.map rowJson)))]
   IO.FS.writeFile output (suite.pretty ++ "\n")

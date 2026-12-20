@@ -120,7 +120,7 @@ func (s *Spec) replay(h Adapter, trace []row, second string, restart bool) error
 	if h.Send == nil || h.Observe == nil || (restart && h.Restart == nil) {
 		return fmt.Errorf("fsmtest: missing adapter callback")
 	}
-	want := Observation{State: s.initial}
+	want := Observation{State: s.initial, Actions: slices.Clone(s.startup)}
 	if err := want.compare(h); err != nil {
 		return fmt.Errorf("initial: %w", err)
 	}

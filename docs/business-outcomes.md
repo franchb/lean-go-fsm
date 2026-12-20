@@ -32,3 +32,23 @@ outcomes to a legacy table. Once declared, they must agree on all previous
 pairs, including states that are now unreachable. The standalone consumer
 compares Go decisions with the interpreter for every pair. Run it with
 `bash tests/outcomes/verify.sh`.
+
+## Test a handler's reply
+
+Export a complete v4 suite from the outcome model.
+
+```sh
+lean-go-fsm fixtures --outcomes model/source/GoReservation.lean > outcomes.json
+```
+
+Use `fsmtest.ParseOutcomes` with the expected machine, initial state and
+full event alphabet. Supply a fresh `fsmtest.OutcomeAdapter` per case to
+`CheckOutcomes` or call `ReplayOutcomes` to return the first error. The
+[standalone handler](../tests/outcomes/handler_test.go) demonstrates both.
+
+`Send` returns the handled bit, the symbolic result (empty for a disabled
+event) and a transport error. `Observe` reports the state and cumulative
+ordered action log including startup. The runner checks every step including
+setup. A lost reply is a transport error even when the store committed.
+The v4 export includes startup actions and the number of tested commands.
+Older fixture formats keep their existing behavior.
