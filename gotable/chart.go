@@ -54,6 +54,7 @@ type Chart[S, E, A ~string] struct {
 
 // Configuration records a leaf and its remembered visits in slot order.
 type Configuration struct {
+	Data        []uint64
 	Label, Leaf string
 	Memory      []string
 }
@@ -61,6 +62,7 @@ type Configuration struct {
 // Layout keeps the original declarations for independent Lean interpretation.
 // Read recomputes the derived paths, slots and configurations.
 type Layout struct {
+	Guards   *GuardLayout                      `json:"guards,omitempty"`
 	Timers   []TimerSpec                       `json:"timers,omitempty"`
 	Initial  string                            `json:"initial"`
 	Nodes    []Node[string, string]            `json:"nodes"`
@@ -86,9 +88,7 @@ func (c Chart[S, E, A]) Generate(ctx context.Context, modelDir, packageDir strin
 // progress goals to the flattened table using the desired configuration IDs.
 func (c Chart[S, E, A]) Flatten() (Table[string, E, A], error) {
 	l := &Layout{Initial: string(c.Initial), Limit: c.Limit}
-	for _, n := range c.Nodes {
-		l.Nodes = append(l.Nodes, Node[string, string]{string(n.ID), string(n.Parent), string(n.Initial), n.History, names(n.Entry), names(n.Exit)})
-	}
+	l.Nodes = normalizedNodes(c.Nodes)
 	for _, h := range c.Handlers {
 		l.Handlers = append(l.Handlers, Handler[string, string, string]{string(h.Source), string(h.Event), string(h.Target), names(h.Actions), h.Stay, h.Resume})
 	}
@@ -114,14 +114,23 @@ func (c Chart[S, E, A]) Flatten() (Table[string, E, A], error) {
 	return out, nil
 }
 
+func normalizedNodes[S, A ~string](nodes []Node[S, A]) []Node[string, string] {
+	out := make([]Node[string, string], len(nodes))
+	for i, n := range nodes {
+		out[i] = Node[string, string]{string(n.ID), string(n.Parent), string(n.Initial), n.History, names(n.Entry), names(n.Exit)}
+	}
+	return out
+}
+
 type graph struct {
-	l     *Layout
-	nodes map[string]Node[string, string]
-	rules map[key[string, string]]Handler[string, string, string]
+	guards map[selection]resolved
+	l      *Layout
+	nodes  map[string]Node[string, string]
+	rules  map[key[string, string]]Handler[string, string, string]
 }
 
 func (l *Layout) compile(events, actions []string) (graph, error) {
-	g := graph{l, make(map[string]Node[string, string]), make(map[key[string, string]]Handler[string, string, string])}
+	g := graph{nil, l, make(map[string]Node[string, string]), make(map[key[string, string]]Handler[string, string, string])}
 	if l.Limit < 0 {
 		return g, fmt.Errorf("negative configuration limit")
 	}
@@ -212,24 +221,31 @@ func (g graph) paths(parents map[string]bool) error {
 
 func (g graph) handlers(events []string, actions map[string]bool) error {
 	for _, r := range g.l.Handlers {
-		if _, ok := g.nodes[r.Source]; !ok || !slices.Contains(events, r.Event) {
-			return fmt.Errorf("unknown handler source or event %q on %q", r.Source, r.Event)
-		}
-		if err := checkActions(actions, r.Actions); err != nil {
+		if err := g.validateHandler(r, events, actions); err != nil {
 			return err
-		}
-		if r.Stay {
-			if r.Target != "" || r.Resume {
-				return fmt.Errorf("stay cannot have a destination")
-			}
-		} else if dest, ok := g.nodes[r.Target]; !ok || r.Resume && dest.History == "" {
-			return fmt.Errorf("invalid destination %q", r.Target)
 		}
 		k := key[string, string]{r.Source, r.Event}
 		if _, dup := g.rules[k]; dup {
 			return fmt.Errorf("duplicate handler %q on %q", r.Source, r.Event)
 		}
 		g.rules[k] = r
+	}
+	return nil
+}
+
+func (g graph) validateHandler(r Handler[string, string, string], events []string, actions map[string]bool) error {
+	if _, ok := g.nodes[r.Source]; !ok || !slices.Contains(events, r.Event) {
+		return fmt.Errorf("unknown handler source or event %q on %q", r.Source, r.Event)
+	}
+	if err := checkActions(actions, r.Actions); err != nil {
+		return err
+	}
+	if r.Stay {
+		if r.Target != "" || r.Resume {
+			return fmt.Errorf("stay cannot have a destination")
+		}
+	} else if dest, ok := g.nodes[r.Target]; !ok || r.Resume && dest.History == "" {
+		return fmt.Errorf("invalid destination %q", r.Target)
 	}
 	return nil
 }
