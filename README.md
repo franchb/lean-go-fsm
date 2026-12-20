@@ -299,6 +299,14 @@ lean-go-fsm gen upgrade/source/GoCheckout.lean -o revised
 
 Use separate output paths. Run the second command only after the first succeeds. The checked Lean contract includes the inherited obligations, startup, per-pair checks and agreement for every old event sequence from every old state. This concerns finite declarations and emitted intents. Check application snapshot migration and external effects separately.
 
+### Check named tuple upgrades
+
+`Upgrade` rejects changing the presence, names or order of tuple fields, even when the flattened transitions match. Use `errors.As` with `*gotable.FieldChange` for the first zero-based mismatch. The error wraps `gotable.ErrIncompatible`.
+
+When a candidate uses different positions for the same names, normalize the declared chart to the baseline order before calling `Table`. For example, `candidate.InFieldOrder(previous.Tuples.Fields...)` returns a copy whose initial values, configurations, payloads, comparisons and assignments all move with their fields. This requires a permutation. Renames and changes to the field set require a separate migration.
+
+[The Go test](tests/rules/schema_test.go) reproduces the field swap with part 1 and attempt 2. [The generator](tests/rules/cmd/generate/main.go) adds an input after normalization. The generated Lean upgrade contract checks the normalized fields, initial data, inputs and the named observation trace for every old command sequence. The Go permutation and codecs are tested separately.
+
 ## Declare a flat machine
 
 ```lean

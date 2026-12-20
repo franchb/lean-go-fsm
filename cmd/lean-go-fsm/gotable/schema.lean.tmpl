@@ -1,0 +1,54 @@
+{{define "field-list"}}[{{range $i,$name := .}}{{if $i}}, {{end}}{{quote $name}}{{end}}]{{end}}
+{{define "schema-contract"}}
+abbrev Record := String × List (String × Nat)
+
+def namedRecord (fields : List String) (t : Tuple) : Record := (t.1,fields.zip t.2)
+def oldFields : List String := {{template "field-list" .Previous.Tuples.Fields}}
+def newFields : List String := {{template "field-list" .Tuples.Fields}}
+
+def priorConfigs : List (String × Record) := [{{range $i,$v := .Previous.Tuples.Configs}}{{if $i}},{{end}}
+  ({{quote .Label}}, namedRecord oldFields {{template "tuple-value" .}}){{end}}]
+
+def priorInputs : List (String × Record) := [{{range $i,$v := .Previous.Tuples.Inputs}}{{if $i}},{{end}}
+  ({{quote .Label}}, namedRecord oldFields {{template "tuple-value" .}}){{end}}]
+
+def namedRun (s : State) : List Event → List (Bool × Option Record × List String)
+  | [] => []
+  | e :: es =>
+    let r := stepResult s e
+    (enabled s e, some (namedRecord newFields (savedFields r.state)),
+      r.actions.toList.map action) :: namedRun r.state es
+
+def nameLegacy (o : Observation) := (o.1,priorConfigs.lookup o.2.1,o.2.2)
+
+/-- Field identity, startup, old inputs, and the named data and ordered
+effects after each step agree with the prior declared schema. -/
+def namedUpgrade : Prop :=
+  oldFields.Nodup ∧ newFields = oldFields ∧
+  namedRecord newFields (savedFields initialState) =
+    namedRecord oldFields {{template "tuple-value" .Previous.Tuples.Initial}} ∧
+  (∀ e, e ∈ priorEvents → priorInputs.lookup (event e) = some (namedRecord newFields (inputFields e))) ∧
+  ∀ s, s ∈ priorStates → ∀ es : List Event, (∀ e ∈ es, e ∈ priorEvents) →
+    namedRun s es = (legacyRun (label s) es).map nameLegacy
+
+{{end}}
+{{define "schema-proofs"}}
+private theorem nameConfig : ∀ s, s ∈ priorStates →
+    priorConfigs.lookup (label s) = some (namedRecord newFields (savedFields s)) := by
+  intro s
+  cases s <;> decide +kernel
+
+theorem preserveSchema : namedUpgrade := by
+  refine ⟨by decide +kernel, by decide +kernel, by decide +kernel, ?_, ?_⟩
+  · intro e
+    cases e <;> decide +kernel
+  intro s old es valid
+  rw [← legacyStreams s old es valid]
+  induction es generalizing s with
+  | nil => rfl
+  | cons e es ih =>
+    have next := (legacyLookup.2.2 s e old (valid e (by simp))).2
+    have tail := ih _ next (fun k hk => valid k (by simp [hk]))
+    simp only [namedRun,actualTrace,List.map_cons,nameLegacy,observed,nameConfig _ next,tail]
+
+{{end}}
