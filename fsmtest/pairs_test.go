@@ -78,3 +78,26 @@ func TestPairOutcomes(t *testing.T) {
 		}
 	}
 }
+
+func TestPairRaceStartsBeforeEitherCommand(t *testing.T) {
+	// A has no incoming transitions. Running the first command as setup
+	// would miss all races from A, even with complete pair coverage.
+	const first = `{"source":"A","event":"go","target":"B","enabled":true,"actions":[]}`
+	const later = `{"source":"B","event":"go","target":"B","enabled":false,"actions":[]}`
+	const cases = `{"schema":"lean-go-fsm/fixtures/v3","machine":"M","initial":"A","cases":[[` + first + `,` + later + `],[` + first + `,` + later + `,` + later + `]]}`
+	spec, err := Parse([]byte(cases), "M", "A", "go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := map[string]int{}
+	spec.scenarios(concurrent, func(name string, trace []row, second string, restart bool) {
+		start := trace[len(trace)-1]
+		if second != "go" || start.Event != "go" || restart {
+			t.Fatal(name, start, second, restart)
+		}
+		seen[start.Source]++
+	})
+	if seen["A"] != 1 || seen["B"] != 1 {
+		t.Fatalf("pair races by starting state = %v", seen)
+	}
+}

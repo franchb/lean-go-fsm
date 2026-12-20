@@ -101,9 +101,7 @@ func (s *Spec) scenarios(modes Option, run func(string, []row, string, bool)) {
 			run("retry/"+name, trace, "", true)
 		}
 		if modes&concurrent != 0 {
-			for _, e := range s.events {
-				run("concurrent/"+name+"/"+e, trace, e, false)
-			}
+			s.concurrentCases(name, trace, run)
 		}
 	}
 }

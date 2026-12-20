@@ -173,7 +173,11 @@ var pairFixtures []byte
 
 func TestCheckoutSDKPairs(t *testing.T) {
 	spec := orderSpec(t, pairFixtures)
+	if spec.TestedCommands() != 2 {
+		t.Fatal("expected ordered pairs")
+	}
 	fsmtest.Check(t, spec, httpAdapter)
+	fsmtest.Check(t, spec, httpAdapter, fsmtest.ConcurrentCommands())
 	broken := func() fsmtest.Adapter {
 		a := httpAdapter(t)
 		send := a.Send

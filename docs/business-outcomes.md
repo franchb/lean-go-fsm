@@ -66,3 +66,8 @@ The SDK requires exactly one pair for every reachable starting state and
 ordered pair of events. Setup uses only handled commands. A disabled first
 command leaves state and actions unchanged and the next command still runs.
 A reservation refusal followed by retry returns `SoldOut` twice.
+
+Check `spec.TestedCommands() == 2` to require pair coverage. When
+`ConcurrentCommands()` is selected with a v3 suite, the SDK runs the
+handled setup and races the final two commands from their common starting
+state. The default sequential replay still observes both decisions in order.
