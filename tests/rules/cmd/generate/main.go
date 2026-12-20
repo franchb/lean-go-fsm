@@ -68,6 +68,13 @@ func main() {
 	if err := p.Orders.Generate(context.Background(), "order-model", "orders"); err != nil {
 		log.Fatal(err)
 	}
+	var cases bytes.Buffer
+	if err := p.Orders.WriteMonitorFixtures(&cases); err != nil {
+		log.Fatal(err)
+	}
+	if err := os.WriteFile("monitor-cases.json", cases.Bytes(), 0644); err != nil {
+		log.Fatal(err)
+	}
 }
 
 func upgradeParts() error {
