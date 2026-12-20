@@ -3,7 +3,7 @@ package main
 import (
 	"bytes"
 	"embed"
-	"encoding/hex"
+
 	"fmt"
 	"go/token"
 	"os"
@@ -23,25 +23,8 @@ var looplabTemplates = template.Must(template.New("looplab").Funcs(template.Func
 	"ctor": looplabConstructor,
 }).ParseFS(importFiles, "looplab/*.tmpl"))
 
-// Escape already-capitalized labels, reserved Lean tokens, and the escape prefix
-// so distinct upstream labels always have distinct Lean constructors.
-func looplabConstructor(name string) string {
-	id := strings.ToUpper(name[:1]) + name[1:]
-	if name == id || id == "Prop" || id == "Sort" || id == "Type" || strings.HasPrefix(id, "Raw_") {
-		return "Raw_" + name
-	}
-	return id
-}
-
-// Keep readable constructor names where possible and reserve one prefix for UTF-8 bytes.
-func statelessConstructor(label string) string {
-	if gofactory.PlainIdentifier.MatchString(label) {
-		if name := looplabConstructor(label); !strings.HasPrefix(name, "GoLabel_") {
-			return name
-		}
-	}
-	return "GoLabel_" + hex.EncodeToString([]byte(label))
-}
+func looplabConstructor(label string) string   { return gofactory.PlainConstructor(label) }
+func statelessConstructor(label string) string { return gofactory.Constructor(label) }
 
 func leanString(label string) string {
 	var b strings.Builder

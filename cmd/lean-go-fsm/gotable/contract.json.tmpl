@@ -12,6 +12,7 @@
     {"theorem":"{{.Module}}Proofs.oldOutcomes","expected":"{{.Module}}Contract.preservedOutcomes"}{{end}}{{end}},
     {"theorem": "{{.Module}}Proofs.allPairs", "expected": "{{.Module}}Contract.agreement"},
     {"theorem": "{{.Module}}Proofs.allTraces", "expected": "{{.Module}}Contract.traces"}{{if .Tuples}},
+    {"theorem":"{{.Module}}Proofs.namedRoundtrip","expected":"{{.Module}}Contract.namedCodec"},
     {"theorem":"{{.Module}}Proofs.tupleDispatch","expected":"{{.Module}}Contract.tupleAgreement"}{{end}}{{if .Data}},
     {"theorem":"{{.Module}}Proofs.classifyInputs","expected":"{{.Module}}Contract.classified"},
     {"theorem":"{{.Module}}Proofs.applyGuards","expected":"{{.Module}}Contract.guardDispatch"},
