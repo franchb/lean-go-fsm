@@ -44,6 +44,11 @@ func compatibleLayout(old, next *Layout) error {
 	if old == nil || next == nil {
 		return fmt.Errorf("%w: changed hierarchy kind", ErrIncompatible)
 	}
+	for _, timer := range old.Timers {
+		if !slices.Contains(next.Timers, timer) {
+			return fmt.Errorf("%w: changed timer %q", ErrIncompatible, timer.Timeout)
+		}
+	}
 	for _, node := range old.Nodes {
 		if !slices.Equal(old.Paths[node.ID], next.Paths[node.ID]) {
 			return fmt.Errorf("%w: changed ancestry for %q", ErrIncompatible, node.ID)

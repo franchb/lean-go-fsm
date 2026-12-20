@@ -130,6 +130,10 @@ func restoreLayout(t *Table[string, string, string]) error {
 		}) {
 		return fmt.Errorf("flat rows disagree with chart declarations")
 	}
+	if err := l.checkTimers(); err != nil {
+		return err
+	}
+	actual.Hierarchy.Timers = l.Timers
 	t.Hierarchy = actual.Hierarchy
 	return nil
 }
