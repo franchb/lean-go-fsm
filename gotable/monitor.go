@@ -166,10 +166,20 @@ func (t Table[S, E, A]) WriteMonitor(w io.Writer, pkg string) error {
 	if err := t.Write(&b); err != nil {
 		return err
 	}
-	if _, err := prepareMonitor(b.String()); err != nil {
+	if _, err := t.Check(); err != nil {
 		return err
 	}
-	src, err := format.Source([]byte(fmt.Sprintf(monitorSource, pkg, b.String())))
+	if len(t.Properties) == 0 && len(t.Progress) == 0 {
+		return fmt.Errorf("expected a monitor rule")
+	}
+	source := fmt.Sprintf(monitorSource, pkg, b.String())
+	if len(t.Properties) > 0 {
+		source += safetyConstructors
+	}
+	if len(t.Progress) > 0 {
+		source += progressConstructors
+	}
+	src, err := format.Source([]byte(source))
 	if err != nil {
 		return err
 	}
@@ -183,7 +193,9 @@ package %s
 import "github.com/franchb/lean-go-fsm/gotable"
 
 const declaration=%q
+`
 
+const safetyConstructors = `
 func NewMonitor(state string, actions []string)(*gotable.Monitor,error){
  return gotable.StartMonitor(declaration,state,actions)
 }

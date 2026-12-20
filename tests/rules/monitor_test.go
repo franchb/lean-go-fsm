@@ -95,3 +95,43 @@ func TestObservedViolations(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestOutstandingProgress(t *testing.T) {
+	m, err := audit.NewProgressMonitor("awaiting", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pay := gotable.Observation{Event: "confirmPayment", Handled: true, State: "ready"}
+	ship := gotable.Observation{Event: "ship", Handled: true, State: "done", Actions: []string{"dispatch"}}
+	reset := gotable.Observation{Event: "newOrder", Handled: true, State: "awaiting"}
+	miss := gotable.Observation{Event: "newOrder", State: "ready"}
+	if err = m.Replay([]gotable.Observation{pay, ship, reset, pay, miss}); err != nil {
+		t.Fatal(err)
+	}
+	saved, err := m.Checkpoint()
+	if err != nil {
+		t.Fatal(err)
+	}
+	restored, err := audit.ResumeProgressMonitor(saved)
+	if err != nil {
+		t.Fatal(err)
+	}
+	status := restored.Status()
+	if !status[0].Pending || status[0].Remaining != 1 || !status[1].Pending || status[1].Bounded {
+		t.Fatal(status)
+	}
+	if err = restored.Observe(pay); !errors.Is(err, gotable.ErrDiverged) {
+		t.Fatal(err)
+	}
+	if err = restored.Observe(ship); err != nil {
+		t.Fatal(err)
+	}
+	if err = m.Observe(ship); err != nil {
+		t.Fatal(err)
+	}
+	a, _ := m.Checkpoint()
+	b, _ := restored.Checkpoint()
+	if !bytes.Equal(a, b) || restored.Status()[0].Pending || restored.Status()[1].Pending {
+		t.Fatal(string(b))
+	}
+}

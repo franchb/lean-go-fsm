@@ -1,0 +1,64 @@
+{{define "obligations-contract"}}
+/-- none outside a request, some none for unbounded eventual progress. -/
+abbrev Budget := Option (Option Nat)
+
+structure RequestStep where
+  accepted : Bool
+  goal : Bool
+  triggered : Bool
+
+def charge (n : Option Nat) := n.map (· - 1)
+
+/-- Reference implementation keeps every outstanding request in arrival order. -/
+def allPending (bound : Option Nat) (xs : List (Option Nat)) (o : RequestStep) :=
+  if !o.accepted then xs else if o.goal then [] else
+    xs.map charge ++ (if o.triggered then [bound] else [])
+
+def track (bound : Option Nat) (current : Budget) (o : RequestStep) : Budget :=
+  if !o.accepted then current else if o.goal then none else
+  match current with
+  | some n => some (charge n)
+  | none => if o.triggered then some bound else none
+
+def progressSteps (trigger : Option Event) (goal : State → Bool) :
+    State → List Event → List RequestStep
+  | _, [] => []
+  | s, e :: es =>
+    let next := (stepResult s e).state
+    ⟨enabled s e, goal next, trigger == some e⟩ :: progressSteps trigger goal next es
+
+/-- The constant-size summary agrees with the oldest pending request at
+every prefix. An accepted goal clears all requests, even on a trigger. -/
+def oldestBudget : Prop := ∀ (bound : Option Nat) (xs : List (Option Nat)) trigger goal s es,
+  let os := progressSteps trigger goal s es
+  os.foldl (track bound) xs.head? = (os.foldl (allPending bound) xs).head?
+
+def budgetResume : Prop := ∀ bound c trigger goal s xs ys,
+  (progressSteps trigger goal s (xs ++ ys)).foldl (track bound) c =
+  (progressSteps trigger goal (finish s xs) ys).foldl (track bound)
+    ((progressSteps trigger goal s xs).foldl (track bound) c)
+
+{{end}}
+{{define "obligations-proofs"}}
+private theorem headStep (bound : Option Nat) (xs : List (Option Nat)) (o : RequestStep) :
+    track bound xs.head? o = (allPending bound xs o).head? := by
+  rcases o with ⟨a,g,t⟩
+  cases xs <;> cases a <;> cases g <;> cases t <;> rfl
+
+theorem trackOldest : oldestBudget := by
+  intro bound xs trigger goal s es
+  induction es generalizing xs s with
+  | nil => rfl
+  | cons e es ih =>
+    simp only [progressSteps, List.foldl_cons, headStep]
+    exact ih _ _
+
+theorem resumeBudgets : budgetResume := by
+  intro bound c trigger goal s xs ys
+  induction xs generalizing s c with
+  | nil => rfl
+  | cons e es ih =>
+    simp only [List.cons_append, progressSteps, List.foldl_cons, finish]
+    exact ih _ _
+
+{{end}}

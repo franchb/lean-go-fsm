@@ -13,7 +13,7 @@ def finish : State → List Event → State
   | s, [] => s
   | s, e :: es => finish (stepResult s e).state es
 
-/-- A trigger can occur, and after any history in which it is accepted
+{{template "obligations-contract" .}}/-- A trigger can occur, and after any history in which it is accepted
 all maximal enabled continuations reach a goal within the budget. -/
 def Responds (trigger : Event) (goal : State → Bool) (n : Nat) : Prop :=
   (∃ es, enabled (finish initialState es) trigger = true) ∧
@@ -26,7 +26,7 @@ def Responds (trigger : Event) (goal : State → Bool) (n : Nat) : Prop :=
 def progress{{$i}} : Prop := {{template "progress-test" $p.Rule}}
 
 {{end}}{{end}}
-{{define "progress-proofs"}}
+{{define "progress-proofs"}}{{template "obligations-proofs" .}}
 private structure Ranking where
   active : Bool
   steps : Nat
