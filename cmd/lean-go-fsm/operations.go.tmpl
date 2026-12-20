@@ -180,7 +180,21 @@ func Explain(state State, event Event) Explanation {
 	return x
 }
 {{end}}
-{{if .vetoDecision}}
+{{if .asyncSource}}
+// Current returns the visible Looplab state during an asynchronous leave.
+func Current(s State) State { return State{native.AsyncSource(s.stateValue)} }
+
+// Pending reports whether the only enabled input is EventCompleteAsync.
+func Pending(s State) bool {return s!=Current(s)}
+
+// Complete runs the remaining entry and after notifications once.
+func Complete(s State)(State,[]Action,bool){
+ e:=EventCompleteAsync()
+ if !Enabled(s,e){return s,nil,false}
+ next,actions:=Step(s,e)
+ return next,actions,true
+}
+{{end}}{{if .vetoDecision}}
 // DispatchOutcome reports whether callbacks passed, the row was unavailable, or a
 // before/leave hook canceled with its stable public reason.
 type DispatchOutcome struct {

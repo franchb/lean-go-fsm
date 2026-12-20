@@ -353,6 +353,21 @@ Before and leave callbacks can synchronously veto a dispatch with `func(_ contex
 
 Run `bash tests/looplab/verify.sh` to compare a generated package with looplab v1.0.3 in a separate Go module. The tests check every pair in the callback-free table and compare actual callback order on a change, a self-loop and an unavailable event. Repeating the generate directives verifies existing output. After changing a table, generate into fresh directories to review the differences. [Go factories and acceptance tests](tests/looplab)
 
+### Import asynchronous Looplab leave callbacks
+
+A veto-free factory can suspend a state change in a specific or general leave callback. The callback takes a blank context and a named event. It may emit one literal notification before the final unconditional `e.Async()` call.
+
+```go
+"leave_ready": func(_ context.Context, e *fsm.Event) {
+    emit("hold")
+    e.Async()
+},
+```
+
+Use `Step` for the initiating event. Save the returned control, including a pending transition, in the normal state snapshot. `Current(state)` projects the visible Looplab source while `Pending(state)` is true. Other public events are disabled during the wait. Call `next, actions, ok := Complete(state)` to enter the destination and emit the remaining notifications. A second completion returns false and emits nothing. Reserve `completeAsync` for the generated completion operation.
+
+The [comparison with Looplab](tests/looplab/async_test.go) exercises a silent refusal while pending, JSON restoration, two possible destinations and a self-loop. Lean checks source visibility, completion availability, single completion and the ordered trace of the modeled callbacks. Use a live context and serialize operations. Conditional suspension, context cancellation and user callback code beyond the supported notification syntax are outside this model.
+
 ## Import a qmuntal/stateless hierarchy from Go
 
 For an existing `qmuntal/stateless` factory, add these directives alongside the function and run `go generate`. The second command checks the Lean proofs and writes a Go package with `Initial`, `InState`, `Enabled` and `Step`.
@@ -741,7 +756,7 @@ Lean proves that prepare keeps the source and emits only the approval request. W
 
 ## Generate and verify
 
-Install the CLI with `go install github.com/franchb/lean-go-fsm/cmd/lean-go-fsm@v0.1.0-alpha.32`. Generation requires Go 1.27.4 and Lean/Lake 4.36.0. The Go module pins the extractor to release `v0.1.0-alpha.20`. The generated packages use only Go and the standard library.
+Install the CLI with `go install github.com/franchb/lean-go-fsm/cmd/lean-go-fsm@v0.1.0-alpha.33`. Generation requires Go 1.27.4 and Lean/Lake 4.36.0. The Go module pins the extractor to release `v0.1.0-alpha.20`. The generated packages use only Go and the standard library.
 
 ```sh
 lake build

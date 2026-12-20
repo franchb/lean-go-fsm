@@ -6,6 +6,14 @@ notes and links to them. Generated packages, IR, validation reports and proof
 evidence are tied to the version that produced them; pair the CLI and examples
 from the same tag or commit.
 
+## v0.1.0-alpha.33 (2026-12-20)
+
+Go services can now migrate safety checkpoints, track pending progress and reuse request slots across restarts. [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.33)
+
+- [Go declarations](README.md#start-from-a-typed-go-table) add joint field guards and one-shot chart timers. [The order example](tests/rules/migration_test.go) checks a compatible deployment at every checkpoint.
+- The importers now handle [trigger-specific Stateless notifications](tests/stateless/lifecycle.go) and [asynchronous Looplab leave callbacks](tests/looplab/async.go).
+- Keep the original monitor document, preserve the latest generation counters and use trusted storage. New rule memory requires replay. Progress budgets count handled steps. The asynchronous importer supports unconditional leave callbacks in veto-free factories.
+
 ## v0.1.0-alpha.32 (2026-12-15)
 
 Go developers can now check recurring orders, finite data guards, correlated requests and parallel regions, then monitor a running handler and resume checks after a restart. [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.32)

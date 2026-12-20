@@ -6,7 +6,15 @@ fsm {{.Module}} where
   actions [{{if .Effects}}{{range $i, $a := .Effects}}{{if $i}}, {{end}}{{ctor $a}}{{end}}{{else}}NoAction{{end}}]
   initial {{ctor .Initial}}
   transitions {
-{{- range $i, $r := .Rows}}{{if $i}},{{end}}
-    {{ctor $r.Source}} on {{ctor $r.Event}} => {{ctor $r.Target}} emits [{{range $j, $a := $.RowEffects $r}}{{if $j}}, {{end}}{{ctor $a}}{{end}}]{{end}}
+{{- range $i, $r := .StepRows}}{{if $i}},{{end}}
+    {{ctor $r.Source}} on {{ctor $r.Event}} => {{ctor $r.Target}} emits [{{range $j, $a := $r.Effects}}{{if $j}}, {{end}}{{ctor $a}}{{end}}]{{end}}
   } default stay{{if .Reasons}}
-{{template "veto-source" .}}{{end}}
+{{template "veto-source" .}}{{end}}{{if .Pending}}
+
+namespace {{.Module}}
+set_option backward.match.sparseCases false in
+def asyncSource : State → State
+{{- range .Pending}}
+  | .{{ctor .Name}} => .{{ctor .Source}}{{end}}
+  | s => s
+end {{.Module}}{{end}}

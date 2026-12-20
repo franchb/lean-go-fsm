@@ -6,7 +6,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 export GOWORK=off
 (cd "$here/../.." && go build -o "$work/lean-go-fsm" ./cmd/lean-go-fsm)
-cp "$here"/{go.mod,go.sum,door.go,door_test.go,hooks.go,hooks_test.go,veto.go,veto_test.go} "$work/"
+cp "$here"/{go.mod,go.sum,async.go,async_test.go,door.go,door_test.go,hooks.go,hooks_test.go,veto.go,veto_test.go} "$work/"
 cd "$work"
 PATH="$work:$PATH" go generate ./...
 go test -count=1 -v ./...
@@ -19,7 +19,7 @@ fi
 grep -q 'notification callback' failure.log
 test ! -e invalidmodel
 
-# A mutable error, another argument index, and asynchronous callbacks are outside
+# A mutable error, another argument index, and conditional asynchronous callbacks are outside
 # the imported protocol. Rejections leave no partially staged model behind.
 for change in 's/errors.New("locked")/dynamic/' 's/Args\[0\]/Args[1]/' 's/e.Cancel(errors.New("locked"))/e.Async()/'; do
   sed "$change" veto.go > invalid.go
