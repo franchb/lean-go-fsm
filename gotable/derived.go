@@ -14,6 +14,9 @@ type declaration interface {
 
 func (t Table[S, E, A]) checkDeclaration() error {
 	var inputs []declaration
+	if t.Calls != nil {
+		inputs = append(inputs, t.Calls)
+	}
 	if t.Requests != nil {
 		inputs = append(inputs, t.Requests)
 	}

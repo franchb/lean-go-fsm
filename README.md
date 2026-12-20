@@ -310,6 +310,14 @@ Dispatch searches the active path from leaf to root. A failed comparison allows 
 
 The generated Lean contract compares the flattened trace with a leaf-first interpreter, including acceptance, data, remembered configuration and ordered effects. [The Go upload test](tests/rules/upload_test.go) distinguishes an old attempt from a different part and restores deep history after a pause. The finite domain shares one unsigned type. This declaration uses guarded handlers throughout and has no separate timer bindings.
 
+### Share one child chart across callers
+
+[The handshake example](tests/rules/shared.go) declares a `gotable.Subchart[State, Event, Action, Port, Outcome]` with a flat parent, an ordinary child `Chart` and two call sites. Use the child's event and action lists for the entire alphabet. Map entry names to live leaves and terminal leaves to named outcomes. Each `Call` has a distinct site name, one parent command and one return destination per outcome. Optional fallback commands belong to that site. The child gets the first chance to handle an event, including a silent stay.
+
+Call `Flatten()` and generate the resulting table. The stored control includes the site, active leaf and child history. New calls begin with empty history. A return exits the remaining child path, emits owner exit actions and takes the site's continuation in the same dispatch. Use stable site names and preserve the full snapshot. `Limit` bounds active configurations across sites and defaults to 4096. Attach policies to the composed table. This API takes one reusable child without child-local timer bindings.
+
+Lean checks the flat rows against inlining and relates every action trace to the [named-port interpreter](docs/statecharts.md#reuse-a-child-through-named-ports). [The external Go test](tests/rules/shared_test.go) restores the same child leaf at two sites, checks their distinct returns and exercises cancellation.
+
 ### Attach a one-shot deadline to a Go chart
 
 Declare a [timer](tests/rules/link.go) in `Chart.Timers` and include the reserved arm and cancel labels in `Actions` and the timeout in `Events`.
