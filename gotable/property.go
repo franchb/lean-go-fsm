@@ -91,7 +91,8 @@ type Certificate struct {
 }
 
 func (t Table[S, E, A]) validateRule(p Property) error {
-	if p.Kind == "closed-set" || p.Kind == "absorbing" {
+	switch p.Kind {
+	case "closed-set", "absorbing", "refused":
 		return t.validateControl(p)
 	}
 	if len(p.States) != 0 {

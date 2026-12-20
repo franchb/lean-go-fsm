@@ -25,6 +25,7 @@ var Cancellation = gotable.Table[State, Event, Action]{
 	Properties: []gotable.Property{
 		gotable.ClosedSet(Cancelling, Cancelled),
 		gotable.Absorbing(Cancelled),
+		gotable.Refused(Cancelled, Cancel),
 	},
 }
 
@@ -40,9 +41,14 @@ func WithInspection() gotable.Table[State, Event, Action] {
 	return t
 }
 
-func SilentEscape() gotable.Table[State, Event, Action] {
+func withSilentEdge(from State, event Event, to State) gotable.Table[State, Event, Action] {
 	t := WithInspection()
 	t.Properties = Cancellation.Properties
-	t.Rows = append(t.Rows, gotable.Row[State, Event, Action]{Source: Cancelling, Event: Inspect, Target: Active})
+	t.Rows = append(t.Rows, gotable.Row[State, Event, Action]{Source: from, Event: event, Target: to})
 	return t
 }
+
+var (
+	SilentEscape = withSilentEdge(Cancelling, Inspect, Active)
+	SilentCancel = withSilentEdge(Cancelled, Cancel, Cancelled)
+)

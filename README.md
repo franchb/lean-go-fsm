@@ -65,6 +65,7 @@ See the [complete kiosk project](tests/gotable/kiosk.go), [generator](tests/gota
 Add [business outcomes](docs/business-outcomes.md) to distinguish a handled refusal such as `SoldOut` from a disabled command. `Decide` returns the reply alongside the state and ordered actions.
 
 ### Check business rules declared in Go
+Use [control properties](docs/control-properties.md) to check closed sets, absorbing states and explicit refusals on reachable states.
 
 Attach `Properties` to a [typed checkout table](tests/gotable/order.go). Run `go generate .` with the matching CLI.
 
