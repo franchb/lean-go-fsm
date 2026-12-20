@@ -301,6 +301,14 @@ return flat.Generate(ctx, "transfer-model", "transfer")
 
 The generated Lean contract checks paths and initial children, startup, membership, enabledness, lifecycle action order and all future configuration traces against the Lean statechart interpreter. [The Go test](tests/gotable/chart_test.go) pauses, restores the snapshot and resumes the remembered leaf.
 
+### Combine tuple guards with hierarchical handlers
+
+Use [GuardedChart](tests/rules/upload.go) when a decision depends on both the active leaf and saved fields. Declare the legal data tuples in `Domain` and finite event payloads in `Inputs`. A `GuardedHandler` embeds a tuple rule and can stay, move to a target or resume a history owner. Call `Flatten()`, attach properties as needed, then generate the table.
+
+Dispatch searches the active path from leaf to root. A failed comparison allows an ancestor to handle the same input. A matching `Refuse` stops the search, preserves the fields and history, and emits nothing. A matching `Stay` can update fields and emit actions without leaving the node. Multiple matching rows on one node are rejected. No match anywhere is a refusal.
+
+The generated Lean contract compares the flattened trace with a leaf-first interpreter, including acceptance, data, remembered configuration and ordered effects. [The Go upload test](tests/rules/upload_test.go) distinguishes an old attempt from a different part and restores deep history after a pause. The finite domain shares one unsigned type. This declaration uses guarded handlers throughout and has no separate timer bindings.
+
 ### Attach a one-shot deadline to a Go chart
 
 Declare a [timer](tests/rules/link.go) in `Chart.Timers` and include the reserved arm and cancel labels in `Actions` and the timeout in `Events`.

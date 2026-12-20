@@ -16,7 +16,7 @@ func (g graph) config(leaf string, memory []string) Configuration {
 			fmt.Fprintf(&id, "__h_%x_%x", g.l.Owners[i], saved)
 		}
 	}
-	return Configuration{id.String(), leaf, memory}
+	return Configuration{Label: id.String(), Leaf: leaf, Memory: memory}
 }
 
 func (g graph) enter(path []string) []string {
@@ -28,6 +28,9 @@ func (g graph) enter(path []string) []string {
 }
 
 func (g graph) step(s Configuration, e string) (Configuration, []string, bool) {
+	if g.l.Guards != nil {
+		return g.guardStep(s, e)
+	}
 	path := g.l.Paths[s.Leaf]
 	for i := len(path) - 1; i >= 0; i-- {
 		h, ok := g.rules[key[string, string]{path[i], e}]
@@ -88,6 +91,9 @@ func expand[E, A ~string](t *Table[string, E, A], g graph) error {
 		limit = 4096
 	}
 	initial := g.config(g.l.Defaults[g.l.Initial], make([]string, len(g.l.Owners)))
+	if g.l.Guards != nil {
+		initial = withValues(initial, g.l.Guards.Initial)
+	}
 	t.Initial = initial.Label
 	t.Startup = typedLabels[A](g.enter(g.l.Paths[initial.Leaf]))
 	g.l.Configs = []Configuration{initial}
@@ -120,11 +126,17 @@ func restoreLayout(t *Table[string, string, string]) error {
 		return nil
 	}
 	chart := Chart[string, string, string]{Name: t.Name, Initial: l.Initial, Nodes: l.Nodes, Events: t.Events, Actions: t.Actions, Handlers: l.Handlers, Limit: l.Limit}
-	actual, err := chart.Flatten()
+	var actual Table[string, string, string]
+	var err error
+	if l.Guards != nil {
+		actual, err = l.guardedTable(t.Name, t.Actions)
+	} else {
+		actual, err = chart.Flatten()
+	}
 	if err != nil {
 		return err
 	}
-	if t.Initial != actual.Initial || !slices.Equal(t.States, actual.States) || !slices.Equal(t.Startup, actual.Startup) ||
+	if !slices.Equal(t.Events, actual.Events) || t.Initial != actual.Initial || !slices.Equal(t.States, actual.States) || !slices.Equal(t.Startup, actual.Startup) ||
 		!slices.EqualFunc(t.Rows, actual.Rows, func(a, b Row[string, string, string]) bool {
 			return a.Source == b.Source && a.Event == b.Event && a.Target == b.Target && slices.Equal(a.Actions, b.Actions)
 		}) {

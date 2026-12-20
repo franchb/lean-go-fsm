@@ -45,7 +45,7 @@ def chart : LeanGoFsm.Statechart Leaf Node Event Action {{len .Owners}} where
   exitActions
   {{- range .Nodes}}
     | .{{ctor .ID}} => {{template "labels" .Exit}}{{end}}
-  handle n e :=
+  handle {{if .Handlers}}n e{{else}}_ _{{end}} :=
     {{range .Handlers}}if n == .{{ctor .Source}} && e == .{{ctor .Event}} then
       some ({{if .Stay}}.stay{{else}}.external (.{{if .Resume}}history{{else}}direct{{end}} .{{ctor .Target}}){{end}} {{template "labels" .Actions}})
     else {{end}}none
@@ -67,7 +67,7 @@ def chartStructure : Prop :=
 def chartStartup : Prop :=
   (config startResult.state, startResult.actions.toList) = chart.start
 
-/-- Check the selected handler, memory, ordered lifecycle and active ancestors. -/
+{{if .Guards}}{{template "guard-contract" $}}{{else}}/-- Check the selected handler, memory, ordered lifecycle and active ancestors. -/
 def chartDispatch : Prop :=
   (∀ s n, inState s n = (chart.path (config s).1).contains n) ∧
   ∀ s e, let r := stepResult s e
@@ -89,7 +89,7 @@ def actualChart (s : State) : List Event → List (Config × List Action)
 /-- Every suffix from a stored flat configuration agrees with the chart. -/
 def chartTraces : Prop := ∀ s es, actualChart s es = referenceChart (config s) es
 
-{{end}}{{end}}
+{{end}}{{end}}{{end}}
 {{define "chart-proofs"}}
 theorem validChart : chartStructure := by
   refine ⟨?_, rfl, ?_, ?_⟩
@@ -110,7 +110,7 @@ theorem chartStart : chartStartup := by
   unfold chartStartup
   decide +kernel
 
-theorem chartSteps : chartDispatch := by
+{{if .Hierarchy.Guards}}{{template "guard-proofs" .}}{{else}}theorem chartSteps : chartDispatch := by
   constructor
   · intro s n; cases s <;> cases n <;> decide +kernel
   · intro s e; cases s <;> cases e <;> decide +kernel
@@ -123,4 +123,4 @@ theorem chartRuns : chartTraces := by
     have stepEq := (chartSteps.2 s e).2
     simp only [actualChart,referenceChart,← stepEq,ih]
 
-{{end}}
+{{end}}{{end}}

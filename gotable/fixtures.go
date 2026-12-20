@@ -43,10 +43,11 @@ func (m Memory) key() string {
 
 func (m Memory) next(rules []Certificate, progress []ProgressRule, o Observation) Memory {
 	next := Memory{o.State, slices.Clone(m.Flags), slices.Clone(m.Progress)}
+	edge := Transition{m.State, o.Event, o.State, o.Actions}
+	for i, c := range rules {
+		next.Flags[i], _ = advanceStep(c.Rule, m.Flags[i], edge, o.Handled)
+	}
 	if o.Handled {
-		for i, c := range rules {
-			next.Flags[i], _ = advance(c.Rule, m.Flags[i], o.Event, o.Actions)
-		}
 		updateObligations(progress, next.Progress, o)
 	}
 	return next
