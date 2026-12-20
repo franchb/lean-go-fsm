@@ -8,6 +8,7 @@ import (
 	"go/format"
 	"go/parser"
 	"go/token"
+	"go/types"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -105,6 +106,21 @@ func (api *workflowAPI) inspectTypes(file *ast.File) error {
 	return nil
 }
 
+func hasStateSnapshots(file *ast.File) bool {
+	methods := make(map[string]bool)
+	for _, decl := range file.Decls {
+		f, ok := decl.(*ast.FuncDecl)
+		if !ok || f.Recv == nil {
+			continue
+		}
+		switch types.ExprString(f.Recv.List[0].Type) {
+		case "State", "*State":
+			methods[f.Name.Name] = true
+		}
+	}
+	return methods["MarshalJSON"] && methods["UnmarshalJSON"]
+}
+
 func readWorkflowAPI(dir string) (workflowAPI, error) {
 	var api workflowAPI
 	file, err := parser.ParseFile(token.NewFileSet(), filepath.Join(dir, "step.go"), nil, 0)
@@ -139,12 +155,19 @@ func readWorkflowAPI(dir string) (workflowAPI, error) {
 	if api.Path == "" || !ops["ExplainInput"] || len(api.Variants) == 0 || (!api.Start && (!ops["Initial"] || ops["Start"])) {
 		return api, fmt.Errorf("workflow needs a generated machine with input constructors, ExplainInput and Initial or StartEffects")
 	}
+	if !hasStateSnapshots(file) {
+		return api, fmt.Errorf("workflow needs State JSON snapshots, regenerate the machine without --snapshot=none")
+	}
+	err = api.readTypes(dir)
+	return api, err
+}
+
+func (api *workflowAPI) readTypes(dir string) error {
 	native, err := parser.ParseFile(token.NewFileSet(), filepath.Join(dir, "internal", "native", "types.go"), nil, 0)
 	if err != nil {
-		return api, err
+		return err
 	}
-	err = api.inspectTypes(native)
-	return api, err
+	return api.inspectTypes(native)
 }
 
 func generateWorkflow(dir, dest string) error {

@@ -112,6 +112,8 @@ jobs:
         run: bash tests/gotable/verify.sh
       - name: Compare business outcomes with the compiled table and check upgrades
         run: bash tests/outcomes/verify.sh
+      - name: Compare generated machines with and without JSON snapshots
+        run: bash tests/snapshots/verify.sh
       - name: Check Stateless callback order and explicit reentry
         run: bash tests/stateless/verify-lifecycle.sh
       - name: Extract and replay the child lifecycle and example proof contracts
