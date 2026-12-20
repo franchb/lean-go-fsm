@@ -30,12 +30,39 @@ type flatFixtureMode struct {
 }
 
 var (
+	outcomePairs       = flatFixtureMode{Version: "v4", IncludeRefused: true, TwoCommands: true, Outcomes: true}
 	outcomeFixtures    = flatFixtureMode{Version: "v4", IncludeRefused: true, Outcomes: true}
 	handledFixtures    = flatFixtureMode{Version: "v1"}
 	completeFixtures   = flatFixtureMode{Version: "v2", IncludeRefused: true}
 	twoCommandFixtures = flatFixtureMode{Version: "v3", IncludeRefused: true, TwoCommands: true}
 	flatFixtureDriver  = template.Must(template.New("flat-fixtures").Parse(flatFixtureTemplate))
 )
+
+// flatFixtureArgs accepts only the supported command shapes. The last
+// argument is always the model path, even when it contains spaces.
+func flatFixtureArgs(args []string) (flatFixtureMode, bool) {
+	if len(args) < 2 || args[0] != "fixtures" {
+		return flatFixtureMode{}, false
+	}
+	switch len(args) {
+	case 2:
+		return handledFixtures, true
+	case 3:
+		switch args[1] {
+		case "--complete":
+			return completeFixtures, true
+		case "--two-commands":
+			return twoCommandFixtures, true
+		case "--outcomes":
+			return outcomeFixtures, true
+		}
+	case 4:
+		if args[1] == "--outcomes" && args[2] == "--two-commands" {
+			return outcomePairs, true
+		}
+	}
+	return flatFixtureMode{}, false
+}
 
 //go:embed typed-fixtures.lean.tmpl
 var typedFixtureTemplate string

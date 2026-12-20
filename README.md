@@ -863,7 +863,7 @@ Each case in `lean-go-fsm/fixtures/v3` uses the same row fields as v2. Its final
 
 ### Use the Go conformance SDK
 
-A Go team can commit the complete v2 file and import [fsmtest](fsmtest) in its tests. The package uses only the standard library. Give it the expected machine, initial state and **all** declared event names, including events the handler always refuses. A missing event column, a broken setup path or an inconsistent decision then fails before the handler runs.
+A Go team can commit a complete v2 file or an ordered-pair v3 file and import [fsmtest](fsmtest) in its tests. For [business outcomes](docs/business-outcomes.md), export v4 with `fixtures --outcomes` or `fixtures --outcomes --two-commands` and use `ParseOutcomes` and `CheckOutcomes`. The package uses only the standard library. Give it the expected machine, initial state and **all** declared event names, including events the handler always refuses. A missing event column, a broken setup path or an inconsistent decision then fails before the handler runs.
 
 ```go
 func TestCheckout(t *testing.T) {
