@@ -1,0 +1,31 @@
+package reservation
+
+import "github.com/franchb/lean-go-fsm/gotable"
+
+// Original is the upgrade baseline, before the audit event.
+var Original = gotable.Table[string, string, string]{
+	Name: "Reservation", States: []string{"new", "held", "declined"}, Initial: "new",
+	Events:  []string{"reserveAvailable", "reserveUnavailable", "retry", "confirm"},
+	Actions: []string{"hold", "log"},
+	Rows: []gotable.Row[string, string, string]{
+		{Source: "new", Event: "reserveAvailable", Target: "held", Actions: []string{"hold", "log"}},
+		{Source: "new", Event: "reserveUnavailable", Target: "declined"},
+		{Source: "declined", Event: "retry", Target: "declined"},
+		{Source: "held", Event: "confirm", Target: "held"},
+	},
+	Outcomes: []gotable.Outcome[string, string]{
+		{Source: "new", Event: "reserveAvailable", Result: "Reserved"},
+		{Source: "new", Event: "reserveUnavailable", Result: "SoldOut"},
+		{Source: "declined", Event: "retry", Result: "SoldOut"},
+		{Source: "held", Event: "confirm", Result: "Déjà confirmé"},
+	},
+}
+
+// Table adds an explicitly silent operation without changing old replies.
+func Table() gotable.Table[string, string, string] {
+	t := Original
+	t.Events = append(t.Events, "audit")
+	t.Rows = append(t.Rows, gotable.Row[string, string, string]{Source: "held", Event: "audit", Target: "held"})
+	t.Outcomes = append(t.Outcomes, gotable.Outcome[string, string]{Source: "held", Event: "audit", Result: "NoReply"})
+	return t
+}

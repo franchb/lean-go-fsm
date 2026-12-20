@@ -12,7 +12,7 @@ import (
 )
 
 var goTableTemplates = template.Must(template.New("gotable").Funcs(template.FuncMap{
-	"ctor": statelessConstructor, "quote": leanString,
+	"ctor": statelessConstructor, "quote": leanString, "labelBytes": leanLabelBytes,
 }).ParseFS(importFiles, "gotable/*.tmpl"))
 
 type checkedTable struct {
@@ -21,7 +21,25 @@ type checkedTable struct {
 	Safety         []gotable.Certificate
 	ProgressProofs []gotable.ProgressCertificate
 	Coverage       *gotable.CoverageReport
+	Fixtures       *gotable.MonitorSuite
 	Failure        *gotable.Violation
+}
+
+type outcomeDomain struct {
+	Labels      []string
+	HasRefusals bool
+}
+
+func (t checkedTable) OutcomeDomain() outcomeDomain {
+	var names []string
+	seen := map[string]bool{}
+	for _, o := range t.Outcomes {
+		if !seen[o.Result] {
+			names = append(names, o.Result)
+			seen[o.Result] = true
+		}
+	}
+	return outcomeDomain{Labels: names, HasRefusals: len(t.Rows) < len(t.States)*len(t.Events)}
 }
 
 func importGo(path, dest string) error       { return writeGoModel(path, dest, nil) }
@@ -77,6 +95,13 @@ func publishTable(t gotable.Table[string, string, string], dest string, witness 
 		return err
 	}
 	model := checkedTable{Table: t, Previous: old, Safety: certs, ProgressProofs: progress}
+	if t.FixtureLimit != 0 {
+		suite, err := t.MonitorFixtures()
+		if err != nil {
+			return err
+		}
+		model.Fixtures = &suite
+	}
 	if t.StrictCoverage {
 		report, err := t.Coverage()
 		if err != nil {

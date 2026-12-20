@@ -15,7 +15,7 @@ theorem allPairs : agreement := by
   intro s e
   cases s <;> cases e <;> decide +kernel
 
-theorem allTraces : traces := by
+{{if .Outcomes}}{{template "outcome-proof" .}}{{end}}theorem allTraces : traces := by
   intro s events
   induction events generalizing s with
   | nil => rfl
@@ -24,4 +24,4 @@ theorem allTraces : traces := by
       congrArg (fun x : Observation => x.2.1) (allPairs s e)
     simp only [actualTrace,referenceTrace,allPairs s e,ih,target]
 
-{{if .Safety}}{{template "safety-proofs" .}}{{template "monitor-proofs" .}}{{end}}{{if .Failure}}{{template "failure-proofs" .}}{{end}}{{if .Tuples}}{{template "tuple-proofs" .}}{{end}}{{if .Data}}{{template "data-proofs" .}}{{end}}{{if .Requests}}{{template "requests-proofs" .}}{{end}}{{if .Parallel}}{{template "parallel-proofs" .}}{{end}}{{if .Hierarchy}}{{template "chart-proofs" .}}{{if .Hierarchy.Timers}}{{template "timer-proofs" .}}{{end}}{{end}}{{if .ProgressProofs}}{{template "progress-proofs" .}}{{end}}{{if .Coverage}}{{template "coverage-proofs" .}}{{end}}{{if .Previous}}{{template "upgrade-proofs" .}}{{end}}end {{.Module}}Proofs
+{{if .Safety}}{{template "safety-proofs" .}}{{template "monitor-proofs" .}}{{end}}{{if .Failure}}{{template "failure-proofs" .}}{{end}}{{if .Tuples}}{{template "tuple-proofs" .}}{{template "named-proofs" .}}{{end}}{{if .Data}}{{template "data-proofs" .}}{{end}}{{if .Requests}}{{template "requests-proofs" .}}{{end}}{{if .Parallel}}{{template "parallel-proofs" .}}{{end}}{{if .Hierarchy}}{{template "chart-proofs" .}}{{if .Hierarchy.Timers}}{{template "timer-proofs" .}}{{end}}{{end}}{{if .ProgressProofs}}{{template "progress-proofs" .}}{{end}}{{if .Fixtures}}{{template "fixtures-proofs" .}}{{end}}{{if .Coverage}}{{template "coverage-proofs" .}}{{end}}{{if .Previous}}{{template "upgrade-proofs" .}}{{end}}end {{.Module}}Proofs

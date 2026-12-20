@@ -44,6 +44,9 @@ func compatibleLayout(old, next *Layout) error {
 	if old == nil || next == nil {
 		return fmt.Errorf("%w: changed hierarchy kind", ErrIncompatible)
 	}
+	if (old.Guards == nil) != (next.Guards == nil) || old.Guards != nil && !slices.Equal(old.Guards.Fields, next.Guards.Fields) {
+		return fmt.Errorf("%w: changed hierarchical guard fields", ErrIncompatible)
+	}
 	for _, timer := range old.Timers {
 		if !slices.Contains(next.Timers, timer) {
 			return fmt.Errorf("%w: changed timer %q", ErrIncompatible, timer.Timeout)
@@ -74,6 +77,9 @@ func behavior[S, E, A ~string](old, next Table[S, E, A], before, after *Machine[
 		return err
 	}
 	if err := compatibleLayout(old.Hierarchy, next.Hierarchy); err != nil {
+		return err
+	}
+	if err := before.compatibleOutcomes(after, old.Outcomes); err != nil {
 		return err
 	}
 	for _, s := range old.States {

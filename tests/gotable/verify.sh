@@ -11,6 +11,9 @@ cd "$work"
 go mod edit -replace "github.com/franchb/lean-go-fsm=$root"
 export PATH="$work:$PATH"
 go generate .
+for claim in safe0 safe1 safe2 preserves migrateMemory; do
+  grep -F "GoCancellationProofs.$claim" cancellation/proof-evidence.json
+done
 for table in old new unsafe; do
   go run ./cmd/export "$table" > "$table.json"
 done
@@ -36,3 +39,22 @@ lean-go-fsm counterexample "$here/invalid.json" -o diagnostic > witness.json
 grep -F '"event":"ship"' witness.json
 lean-go-fsm gen diagnostic/source/GoEarlyDispatch.lean -o diagnostic-package
 grep -F 'GoEarlyDispatchProofs.minimal' diagnostic-package/proof-evidence.json
+
+# Check each failing model separately, including minimality over refused inputs.
+check_cancellation_violation() {
+  local model=$1 kind=$2 events=$3
+  go run ./cmd/export "$model" > "$model.json"
+  if lean-go-fsm import-go "$model.json" -o "unsafe-$model"; then
+    echo "accepted a $kind violation" >&2
+    exit 1
+  fi
+  test ! -e "unsafe-$model"
+  lean-go-fsm counterexample "$model.json" -o "$model-diagnostic" > "$model-witness.json"
+  jq -e --arg kind "$kind" --argjson events "$events" \
+    '.property.kind == $kind and [.trace[].event] == $events' "$model-witness.json"
+  lean-go-fsm gen "$model-diagnostic/source/GoCancellation.lean" -o "$model-package"
+  grep -F 'GoCancellationProofs.violation' "$model-package/proof-evidence.json"
+  grep -F 'GoCancellationProofs.minimal' "$model-package/proof-evidence.json"
+}
+check_cancellation_violation escape closed-set '["cancel", "inspect"]'
+check_cancellation_violation silent-cancel refused '["cancel", "ack", "cancel"]'

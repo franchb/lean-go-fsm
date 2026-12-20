@@ -9,6 +9,9 @@ import (
 )
 
 func main() {
+	if _, err := kiosk.WithInspection().GenerateUpgrade(context.Background(), kiosk.Cancellation, "cancellation-model", "cancellation"); err != nil {
+		log.Fatal(err)
+	}
 	if _, err := kiosk.Candidate(false).GenerateUpgrade(context.Background(), kiosk.Order, "upgrade", "revised"); err != nil {
 		log.Fatal(err)
 	}

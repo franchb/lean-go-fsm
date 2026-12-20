@@ -1,0 +1,118 @@
+{{define "outcome-source"}}{{$domain := .OutcomeDomain}}
+namespace {{.Module}}
+
+inductive BusinessOutcome where
+  | unavailable
+{{- range $domain.Labels}}
+  | reply_{{ctor .}}
+{{- end}}
+  deriving DecidableEq, Repr
+
+set_option backward.match.sparseCases false in
+def outcomeFor (s : State) (e : Event) : BusinessOutcome :=
+  match s, e with
+{{- range .Outcomes}}
+  | .{{ctor .Source}}, .{{ctor .Event}} => .reply_{{ctor .Result}}
+{{- end}}
+{{- if $domain.HasRefusals}}
+  | _, _ => .unavailable
+{{- end}}
+
+-- The native extractor accepts monomorphic lists. Preserve public UTF-8
+-- labels without relying on its spelling of constructor names.
+inductive ResultBytes where
+  | nil
+  | cons (byte : UInt8) (rest : ResultBytes)
+
+def outcomeBytes : BusinessOutcome → ResultBytes
+  | .unavailable => .nil
+{{- range $domain.Labels}}
+  | .reply_{{ctor .}} => {{labelBytes .}}
+{{- end}}
+
+def outcomeName : BusinessOutcome → String
+  | .unavailable => ""
+{{- range $domain.Labels}}
+  | .reply_{{ctor .}} => {{quote .}}
+{{- end}}
+
+end {{.Module}}
+{{- end}}
+
+{{define "outcome-rows"}}[{{range $i,$r := .}}{{if $i}},{{end}}
+    (({{quote $r.Source}}, {{quote $r.Event}}), {{quote $r.Result}}){{end}}]{{end}}
+
+{{define "outcome-contract"}}
+def replies : List ((String × String) × String) := {{template "outcome-rows" .Outcomes}}
+
+def unpackOutcome : ResultBytes → List UInt8
+  | .nil => []
+  | .cons b rest => b :: unpackOutcome rest
+
+def replyAt (s : State) (e : Event) := outcomeName (outcomeFor s e)
+
+def outcomeAgreement : Prop := ∀ s e,
+  let expectedReply := replies.lookup (label s, event e)
+  enabled s e = expectedReply.isSome ∧
+  replyAt s e = expectedReply.getD "" ∧
+  unpackOutcome (outcomeBytes (outcomeFor s e)) = (expectedReply.getD "").toUTF8.data.toList
+
+def repliesFrom (s : State) : List Event → List String
+  | [] => []
+  | e :: es => replyAt s e :: repliesFrom (stepResult s e).state es
+
+def declaredReplies (s : String) : List Event → List String
+  | [] => []
+  | e :: es => (replies.lookup (s, event e)).getD "" :: declaredReplies (expected s e).2.1 es
+
+def outcomeTraces : Prop := ∀ s es, repliesFrom s es = declaredReplies (label s) es
+
+{{end}}
+
+{{define "outcome-upgrade-contract"}}
+def oldReplies : List ((String × String) × String) := {{template "outcome-rows" .Previous.Outcomes}}
+
+def priorReplies (s : String) : List Event → List String
+  | [] => []
+  | e :: es => (oldReplies.lookup (s, event e)).getD "" :: priorReplies (legacy s e).2.1 es
+
+def preservedOutcomes : Prop := ∀ s, s ∈ priorStates → ∀ es : List Event,
+  (∀ e ∈ es, e ∈ priorEvents) → repliesFrom s es = priorReplies (label s) es
+
+{{end}}
+
+{{define "outcome-proof"}}
+theorem outcomePairs : outcomeAgreement := by
+  intro s e
+  cases s <;> cases e <;> decide +kernel
+
+theorem outcomeStreams : outcomeTraces := by
+  intro s es
+  induction es generalizing s with
+  | nil => rfl
+  | cons e es ih =>
+    have dst : label (stepResult s e).state = (expected (label s) e).2.1 :=
+      congrArg (fun x : Observation => x.2.1) (allPairs s e)
+    simp only [repliesFrom,declaredReplies,(outcomePairs s e).2.1,ih,dst]
+
+{{end}}
+
+{{define "outcome-upgrade-proof"}}
+theorem oldOutcomes : preservedOutcomes := by
+  have pair : ∀ s e, s ∈ priorStates → e ∈ priorEvents →
+      replyAt s e = (oldReplies.lookup (label s, event e)).getD "" := by
+    intro s e
+    cases s <;> cases e <;> decide +kernel
+  intro s old es
+  induction es generalizing s with
+  | nil => intro; rfl
+  | cons e es ih =>
+    intro valid
+    have member := valid e (by simp)
+    obtain ⟨one, kept⟩ := legacyLookup.2.2 s e old member
+    have dst : label (stepResult s e).state = (legacy (label s) e).2.1 :=
+      congrArg (fun x : Observation => x.2.1) one
+    have tail := ih _ kept (fun k hk => valid k (by simp [hk]))
+    simp only [repliesFrom,priorReplies,pair s e old member,tail,dst]
+
+{{end}}

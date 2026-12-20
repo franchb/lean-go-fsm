@@ -18,6 +18,20 @@ func MigrateMonitor(previous, effective string, checkpoint []byte) (*Monitor, er
 	if err != nil {
 		return nil, err
 	}
+	flags, err := migrationFlags(previous, effective, old.saved.Flags)
+	if err != nil {
+		return nil, err
+	}
+	next, err := prepareMonitor(effective)
+	if err != nil {
+		return nil, err
+	}
+	next.saved.State = old.saved.State
+	next.saved.Flags = flags
+	return next, nil
+}
+
+func migrationFlags(previous, effective string, flags []bool) ([]bool, error) {
 	before, err := Read(strings.NewReader(previous))
 	if err != nil {
 		return nil, err
@@ -32,17 +46,7 @@ func MigrateMonitor(previous, effective string, checkpoint []byte) (*Monitor, er
 	if before.StrictCoverage && !after.StrictCoverage || !reflect.DeepEqual(before.Progress, after.Progress) {
 		return nil, ErrReplayRequired
 	}
-	flags, err := mapFlags(before.Properties, after.Properties, old.saved.Flags)
-	if err != nil {
-		return nil, err
-	}
-	next, err := prepareMonitor(effective)
-	if err != nil {
-		return nil, err
-	}
-	next.saved.State = old.saved.State
-	next.saved.Flags = flags
-	return next, nil
+	return mapFlags(before.Properties, after.Properties, flags)
 }
 
 // Match the full rule, including reset and revoke events. Consume each
@@ -57,7 +61,10 @@ func mapFlags(before, after []Property, flags []bool) ([]bool, error) {
 		found := false
 		for j, q := range before {
 			if !used[j] && reflect.DeepEqual(p, q) {
-				used[j], mapped[i], found = true, flags[j], true
+				used[j], found = true, true
+				if flags != nil {
+					mapped[i] = flags[j]
+				}
 				break
 			}
 		}
