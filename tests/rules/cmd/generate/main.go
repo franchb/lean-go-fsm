@@ -10,9 +10,7 @@ import (
 	"github.com/franchb/lean-go-fsm/gotable"
 )
 
-type compiled = gotable.Table[string, string, string]
-
-func generate(name string, build func() (compiled, error)) {
+func generate[E, A ~string](name string, build func() (gotable.Table[string, E, A], error)) {
 	if len(os.Args) > 1 && os.Args[1] != name {
 		return
 	}
@@ -31,6 +29,7 @@ func generate(name string, build func() (compiled, error)) {
 }
 
 func main() {
+	generate("link", p.Link.Flatten)
 	generate("parts", p.Parts.Table)
 	generate("jobs", p.Jobs.Table)
 	generate("attempts", p.Attempts.Table)

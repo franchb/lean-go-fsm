@@ -1,0 +1,34 @@
+{{define "timer-contract"}}
+/-- A timeout is routed exactly while the owner is active. Re-entry
+must cancel before rearming. Ordinary stays preserve the activation. -/
+def timerLifecycle (owner target : Node) (arm cancel : Action) (timeout : Event) : Prop :=
+  let only := fun (as : List Action) => as.filter (fun a => a == arm || a == cancel)
+  (∀ n, only (chart.entry n) = (if n == owner then [arm] else []) ∧
+    only (chart.exitActions n) = (if n == owner then [cancel] else [])) ∧
+  only startResult.actions.toList = (if inState initialState owner then [arm] else []) ∧
+  (∀ s, enabled s timeout = inState s owner ∧
+    (inState s owner = true → inState (stepResult s timeout).state target = true)) ∧
+  ∀ s e,
+    let r := stepResult s e
+    let log := only r.actions.toList
+    (match inState s owner, inState r.state owner with
+    | true, false => log == [cancel]
+    | false, true => log == [arm]
+    | true, true => (log == [] && e != timeout) || log == [cancel, arm]
+    | false, false => log == []) = true
+
+{{range $i,$d := .Hierarchy.Timers}}def timer{{$i}} : Prop :=
+  timerLifecycle .{{ctor .Owner}} .{{ctor .Target}} .{{ctor .Arm}} .{{ctor .Cancel}} .{{ctor .Timeout}}
+{{end}}
+{{end}}
+{{define "timer-proofs"}}
+{{range $i,$d := .Hierarchy.Timers}}theorem timerBindings{{$i}} : timer{{$i}} := by
+  refine ⟨?_, by decide +kernel, ?_, ?_⟩
+  · intro n
+    cases n <;> decide +kernel
+  · intro s
+    cases s <;> decide +kernel
+  · intro s e
+    cases s <;> cases e <;> decide +kernel
+{{end}}
+{{end}}

@@ -45,6 +45,7 @@ type Chart[S, E, A ~string] struct {
 	Nodes          []Node[S, A]
 	Events         []E
 	Actions        []A
+	Timers         []Timer[S, E, A]
 	Handlers       []Handler[S, E, A]
 	Properties     []Property
 	StrictCoverage bool
@@ -60,6 +61,7 @@ type Configuration struct {
 // Layout keeps the original declarations for independent Lean interpretation.
 // Read recomputes the derived paths, slots and configurations.
 type Layout struct {
+	Timers   []TimerSpec                       `json:"timers,omitempty"`
 	Initial  string                            `json:"initial"`
 	Nodes    []Node[string, string]            `json:"nodes"`
 	Handlers []Handler[string, string, string] `json:"handlers"`
@@ -89,6 +91,14 @@ func (c Chart[S, E, A]) Flatten() (Table[string, E, A], error) {
 	}
 	for _, h := range c.Handlers {
 		l.Handlers = append(l.Handlers, Handler[string, string, string]{string(h.Source), string(h.Event), string(h.Target), names(h.Actions), h.Stay, h.Resume})
+	}
+	for _, d := range c.Timers {
+		if err := l.addTimer(TimerSpec{Owner: string(d.Owner), Target: string(d.Target), Arm: string(d.Arm), Cancel: string(d.Cancel), Timeout: string(d.Timeout), Delay: d.Delay}); err != nil {
+			return Table[string, E, A]{}, err
+		}
+	}
+	if err := l.checkTimers(); err != nil {
+		return Table[string, E, A]{}, err
 	}
 	out := Table[string, E, A]{Name: c.Name, Events: slices.Clone(c.Events), Actions: slices.Clone(c.Actions), Properties: slices.Clone(c.Properties), StrictCoverage: c.StrictCoverage, Hierarchy: l}
 	graph, err := l.compile(names(c.Events), names(c.Actions))

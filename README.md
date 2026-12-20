@@ -267,6 +267,23 @@ return flat.Generate(ctx, "transfer-model", "transfer")
 
 The generated Lean contract checks paths and initial children, startup, membership, enabledness, lifecycle action order and all future configuration traces against the Lean statechart interpreter. [The Go test](tests/gotable/chart_test.go) pauses, restores the snapshot and resumes the remembered leaf.
 
+### Attach a one-shot deadline to a Go chart
+
+Declare a [timer](tests/rules/link.go) in `Chart.Timers` and include the reserved arm and cancel labels in `Actions` and the timeout in `Events`.
+
+```go
+handshake := gotable.Timer[State, Event, Action]{
+    Owner: "connecting", Target: "closed", Delay: 10,
+    Arm: "arm", Cancel: "disarm", Timeout: "expired",
+}
+```
+
+Flattening appends the arm and cancellation to the owner's entry and exit actions and installs an inherited transition for the timeout. Use distinct labels for each timer. A timer's binding, including its delay, must be preserved by a compatible upgrade.
+
+Use `handshake.Rule()` with the [deadline runtime](#declare-a-state-owned-deadline). Apply the ordered actions from startup and every dispatch, translating generated constructors to the declared labels. Give each timer and workflow pair a stable owner key. Persist the chart and deadline together. Route timeout input only through `Deliver` after validating its token and due tick. The caller supplies a clock, scheduling, storage and serialized delivery.
+
+Lean checks the generated chart's marker placement, lifecycle order and timeout routing. The one-shot deadline contract checks due and ownership tests and retirement. [The independent restart test](tests/rules/link_test.go) exercises these pieces together with a fake clock.
+
 ### Preserve rules across upgrades
 
 Use `effective, err := gotable.Upgrade(previous, candidate)` for an in-process check. To generate a proof project and checked package, call `candidate.GenerateUpgrade(ctx, previous, "upgrade", "revised")`. Keep the returned effective table as the next baseline. The [checkout example](tests/gotable/upgrade.go) adds a new way to decline payment without copying the old rules.
