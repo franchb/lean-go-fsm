@@ -1,0 +1,66 @@
+{{define "memory"}}(.{{ctor .State}}, [{{range $i,$b := .Flags}}{{if $i}}, {{end}}{{$b}}{{end}}], [{{range $i,$o := .Progress}}{{if $i}}, {{end}}{{if not .Pending}}none{{else if .Bounded}}some (some {{.Remaining}}){{else}}some none{{end}}{{end}}]){{end}}
+{{define "fixtures-contract"}}
+{{if not .ProgressProofs}}abbrev Budget := Option (Option Nat){{end}}
+abbrev Memory := State × List Bool × List Budget
+
+def fixtureStart : Memory :=
+  (initialState, [{{range $i,$_ := .Safety}}{{if $i}}, {{end}}atStart rule{{$i}}{{end}}],
+   [{{range $i,$p := .ProgressProofs}}{{if $i}}, {{end}}{{if .Rule.Trigger}}none{{else}}if goal{{$i}} initialState then none else some ({{if .Rule.Bound}}some {{.Rule.Bound}}{{else}}none{{end}}){{end}}{{end}}])
+
+def advanceMemory (m : Memory) (e : Event) : Memory :=
+  let s := m.1
+  let next := (stepResult s e).state
+  (next, [{{range $i,$_ := .Safety}}{{if $i}}, {{end}}remember rule{{$i}} (m.2.1[{{$i}}]?.getD false) s e{{end}}],
+   [{{range $i,$p := .ProgressProofs}}{{if $i}}, {{end}}track ({{if .Rule.Bound}}some {{.Rule.Bound}}{{else}}none{{end}}) (m.2.2[{{$i}}]?.getD none)
+     ⟨enabled s e, goal{{$i}} next, {{if .Rule.Trigger}}e == .{{ctor .Rule.Trigger}}{{else}}false{{end}}⟩{{end}}])
+
+structure MonitorCase where
+  setup : List Event
+  before : Memory
+  input : Event
+  handled : Bool
+  effects : List Action
+  after : Memory
+
+def examples : List MonitorCase := [{{range $i,$case := .Fixtures.Cases}}{{if $i}},{{end}}
+  ⟨{{template "labels" .Prefix}}, {{template "memory" .Before}}, .{{ctor .Expected.Event}},
+    {{.Expected.Handled}}, {{template "labels" .Expected.Actions}}, {{template "memory" .After}}⟩{{end}}]
+
+def replayable (c : MonitorCase) : Bool :=
+  decide (c.setup.foldl advanceMemory fixtureStart = c.before ∧
+    c.handled = enabled c.before.1 c.input ∧
+    c.effects = (stepResult c.before.1 c.input).actions.toList ∧
+    c.after = advanceMemory c.before c.input)
+
+def hasCase (m : Memory) (e : Event) :=
+  examples.any (fun c => decide (c.before = m ∧ c.input = e))
+
+/-- Every exported setup and observation replays. Every reachable memory
+has a case for each input, even a refused command. -/
+def monitorCoverage : Prop :=
+  fixtureStart = {{template "memory" .Fixtures.Initial}} ∧ examples.all replayable = true ∧
+  ∀ (es : List Event) e, hasCase (es.foldl advanceMemory fixtureStart) e = true
+
+{{end}}
+{{define "fixtures-proofs"}}
+private def memories : List Memory := {{template "memories" .Fixtures}}
+
+theorem coverMonitor : monitorCoverage := by
+  have start : fixtureStart ∈ memories := by decide +kernel
+  have check : ∀ e, memories.all (fun m =>
+      decide (advanceMemory m e ∈ memories) && hasCase m e) = true := by
+    intro e
+    cases e <;> decide +kernel
+  have reach (es : List Event) : es.foldl advanceMemory fixtureStart ∈ memories := by
+    suffices aux : ∀ m, m ∈ memories → es.foldl advanceMemory m ∈ memories from aux _ start
+    induction es with
+    | nil => exact fun _ h => h
+    | cons e rest ih =>
+      intro m h
+      exact ih _ (of_decide_eq_true (Bool.and_eq_true_iff.mp (List.all_eq_true.mp (check e) m h)).1)
+  refine ⟨by decide +kernel, by decide +kernel, ?_⟩
+  intro es e
+  exact (Bool.and_eq_true_iff.mp (List.all_eq_true.mp (check e) _ (reach es))).2
+
+{{end}}
+{{define "memories"}}[{{range $i,$m := .Memories}}{{if $i}}, {{end}}{{template "memory" $m}}{{end}}]{{end}}

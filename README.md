@@ -242,6 +242,14 @@ For an unchanged deployment use `audit.ResumeMonitorPair(raw, position)`. Keep p
 
 The generated upgrade proof checks that preserving the modeled outstanding budget and continuing agrees with replay, including new events in the suffix. [The independent test](tests/rules/pair_test.go) checks encoding, position validation, upgrade and restart midway through a second order.
 
+### Cover monitor memory in conformance tests
+
+Set `FixtureLimit` on a Go table to a positive maximum number of reachable combinations of control, safety flags and progress summaries. Zero disables fixture generation. Use `Generate` and then `WriteMonitorFixtures(w)` on the same declaration. Exceeding the limit returns an error with no partial suite. The absolute log position is excluded because it does not affect dispatch.
+
+[The order generator](tests/rules/cmd/generate/main.go) emits `monitor-cases.json`. Decode it into `gotable.MonitorSuite` and call `Check` with a fresh handler per case. Replay the supplied prefix, restore the checkpoint, and return observed memory before the final input, its dispatch and memory afterwards. `MonitorPair.Memory()` returns a copy. Keep the original checked file. The Go runner compares observations and assumes the suite has not been modified.
+
+Lean checks replay of the generated cases and coverage of every declared input at every reachable combination, including refusals. [The Go example](tests/rules/fixtures_test.go) distinguishes the first and second paid orders and detects a deliberately forgotten obligation. They share a visible state, but their pending work differs.
+
 ### Replay the shortest failing prefix
 
 When a safety property fails, use `errors.As` with `*gotable.Violation` to inspect the initial state, startup actions and labeled transitions. Call its `Replay` method on a fresh handler to compare the observed targets and action lists. The first failing property in declaration order wins. Breadth-first search breaks equal-length ties in event declaration order. A startup violation has an empty event list.

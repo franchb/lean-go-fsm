@@ -33,6 +33,7 @@ type Table[S, E, A ~string] struct {
 	Requests       *RequestSpec   `json:"requests,omitempty"`
 	Parallel       *ParallelSpec  `json:"parallel,omitempty"`
 	Hierarchy      *Layout        `json:"hierarchy,omitempty"`
+	FixtureLimit   int            `json:"fixtureLimit,omitempty"`
 	StrictCoverage bool           `json:"strictCoverage,omitempty"`
 	Properties     []Property     `json:"properties,omitempty"`
 
