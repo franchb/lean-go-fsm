@@ -407,6 +407,8 @@ Firing `retry` emits `Stop` then `Start`. A leaf re-entry keeps its parent activ
 
 The generated Lean contract derives the expected action trace from the declared callbacks, parents, destinations and initial children. The [separate Go test](tests/stateless/lifecycle_test.go) compares each leaf and trigger with Stateless v1.8.0. Run `bash tests/stateless/verify-lifecycle.sh` to include all 256 byte values of a guarded re-entry.
 
+Use `OnEntryFrom("login", callback)` or `OnExitWith("logout", callback)` to bind a notification to a literal trigger. The importer keeps unconditional and matching notifications in registration order at each visited node. Guarded routes use the original public trigger. In [the session factory](tests/stateless/lifecycle.go), login and recovery enter the same nested leaf but produce different notifications. The generated Lean reference filters callbacks by trigger independently of the expanded rows.
+
 ### Generate guard boundary cases
 
 ```sh

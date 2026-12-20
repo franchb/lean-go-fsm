@@ -94,7 +94,7 @@ def referenceStep (s e : String) :=
 
 {{if .Actions}}def notifications (s e : String) : List Action :=
   match nearestHandler s e with
-  | some (.permit t reenter) => lifecycle s t reenter
+  | some (.permit t reenter) => lifecycle s t e reenter
   | _ => []
 
 def referenceLog (s : String) : List Event → List Action
