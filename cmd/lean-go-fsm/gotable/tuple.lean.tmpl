@@ -1,0 +1,68 @@
+{{define "tuple-value"}}({{quote .Kind}}, [{{range $i,$v := .Values}}{{if $i}}, {{end}}{{$v}}{{end}}]){{end}}
+{{define "tuple-contract"}}{{with .Tuples}}
+{{template "field-ops" .}}
+abbrev Tuple := String × List Nat
+
+def savedFields : State → Tuple
+{{- range .Configs}}
+  | .{{ctor .Label}} => {{template "tuple-value" .}}{{end}}
+
+def inputFields : Event → Tuple
+{{- range .Inputs}}
+  | .{{ctor .Label}} => {{template "tuple-value" .}}{{end}}
+
+def domain : List Tuple := [{{range $i,$v := .Configs}}{{if $i}}, {{end}}{{template "tuple-value" $v}}{{end}}]
+
+structure TupleGuard where
+  source : String
+  kind : String
+  tests : List Comparison
+  refuse : Bool
+  target : String
+  assignments : List Assignment
+  actions : List String
+
+def guardRows : List TupleGuard := [{{range $i,$r := .Rows}}{{if $i}},{{end}}
+  ⟨{{quote .Source}}, {{quote .Event}}, [{{range $j,$op := .When}}{{if $j}},{{end}}.{{$op}}{{end}}],
+   {{.Refuse}}, {{quote .Target}}, [{{range $j,$op := .Set}}{{if $j}},{{end}}{{if eq .Op "constant"}}.constant {{.Value}}{{else if eq .Op "payload"}}.payload{{else}}.keep{{end}}{{end}}],
+   [{{range $j,$a := .Actions}}{{if $j}}, {{end}}{{quote $a}}{{end}}]⟩{{end}}]
+
+def matchesFields : List Comparison → List Nat → List Nat → Bool
+  | [], [], [] => true
+  | op :: ops, x :: xs, n :: ns => matchesValue n x op && matchesFields ops xs ns
+  | _, _, _ => false
+
+def replaceFields : List Assignment → List Nat → List Nat → List Nat
+  | .keep :: ops, x :: xs, _ :: ns => x :: replaceFields ops xs ns
+  | .constant v :: ops, _ :: xs, _ :: ns => v :: replaceFields ops xs ns
+  | .payload :: ops, _ :: xs, n :: ns => n :: replaceFields ops xs ns
+  | _, xs, _ => xs
+
+def selectRows (s i : Tuple) := guardRows.filter fun r =>
+  r.source == s.1 && r.kind == i.1 && matchesFields r.tests s.2 i.2
+
+def applyTuple (s i : Tuple) : Bool × Tuple × List String :=
+  match selectRows s i with
+  | [r] => if r.refuse then (false,s,[]) else
+      (true,(r.target,replaceFields r.assignments s.2 i.2),r.actions)
+  | _ => (false,s,[])
+
+/-- Exactly one guard applies. Evaluating its simultaneous assignments stays
+in the declared joint domain and agrees with dispatch, including refusals. -/
+def tupleAgreement : Prop :=
+  savedFields initialState = {{template "tuple-value" .Initial}} ∧ savedFields initialState ∈ domain ∧
+  ∀ s e,
+    let v := savedFields s
+    let i := inputFields e
+    (selectRows v i).length = 1 ∧ (applyTuple v i).2.1 ∈ domain ∧
+    (enabled s e, savedFields (stepResult s e).state, (stepResult s e).actions.toList.map action) =
+      applyTuple v i
+
+{{end}}{{end}}
+{{define "tuple-proofs"}}
+theorem tupleDispatch : tupleAgreement := by
+  refine ⟨by decide +kernel, by decide +kernel, ?_⟩
+  intro s e
+  cases s <;> cases e <;> decide +kernel
+
+{{end}}
