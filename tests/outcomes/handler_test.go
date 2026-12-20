@@ -80,3 +80,26 @@ func TestHandlerOutcomes(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+//go:embed pairs.json
+var commandPairs []byte
+
+func TestReservationPairs(t *testing.T) {
+	spec := loadSuite(t, commandPairs, 2)
+	fsmtest.CheckOutcomes(t, spec, func(*testing.T) fsmtest.OutcomeAdapter { return reservationHandler(false) })
+	err := fsmtest.ReplayOutcomes(spec, func() fsmtest.OutcomeAdapter {
+		a := reservationHandler(false)
+		send := a.Send
+		a.Send = func(id, input string) (bool, string, error) {
+			ok, result, err := send(id, input)
+			if input == retry && ok {
+				result = "Reserved"
+			}
+			return ok, result, err
+		}
+		return a
+	})
+	if err == nil || !strings.Contains(err.Error(), "Retry") || !strings.Contains(err.Error(), "SoldOut") {
+		t.Fatal(err)
+	}
+}

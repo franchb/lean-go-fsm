@@ -12,6 +12,7 @@ go mod edit -replace "github.com/franchb/lean-go-fsm=$root"
 export PATH="$work:$PATH"
 go run ./cmd
 lean-go-fsm fixtures --outcomes model/source/GoReservation.lean > outcomes.json
+lean-go-fsm fixtures --outcomes --two-commands model/source/GoReservation.lean > pairs.json
 grep -F 'GoReservationProofs.outcomeStreams' machine/proof-evidence.json
 grep -F 'GoReservationProofs.oldOutcomes' machine/proof-evidence.json
 go vet ./...

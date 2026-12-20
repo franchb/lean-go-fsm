@@ -24,13 +24,13 @@ var events = []order.Event{
 	order.EventPay(), order.EventShip(), order.EventDeliver(), order.EventCancel(), order.EventRefund(),
 }
 
-func orderSpec(t *testing.T) *fsmtest.Spec {
+func orderSpec(t *testing.T, data []byte) *fsmtest.Spec {
 	t.Helper()
 	var names []string
 	for _, event := range events {
 		names = append(names, event.String())
 	}
-	spec, err := fsmtest.Parse(orderFixtures, "Order", order.Initial().String(), names...)
+	spec, err := fsmtest.Parse(data, "Order", order.Initial().String(), names...)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -38,7 +38,7 @@ func orderSpec(t *testing.T) *fsmtest.Spec {
 }
 
 func TestCheckoutSDK(t *testing.T) {
-	fsmtest.Check(t, orderSpec(t), httpAdapter,
+	fsmtest.Check(t, orderSpec(t, orderFixtures), httpAdapter,
 		fsmtest.AllTransitions(), fsmtest.RefusedCommands(), fsmtest.ConcurrentCommands())
 }
 
@@ -71,7 +71,7 @@ func httpAdapter(*testing.T) fsmtest.Adapter {
 }
 
 func TestDurableSDK(t *testing.T) {
-	fsmtest.Check(t, orderSpec(t), sqliteAdapter, fsmtest.RestartAndRetry())
+	fsmtest.Check(t, orderSpec(t, orderFixtures), sqliteAdapter, fsmtest.RestartAndRetry())
 }
 
 func sqliteAdapter(t *testing.T) fsmtest.Adapter {
@@ -166,4 +166,32 @@ func observe(ctx context.Context, store *durable.Store, versions int) (fsmtest.O
 		out.Actions = append(out.Actions, action)
 	}
 	return out, rows.Err()
+}
+
+//go:embed testdata/order-two-commands.json
+var pairFixtures []byte
+
+func TestCheckoutSDKPairs(t *testing.T) {
+	spec := orderSpec(t, pairFixtures)
+	fsmtest.Check(t, spec, httpAdapter)
+	broken := func() fsmtest.Adapter {
+		a := httpAdapter(t)
+		send := a.Send
+		blocked := false
+		a.Send = func(id, event string) (bool, error) {
+			if blocked {
+				return false, nil
+			}
+			ok, err := send(id, event)
+			blocked = !ok
+			return ok, err
+		}
+		return a
+	}
+	if err := fsmtest.Replay(orderSpec(t, orderFixtures), broken); err != nil {
+		t.Fatalf("single-command control: %v", err)
+	}
+	if err := fsmtest.Replay(spec, broken); err == nil || !strings.Contains(err.Error(), "accepted=false, want true") {
+		t.Fatalf("latched refusal: %v", err)
+	}
 }

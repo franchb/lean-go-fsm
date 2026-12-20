@@ -52,3 +52,17 @@ ordered action log including startup. The runner checks every step including
 setup. A lost reply is a transport error even when the store committed.
 The v4 export includes startup actions and the number of tested commands.
 Older fixture formats keep their existing behavior.
+
+## Replay two consecutive commands
+
+Use `fixtures --two-commands` with `fsmtest.Parse` and `fsmtest.Check`
+for an existing v3 export. Use `fixtures --outcomes --two-commands`
+with `ParseOutcomes` and `CheckOutcomes` for v4. Both runners check
+the setup prefix, the first decision and intermediate observation, then
+the second decision and final observation. `Replay` and `ReplayOutcomes`
+return the first error. A fresh handler is required for each case.
+
+The SDK requires exactly one pair for every reachable starting state and
+ordered pair of events. Setup uses only handled commands. A disabled first
+command leaves state and actions unchanged and the next command still runs.
+A reservation refusal followed by retry returns `SoldOut` twice.
