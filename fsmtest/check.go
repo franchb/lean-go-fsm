@@ -47,6 +47,20 @@ func RestartAndRetry() Option { return retry }
 // reachable state for every ordered event pair and checks serial outcomes.
 func ConcurrentCommands() Option { return concurrent }
 
+// Replay runs every complete v2 case or ordered v3 pair sequentially,
+// including the setup prefix, returning the first mismatch.
+func Replay(spec *Spec, newHandler func() Adapter) error {
+	if spec == nil || len(spec.traces) == 0 || newHandler == nil {
+		return fmt.Errorf("fsmtest: expected a parsed spec and handler factory")
+	}
+	for i, trace := range spec.traces {
+		if err := spec.replay(newHandler(), trace, "", false); err != nil {
+			return fmt.Errorf("case %d: %w", i+1, err)
+		}
+	}
+	return nil
+}
+
 // Check runs a named subtest per selected case. By default it checks both
 // handled and refused commands. Use t.Cleanup in newHandler to release resources.
 func Check(t *testing.T, spec *Spec, newHandler func(*testing.T) Adapter, options ...Option) {
@@ -73,23 +87,32 @@ func Check(t *testing.T, spec *Spec, newHandler func(*testing.T) Adapter, option
 	})
 }
 
+// Select a pair once if either tested command matches. Setup does not
+// contribute to selection. The final matching row names the subtest.
+func (s *Spec) selectedKind(trace []row, modes Option) string {
+	for i := len(trace) - 1; i >= len(trace)-s.commands; i-- {
+		if *trace[i].Enabled {
+			if modes&handled != 0 {
+				return "handled"
+			}
+		} else if modes&refused != 0 {
+			return "refused"
+		}
+	}
+	return ""
+}
+
 func (s *Spec) scenarios(modes Option, run func(string, []row, string, bool)) {
 	for _, trace := range s.traces {
-		last := trace[len(trace)-1]
-		name := last.Source + "/" + last.Event
-		if *last.Enabled && modes&handled != 0 {
-			run("handled/"+name, trace, "", false)
-		}
-		if !*last.Enabled && modes&refused != 0 {
-			run("refused/"+name, trace, "", false)
+		name := s.endpoint(trace).String()
+		if kind := s.selectedKind(trace, modes); kind != "" {
+			run(kind+"/"+name, trace, "", false)
 		}
 		if modes&retry != 0 {
 			run("retry/"+name, trace, "", true)
 		}
 		if modes&concurrent != 0 {
-			for _, e := range s.events {
-				run("concurrent/"+name+"/"+e, trace, e, false)
-			}
+			s.concurrentCases(name, trace, run)
 		}
 	}
 }
@@ -120,7 +143,7 @@ func (s *Spec) replay(h Adapter, trace []row, second string, restart bool) error
 	if h.Send == nil || h.Observe == nil || (restart && h.Restart == nil) {
 		return fmt.Errorf("fsmtest: missing adapter callback")
 	}
-	want := Observation{State: s.initial}
+	want := Observation{State: s.initial, Actions: slices.Clone(s.startup)}
 	if err := want.compare(h); err != nil {
 		return fmt.Errorf("initial: %w", err)
 	}

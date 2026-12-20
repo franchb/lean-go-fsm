@@ -9,7 +9,7 @@ def baselineStep (s : State) (e : Event) : Bool × State × List Action :=
   | none => (false,s,[])
   | some (t,as) => (true,t,as)
 
-def priorMonitor (p : Rule) (c : Saved) : List Sample → Option Saved
+{{if .Properties}}def priorMonitor (p : Rule) (c : Saved) : List Sample → Option Saved
   | [] => some c
   | o :: os =>
     let r := baselineStep c.1 o.input
@@ -24,14 +24,14 @@ def migratePrefix : Prop := ∀ (p : Rule) (c : Saved), c.1 ∈ priorStates →
   ∀ xs : List Sample, (∀ o ∈ xs, o.input ∈ priorEvents) →
   ∀ ys, monitor p c (xs ++ ys) = (priorMonitor p c xs).bind (fun saved => monitor p saved ys)
 
-{{end}}{{end}}
+{{end}}{{end}}{{end}}
 {{define "migration-proofs"}}
 private theorem baselineAgrees : ∀ s e, s ∈ priorStates → e ∈ priorEvents →
     baselineStep s e = (enabled s e, (stepResult s e).state, (stepResult s e).actions.toList) := by
   intro s e
   cases s <;> cases e <;> decide +kernel
 
-theorem migrateMemory : migratePrefix := by
+{{if .Previous.Properties}}theorem migrateMemory : migratePrefix := by
   intro p c old xs
   induction xs generalizing c with
   | nil => intros; rfl
@@ -52,4 +52,4 @@ theorem migrateMemory : migratePrefix := by
       rw [ite_eq_right h]
       rfl
 
-{{end}}
+{{end}}{{end}}

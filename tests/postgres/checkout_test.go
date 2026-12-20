@@ -50,6 +50,10 @@ func (p pausedProcessor) Execute(ctx context.Context, run, key, action string) (
 	return ok, err
 }
 
+// Before pausing on refund, the worker must finish and acknowledge ship and
+// release. Allow time for those database writes under the race detector.
+const checkoutWorkerLease = 2 * time.Second
+
 // Run in a separate process. The parent terminates it only after observing
 // the durable processor commit and before the result enters the mailbox.
 func TestCheckoutWorkerChild(t *testing.T) {
@@ -63,7 +67,7 @@ func TestCheckoutWorkerChild(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer l.Close()
-	worker := app.Worker{Store: db, Processor: pausedProcessor{l, action}, Lease: 100 * time.Millisecond}
+	worker := app.Worker{Store: db, Processor: pausedProcessor{l, action}, Lease: checkoutWorkerLease}
 	for range 10 {
 		if ok, err := worker.Once(t.Context()); err != nil || !ok {
 			t.Fatal(ok, err)
@@ -108,7 +112,8 @@ func crash(t *testing.T, driver, path, ledger, action string) {
 	if err := cmd.Wait(); err == nil {
 		t.Fatal("worker was not killed")
 	}
-	time.Sleep(125 * time.Millisecond)
+	// The killed worker's claim survives its process. Let it expire before recovery.
+	time.Sleep(checkoutWorkerLease + 25*time.Millisecond)
 }
 
 func request(t *testing.T, h http.Handler, method, path string, status int, body any) {
