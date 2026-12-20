@@ -87,23 +87,32 @@ func Check(t *testing.T, spec *Spec, newHandler func(*testing.T) Adapter, option
 	})
 }
 
+// Select a pair once if either tested command matches. Setup does not
+// contribute to selection. The final matching row names the subtest.
+func (s *Spec) selectedKind(trace []row, modes Option) string {
+	for i := len(trace) - 1; i >= len(trace)-s.commands; i-- {
+		if *trace[i].Enabled {
+			if modes&handled != 0 {
+				return "handled"
+			}
+		} else if modes&refused != 0 {
+			return "refused"
+		}
+	}
+	return ""
+}
+
 func (s *Spec) scenarios(modes Option, run func(string, []row, string, bool)) {
 	for _, trace := range s.traces {
-		last := trace[len(trace)-1]
 		name := s.endpoint(trace).String()
-		if *last.Enabled && modes&handled != 0 {
-			run("handled/"+name, trace, "", false)
-		}
-		if !*last.Enabled && modes&refused != 0 {
-			run("refused/"+name, trace, "", false)
+		if kind := s.selectedKind(trace, modes); kind != "" {
+			run(kind+"/"+name, trace, "", false)
 		}
 		if modes&retry != 0 {
 			run("retry/"+name, trace, "", true)
 		}
 		if modes&concurrent != 0 {
-			for _, e := range s.events {
-				run("concurrent/"+name+"/"+e, trace, e, false)
-			}
+			s.concurrentCases(name, trace, run)
 		}
 	}
 }

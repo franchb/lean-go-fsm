@@ -19,6 +19,10 @@ type Spec struct {
 	table    map[key]row
 }
 
+// TestedCommands returns one for a v2 suite and two for v3 pairs.
+// Check this when a test requires a particular coverage level.
+func (s *Spec) TestedCommands() int { return s.commands }
+
 type key struct{ state, event string }
 
 type row struct {

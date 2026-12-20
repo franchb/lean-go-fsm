@@ -39,6 +39,7 @@ func main() {
 		"gen": generateWithOption, "upgrade-go": upgradeGo, "import-looplab": importLooplab, "import-stateless": importStateless,
 	}
 	var err error
+	flat, isFlat := flatFixtureArgs(args)
 	switch {
 	case len(args) == 4 && args[2] == "-o" && outputs[args[0]] != nil:
 		err = outputs[args[0]](args[1], args[3])
@@ -58,16 +59,8 @@ func main() {
 		}
 	case len(args) > 0 && args[0] == "diff":
 		os.Exit(runDiff(args[1:], os.Stdout, os.Stderr))
-	case len(args) == 2 && args[0] == "fixtures":
-		err = writeFixtureTemplate(os.Stdout, args[1], flatFixtureDriver, handledFixtures)
-	case len(args) == 4 && args[0] == "fixtures" && args[1] == "--outcomes" && args[2] == "--two-commands":
-		err = writeFixtureTemplate(os.Stdout, args[3], flatFixtureDriver, outcomePairs)
-	case len(args) == 3 && args[0] == "fixtures" && args[1] == "--outcomes":
-		err = writeFixtureTemplate(os.Stdout, args[2], flatFixtureDriver, outcomeFixtures)
-	case len(args) == 3 && args[0] == "fixtures" && args[1] == "--complete":
-		err = writeFixtureTemplate(os.Stdout, args[2], flatFixtureDriver, completeFixtures)
-	case len(args) == 3 && args[0] == "fixtures" && args[1] == "--two-commands":
-		err = writeFixtureTemplate(os.Stdout, args[2], flatFixtureDriver, twoCommandFixtures)
+	case isFlat:
+		err = writeFixtureTemplate(os.Stdout, args[len(args)-1], flatFixtureDriver, flat)
 	case len(args) == 3 && args[0] == "fixtures" && args[1] == "--typed":
 		err = writeFixtureTemplate(os.Stdout, args[2], typedFixtureDriver, false)
 	case len(args) == 4 && args[0] == "fixtures" && args[1] == "--typed" && args[2] == "--reasons":

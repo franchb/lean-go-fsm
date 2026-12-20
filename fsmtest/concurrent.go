@@ -14,6 +14,19 @@ type call struct {
 	start, end uint32
 }
 
+// Replay stops before the last row and races its event against second.
+// A v3 trace already contains both events, so only replay the setup prefix.
+func (s *Spec) concurrentCases(name string, trace []row, run func(string, []row, string, bool)) {
+	if s.commands == 2 {
+		last := len(trace) - 1
+		run("concurrent/"+name, trace[:last], trace[last].Event, false)
+		return
+	}
+	for _, e := range s.events {
+		run("concurrent/"+name+"/"+e, trace, e, false)
+	}
+}
+
 // The two calls can overlap or one may finish before the other starts.
 // Compare the results by caller, even when the second caller committed first.
 func (s *Spec) race(h Adapter, before Observation, a, b string) error {
