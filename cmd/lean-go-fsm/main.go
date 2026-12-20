@@ -107,6 +107,9 @@ func stageProject(machine, work string) (contract, error) {
 			if machine != expected || !slices.Contains(c.Roots, c.Module+".stepResult") {
 				return c, fmt.Errorf("contract must select the given machine module and include its stepResult root")
 			}
+			if slices.Contains(c.Roots, c.Module+".outcomeFor") && (!slices.Contains(c.Roots, c.Module+".enabled") || !slices.Contains(c.Roots, c.Module+".outcomeBytes")) {
+				return c, fmt.Errorf("outcomeFor requires enabled and outcomeBytes roots")
+			}
 			if slices.Contains(c.Roots, c.Module+".vetoDecision") && !slices.Contains(c.Roots, c.Module+".vetoStep") {
 				return c, fmt.Errorf("vetoDecision requires the vetoStep root to report state and ordered actions")
 			}

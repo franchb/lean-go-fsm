@@ -40,6 +40,9 @@ func (t Table[S, E, A]) Write(w io.Writer) error {
 	for _, r := range t.Rows {
 		d.Rows = append(d.Rows, Row[string, string, string]{string(r.Source), string(r.Event), string(r.Target), names(r.Actions)})
 	}
+	for _, o := range t.Outcomes {
+		d.Outcomes = append(d.Outcomes, Outcome[string, string]{string(o.Source), string(o.Event), o.Result})
+	}
 	return json.NewEncoder(w).Encode(d)
 }
 

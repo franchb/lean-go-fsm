@@ -23,7 +23,7 @@ def legacyRun (s : String) : List Event → List Observation
   | [] => []
   | e :: es => legacy s e :: legacyRun (legacy s e).2.1 es
 
-/-- Startup and every old input from any old saved state preserve
+{{if .Outcomes}}{{template "outcome-upgrade-contract" $}}{{end}}/-- Startup and every old input from any old saved state preserve
 acceptance, destination and ordered actions, and stay in the old domain. -/
 def oldPairs : Prop :=
   label startResult.state = {{quote .Initial}} ∧
@@ -45,7 +45,7 @@ theorem legacyLookup : oldPairs := by
   intro s e
   cases s <;> cases e <;> decide +kernel
 
-theorem legacyStreams : oldTraces := by
+{{if .Previous.Outcomes}}{{template "outcome-upgrade-proof" .}}{{end}}theorem legacyStreams : oldTraces := by
   intro s old es
   induction es generalizing s with
   | nil => intro; rfl
