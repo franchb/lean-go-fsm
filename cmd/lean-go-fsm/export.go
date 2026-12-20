@@ -26,9 +26,11 @@ type flatFixtureMode struct {
 	Version        string
 	IncludeRefused bool
 	TwoCommands    bool
+	Outcomes       bool
 }
 
 var (
+	outcomeFixtures    = flatFixtureMode{Version: "v4", IncludeRefused: true, Outcomes: true}
 	handledFixtures    = flatFixtureMode{Version: "v1"}
 	completeFixtures   = flatFixtureMode{Version: "v2", IncludeRefused: true}
 	twoCommandFixtures = flatFixtureMode{Version: "v3", IncludeRefused: true, TwoCommands: true}

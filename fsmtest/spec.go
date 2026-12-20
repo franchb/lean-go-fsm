@@ -1,5 +1,5 @@
 // Package fsmtest checks a Go handler against lean-go-fsm fixtures.
-// It needs only the Go standard library and a complete (v2) fixture export.
+// It needs only the Go standard library and a checked fixture export.
 package fsmtest
 
 import (
@@ -10,10 +10,12 @@ import (
 
 // Spec is a validated, read-only set of traces and their decision table.
 type Spec struct {
-	initial string
-	events  []string
-	traces  [][]row
-	table   map[key]row
+	initial  string
+	startup  []string
+	commands int
+	events   []string
+	traces   [][]row
+	table    map[key]row
 }
 
 type key struct{ state, event string }
@@ -21,6 +23,7 @@ type key struct{ state, event string }
 type row struct {
 	Source, Event, Target string
 	Enabled               *bool
+	Result                *string
 	Actions               []string
 }
 
@@ -28,16 +31,29 @@ type row struct {
 // the consumer's expectations. Include events that are refused everywhere.
 // Use the original checked export: validation cannot authenticate a fixture.
 func Parse(data []byte, machine, initial string, events ...string) (*Spec, error) {
+	return parseFlat(data, machine, initial, events, false)
+}
+
+func parseFlat(data []byte, machine, initial string, events []string, outcomes bool) (*Spec, error) {
 	var file struct {
 		Schema, Machine, Initial string
 		Cases                    [][]row
+		TestedCommands           int
+		Startup                  []string
 	}
 	if err := json.Unmarshal(data, &file); err != nil {
 		return nil, fmt.Errorf("fsmtest: %w", err)
 	}
-	if file.Schema != "lean-go-fsm/fixtures/v2" || machine == "" || file.Machine != machine ||
+	if outcomes {
+		if file.Schema != "lean-go-fsm/fixtures/v4" || file.TestedCommands != 1 || file.Startup == nil || slices.Contains(file.Startup, "") {
+			return nil, fmt.Errorf("fsmtest: expected v4 outcome cases with startup and one tested command")
+		}
+	} else if file.Schema != "lean-go-fsm/fixtures/v2" {
+		return nil, fmt.Errorf("fsmtest: expected v2 fixtures")
+	}
+	if machine == "" || file.Machine != machine ||
 		initial == "" || file.Initial != initial || len(events) == 0 || len(file.Cases) == 0 {
-		return nil, fmt.Errorf("fsmtest: expected complete v2 cases for %q starting at %q with declared events", machine, initial)
+		return nil, fmt.Errorf("fsmtest: expected complete cases for %q starting at %q with declared events", machine, initial)
 	}
 	declared := make(map[string]bool)
 	for _, event := range events {
@@ -47,7 +63,11 @@ func Parse(data []byte, machine, initial string, events ...string) (*Spec, error
 		declared[event] = true
 	}
 
-	s := &Spec{initial, slices.Clone(events), file.Cases, make(map[key]row)}
+	s := &Spec{initial: initial, events: slices.Clone(events), traces: file.Cases, table: make(map[key]row)}
+	if outcomes {
+		s.startup = file.Startup
+		s.commands = file.TestedCommands
+	}
 	if err := s.index(declared); err != nil {
 		return nil, err
 	}
@@ -65,6 +85,9 @@ func (s *Spec) validatePath(trace []row, declared, states map[string]bool) error
 		if r.Source != state || r.Target == "" || !declared[r.Event] || r.Enabled == nil ||
 			r.Actions == nil || slices.Contains(r.Actions, "") {
 			return fmt.Errorf("invalid step %d at %s/%s", j+1, state, r.Event)
+		}
+		if s.startup != nil && (r.Result == nil || *r.Enabled != (*r.Result != "")) {
+			return fmt.Errorf("invalid result at %s/%s", state, r.Event)
 		}
 		if !*r.Enabled && (j != len(trace)-1 || state != r.Target || len(r.Actions) != 0) {
 			return fmt.Errorf("invalid refusal at %s/%s", state, r.Event)
@@ -99,7 +122,7 @@ func (s *Spec) index(declared map[string]bool) error {
 	for _, trace := range s.traces {
 		for _, r := range trace[:len(trace)-1] {
 			end := s.table[key{r.Source, r.Event}]
-			if *end.Enabled != *r.Enabled || end.Target != r.Target || !slices.Equal(end.Actions, r.Actions) {
+			if *end.Enabled != *r.Enabled || end.Target != r.Target || !slices.Equal(end.Actions, r.Actions) || (s.startup != nil && *end.Result != *r.Result) {
 				return fmt.Errorf("fsmtest: inconsistent setup at %s/%s", r.Source, r.Event)
 			}
 		}
