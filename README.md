@@ -131,6 +131,18 @@ PartRule{
 
 Call `Parts.Table()` and generate the returned table. The Lean contract checks unique selection, dispatch agreement and closure over the declared combinations. [The Go test](tests/rules/parts_test.go) exercises each pair, including correct parts with stale attempts.
 
+### Generate named tuple inputs
+
+Use `Parts.WriteNamed(w, "named", "example.org/policy/parts")` to write a Go file in a companion package. Supply the import path of the machine generated from the same declaration. [The generator](tests/rules/cmd/generate/main.go) creates both packages.
+
+```go
+next, actions, handled, err := named.Dispatch(state, named.Ack{Part: 1, Attempt: 2})
+```
+
+Pass value inputs. An undeclared tuple returns `ErrDomain` with the original state and no actions. A declared refusal returns false with a nil error. `Encode` and `Decode` translate events, and `Inspect` returns the original control name and a `Fields` value. Field types use the underlying unsigned width of the chart's numeric type. Use ASCII identifiers beginning with a letter for input kinds and field names. Generated names must be distinct after capitalization.
+
+Lean checks the modeled named codec on the declared domain, including uniqueness and dispatch agreement. [Go tests](tests/rules/named_test.go) exercise generated conversions, every input and state, and out-of-domain handling.
+
 ### Match replies to single-use attempts
 
 [The interleaved request example](tests/rules/attempts_test.go) uses two typed attempt IDs.
