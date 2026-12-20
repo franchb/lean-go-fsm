@@ -48,3 +48,39 @@ conflict or use the wrong policy.
 go test -race -count=1 ./fsmtest
 go -C tests/consumer test -race -count=1 ./recovery
 ```
+
+## Interrupt a command at a durable boundary
+
+Use `fsmtest.CheckRecovery` with one `RecoveryCase` and a fresh
+`RecoveryAdapter` per interruption. The [cancellation test](../tests/consumer/recovery/cancellation_test.go)
+starts at revision 7. A successful local cancellation advances it to 8.
+These are the observations for a worker killed before the caller gets a reply.
+
+| Point | State on reopening | Local actions | Provider attempts on reopening | Attempts after retry |
+| --- | --- | --- | --- | --- |
+| `BeforeCommit` | Active at 7 | None | 0 | 1 |
+| `AfterCommit` | Cancelled at 8 | Cancel | 0 | 1 |
+| `AfterDelivery` | Cancelled at 8 | Cancel | 1 | 2 |
+
+In each case the retry finishes at revision 8 with one local cancellation
+and no pending delivery. At revision 8 the old token conflicts. The
+consumer refreshes it before continuing with the original command ID.
+
+- `Interrupt` stops the handler and reports the **actual** command ID and
+  point reached. Pause before commit after staging writes, after commit
+  before delivery, or after delivery before acknowledging it locally.
+- Report the caller's observed `ClientOutcome` separately. Use a symbolic
+  `Reply` for a business decision and a `Failure` for a timeout or lost
+  response. Return a Go error if the test itself cannot run.
+- `Restart` reopens the same records. Disable background delivery until
+  `Observe` has read them. Record local actions in durable history that
+  survives acknowledgement. Count provider attempts independently, even
+  if the provider deduplicates calls.
+- `Retry` resubmits the original command. The check compares its reply and
+  the final state, details, actions and attempts to the declared values.
+
+The [consumer's worker](../tests/consumer/recovery/worker_test.go) signals
+the boundary over a pipe and blocks there. The test kills the process and
+reopens the SQLite files. Consumer callbacks that only return an error can
+test a failure response, but cannot establish what survives a process
+crash. These checks do not guarantee exactly-once delivery.
