@@ -108,7 +108,7 @@ def actualChart (s : State) : List Event → List (Config × List Action)
 /-- Every suffix from a stored flat configuration agrees with the chart. -/
 def chartTraces : Prop := ∀ s es, actualChart s es = referenceChart (config s) es
 
-{{end}}{{end}}{{end}}
+{{if $.Executor}}{{template "chart-executor-contract" $}}{{end}}{{end}}{{end}}{{end}}
 {{define "chart-proofs"}}
 {{template "tree-proof" .}}theorem chartStart : chartStartup := by
   unfold chartStartup
@@ -127,4 +127,4 @@ theorem chartRuns : chartTraces := by
     have stepEq := (chartSteps.2 s e).2
     simp only [actualChart,referenceChart,← stepEq,ih]
 
-{{end}}{{end}}
+{{if .Executor}}{{template "chart-executor-proof" .}}{{end}}{{end}}{{end}}

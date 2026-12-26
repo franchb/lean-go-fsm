@@ -6,7 +6,8 @@ back. If the provider fails, the local cancellation must survive.
 
 ## Declare the boundary
 
-Add an executor to a [flat Go table](../tests/executor/cmd/main.go).
+Add an executor to a [flat Go table](../tests/executor/cmd/main.go) or
+[hierarchical chart](../tests/chart-executor/cmd/main.go).
 For a row emitting `save, save, notify`, this declaration calls `Save` twice
 in the same transaction, commits, then calls `Notify` once.
 
@@ -34,8 +35,9 @@ constructors. The generated interfaces have one method per constructor,
 such as `Save(context.Context) error`. Bind the transaction, request ID and
 application arguments to the handler instance. For finite named fields use
 the [tuple companion](typed-executor.md) with explicit capture sources.
-Startup actions, hierarchical charts and payload-bearing native constructors
-are unsupported. An empty alphabet uses an empty phase list.
+Startup dispatch requires an unguarded `gotable.Chart`. Composed subcharts
+and payload-bearing native constructors are unsupported. An empty alphabet
+uses an empty phase list.
 
 ## Run an attempt
 
@@ -189,6 +191,40 @@ the meaning of application data. The [upgrade test](../tests/executor/plans_test
 loads the original plan into a second generated package and delivers only
 the pending owner notification.
 
+## Start and restore a chart
+
+Set `Chart.Executor` and use `Chart.Generate`. Flattening checks the initial
+entry path and every reachable list of exits, transition actions and entries.
+An external action followed by a local action is invalid even when different
+nodes declare them. The error includes the event sequence reaching the
+conflict, the complete action list and the offending occurrence.
+
+```go
+out, err := machine.ExecuteStart(ctx, open, provider)
+```
+
+The generated `StartupRunner` reads the instance inside each transaction.
+Pass `nil` to its callback only when the instance is absent. For a new
+instance, persist the initial state with the local entry actions. Confirm
+the commit before the executor runs external entries. Enforce uniqueness
+or equivalent isolation when concurrent creators can race.
+
+For an existing instance, pass a pointer to its saved `State`. The callback
+returns that state, `Handled == false` and no actions. Return
+`RolledBack, nil` without writing. This also applies when a retry observes
+another creator's commit. A read or decoding error must abort the attempt.
+
+For durable creation call `StageStart(ctx, workflow, operation, saved, local)`
+inside the creation transaction. Persist its plan with the initial state.
+A restored instance returns no new work. Load pending notifications from
+their committed plans, even when creation itself needs no retry.
+
+Use `Execute` for subsequent events, including a transition targeting history.
+Restore preserves the entire configuration without entering any nodes.
+An explicit resume event enters the remembered path and runs its entries.
+Run `bash tests/chart-executor/verify.sh` for the
+[standalone transfer consumer](../tests/chart-executor/chart_test.go).
+
 ## Observe actual calls
 
 Run `bash tests/executor/verify.sh` from the repository root. The standalone
@@ -251,6 +287,11 @@ unchanged. The Go adapter additionally reports unresolved commits.
 For compatible decoded plans the model preserves both the acknowledged
 prefix and pending suffix with their keys, actions and arguments.
 An accepted batch retains the original sequence and unique operation IDs.
+
+For charts the contract compares the concatenated phases with the
+interpreted lifecycle, including history. It checks fresh entry order,
+the startup commit gate and preservation of a saved state with empty
+plans on restore.
 
 These claims assume truthful commit reports. The generated Go bindings,
 handler behavior, database isolation, completeness of the observer and actual

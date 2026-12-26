@@ -188,6 +188,8 @@ jobs:
         run: bash tests/executor/verify.sh
       - name: Deliver saved named fields after the upload advances
         run: bash tests/typed-executor/verify.sh
+      - name: Check chart startup, fallback, re-entry and deep history across the transaction boundary
+        run: bash tests/chart-executor/verify.sh
 
   verify:
     needs: [model-tests, upgrades, generated, go-rules, executors]

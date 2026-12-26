@@ -176,6 +176,7 @@ func reportCoverage(path string, strict bool, out io.Writer) error {
 }
 
 type effectPlan struct {
+	Startup []string
 	Name    string
 	Rows    []gotable.Row[string, string, string]
 	Default bool
@@ -191,13 +192,9 @@ func (t checkedTable) EffectPlans() []effectPlan {
 	}
 	plans := []effectPlan{{Name: "transactionalActions"}, {Name: "externalActions"}}
 	for i, phase := range []gotable.Phase{gotable.Transactional, gotable.AfterCommit} {
+		plans[i].Startup = phaseActions(t.Startup, phases, phase)
 		for _, r := range t.Rows {
-			var actions []string
-			for _, a := range r.Actions {
-				if phases[a] == phase {
-					actions = append(actions, a)
-				}
-			}
+			actions := phaseActions(r.Actions, phases, phase)
 			if len(actions) > 0 {
 				r.Actions = actions
 				plans[i].Rows = append(plans[i].Rows, r)
@@ -207,6 +204,16 @@ func (t checkedTable) EffectPlans() []effectPlan {
 		plans[i].groupEvents(len(t.States))
 	}
 	return plans
+}
+
+func phaseActions(actions []string, phases map[string]gotable.Phase, phase gotable.Phase) []string {
+	var result []string
+	for _, a := range actions {
+		if phases[a] == phase {
+			result = append(result, a)
+		}
+	}
+	return result
 }
 
 // Match only on the event when all states emit the same list. Otherwise

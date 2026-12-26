@@ -72,6 +72,9 @@ func (c Call[S, E, A, In, Out]) normalize() siteBinding {
 // Flatten retains the caller and all child history in each active state.
 func (c Subchart[S, E, A, In, Out]) Flatten() (Table[string, string, string], error) {
 	var zero Table[string, string, string]
+	if c.Child.Executor != nil {
+		return zero, fmt.Errorf("subchart cannot embed an executor")
+	}
 	if len(c.Child.Properties) != 0 || c.Child.StrictCoverage {
 		return zero, fmt.Errorf("attach obligations to the composed table")
 	}

@@ -24,16 +24,28 @@ func validIdentity(workflow,operation string) bool {
 // plan together on success. Roll back errors and refusals. Deliver only
 // from a committed record. Re-evaluate each new attempt from fresh state.
 func Stage(ctx context.Context, workflow, operation string, state State, event Event, local LocalHandlers) (Decision, EffectPlan, error) {
+    return stagePlan(ctx,workflow,operation,local,Decide(state,event),native.TransactionalActions(state.stateValue,event),native.ExternalActions(state.stateValue,event))
+}
+
+{{if .Chart}}
+// StageStart stages the entry plan in the creation transaction. If an
+// instance already exists, it returns that state with no work to persist.
+func StageStart(ctx context.Context, workflow, operation string, saved *State, local LocalHandlers) (Decision, EffectPlan, error) {
+    d, tx, post := startPlan(saved)
+    return stagePlan(ctx,workflow,operation,local,d,tx,post)
+}
+{{end}}
+
+func stagePlan(ctx context.Context, workflow,operation string,local LocalHandlers,d Decision,tx,post native.Actions) (Decision,EffectPlan,error) {
     if !validIdentity(workflow, operation) {
         return Decision{}, EffectPlan{}, fmt.Errorf("invalid workflow or operation")
     }
-    d := Decide(state,event)
     if !d.Handled { return d,EffectPlan{},nil }
-    if err := dispatchLocal(ctx,local,native.TransactionalActions(state.stateValue,event)); err != nil {
+    if err := dispatchLocal(ctx,local,tx); err != nil {
         return d,EffectPlan{},err
     }
     plan := EffectPlan{Workflow:workflow,Operation:operation}
-    for _, a := range actionSlice(native.ExternalActions(state.stateValue,event)) {
+    for _, a := range actionSlice(post) {
         plan.Actions = append(plan.Actions,a.String())
     }
     return d,plan,nil

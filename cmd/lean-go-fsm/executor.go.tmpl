@@ -61,21 +61,46 @@ type Execution struct {
 // Execute makes a new decision on each attempt. An indeterminate commit
 // requires reconciliation before the application retries or delivers.
 func Execute(ctx context.Context, event Event, run TransactionRunner, external ExternalHandlers) (Execution,error) {
+    return execute(ctx,run,external,func(state State) (Decision,native.Actions,native.Actions) {
+        return Decide(state,event), native.TransactionalActions(state.stateValue,event), native.ExternalActions(state.stateValue,event)
+    })
+}
+
+{{if .Chart}}
+// StartupRunner follows TransactionRunner's retry and commit rules. Pass nil
+// only if the instance is absent in this attempt's transaction. Roll back a
+// restore (Handled == false) without writing or retrying.
+type StartupRunner func(context.Context, func(*State, LocalHandlers) (Decision,error)) (CommitStatus,error)
+
+// ExecuteStart runs initial entries for a new instance. An existing instance
+// retains its exact configuration and emits no actions.
+func ExecuteStart(ctx context.Context, run StartupRunner, external ExternalHandlers) (Execution,error) {
+    return execute(ctx,run,external,startPlan)
+}
+
+func startPlan(saved *State) (Decision,native.Actions,native.Actions) {
+        fresh := saved == nil
+        state := Initial()
+        if !fresh { state = *saved }
+        next, actions := unpack(native.OpenResult(fresh,state.stateValue))
+        return Decision{Handled:fresh, State:next, Actions:actions}, native.TransactionalStartup(fresh), native.ExternalStartup(fresh)
+}
+{{end}}
+
+func execute[S any](ctx context.Context, run func(context.Context, func(S, LocalHandlers) (Decision,error)) (CommitStatus,error),
+    external ExternalHandlers, plan func(S) (Decision,native.Actions,native.Actions)) (Execution,error) {
     if run == nil { return Execution{}, fmt.Errorf("nil transaction runner") }
     var last Execution
     var pending native.Actions
     var localErr error
     var attempted bool
-    status, err := run(ctx, func(state State, local LocalHandlers) (Decision,error) {
+    status, err := run(ctx, func(state S, local LocalHandlers) (Decision,error) {
         attempted = true
-        last.Decision = Decide(state,event)
-        pending = native.ActionsNil()
+        var tx native.Actions
+        last.Decision, tx, pending = plan(state)
         localErr = nil
         if last.Handled {
-            localErr = dispatchLocal(ctx,local,native.TransactionalActions(state.stateValue,event))
-            if localErr == nil {
-                pending = native.ExternalActions(state.stateValue,event)
-            }
+            localErr = dispatchLocal(ctx,local,tx)
         }
         return last.Decision,localErr
     })

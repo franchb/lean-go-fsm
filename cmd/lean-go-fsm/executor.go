@@ -30,17 +30,23 @@ var executorTemplate = template.Must(template.New("executor").Parse(executorSour
 func (c contract) checkExecutor() error {
 	roots, _ := c.operations()
 	required := []string{"handlerFor", "transactionalActions", "externalActions", "releaseActions"}
-	if !slices.ContainsFunc(required, func(name string) bool { return roots[name] }) {
+	startup := []string{"openResult", "transactionalStartup", "externalStartup"}
+	present := func(name string) bool { return roots[name] }
+	if !slices.ContainsFunc(required, present) && !slices.ContainsFunc(startup, present) {
 		return nil
+	}
+	if roots["inState"] || slices.ContainsFunc(startup, present) {
+		required = append(required, "inState", "initialState", "startResult")
+		required = append(required, startup...)
 	}
 	for _, name := range append(required, "enabled") {
 		if !roots[name] {
 			return fmt.Errorf("executor requires the %s root", name)
 		}
 	}
-	for _, name := range []string{"stepInput", "stepTrigger", "inState", "vetoDecision", "bindEffect"} {
+	for _, name := range []string{"stepInput", "stepTrigger", "vetoDecision", "bindEffect"} {
 		if roots[name] {
-			return fmt.Errorf("flat executor does not support %s", name)
+			return fmt.Errorf("executor does not support %s", name)
 		}
 	}
 	return c.checkExecutorClaims()
@@ -63,6 +69,14 @@ func (c contract) checkExecutorClaims() error {
 		{"preserveOperations", "uniqueOperations"},
 	}
 	roots, _ := c.operations()
+	if roots["inState"] {
+		claims = append(claims, [][2]string{
+			{"validChart", "chartStructure"}, {"chartStart", "chartStartup"},
+			{"chartSteps", "chartDispatch"}, {"chartRuns", "chartTraces"},
+			{"splitLifecycle", "lifecyclePlans"}, {"openChart", "startupPlans"},
+			{"dispatchStartup", "startupDispatch"},
+		}...)
+	}
 	if slices.ContainsFunc(c.Claims, func(p proofClaim) bool {
 		return p.Theorem == c.Module+"Proofs.tupleDispatch" || p.Theorem == c.Module+"Proofs.namedRoundtrip"
 	}) {
@@ -87,7 +101,7 @@ type handlerBinding struct {
 
 type executorAPI struct {
 	Package, Native string
-	Outcomes        bool
+	Outcomes, Chart bool
 	Local, External []handlerBinding
 }
 
@@ -100,7 +114,7 @@ type nativeSum struct {
 // different suffixes to action and handler names with the same Go spelling.
 func (api *executorAPI) bind(module string, actions, handlers nativeSum) error {
 	if len(actions.As) != 0 || len(handlers.As) != 0 {
-		return fmt.Errorf("flat executor requires nullary action and handler constructors")
+		return fmt.Errorf("executor requires nullary action and handler constructors")
 	}
 	if len(actions.Constructors) == 0 || len(actions.Constructors) != len(handlers.Constructors) {
 		return fmt.Errorf("expected one handler per action")
@@ -137,7 +151,7 @@ func (api executorAPI) Phases() []dispatchPhase {
 	return []dispatchPhase{{"Local", "transactional", api.Local}, {"External", "afterCommit", api.External}}
 }
 
-func writeExecutor(stage, path, module string, outcomes bool) error {
+func writeExecutor(stage, path, module string, roots map[string]bool) error {
 	var manifest struct {
 		API struct{ Types map[string]nativeSum } `json:"go_api"`
 	}
@@ -148,7 +162,7 @@ func writeExecutor(stage, path, module string, outcomes bool) error {
 	if err := json.Unmarshal(data, &manifest); err != nil {
 		return err
 	}
-	api := executorAPI{Package: machinePackage(module), Native: path + "/internal/native", Outcomes: outcomes}
+	api := executorAPI{Package: machinePackage(module), Native: path + "/internal/native", Outcomes: roots["outcomeFor"], Chart: roots["inState"]}
 	if err := api.bind(module, manifest.API.Types[module+".Action"], manifest.API.Types[module+".EffectHandler"]); err != nil {
 		return err
 	}

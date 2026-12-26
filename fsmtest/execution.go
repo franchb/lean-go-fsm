@@ -160,7 +160,7 @@ type OutcomeExecutionAdapter struct {
 // setup steps. Each case uses a fresh handler. As in ReplayExecutions, bind
 // maps each fixture action to an expected call independently of the handler.
 // A handled business refusal commits. A disabled command rolls back. An error
-// stops replay even if the store committed. Executors do not run startup actions.
+// stops replay even if the store committed. This replay excludes startup actions.
 func ReplayOutcomeExecutions(spec *OutcomeSpec, bind func(id, event, action string) ExecutionStep, newHandler func() OutcomeExecutionAdapter) error {
 	if spec == nil || spec.spec == nil || !spec.spec.outcomes {
 		return fmt.Errorf("fsmtest: expected a parsed outcome spec")
