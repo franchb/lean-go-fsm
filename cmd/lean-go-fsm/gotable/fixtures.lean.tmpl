@@ -12,7 +12,7 @@ def advanceMemory (m : Memory) (e : Event) : Memory :=
   let next := (stepResult s e).state
   (next, [{{range $i,$_ := .Safety}}{{if $i}}, {{end}}remember rule{{$i}} (m.2.1[{{$i}}]?.getD false) s e{{end}}],
    [{{range $i,$p := .ProgressProofs}}{{if $i}}, {{end}}track ({{if .Rule.Bound}}some {{.Rule.Bound}}{{else}}none{{end}}) (m.2.2[{{$i}}]?.getD none)
-     ⟨enabled s e, goal{{$i}} next, {{if .Rule.Trigger}}e == .{{ctor .Rule.Trigger}}{{else}}false{{end}}⟩{{end}}])
+     ⟨enabled s e, goal{{$i}} next, {{if .Rule.Trigger}}triggered (some (.{{ctor .Rule.Trigger}}, {{template "result" .Rule}})) s e{{else}}false{{end}}⟩{{end}}])
 
 structure MonitorCase where
   setup : List Event

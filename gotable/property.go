@@ -8,6 +8,7 @@ import (
 // Property describes an invariant over the entire lifetime of one machine.
 // Use the constructors to bind named Go state, event and action constants.
 type Property struct {
+	Result *string    `json:"result,omitempty"`
 	Kind   string     `json:"kind"`
 	States []string   `json:"states,omitempty"`
 	Action string     `json:"action,omitempty"`
@@ -35,7 +36,7 @@ func expandRules(input []Property) ([]Property, error) {
 			out = append(out, p)
 			continue
 		}
-		if p.Reset == "" || len(p.Rules) == 0 || len(p.States) != 0 || p.Event != "" || p.Action != "" || p.Prior != "" || p.Revoke != "" {
+		if p.Result != nil || p.Reset == "" || len(p.Rules) == 0 || len(p.States) != 0 || p.Event != "" || p.Action != "" || p.Prior != "" || p.Revoke != "" {
 			return nil, fmt.Errorf("invalid cycle declaration")
 		}
 		for _, rule := range p.Rules {
@@ -91,6 +92,9 @@ type Certificate struct {
 }
 
 func (t Table[S, E, A]) validateRule(p Property) error {
+	if err := t.validateResultRule(p); err != nil {
+		return err
+	}
 	switch p.Kind {
 	case "closed-set", "absorbing", "refused":
 		return t.validateControl(p)
@@ -107,6 +111,10 @@ func (t Table[S, E, A]) validateRule(p Property) error {
 	if p.Kind != "consumes" && p.Revoke != "" {
 		return fmt.Errorf("unexpected revoke event %q", p.Revoke)
 	}
+	return t.validateOperands(p)
+}
+
+func (t Table[S, E, A]) validateOperands(p Property) error {
 	switch p.Kind {
 	case "consumes":
 		if p.Revoke == p.Event || !slices.Contains(t.Events, E(p.Revoke)) {
@@ -225,7 +233,7 @@ func (t Table[S, E, A]) checkRule(m *Machine[S, E, A], p Property) (Certificate,
 		for _, event := range t.Events {
 			next, actions, handled := m.Step(S(v.State), event)
 			edge := Transition{v.State, string(event), string(next), names(actions)}
-			marked, ok := advanceStep(p, v.Seen, edge, handled)
+			marked, ok := advanceStep(p, v.Seen, edge, handled, m.outcomes[key[S, E]{S(v.State), event}])
 			if !ok {
 				return Certificate{}, failure(p, names(startup), visits, parents, i, edge)
 			}
@@ -238,4 +246,16 @@ func (t Table[S, E, A]) checkRule(m *Machine[S, E, A], p Property) (Certificate,
 		}
 	}
 	return Certificate{p, visits}, nil
+}
+
+func (t Table[S, E, A]) validateResultRule(p Property) error {
+	if p.Result != nil {
+		if p.Kind != "consumes" && p.Kind != "requires-before" && p.Kind != "never-after" {
+			return fmt.Errorf("unexpected result qualifier on %q", p.Kind)
+		}
+		if err := t.validateOutcome(p.Event, *p.Result); err != nil {
+			return err
+		}
+	}
+	return nil
 }

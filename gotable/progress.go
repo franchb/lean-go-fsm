@@ -10,6 +10,7 @@ import (
 // ProgressRule requires every maximal sequence of handled events from
 // startup (or each accepted trigger) to reach at least one goal. A nil bound means eventual response.
 type ProgressRule struct {
+	Result  *string  `json:"result,omitempty"`
 	Trigger *string  `json:"trigger,omitempty"`
 	Goals   []string `json:"goals"`
 	Bound   *uint    `json:"bound,omitempty"`
@@ -20,6 +21,7 @@ type ProgressRule struct {
 func After[E ~string](event E, requirement ProgressRule) ProgressRule {
 	trigger := string(event)
 	requirement.Trigger = &trigger
+	requirement.Result = nil
 	return requirement
 }
 
@@ -90,6 +92,9 @@ func (m *Machine[S, E, A]) withPrefix(es []string, bad *path) {
 
 func (t Table[S, E, A]) progressStarts(p ProgressRule, m *Machine[S, E, A], coverage CoverageReport, next successors, goals map[string]bool) (ProgressCertificate, []string, error) {
 	c := ProgressCertificate{Rule: p}
+	if err := t.validateTrigger(p); err != nil {
+		return c, nil, err
+	}
 	if p.Trigger == nil {
 		start := string(t.Initial)
 		if bad := progressFailure(p, start, len(t.States), next, goals); bad != nil {
@@ -98,16 +103,14 @@ func (t Table[S, E, A]) progressStarts(p ProgressRule, m *Machine[S, E, A], cove
 		return c, []string{start}, nil
 	}
 	trigger := *p.Trigger
-	if !slices.Contains(t.Events, E(trigger)) {
-		return c, nil, fmt.Errorf("unknown trigger %q", trigger)
-	}
 	var starts []string
 	for _, s := range coverage.States {
 		if !s.Reachable {
 			continue
 		}
 		c.Sources = append(c.Sources, s.Name)
-		dst, _, ok := m.Step(S(s.Name), E(trigger))
+		decision := m.Decide(S(s.Name), E(trigger))
+		dst, ok := decision.State, decision.Handled && p.accepts(trigger, decision.Result)
 		if !ok || slices.Contains(starts, string(dst)) {
 			continue
 		}
@@ -211,4 +214,27 @@ func (t Table[S, E, A]) progressRule(p ProgressRule, m *Machine[S, E, A], covera
 		result.Ranks = append(result.Ranks, r)
 	}
 	return result, nil
+}
+
+func (t Table[S, E, A]) validateTrigger(p ProgressRule) error {
+	if p.Trigger == nil && p.Result != nil {
+		return fmt.Errorf("result qualifier requires an event")
+	}
+	if p.Trigger == nil {
+		return nil
+	}
+	trigger := *p.Trigger
+	if p.Result != nil {
+		if err := t.validateOutcome(trigger, *p.Result); err != nil {
+			return err
+		}
+	}
+	if !slices.Contains(t.Events, E(trigger)) {
+		return fmt.Errorf("unknown trigger %q", trigger)
+	}
+	return nil
+}
+
+func (p ProgressRule) accepts(event, result string) bool {
+	return p.Trigger != nil && *p.Trigger == event && (p.Result == nil || *p.Result == result)
 }

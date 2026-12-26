@@ -12,6 +12,9 @@ import (
 func main() {
 	spec := reservation.Table()
 	if len(os.Args) > 1 {
+		if os.Args[1] == "fulfill" {
+			spec = reservation.Fulfillment
+		}
 		if os.Args[1] == "old" {
 			spec = reservation.Original
 		}
@@ -19,6 +22,9 @@ func main() {
 			log.Fatal(err)
 		}
 		return
+	}
+	if err := reservation.Fulfillment.Generate(context.Background(), "fulfillment-model", "fulfillment"); err != nil {
+		log.Fatal(err)
 	}
 	effective, err := spec.GenerateUpgrade(context.Background(), reservation.Original, "model", "machine")
 	if err != nil {

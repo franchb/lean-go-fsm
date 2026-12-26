@@ -106,7 +106,7 @@ func (m *Monitor) ObserveDecision(d ObservedDecision) error {
 	flags := slices.Clone(m.saved.Flags)
 	edge := Transition{m.saved.State, o.Event, o.State, o.Actions}
 	for i, c := range m.certificates {
-		flag, ok := advanceStep(c.Rule, flags[i], edge, o.Handled)
+		flag, ok := advanceStep(c.Rule, flags[i], edge, o.Handled, d.Result)
 		if !ok {
 			return fmt.Errorf("%w: rule %d %s for %s on %q", ErrProperty, i, c.Rule.Kind, c.Rule.subject(), o.Event)
 		}

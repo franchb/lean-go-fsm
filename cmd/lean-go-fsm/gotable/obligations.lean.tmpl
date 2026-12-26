@@ -20,12 +20,17 @@ def track (bound : Option Nat) (current : Budget) (o : RequestStep) : Budget :=
   | some n => some (charge n)
   | none => if o.triggered then some bound else none
 
-def progressSteps (trigger : Option Event) (goal : State → Bool) :
+def triggered (trigger : Option (Event × Option String)) (s : State) (e : Event) : Bool :=
+  match trigger with
+  | some (expected,wanted) => expected == e && matchesReply wanted s e
+  | none => false
+
+def progressSteps (trigger : Option (Event × Option String)) (goal : State → Bool) :
     State → List Event → List RequestStep
   | _, [] => []
   | s, e :: es =>
     let next := (stepResult s e).state
-    ⟨enabled s e, goal next, trigger == some e⟩ :: progressSteps trigger goal next es
+    ⟨enabled s e, goal next, triggered trigger s e⟩ :: progressSteps trigger goal next es
 
 /-- The constant-size summary agrees with the oldest pending request at
 every prefix. An accepted goal clears all requests, even on a trigger. -/

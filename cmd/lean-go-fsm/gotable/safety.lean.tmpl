@@ -1,4 +1,5 @@
-{{define "rule"}}⟨{{template "policy" .}}, {{if .Reset}}some .{{ctor .Reset}}{{else}}none{{end}}⟩{{end}}
+{{define "result"}}{{if .Result}}some {{quote .Result}}{{else}}none{{end}}{{end}}
+{{define "rule"}}⟨{{template "policy" .}}, {{if .Reset}}some .{{ctor .Reset}}{{else}}none{{end}}, {{template "result" .}}⟩{{end}}
 {{define "policy"}}
 {{- if eq .Kind "closed-set" "absorbing"}}.closedSet {{template "labels" .States}}
 {{- else if eq .Kind "refused"}}.refused .{{ctor (index .States 0)}} .{{ctor .Event}}
@@ -20,6 +21,7 @@ inductive Policy where
 structure Rule where
   policy : Policy
   reset : Option Event
+  result : Option String
 
 /-- A refused boundary does not start a new cycle. -/
 def prepareFlag (p : Rule) (seen accepted : Bool) (e : Event) : Bool :=
@@ -58,15 +60,15 @@ def markActions (p : Rule) (seen : Bool) (actions : List Action) : Bool :=
 
 def atStart (p : Rule) := markActions p false startResult.actions.toList
 
-def nextFlag (p : Rule) (seen accepted : Bool) (e : Event) (as : List Action) : Bool :=
+def nextFlag (p : Rule) (s : State) (seen accepted : Bool) (e : Event) (as : List Action) : Bool :=
   let seen := prepareFlag p seen accepted e
   match p.policy with
-  | .consumes a grant _ => (accepted && e == grant) || (seen && !as.contains a)
-  | .requiresBefore _ prior | .neverAfter _ prior => seen || (accepted && e == prior)
+  | .consumes a grant _ => (accepted && e == grant && matchesReply p.result s e) || (seen && !as.contains a)
+  | .requiresBefore _ prior | .neverAfter _ prior => seen || (accepted && e == prior && matchesReply p.result s e)
   | _ => markActions p seen as
 
 def remember (p : Rule) (seen : Bool) (s : State) (e : Event) : Bool :=
-  nextFlag p seen (enabled s e) e (stepResult s e).actions.toList
+  nextFlag p s seen (enabled s e) e (stepResult s e).actions.toList
 
 def respects (p : Rule) (s : State) (seen : Bool) : List Event → Prop
   | [] => True

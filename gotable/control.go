@@ -51,7 +51,7 @@ func (t Table[S, E, A]) validateControl(p Property) error {
 
 // Control properties inspect the entire edge, including a refused input.
 // Only accepted events can change the memory of an action rule.
-func advanceStep(p Property, seen bool, edge Transition, handled bool) (bool, bool) {
+func advanceStep(p Property, seen bool, edge Transition, handled bool, result string) (bool, bool) {
 	switch p.Kind {
 	case "refused":
 		return seen, edge.Source != p.States[0] || edge.Event != p.Event || !handled
@@ -60,6 +60,9 @@ func advanceStep(p Property, seen bool, edge Transition, handled bool) (bool, bo
 	}
 	if !handled {
 		return seen, true
+	}
+	if p.Result != nil && *p.Result != result {
+		p.Event = ""
 	}
 	return advance(p, seen, edge.Event, edge.Actions)
 }

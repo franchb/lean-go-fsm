@@ -123,6 +123,12 @@ func (t Table[S, E, A]) coverage(m *Machine[S, E, A]) (CoverageReport, error) {
 		check("action", p.Prior, actions)
 		check("revoke", p.Revoke, events)
 		check("event", p.Event, events)
+		if p.Result != nil && !slices.ContainsFunc(t.Outcomes, func(o Outcome[S, E]) bool {
+			_, ok := states[string(o.Source)]
+			return ok && string(o.Event) == p.Event && o.Result == *p.Result
+		}) {
+			r.Vacuous = append(r.Vacuous, Gap{i, "result", *p.Result})
+		}
 	}
 	return r, nil
 }
