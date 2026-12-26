@@ -2,8 +2,9 @@ package gotable
 
 import (
 	"fmt"
-	"github.com/franchb/lean-go-fsm/deadline"
 	"slices"
+
+	"github.com/franchb/lean-go-fsm/deadline"
 )
 
 // Timer declares one state-owned timeout. Reserve Arm and Cancel in the
@@ -91,4 +92,41 @@ func validMarker(as []string, marker func(string) bool, want string, owner bool)
 		owner = false
 	}
 	return !owner
+}
+
+// Timer markers and timeout inputs belong exclusively to the child.
+// Validate declarations again on import, including all parent routes.
+func (c *CallSpec) validateTimers() error {
+	if err := c.Child.checkTimers(); err != nil {
+		return err
+	}
+	for _, timer := range c.Child.Timers {
+		if c.Exits[timer.Owner] != "" {
+			return fmt.Errorf("terminal leaf cannot own timer %q", timer.Timeout)
+		}
+		conflict := func(actions []string) bool {
+			return slices.Contains(actions, timer.Arm) || slices.Contains(actions, timer.Cancel)
+		}
+		for _, r := range c.Rows {
+			if r.Event == timer.Timeout || conflict(r.Actions) {
+				return fmt.Errorf("parent uses reserved timer %q", timer.Timeout)
+			}
+		}
+		for _, site := range c.Calls {
+			if site.Event == timer.Timeout || conflict(site.Actions) || conflict(site.OwnerEntry) || conflict(site.OwnerExit) {
+				return fmt.Errorf("site uses reserved timer %q", timer.Timeout)
+			}
+			for _, route := range site.Returns {
+				if conflict(route.Actions) {
+					return fmt.Errorf("return emits timer marker")
+				}
+			}
+			for e, route := range site.Fallback {
+				if e == timer.Timeout || conflict(route.Actions) {
+					return fmt.Errorf("fallback uses reserved timer %q", timer.Timeout)
+				}
+			}
+		}
+	}
+	return nil
 }

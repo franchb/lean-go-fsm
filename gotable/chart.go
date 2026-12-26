@@ -89,12 +89,7 @@ func (c Chart[S, E, A]) Generate(ctx context.Context, modelDir, packageDir strin
 func (c Chart[S, E, A]) Flatten() (Table[string, E, A], error) {
 	layout := c.layout()
 	l := &layout
-	for _, d := range c.Timers {
-		if err := l.addTimer(TimerSpec{Owner: string(d.Owner), Target: string(d.Target), Arm: string(d.Arm), Cancel: string(d.Cancel), Timeout: string(d.Timeout), Delay: d.Delay}); err != nil {
-			return Table[string, E, A]{}, err
-		}
-	}
-	if err := l.checkTimers(); err != nil {
+	if err := c.bindTimers(l); err != nil {
 		return Table[string, E, A]{}, err
 	}
 	out := Table[string, E, A]{Name: c.Name, Events: slices.Clone(c.Events), Actions: slices.Clone(c.Actions), Properties: slices.Clone(c.Properties), StrictCoverage: c.StrictCoverage, Hierarchy: l}
@@ -253,4 +248,13 @@ func (g graph) validateHandler(r Handler[string, string, string], events []strin
 		return fmt.Errorf("invalid destination %q", r.Target)
 	}
 	return nil
+}
+
+func (c Chart[S, E, A]) bindTimers(l *Layout) error {
+	for _, d := range c.Timers {
+		if err := l.addTimer(TimerSpec{Owner: string(d.Owner), Target: string(d.Target), Arm: string(d.Arm), Cancel: string(d.Cancel), Timeout: string(d.Timeout), Delay: d.Delay}); err != nil {
+			return err
+		}
+	}
+	return l.checkTimers()
 }
