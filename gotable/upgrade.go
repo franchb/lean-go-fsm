@@ -60,6 +60,16 @@ func compatibleLayout(old, next *Layout) error {
 	return nil
 }
 
+func compatibleDeclaration[S, E, A ~string](old, next Table[S, E, A]) error {
+	if err := compatibleFields(old.Tuples, next.Tuples); err != nil {
+		return err
+	}
+	if old.Calls != nil && len(old.Calls.Child.Timers) > 0 && (next.Calls == nil || !slices.Equal(old.Calls.Child.Timers, next.Calls.Child.Timers)) {
+		return fmt.Errorf("%w: changed child timer bindings", ErrIncompatible)
+	}
+	return compatibleLayout(old.Hierarchy, next.Hierarchy)
+}
+
 func behavior[S, E, A ~string](old, next Table[S, E, A], before, after *Machine[S, E, A]) error {
 	if old.Name != next.Name || old.Initial != next.Initial || !slices.Equal(old.Startup, next.Startup) {
 		return fmt.Errorf("%w: changed machine name, initial state or startup", ErrIncompatible)
@@ -73,10 +83,7 @@ func behavior[S, E, A ~string](old, next Table[S, E, A], before, after *Machine[
 	if err := retained("action", old.Actions, next.Actions); err != nil {
 		return err
 	}
-	if err := compatibleFields(old.Tuples, next.Tuples); err != nil {
-		return err
-	}
-	if err := compatibleLayout(old.Hierarchy, next.Hierarchy); err != nil {
+	if err := compatibleDeclaration(old, next); err != nil {
 		return err
 	}
 	if err := before.compatibleOutcomes(after, old.Outcomes); err != nil {

@@ -1,0 +1,65 @@
+{{define "child-timer-contract"}}
+structure ClockKey where
+  workflow : String
+  site : Site
+  invocation : Nat
+  timer : Event
+  activation : Nat
+  deriving DecidableEq
+
+def owningSite (owner : Node) (s : State) : Option Site :=
+  match decode s with
+  | .inl _ => none
+  | .inr (site,conf) => if (chart.path conf.1).contains owner then some site else none
+
+def deliver (s : State) (owner : Node) (pending : Option (ClockKey × Nat))
+    (key : ClockKey) (now : Nat) : State × List Action × Bool :=
+  match pending with
+  | none => (s,[],false)
+  | some (active,due) =>
+    if active = key ∧ owningSite owner s = some key.site ∧ due ≤ now then
+      let r := stepResult s key.timer
+      (r.state,r.actions.toList,true)
+    else (s,[],false)
+
+/-- The exact active ticket and due time are necessary for delivery.
+A later invocation cannot consume a retired ticket, even at the same site. -/
+def ticketAgreement : Prop :=
+  (∀ s owner key now, deliver s owner none key now = (s,[],false)) ∧
+  (∀ s owner current due key now,
+    let r := deliver s owner (some (current,due)) key now
+    (r.2.2 = true ↔ current = key ∧ owningSite owner s = some key.site ∧ due ≤ now) ∧
+    (r.2.2 = false → r = (s,[],false))) ∧
+  ∀ s owner (current old : ClockKey) due now, old.invocation < current.invocation →
+    deliver s owner (some (current,due)) old now = (s,[],false)
+
+def childBinding (n : Node) (arm cancel : Action) (timeout : Event) : Prop :=
+  ∀ s e,
+    let r := stepResult s e
+    let markers := r.actions.toList.filter fun a => a == arm || a == cancel
+    enabled s timeout = (owningSite n s).isSome ∧
+    (match owningSite n s, owningSite n r.state with
+    | some site, some next => site == next && ((markers == [] && e != timeout) || markers == [cancel,arm])
+    | some _, none => markers == [cancel]
+    | none, some _ => markers == [arm]
+    | none, none => markers == [] || markers == [arm,cancel]) = true
+
+{{range $i,$t := .Calls.Child.Timers}}def ownership{{$i}} : Prop :=
+  childBinding .{{ctor .Owner}} .{{ctor .Arm}} .{{ctor .Cancel}} .{{ctor .Timeout}}
+{{end}}{{end}}
+{{define "child-timer-proofs"}}
+theorem ticketSafety : ticketAgreement := by
+  refine ⟨by intros; rfl, ?_, ?_⟩
+  · intro s owner current due key now
+    by_cases h : current = key ∧ owningSite owner s = some key.site ∧ due ≤ now <;>
+      simp [deliver,h]
+  · intro s owner current old due now earlier
+    have diff : current ≠ old := by
+      rintro rfl
+      exact Nat.lt_irrefl _ earlier
+    simp [deliver,diff]
+
+{{range $i,$t := .Calls.Child.Timers}}theorem childTimer{{$i}} : ownership{{$i}} := by
+  intro s e
+  cases s <;> cases e <;> decide +kernel
+{{end}}{{end}}

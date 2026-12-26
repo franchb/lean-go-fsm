@@ -363,9 +363,17 @@ Lean checks the diagnostic rows against an independent field-by-field search and
 
 [The handshake example](tests/rules/shared.go) declares a `gotable.Subchart[State, Event, Action, Port, Outcome]` with a flat parent, an ordinary child `Chart` and two call sites. Use the child's event and action lists for the entire alphabet. Map entry names to live leaves and terminal leaves to named outcomes. Each `Call` has a distinct site name, one parent command and one return destination per outcome. Optional fallback commands belong to that site. The child gets the first chance to handle an event, including a silent stay.
 
-Call `Flatten()` and generate the resulting table. The stored control includes the site, active leaf and child history. New calls begin with empty history. A return exits the remaining child path, emits owner exit actions and takes the site's continuation in the same dispatch. Use stable site names and preserve the full snapshot. `Limit` bounds active configurations across sites and defaults to 4096. Attach policies to the composed table. This API takes one reusable child without child-local timer bindings.
+Call `Flatten()` and generate the resulting table. The stored control includes the site, active leaf and child history. New calls begin with empty history. A return exits the remaining child path, emits owner exit actions and takes the site's continuation in the same dispatch. Use stable site names and preserve the full snapshot. `Limit` bounds active configurations across sites and defaults to 4096. Attach policies to the composed table. A child may own one-shot timers as described below.
 
 Lean checks the flat rows against inlining and relates every action trace to the [named-port interpreter](docs/statecharts.md#reuse-a-child-through-named-ports). [The external Go test](tests/rules/shared_test.go) restores the same child leaf at two sites, checks their distinct returns and exercises cancellation.
+
+### Time a reusable child invocation
+
+Declare timers in `Subchart.Child.Timers` using the child alphabet. Each timer owns its arm and cancel markers and timeout event. Parent actions and fallback commands cannot reuse them. The [timed handshake](tests/rules/timed.go) binds a five-tick deadline to a child with two callers.
+
+Pass the flattened table's `Write` document and a fresh workflow identifier to `gotable.StartTimedCalls`. Use `Dispatch(event, now)` for ordinary commands and `Pending(timeoutEvent)` to obtain the full ticket and absolute due tick. Only `Deliver(ticket, now)` routes timeouts. The same dispatch can reach an exit and return to the original caller. Commit `Checkpoint()` and application state together before scheduling work, and resume with `RestoreTimedCalls(doc, instance, raw)`. Preserve the latest trusted snapshot and serialize access.
+
+Each ticket binds the declaration, instance, call site, invocation, timer and activation. New invocations advance a counter that cannot wrap. The generated Lean contract checks ticket matching, retirement across later invocations, marker placement and routing. The [Go test](tests/rules/timed_test.go) compares the runtime with generated dispatch, including stale, early and duplicate deliveries across restore. The application supplies a consistent clock and scheduler.
 
 ### Attach a one-shot deadline to a Go chart
 
