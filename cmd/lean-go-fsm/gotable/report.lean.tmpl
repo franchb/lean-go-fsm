@@ -1,0 +1,40 @@
+{{define "report-contract"}}
+abbrev Explanation := List Node × List (Nat × List String) × Nat × String
+
+def recorded : State → Event → Explanation
+{{- range .GuardReports}}
+  | .{{ctor .State}}, .{{ctor .Event}} =>
+    ({{template "labels" .Visited}}, [{{range $i,$check:=.Checks}}{{if $i}},{{end}}({{.Rule}},{{template "field-list" .Failed}}){{end}}], {{.Selected}}, {{quote .Disposition}}){{end}}
+
+def failures : List String → List Comparison → List Nat → List Nat → List String
+  | f :: fs, op :: ops, x :: xs, y :: ys =>
+    let rest := failures fs ops xs ys
+    if matchesValue y x op then rest else f :: rest
+  | _, _, _, _ => []
+
+def reportFrom (xs : List Nat) (e : Event) : List Node → Explanation
+  | [] => ([],[],0,"unmatched")
+  | n :: ns =>
+    let rows := candidates.zipIdx.filter fun p =>
+      p.1.owner == n && p.1.kind == (payload e).1
+    let log := rows.map fun p => (p.2+1,failures {{template "field-list" .Hierarchy.Guards.Fields}} p.1.tests xs (payload e).2)
+    match rows.find? (fun p => matchesFields p.1.tests xs (payload e).2) with
+    | some (r,i) => ([n],log,i+1,if r.move.isSome then "handled" else "refused")
+    | none =>
+      let (path,other,index,kind) := reportFrom xs e ns
+      (n :: path,log ++ other,index,kind)
+
+/-- Every failed comparison and the exact visited prefix agree with
+leaf-first lookup. Discarding the report preserves the whole decision. -/
+def reportAgreement : Prop := ∀ s e,
+  recorded s e = reportFrom (saved s) e (chart.path (config s).1).reverse ∧
+  (full (stepResult s e).state, (recorded s e).2.2.2 == "handled", (stepResult s e).actions.toList)
+    = guarded (full s) e
+
+{{end}}
+{{define "report-proofs"}}
+theorem explainGuards : reportAgreement := by
+  intro s e
+  cases s <;> cases e <;> decide +kernel
+
+{{end}}
