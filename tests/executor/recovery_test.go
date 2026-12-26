@@ -39,10 +39,10 @@ func TestCrashWorker(t *testing.T) {
 	t.Fatalf("worker returned a reply before interruption: %+v, %v", out, err)
 }
 
-func crash(ctx context.Context, path, id string, p fsmtest.RecoveryPoint) (fsmtest.Interruption, error) {
+func crashWorker(ctx context.Context, path, id string, p fsmtest.RecoveryPoint, worker string) (fsmtest.Interruption, error) {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestCrashWorker$")
+	cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^"+worker+"$")
 	cmd.Env = append(os.Environ(), "EXECUTOR_CRASH_DB="+path, "EXECUTOR_CRASH_ID="+id, "EXECUTOR_CRASH_POINT="+string(p))
 	raw, err := cmd.CombinedOutput()
 	var stop fsmtest.Interruption
@@ -84,7 +84,7 @@ func recoverCancel(t *testing.T) fsmtest.RecoveryAdapter {
 			if err := db.Close(); err != nil {
 				return fsmtest.Interruption{}, err
 			}
-			return crash(t.Context(), path, id, p)
+			return crashWorker(t.Context(), path, id, p, "TestCrashWorker")
 		},
 		Restart: func() error { db = openStore(t, path); return db.Ping() },
 		Retry: func(id, event string) (fsmtest.ClientOutcome, error) {

@@ -18,7 +18,10 @@ import (
 //go:embed executor.go.tmpl
 var executorSource string
 
-var executorTemplate = template.Must(template.New("executor").Parse(executorSource))
+//go:embed durable.go.tmpl
+var durableSource string
+
+var executorTemplate = template.Must(template.New("executor").Parse(executorSource + durableSource))
 
 // A partial extraction must never silently drop a phase or fall back to Step.
 func (c contract) checkExecutor() error {
@@ -45,6 +48,9 @@ func (c contract) checkExecutorClaims() error {
 		{"bindHandlers", "handlerAgreement"}, {"splitPlans", "executionPlans"},
 		{"releaseOnCommit", "commitGate"}, {"dispatchInOrder", "orderedDispatch"},
 		{"discardRolledBack", "retryIsolation"},
+		{"stageOnCommit", "durableStaging"},
+		{"acknowledgeHead", "exactAcknowledgement"},
+		{"preservePending", "orderedRecovery"},
 	} {
 		if !slices.ContainsFunc(c.Claims, func(pair proofClaim) bool {
 			return pair.Theorem == c.Module+"Proofs."+claim[0] && pair.Expected == c.Module+"Contract."+claim[1]

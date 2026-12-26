@@ -1,0 +1,83 @@
+{{define "durable-contract"}}
+structure DeliveryKey where
+  workflow : String
+  operation : String
+  ordinal : Nat
+  deriving DecidableEq
+
+structure Occurrence where
+  key : DeliveryKey
+  effect : Action
+
+/-- Only committed work becomes visible. Number the external phase alone,
+so repeated actions have separate identities and a retry can reuse each key. -/
+def staged (workflow operation : String) (e : Event) (a : Attempt) : List Occurrence :=
+  let tx := invoke ((transactionalActions a.state e).toList.map handlerFor) a.localOK
+  let confirmed := enabled a.state e && tx.succeeded && decide (a.commit = .confirmed)
+  let work := releaseActions confirmed (externalActions a.state e)
+  work.toList.mapIdx fun i effect => ⟨⟨workflow, operation, i⟩, effect⟩
+
+def durableStaging : Prop := ∀ workflow operation e a,
+  let pending := staged workflow operation e a
+  let tx := (executeAttempt e a).1
+  if enabled a.state e = true ∧ tx.succeeded = true ∧ a.commit = .confirmed then
+    (pending.map Occurrence.key).Nodup ∧
+    ∀ i : Nat, pending[i]? = (externalActions a.state e).toList[i]?.map
+      (fun effect => ⟨⟨workflow, operation, i⟩, effect⟩)
+  else pending = []
+
+def acknowledge (pending : List Occurrence) (key : DeliveryKey) : List Occurrence :=
+  match pending with
+  | [] => []
+  | item :: rest => if key = item.key then rest else item :: rest
+
+/-- A stale, future or unrelated key cannot advance delivery. -/
+def exactAcknowledgement : Prop :=
+  (∀ key, acknowledge [] key = []) ∧
+  ∀ (item : Occurrence) rest,
+    acknowledge (item :: rest) item.key = rest ∧
+    ∀ key, key ≠ item.key → acknowledge (item :: rest) key = item :: rest
+
+/-- Across arbitrary acknowledgements the remaining work is a suffix of
+the original queue, including its original keys and action multiplicities. -/
+def orderedRecovery : Prop := ∀ (pending : List Occurrence) (acks : List DeliveryKey),
+  List.IsSuffix (acks.foldl acknowledge pending) pending
+
+{{end}}
+{{define "durable-proofs"}}
+theorem stageOnCommit : durableStaging := by
+  intro workflow operation e a
+  have gate : ∀ b w, releaseActions b w = if b then w else .nil := releaseOnCommit
+  simp only [staged, executeAttempt, gate, Bool.and_eq_true, decide_eq_true_eq, and_assoc]
+  split
+  · refine ⟨List.nodup_iff_eq_of_getElem_eq.mpr ?_, ?_⟩
+    · intro i j hi hj equal
+      simp only [List.getElem_map, List.getElem_mapIdx] at equal
+      exact congrArg DeliveryKey.ordinal equal
+    · intro i
+      rw [List.getElem?_mapIdx]
+  · rfl
+
+theorem acknowledgeHead : exactAcknowledgement := by
+  refine ⟨fun _ => rfl, ?_⟩
+  intro item rest
+  refine ⟨by simp [acknowledge], ?_⟩
+  intro key mismatch
+  simp [acknowledge, mismatch]
+
+theorem preservePending : orderedRecovery := by
+  intro pending acks
+  induction acks generalizing pending with
+  | nil => exact List.suffix_refl pending
+  | cons key rest ih =>
+    refine List.IsSuffix.trans (ih (acknowledge pending key)) ?_
+    cases pending with
+    | nil => exact List.suffix_refl []
+    | cons item tail =>
+      by_cases h : key = item.key
+      · rw [h, (acknowledgeHead.2 item tail).1]
+        exact List.suffix_cons item tail
+      · rw [(acknowledgeHead.2 item tail).2 key h]
+        exact List.suffix_refl _
+
+{{end}}

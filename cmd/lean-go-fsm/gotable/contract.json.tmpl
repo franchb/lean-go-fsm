@@ -9,7 +9,10 @@
     {"theorem":"{{.Module}}Proofs.splitPlans","expected":"{{.Module}}Contract.executionPlans"},
     {"theorem":"{{.Module}}Proofs.releaseOnCommit","expected":"{{.Module}}Contract.commitGate"},
     {"theorem":"{{.Module}}Proofs.dispatchInOrder","expected":"{{.Module}}Contract.orderedDispatch"},
-    {"theorem":"{{.Module}}Proofs.discardRolledBack","expected":"{{.Module}}Contract.retryIsolation"},{{end}}
+    {"theorem":"{{.Module}}Proofs.discardRolledBack","expected":"{{.Module}}Contract.retryIsolation"},
+    {"theorem":"{{.Module}}Proofs.stageOnCommit","expected":"{{.Module}}Contract.durableStaging"},
+    {"theorem":"{{.Module}}Proofs.acknowledgeHead","expected":"{{.Module}}Contract.exactAcknowledgement"},
+    {"theorem":"{{.Module}}Proofs.preservePending","expected":"{{.Module}}Contract.orderedRecovery"},{{end}}
     {"theorem": "{{.Module}}Proofs.uniqueKeys", "expected": "{{.Module}}Contract.deterministic"},
     {"theorem": "{{.Module}}Proofs.initialActions", "expected": "{{.Module}}Contract.startup"}{{if .Outcomes}},
     {"theorem":"{{.Module}}Proofs.outcomePairs","expected":"{{.Module}}Contract.outcomeAgreement"},
