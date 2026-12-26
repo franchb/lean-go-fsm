@@ -67,7 +67,10 @@ func compatibleDeclaration[S, E, A ~string](old, next Table[S, E, A]) error {
 	if old.Calls != nil && len(old.Calls.Child.Timers) > 0 && (next.Calls == nil || !slices.Equal(old.Calls.Child.Timers, next.Calls.Child.Timers)) {
 		return fmt.Errorf("%w: changed child timer bindings", ErrIncompatible)
 	}
-	return compatibleLayout(old.Hierarchy, next.Hierarchy)
+	if err := compatibleLayout(old.Hierarchy, next.Hierarchy); err != nil {
+		return err
+	}
+	return old.Executor.compatible(next.Executor)
 }
 
 func behavior[S, E, A ~string](old, next Table[S, E, A], before, after *Machine[S, E, A]) error {

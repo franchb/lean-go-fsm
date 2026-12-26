@@ -3,8 +3,13 @@
   "source_dir": "source",
   "proof_dir": "proof",
   "module": "{{.Module}}",
-  "roots": ["{{.Module}}.initialState", "{{.Module}}.startResult", "{{.Module}}.enabled", "{{.Module}}.enabledEvents", "{{.Module}}.stepResult"{{if .Outcomes}}, "{{.Module}}.outcomeFor", "{{.Module}}.outcomeBytes"{{end}}{{if .Hierarchy}}, "{{.Module}}.inState"{{end}}],
-  "claims": [
+  "roots": ["{{.Module}}.initialState", "{{.Module}}.startResult", "{{.Module}}.enabled", "{{.Module}}.enabledEvents", "{{.Module}}.stepResult"{{if .Executor}}, "{{.Module}}.handlerFor", "{{.Module}}.transactionalActions", "{{.Module}}.externalActions", "{{.Module}}.releaseActions"{{end}}{{if .Outcomes}}, "{{.Module}}.outcomeFor", "{{.Module}}.outcomeBytes"{{end}}{{if .Hierarchy}}, "{{.Module}}.inState"{{end}}],
+  "claims": [{{if .Executor}}
+    {"theorem":"{{.Module}}Proofs.bindHandlers","expected":"{{.Module}}Contract.handlerAgreement"},
+    {"theorem":"{{.Module}}Proofs.splitPlans","expected":"{{.Module}}Contract.executionPlans"},
+    {"theorem":"{{.Module}}Proofs.releaseOnCommit","expected":"{{.Module}}Contract.commitGate"},
+    {"theorem":"{{.Module}}Proofs.dispatchInOrder","expected":"{{.Module}}Contract.orderedDispatch"},
+    {"theorem":"{{.Module}}Proofs.discardRolledBack","expected":"{{.Module}}Contract.retryIsolation"},{{end}}
     {"theorem": "{{.Module}}Proofs.uniqueKeys", "expected": "{{.Module}}Contract.deterministic"},
     {"theorem": "{{.Module}}Proofs.initialActions", "expected": "{{.Module}}Contract.startup"}{{if .Outcomes}},
     {"theorem":"{{.Module}}Proofs.outcomePairs","expected":"{{.Module}}Contract.outcomeAgreement"},

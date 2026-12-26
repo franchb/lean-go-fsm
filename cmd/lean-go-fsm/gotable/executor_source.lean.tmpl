@@ -1,0 +1,36 @@
+{{define "effect-handler"}}{{if eq .Phase "transactional"}}Local{{else}}External{{end}}{{ctor .Action}}{{end}}
+{{define "effect-list"}}{{range .}}(.cons .{{ctor .}} {{end}}.nil{{range .}}){{end}}{{end}}
+{{define "effect-plan"}}
+set_option backward.match.sparseCases false in
+def {{.Name}} (s : State) (e : Event) : Actions :=
+  match s, e with
+{{- range .Rows}}
+  | .{{ctor .Source}}, .{{ctor .Event}} => {{template "effect-list" .Actions}}
+{{- end}}
+{{- if .Default}}
+  | _, _ => .nil
+{{- end}}
+{{end}}
+{{define "executor-source"}}
+namespace {{.Module}}
+
+inductive EffectHandler where
+{{- range .Executor.Phases}}
+  | {{template "effect-handler" .}}
+{{- else}}
+  | NoAction
+{{- end}}
+  deriving DecidableEq, Repr
+
+def handlerFor : Action → EffectHandler
+{{- range .Executor.Phases}}
+  | .{{ctor .Action}} => .{{template "effect-handler" .}}
+{{- else}}
+  | .NoAction => .NoAction
+{{- end}}
+{{range .EffectPlans}}{{template "effect-plan" .}}{{end}}
+def releaseActions (confirmed : Bool) (pending : Actions) : Actions :=
+  if confirmed then pending else .nil
+
+end {{.Module}}
+{{- end}}

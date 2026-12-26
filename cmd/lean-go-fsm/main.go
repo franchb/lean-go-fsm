@@ -83,7 +83,10 @@ func runCommand(args []string) error {
 	return err
 }
 
+type proofClaim struct{ Theorem, Expected string }
+
 type contract struct {
+	Claims []proofClaim
 	Module string
 	Roots  []string
 	Source string `json:"source_dir"`
@@ -109,6 +112,9 @@ func stageProject(machine, work string) (contract, error) {
 			expected := filepath.Join(source, strings.ReplaceAll(c.Module, ".", "/")+".lean")
 			if machine != expected || !slices.Contains(c.Roots, c.Module+".stepResult") {
 				return c, fmt.Errorf("contract must select the given machine module and include its stepResult root")
+			}
+			if err := c.checkExecutor(); err != nil {
+				return c, err
 			}
 			if slices.Contains(c.Roots, c.Module+".outcomeFor") && (!slices.Contains(c.Roots, c.Module+".enabled") || !slices.Contains(c.Roots, c.Module+".outcomeBytes")) {
 				return c, fmt.Errorf("outcomeFor requires enabled and outcomeBytes roots")

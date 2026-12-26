@@ -1,0 +1,84 @@
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/franchb/lean-go-fsm/gotable"
+)
+
+func TestExecutorRequiresCompleteContract(t *testing.T) {
+	var model checkedTable
+	model.Name = "Sample"
+	var b bytes.Buffer
+	render := func() contract {
+		t.Helper()
+		b.Reset()
+		if err := goTableTemplates.ExecuteTemplate(&b, "contract.json.tmpl", model); err != nil {
+			t.Fatal(err)
+		}
+		var c contract
+		if err := json.Unmarshal(b.Bytes(), &c); err != nil {
+			t.Fatal(err)
+		}
+		return c
+	}
+	legacy := render()
+	if err := legacy.checkExecutor(); err != nil || slices.Contains(legacy.Roots, "GoSample.handlerFor") {
+		t.Fatal(err, legacy)
+	}
+	model.Executor = &gotable.Executor[string]{}
+	c := render()
+	if err := c.checkExecutor(); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"transactionalActions", "externalActions", "handlerFor", "releaseActions", "enabled"} {
+		bad := c
+		bad.Roots = slices.DeleteFunc(slices.Clone(c.Roots), func(s string) bool { return s == "GoSample."+name })
+		if err := bad.checkExecutor(); err == nil || !strings.Contains(err.Error(), name) {
+			t.Fatal(name, err)
+		}
+	}
+	for i, pair := range c.Claims {
+		if slices.Contains(legacy.Claims, pair) {
+			continue
+		}
+		bad := c
+		bad.Claims = slices.Delete(slices.Clone(c.Claims), i, i+1)
+		if err := bad.checkExecutor(); err == nil {
+			t.Fatal(pair)
+		}
+	}
+	c.Roots = append(c.Roots, "GoSample.stepInput")
+	if err := c.checkExecutor(); err == nil || !strings.Contains(err.Error(), "stepInput") {
+		t.Fatal(err)
+	}
+}
+
+func TestExecutorBindings(t *testing.T) {
+	actions := nativeSum{Constructors: map[string]string{"M.Action.PostID": "ActionPostID", "M.Action.PostId": "ActionPostID2"}}
+	handlers := nativeSum{Constructors: map[string]string{"M.EffectHandler.LocalPostID": "EffectHandlerLocalPostID", "M.EffectHandler.ExternalPostId": "EffectHandlerExternalPostID"}}
+	var api executorAPI
+	if err := api.bind("M", actions, handlers); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(api.Local, []handlerBinding{{"PostID", "EffectHandlerLocalPostID"}}) ||
+		!slices.Equal(api.External, []handlerBinding{{"PostID2", "EffectHandlerExternalPostID"}}) {
+		t.Fatal(api)
+	}
+	handlers.Constructors["M.EffectHandler.ExternalPostID"] = "EffectHandlerExternalPostID2"
+	if err := api.bind("M", actions, handlers); err == nil {
+		t.Fatal("accepted extra handler")
+	}
+	delete(handlers.Constructors, "M.EffectHandler.ExternalPostId")
+	if err := api.bind("M", actions, handlers); err == nil {
+		t.Fatal("accepted missing or repeated handler")
+	}
+	actions.As = map[string]string{"M.Action.PostId": "AsPostID2"}
+	if err := api.bind("M", actions, handlers); err == nil || !strings.Contains(err.Error(), "nullary") {
+		t.Fatal(err)
+	}
+}

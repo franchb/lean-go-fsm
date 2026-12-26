@@ -64,6 +64,8 @@ See the [complete kiosk project](tests/gotable/kiosk.go), [generator](tests/gota
 
 Add [business outcomes](docs/business-outcomes.md) to distinguish a handled refusal such as `SoldOut` from a disabled command. `Decide` returns the reply alongside the state and ordered actions.
 
+Use the [typed effect executor](docs/executor.md) to run local handlers in your transaction and contact providers after a confirmed commit. The [SQLite consumer](tests/executor) tests retries, miswired handlers and recovery after process exit.
+
 ### Check business rules declared in Go
 Use [control properties](docs/control-properties.md) to check closed sets, absorbing states and explicit refusals on reachable states.
 
