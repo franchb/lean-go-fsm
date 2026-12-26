@@ -18,7 +18,7 @@ func MigrateMonitor(previous, effective string, checkpoint []byte) (*Monitor, er
 	if err != nil {
 		return nil, err
 	}
-	flags, err := migrationFlags(previous, effective, old.saved.Flags)
+	flags, err := migrationFlags(previous, effective, old.saved.State, old.saved.Flags)
 	if err != nil {
 		return nil, err
 	}
@@ -31,7 +31,7 @@ func MigrateMonitor(previous, effective string, checkpoint []byte) (*Monitor, er
 	return next, nil
 }
 
-func migrationFlags(previous, effective string, flags []bool) ([]bool, error) {
+func migrationFlags(previous, effective, state string, flags []bool) ([]bool, error) {
 	before, err := Read(strings.NewReader(previous))
 	if err != nil {
 		return nil, err
@@ -45,6 +45,16 @@ func migrationFlags(previous, effective string, flags []bool) ([]bool, error) {
 	}
 	if before.StrictCoverage && !after.StrictCoverage || !reflect.DeepEqual(before.Progress, after.Progress) {
 		return nil, ErrReplayRequired
+	}
+	if after.InferenceLimit > 0 && len(after.Properties) > len(before.Properties) {
+		inferred, err := InferMemory(before, after)
+		if err != nil {
+			return nil, err
+		}
+		if flags == nil {
+			return nil, nil
+		}
+		return inferred.resolve(state, flags)
 	}
 	return mapFlags(before.Properties, after.Properties, flags)
 }

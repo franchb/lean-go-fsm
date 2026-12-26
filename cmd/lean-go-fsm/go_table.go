@@ -21,6 +21,7 @@ type checkedTable struct {
 	Safety         []gotable.Certificate
 	ProgressProofs []gotable.ProgressCertificate
 	Coverage       *gotable.CoverageReport
+	Inference      *gotable.Inference
 	Fixtures       *gotable.MonitorSuite
 	Failure        *gotable.Violation
 }
@@ -95,6 +96,21 @@ func publishTable(t gotable.Table[string, string, string], dest string, witness 
 		return err
 	}
 	model := checkedTable{Table: t, Previous: old, Safety: certs, ProgressProofs: progress}
+	if err := model.addCertificates(); err != nil {
+		return err
+	}
+	return writeImport(dest, t.Module(), goTableTemplates, model)
+}
+
+func (model *checkedTable) addCertificates() error {
+	t, old := model.Table, model.Previous
+	var err error
+	if old != nil && t.InferenceLimit > 0 && len(t.Properties) > len(old.Properties) {
+		model.Inference, err = gotable.InferMemory(*old, t)
+		if err != nil {
+			return err
+		}
+	}
 	if t.FixtureLimit != 0 {
 		suite, err := t.MonitorFixtures()
 		if err != nil {
@@ -109,7 +125,7 @@ func publishTable(t gotable.Table[string, string, string], dest string, witness 
 		}
 		model.Coverage = &report
 	}
-	return writeImport(dest, t.Module(), goTableTemplates, model)
+	return nil
 }
 
 func readDeclaration(path string) (gotable.Table[string, string, string], error) {

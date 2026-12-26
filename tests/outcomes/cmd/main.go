@@ -3,15 +3,28 @@ package main
 import (
 	"bytes"
 	"context"
+	"io"
 	"log"
 	"os"
 
 	"example.org/reservation"
 )
 
+func save(path string, write func(io.Writer) error) {
+	var output bytes.Buffer
+	if err := write(&output); err != nil {
+		log.Fatal(err)
+	}
+	if err := os.WriteFile(path, output.Bytes(), 0644); err != nil {
+		log.Fatal(err)
+	}
+}
 func main() {
 	spec := reservation.Table()
 	if len(os.Args) > 1 {
+		if os.Args[1] == "extended" {
+			spec = reservation.Extended()
+		}
 		if os.Args[1] == "fulfill" {
 			spec = reservation.Fulfillment
 		}
@@ -23,6 +36,9 @@ func main() {
 		}
 		return
 	}
+	if _, err := reservation.Extended().GenerateUpgrade(context.Background(), reservation.Original, "extended-model", "extended"); err != nil {
+		log.Fatal(err)
+	}
 	if err := reservation.Fulfillment.Generate(context.Background(), "fulfillment-model", "fulfillment"); err != nil {
 		log.Fatal(err)
 	}
@@ -30,20 +46,8 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	var doc bytes.Buffer
-	if err = effective.Write(&doc); err != nil {
-		log.Fatal(err)
-	}
-	if err = os.WriteFile("effective.json", doc.Bytes(), 0644); err != nil {
-		log.Fatal(err)
-	}
-	var suite bytes.Buffer
-	if err = effective.WriteMonitorFixtures(&suite); err != nil {
-		log.Fatal(err)
-	}
-	if err = os.WriteFile("monitor.json", suite.Bytes(), 0644); err != nil {
-		log.Fatal(err)
-	}
+	save("effective.json", effective.Write)
+	save("monitor.json", effective.WriteMonitorFixtures)
 	if len(effective.Outcomes) != len(spec.Rows) {
 		log.Fatal("upgrade dropped outcomes")
 	}
