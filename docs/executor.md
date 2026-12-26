@@ -107,6 +107,35 @@ The application owns record integrity, transaction isolation and worker
 coordination. Regenerate pre-release executor contracts with `import-go`
 to include the additional claims.
 
+## Reconcile a lost commit response
+
+`StageCommand` adds a receipt lookup to the same transaction. Use a unique
+key on (workflow, operation) and serialize the lookup and insert. Supply a
+stable byte encoding of every application argument in `CommandRequest.Input`.
+The event is checked separately. Keep the same ID and input on retry.
+
+```go
+proposal, err := machine.StageCommand(ctx, request, evidence, state, revision+1, local)
+```
+
+* With a committed `CommandEvidence.Recorded`, a match returns a copy of
+  the original receipt and no plan, even if the workflow has moved on.
+  A different event or input returns `ErrCommandConflict`.
+* Set `CanStage` only when the authoritative store grants exclusive permission
+  to insert and no previous attempt can still commit. Persist a new receipt,
+  plan, state and positive revision atomically. A disabled command has neither
+  receipt nor plan. Roll back on refusal or error.
+* Otherwise pass zero evidence. `ErrUnresolved` leaves handlers untouched.
+  An absent row on a replica or a timeout cannot authorize a second write.
+
+A receipt records the original event, source, target, business result and
+ordered actions. The final `ExternalCount` entries reference the plan by
+ordinal. Keep the receipt immutable as the delivery cursor advances. Never
+publish the tentative reply on a lost commit response. Reconcile from the
+authoritative log. The [SQLite example](../tests/executor/receipt_test.go)
+uses a finished transaction and a fresh immediate write lock to establish
+absence. It races two reconcilers after both commit and rollback.
+
 ## Observe actual calls
 
 Run `bash tests/executor/verify.sh` from the repository root. The standalone
@@ -143,6 +172,11 @@ acknowledgment advances only the current key. After any list of
 acknowledgments, pending work is a suffix of the original keyed list.
 The [bulk recovery test](../tests/executor/durable_test.go) exercises process
 exit after commit, after provider success and after saving the first cursor.
+
+For each serialized operation slot the model checks receipt agreement
+with the declared transition and external suffix. Once written, a decision
+survives arbitrary retries. Replay and conflict produce no new plan, and
+unresolved evidence authorizes no write.
 
 These claims assume truthful commit reports. The generated Go bindings,
 handler behavior, database isolation, completeness of the observer and actual

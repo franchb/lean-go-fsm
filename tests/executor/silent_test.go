@@ -28,3 +28,37 @@ func TestSilentDecision(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestReplayBusinessReceipt(t *testing.T) {
+	q := m.CommandRequest{Workflow: "cart", Operation: "ack", Event: m.EventAck(), Input: []byte{1, 2}}
+	fresh := m.CommandEvidence{CanStage: true}
+	stage := func(evidence m.CommandEvidence, revision uint64) (m.CommandProposal, error) {
+		return m.StageCommand(t.Context(), q, evidence, m.Initial(), revision, nil)
+	}
+	p, err := stage(fresh, 1)
+	if err != nil || p.Receipt == nil || p.Receipt.Result != "AlreadyDone" || p.Plan == nil || len(p.Plan.Actions) != 0 {
+		t.Fatal(p, err)
+	}
+	recorded := m.CommandEvidence{Recorded: p.Receipt}
+	replay, err := stage(recorded, 2)
+	if err != nil || replay.Plan != nil || replay.Receipt == nil || replay.Receipt.Result != "AlreadyDone" || replay.Receipt.Revision != 1 {
+		t.Fatal(replay, err)
+	}
+	q.Input[0] = 3
+	replay.Receipt.Input[1] = 4
+	if p.Receipt.Input[0] != 1 || p.Receipt.Input[1] != 2 {
+		t.Fatal("aliased persisted input")
+	}
+	recorded.CanStage = true
+	if _, err := stage(recorded, 2); err == nil {
+		t.Fatal("contradictory evidence")
+	}
+	if _, err := stage(fresh, 0); err == nil {
+		t.Fatal("accepted revision zero")
+	}
+	q.Event = m.EventCancel()
+	declined, err := stage(fresh, 2)
+	if err != nil || declined.Receipt != nil || declined.Plan != nil {
+		t.Fatal(declined, err)
+	}
+}
