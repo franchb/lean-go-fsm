@@ -22,7 +22,7 @@ specialize_fsm {{.Module}} from table with_nodes membership{{if .Guarded}}
 
 namespace {{.Module}}
 
-inductive Input where
+{{if .Signatures}}{{template "signed-source" .}}{{else}}inductive Input where
 {{- range .Events}}
   | {{ctor .}} (value : UInt8){{end}}
   deriving DecidableEq, Repr
@@ -35,9 +35,9 @@ def classify : State → Input → Event
     {{range $d.Intervals}}{{if lt .Limit 256}}if x < {{.Limit}} then {{end}}{{if lt .Route 0}}.Refused{{else}}.Route{{.Route}}{{end}}{{if lt .Limit 256}} else
     {{end}}{{end}}{{end}}
 
-def enabledTrigger (s : State) (i : Input) : Bool := enabled s (classify s i)
+{{end}}def enabledTrigger (s : State) (i : Input) : Bool := enabled s (classify s i)
 
 def stepTrigger (s : State) (i : Input) : Result := stepResult s (classify s i)
 
-{{template "permitted-source" .}}
+{{if not .Signatures}}{{template "permitted-source" .}}{{end}}
 end {{.Module}}{{end}}

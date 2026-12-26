@@ -1,0 +1,81 @@
+{{define "typed-interv"}}{{range .}}{{if lt .Limit 256}}if _x < {{.Limit}} then {{end}}{{if lt .Route 0}}.Refused{{else}}.Route{{.Route}}{{end}}{{if lt .Limit 256}} else {{end}}{{end}}{{end}}
+
+{{define "signed-source"}}
+inductive Input where
+{{- range $name := .Events}}{{$sig := index $.Signatures $name}}
+  | {{ctor $name}}{{if $sig.Byte}} (value : UInt8){{end}}{{if $sig.Flag}} (flag : Bool){{end}}{{end}}
+  deriving DecidableEq, Repr
+
+inductive LabelBytes where
+  | nil
+  | cons (byte : UInt8) (rest : LabelBytes)
+
+def triggerName : Input → LabelBytes
+{{- range $name := .Events}}{{$sig := index $.Signatures $name}}
+  | .{{ctor $name}}{{if $sig.Byte}} _{{end}}{{if $sig.Flag}} _{{end}} => {{labelBytes $name}}{{end}}
+
+def classify : State → Input → Event
+{{- range $d := .Dispatch}}{{$sig := index $.Signatures $d.Event}}
+  | .{{ctor $d.Leaf}}, .{{ctor $d.Event}}{{if $sig.Byte}} _x{{end}}{{if $sig.Flag}} flag{{end}} =>
+    {{if $sig.Flag}}if flag then ({{template "typed-interv" $d.WhenTrue}}) else {{end}}{{template "typed-interv" $d.Intervals}}{{end}}
+{{end}}
+
+{{define "signed-contract"}}
+abbrev Wire := String × Option UInt8 × Option Bool
+def wire : Input → Wire
+{{- range $name := .Events}}{{$sig := index $.Signatures $name}}
+  | .{{ctor $name}}{{if $sig.Byte}} x{{end}}{{if $sig.Flag}} b{{end}} =>
+    ({{quote $name}},{{if $sig.Byte}}some x{{else}}none{{end}},{{if $sig.Flag}}some b{{else}}none{{end}}){{end}}
+
+def decodeWire (w : Wire) : Option Input :=
+  {{range $name := .Events}}{{$sig := index $.Signatures $name}}if w.1 = {{quote $name}} then
+    match w.2 with
+    | ({{if $sig.Byte}}some x{{else}}none{{end}}, {{if $sig.Flag}}some b{{else}}none{{end}}) =>
+      some (.{{ctor $name}}{{if $sig.Byte}} x{{end}}{{if $sig.Flag}} b{{end}})
+    | _ => none
+  else {{end}}none
+
+def inputKey (i : Input) : String × Payload :=
+  let w := wire i
+  (w.1, w.2.1.getD 0, w.2.2.getD false)
+
+def labelData : LabelBytes → List UInt8
+  | .nil => []
+  | .cons b bs => b :: labelData bs
+
+/-- Typed inputs recover the same constructor, payloads, and original public name. -/
+def signatureAgreement : Prop := ∀ i,
+  decodeWire (wire i) = some i ∧ labelData (triggerName i) = (wire i).1.toUTF8.data.toList
+{{end}}
+
+{{define "signed-proofs"}}
+theorem signature_roundtrip : signatureAgreement := by
+  intro i
+  cases i <;> constructor <;> rfl
+
+private theorem allPayloads (p : Payload → Prop)
+    (checked : ∀ n ∈ bytes, p (n,false) ∧ p (n,true)) (x : Payload) : p x := by
+  rcases x with ⟨n,b⟩
+  have both := byByte (fun y => p (y,false) ∧ p (y,true)) checked n
+  cases b
+  · exact both.1
+  · exact both.2
+
+set_option maxRecDepth 4096 in
+theorem locally_unique : localUniqueness := by
+  intro row hr
+  have check : ∀ r ∈ guardedRows, ∀ x ∈ bytes,
+      (localMatches r.key (x,false)).length ≤ 1 ∧ (localMatches r.key (x,true)).length ≤ 1 := by
+    decide +kernel
+  exact allPayloads _ (check row hr)
+
+set_option maxRecDepth 4096 in
+theorem agrees_with_declarations : lookupAgreement := by
+  refine ⟨rfl, by decide +kernel, ?_⟩
+  intro s i
+  cases i
+  {{- range $name := .Events}}{{$sig := index $.Signatures $name}}
+  · {{if $sig.Flag}}rename_i {{if $sig.Byte}}x {{end}}b
+    cases b <;> {{else if $sig.Byte}}rename_i x
+    {{end}}{{if $sig.Byte}}revert x <;> {{end}}cases s <;> {{if $sig.Byte}}apply byByte <;> {{end}}decide +kernel{{end}}
+{{end}}

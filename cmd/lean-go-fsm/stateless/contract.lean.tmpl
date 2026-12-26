@@ -12,12 +12,13 @@ def initialChildren : List (String × String) := [
 {{- range $i, $d := .InitialChildren}}{{if $i}},{{end}}
   ({{quote $d.Owner}}, {{quote $d.Child}}){{end}}]
 
-{{if .Guarded}}{{template "selector-contract" .}}
+{{if .Guarded}}abbrev Payload := {{if .Signatures}}UInt8 × Bool{{else}}UInt8{{end}}
+{{template "selector-contract" .}}
 
 structure GuardedRow where
   key : String × String
   handler : Selector
-  eligible : UInt8 → Bool{{if .Actions}}
+  eligible : Payload → Bool{{if .Actions}}
   reenter : Bool
   dynamicTarget : Bool
   internalLog : List Action{{end}}
@@ -40,7 +41,7 @@ def stateName : State → String
 {{- range .Leaves}}
   | .{{ctor .Name}} => {{quote .Name}}{{end}}
 
-{{if .Guarded}}def inputKey : Input → String × UInt8
+{{if .Signatures}}{{template "signed-contract" .}}{{else if .Guarded}}def inputKey : Input → String × UInt8
 {{- range .Events}}
   | .{{ctor .}} x => ({{quote .}}, x){{end}}
 {{else}}def eventName : Event → String

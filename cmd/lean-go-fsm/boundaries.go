@@ -71,6 +71,9 @@ func guardFixtures(w io.Writer, filename, factory string) error {
 	if err != nil {
 		return err
 	}
+	if h.Signatures != nil {
+		return fmt.Errorf("guard-fixtures requires a uniform byte input; per-trigger signatures are unsupported")
+	}
 	if !h.Guarded {
 		return fmt.Errorf("guard-fixtures requires byte guards or dynamic selectors")
 	}

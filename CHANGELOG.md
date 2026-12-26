@@ -6,6 +6,14 @@ notes and links to them. Generated packages, IR, validation reports and proof
 evidence are tied to the version that produced them; pair the CLI and examples
 from the same tag or commit.
 
+## v0.1.0-alpha.35 (2026-12-26)
+
+Go services can now check business replies at runtime, trigger rules by result and recover newly added monitor flags when old checkpoints determine them. [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.35)
+
+- [Reservation examples](tests/outcomes) exercise v2 monitor fixtures, qualifying replies and ambiguous checkpoint histories. Supply the actual result for handled commands on outcome tables.
+- [Go chart examples](tests/rules) cover reachable parallel configurations, guard explanations and child timers scoped to an invocation. [Stateless imports](tests/stateless/signatures.go) support per-trigger byte and Boolean parameters.
+- The release also includes the [offline preflight](docs/generation-options.md), [opaque values](docs/opaque.md), [TLC replay](docs/tlc.md) and [Protobuf mappings](docs/protobuf.md).
+
 ## v0.1.0-alpha.34 (2026-12-20)
 
 Go services can now check named tuple upgrades, dispatch named inputs, migrate progress checkpoints and test every reachable combination of control and monitor memory. [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.34)
