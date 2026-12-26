@@ -16,6 +16,7 @@ var goTableTemplates = template.Must(template.New("gotable").Funcs(template.Func
 }).ParseFS(importFiles, "gotable/*.tmpl"))
 
 type checkedTable struct {
+	RegionPaths []gotable.Reachability
 	gotable.Table[string, string, string]
 	Previous       *gotable.Table[string, string, string]
 	Safety         []gotable.Certificate
@@ -118,12 +119,23 @@ func (model *checkedTable) addCertificates() error {
 		}
 		model.Fixtures = &suite
 	}
-	if t.StrictCoverage {
+	return model.addPaths()
+}
+
+func (model *checkedTable) addPaths() error {
+	t := model.Table
+	reachable := t.Parallel != nil && t.Parallel.ReachableLimit > 0
+	if t.StrictCoverage || reachable {
 		report, err := t.Coverage()
 		if err != nil {
 			return err
 		}
-		model.Coverage = &report
+		if t.StrictCoverage {
+			model.Coverage = &report
+		}
+		if reachable {
+			model.RegionPaths = report.States
+		}
 	}
 	return nil
 }

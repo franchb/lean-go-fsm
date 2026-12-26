@@ -196,6 +196,14 @@ Every region sees the same event and pre-dispatch configuration. The first enabl
 
 The generated Lean contract checks dispatch against the regional resolver, the completion count and final-state absorption. The Go test also compares the shared-worker case with a conflict-free broadcast. The API models synchronous dispatch. The application owns goroutines and effects. Use at most 256 combined configurations.
 
+### Generate reachable parallel configurations
+
+Set `Parallel.ReachableLimit` to a positive number up to 256 to explore from the initial region tuple. The default zero keeps the complete product, which also permits restoring arbitrary combinations. With reachable generation, only discovered configurations have constructors. Use the complete product if older snapshots require other combinations.
+
+[The barrier example](tests/rules/barrier.go) synchronizes nine binary regions in a single broadcast. Of 512 possible combinations only two can occur. Introducing a shared resource creates a third reachable configuration. If exploration exceeds the limit, generation fails without returning a partial table.
+
+The generated Lean contract checks a path to each emitted state, dispatch against the independent region resolver and agreement on every finite continuation including refusals, action order and final completion. [Go tests](tests/rules/barrier_test.go) exercise the generated two-state machine, resource contention and a deliberately short limit.
+
 ### Monitor a running handler
 
 Call `Orders.WriteMonitor(w, "audit")` during generation, where `w` writes a Go file in package `audit`. Use the same declaration for `Generate`. [The generator](tests/rules/cmd/generate/main.go) and [the external test](tests/rules/monitor_test.go) show live monitoring, replay, recovery and deliberate violations.

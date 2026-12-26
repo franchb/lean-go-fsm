@@ -29,6 +29,7 @@ func generate[E, A ~string](name string, build func() (gotable.Table[string, E, 
 }
 
 func main() {
+	generate("barrier", p.BarrierTable)
 	generate("shared", p.Shared.Flatten)
 	generate("upload", p.Upload.Flatten)
 	generate("link", p.Link.Flatten)

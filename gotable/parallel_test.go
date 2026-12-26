@@ -73,3 +73,53 @@ func TestParallelSilentClaim(t *testing.T) {
 		}
 	}
 }
+
+func TestReachableSubset(t *testing.T) {
+	r := Region[string, string, string]{Name: "A", States: []string{"idle", "done"}, Initial: "idle", Final: "done", Rows: []Proposal[string, string, string]{{"idle", "finish", "done", "", nil}, {"idle", "stay", "idle", "", nil}}}
+	p := Parallel[string, string, string]{Name: "Work", Events: []string{"stay", "finish", "miss"}, Actions: []string{"join"}, Complete: "join", Regions: []Region[string, string, string]{r, r}}
+	p.Regions[1].Name = "B"
+	all, err := p.Table()
+	if err != nil || len(all.States) != 4 {
+		t.Fatal(all.States, err)
+	}
+	p.ReachableLimit = 2
+	configs, err := p.Configs()
+	if err != nil || len(configs) != 2 || configs[0].Label() != all.Initial || !slices.Equal(configs[1].Parts, []string{"done", "done"}) {
+		t.Fatal(configs, err)
+	}
+	reduced, err := p.Table()
+	if err != nil || len(reduced.States) != 2 {
+		t.Fatal(reduced.States, err)
+	}
+	full, err := all.Compile()
+	if err != nil {
+		t.Fatal(err)
+	}
+	small, err := reduced.Compile()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range reduced.States {
+		for _, e := range p.Events {
+			dst, a, ok := full.Step(s, e)
+			next, b, handled := small.Step(s, e)
+			if dst != next || ok != handled || !slices.Equal(a, b) {
+				t.Fatal(s, e)
+			}
+		}
+	}
+	var b bytes.Buffer
+	if err = reduced.Write(&b); err != nil {
+		t.Fatal(err)
+	}
+	round, err := Read(&b)
+	if err != nil || round.Parallel.ReachableLimit != 2 {
+		t.Fatal(err)
+	}
+	for _, limit := range []int{-1, 1, 257} {
+		p.ReachableLimit = limit
+		if tab, err := p.Table(); err == nil || len(tab.States) != 0 {
+			t.Fatal("partial table", limit)
+		}
+	}
+}

@@ -34,15 +34,15 @@ def resolve (e : String) (used : List String) :
       (true,r.dst :: ys,r.effects ++ as)
   | _, _ => (false, [], [])
 
-def parallelStep (s : State) (e : Event) : Bool × List String × List String :=
-  let (ok,ys,as) := resolve (event e) [] participants (parts s)
+def regionalStep (xs : List String) (e : Event) : Bool × List String × List String :=
+  let (ok,ys,as) := resolve (event e) [] participants xs
   (ok,ys,if ok && ys == finals then as ++ [{{quote .Complete}}] else as)
 
 /-- Dispatch matches the priority order and independent winners. -/
 def regionDispatch : Prop :=
   parts initialState = starts ∧ ∀ s e,
   (enabled s e, parts (stepResult s e).state, (stepResult s e).actions.toList.map action) =
-    parallelStep s e
+    regionalStep (parts s) e
 
 /-- Completion occurs exactly once on entry to the all-final configuration.
 That configuration is absorbing and has no enabled events. -/
@@ -52,7 +52,27 @@ def completion : Prop := ∀ s e,
     (if parts s != finals && parts result.state == finals then 1 else 0) ∧
   (parts s = finals → enabled s e = false ∧ result.state = s)
 
-{{end}}{{end}}
+{{if .ReachableLimit}}
+/-- Each emitted state has a handled path. Closure and trace agreement
+follow from interpreting the full resolver from any emitted state. -/
+def regionReachable : Prop := ∀ s : State, ∃ es : List Event,
+  (actualTrace initialState es).all (·.1) = true ∧ (machine.runFrom initialState es).1 = s
+
+def regionalTrace (xs : List String) : List Event → List (Bool × List String × List String)
+  | [] => []
+  | e :: es =>
+    let r := regionalStep xs e
+    r :: regionalTrace r.2.1 es
+
+def generatedTrace (s : State) : List Event → List (Bool × List String × List String)
+  | [] => []
+  | e :: es =>
+    let r := stepResult s e
+    (enabled s e,parts r.state,r.actions.toList.map action) :: generatedTrace r.state es
+
+def regionTraces : Prop := ∀ s es, generatedTrace s es = regionalTrace (parts s) es
+
+{{end}}{{end}}{{end}}
 {{define "parallel-proofs"}}
 theorem resolveRegions : regionDispatch := by
   refine ⟨by decide +kernel, ?_⟩
@@ -63,4 +83,19 @@ theorem joinRegions : completion := by
   intro s e
   cases s <;> cases e <;> decide +kernel
 
-{{end}}
+{{if .RegionPaths}}
+theorem reachedRegions : regionReachable := by
+  intro s
+  cases s
+  {{- range .RegionPaths}}
+  · exact ⟨{{template "labels" .Events}}, by decide +kernel⟩{{end}}
+
+theorem regionStreams : regionTraces := by
+  intro s es
+  induction es generalizing s with
+  | nil => rfl
+  | cons e es ih =>
+    have one := resolveRegions.2 s e
+    simp only [generatedTrace,regionalTrace,← one,ih]
+
+{{end}}{{end}}
