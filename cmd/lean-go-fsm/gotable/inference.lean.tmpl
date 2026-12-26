@@ -1,0 +1,62 @@
+{{define "flags"}}[{{range $i,$v := .}}{{if $i}}, {{end}}{{$v}}{{end}}]{{end}}
+{{define "inference-contract"}}
+abbrev Joint := State × List Bool × List Bool
+
+def jointInitial : Joint :=
+  (initialState,[{{range $i,$p := .Previous.Properties}}{{if $i}}, {{end}}atStart ({{template "rule" $p}}){{end}}],
+   [{{range $i,$_ := .Safety}}{{if $i}}, {{end}}atStart rule{{$i}}{{end}}])
+
+def jointStep (j : Joint) (e : Event) : Joint :=
+  let old := baselineStep j.1 e
+  ((stepResult j.1 e).state,
+   [{{range $i,$p := .Previous.Properties}}{{if $i}}, {{end}}nextFlag ({{template "rule" $p}}) j.1 (j.2.1[{{$i}}]?.getD false) old.1 e old.2.2{{end}}],
+   [{{range $i,$_ := .Safety}}{{if $i}}, {{end}}remember rule{{$i}} (j.2.2[{{$i}}]?.getD false) j.1 e{{end}}])
+
+def inferred : List ((State × List Bool) × List Bool) := [{{range $i,$r := .Inference.Unique}}{{if $i}},{{end}}
+  ((.{{ctor .State}},{{template "flags" .Before}}),{{template "flags" .After}}){{end}}]
+
+def witnesses : List (List Event × List Event) := [{{range $i,$r := .Inference.Conflicts}}{{if $i}},{{end}}
+  ({{template "labels" .Left}},{{template "labels" .Right}}){{end}}]
+
+def oldKey (j : Joint) := (j.1,j.2.1)
+def isOld (es : List Event) := es.all (fun e => priorEvents.contains e)
+def replayJoint (es : List Event) := es.foldl jointStep jointInitial
+
+def ambiguous (key : State × List Bool) (pair : List Event × List Event) : Bool :=
+  let a := replayJoint pair.1
+  let b := replayJoint pair.2
+  isOld pair.1 && isOld pair.2 && decide (oldKey a = key ∧ oldKey b = key ∧ a.2.2 ≠ b.2.2)
+
+def consistent (j : Joint) := match inferred.lookup (oldKey j) with
+  | some flags => decide (flags = j.2.2)
+  | none => witnesses.any (ambiguous (oldKey j))
+
+/-- Every old prefix reproduces exactly the inferred flags or has two
+explicit old histories proving that the original memory is ambiguous. -/
+def inferenceAgreement : Prop :=
+  ∀ es, isOld es = true → consistent (replayJoint es) = true
+
+{{end}}
+{{define "inference-proofs"}}
+private def reachableJoint : List Joint := [{{range $i,$r := .Inference.Reachable}}{{if $i}},{{end}}
+  (.{{ctor .State}},{{template "flags" .Before}},{{template "flags" .After}}){{end}}]
+
+theorem inferFlags : inferenceAgreement := by
+  have closed : reachableJoint.all (fun j => priorEvents.all (fun e =>
+      decide (jointStep j e ∈ reachableJoint))) = true := by decide +kernel
+  have checked : reachableJoint.all consistent = true := by decide +kernel
+  have go (xs : List Event) (ok : isOld xs = true) :
+      ∀ j ∈ reachableJoint, xs.foldl jointStep j ∈ reachableJoint := by
+    induction xs with
+    | nil => exact fun _ h => h
+    | cons e es ih =>
+      intro j hj
+      have h : e ∈ priorEvents ∧ isOld es = true := by
+        simpa [isOld] using ok
+      obtain ⟨mem,tail⟩ := h
+      have next := List.all_eq_true.mp (List.all_eq_true.mp closed j hj) e mem
+      exact ih tail _ (of_decide_eq_true next)
+  intro es ok
+  exact List.all_eq_true.mp checked _ (go es ok jointInitial (by decide +kernel))
+
+{{end}}

@@ -34,6 +34,7 @@ type Table[S, E, A ~string] struct {
 	Requests       *RequestSpec   `json:"requests,omitempty"`
 	Parallel       *ParallelSpec  `json:"parallel,omitempty"`
 	Hierarchy      *Layout        `json:"hierarchy,omitempty"`
+	InferenceLimit int            `json:"inferenceLimit,omitempty"`
 	FixtureLimit   int            `json:"fixtureLimit,omitempty"`
 	StrictCoverage bool           `json:"strictCoverage,omitempty"`
 	Properties     []Property     `json:"properties,omitempty"`
@@ -87,6 +88,9 @@ func checkActions[A ~string](known map[A]bool, actions []A) error {
 // Compile rejects undeclared labels and repeated state/event pairs before
 // the reference interpreter or generation can use the table.
 func (t Table[S, E, A]) Compile() (*Machine[S, E, A], error) {
+	if t.InferenceLimit < 0 {
+		return nil, fmt.Errorf("negative inference limit")
+	}
 	if err := t.checkDeclaration(); err != nil {
 		return nil, err
 	}

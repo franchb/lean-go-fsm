@@ -244,9 +244,17 @@ if err != nil {
 nextCheckpoint, err := m.Checkpoint()
 ```
 
-The generated audit package also exposes `MigrateMonitor(oldDocument, checkpoint)`. Migration validates the old binding, checks the upgrade again and matches each safety flag by the entire rule, including its scope and revocation. It accepts reordering. Changes to the safety rule set or progress declarations require replay and return `ErrReplayRequired` when the upgrade is otherwise compatible. Preserve strict coverage when it was enabled.
+The generated audit package also exposes `MigrateMonitor(oldDocument, checkpoint)`. Migration validates the old binding, checks the upgrade again and matches each safety flag by the entire rule, including its scope and revocation. It accepts reordering. By default, changes to the safety rule set or progress declarations require replay and return `ErrReplayRequired` when the upgrade is otherwise compatible. Preserve strict coverage when it was enabled.
 
 Store the new checkpoint atomically with the upgraded application state. Ordinary restore still requires the exact declaration. The Lean upgrade contract checks a shared rule's saved state and verdict across every prior input prefix and any new continuation. The Go tests cover document matching and checkpoint encoding.
+
+### Infer added safety flags from a checkpoint
+
+Set a positive `InferenceLimit` on a candidate and use `GenerateUpgrade`. Keep the effective declaration, including the prior safety rules in order. `MigrateMonitor` and `MigrateMonitorPair` then try to recover appended rules using the old control and flags. Progress declarations must stay unchanged. Zero keeps the default replay requirement. The limit bounds the number of reachable control and flag combinations explored over old events. If exceeded, the search returns no partial answer.
+
+When every history for the saved key agrees, migration restores those flags. Otherwise `errors.As` with `*gotable.InferenceConflict` gives two event sequences in `Left` and `Right` with distinct extended flags. The error wraps `ErrReplayRequired`. The summary excludes progress and absolute positions, so the test is conservative. Store the latest trusted checkpoint and keep the original history whenever replay might be necessary.
+
+[The reservation test](tests/outcomes/inference_test.go) reconstructs the hold flag for a held reservation. For a declined reservation, the original safety monitor cannot tell whether a retry occurred. Lean checks the recovered flags against replay or verifies a pair of conflicting histories for every reachable prior safety summary.
 
 ### Track pending progress during dispatch
 
