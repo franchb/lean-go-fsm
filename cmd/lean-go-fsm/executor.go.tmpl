@@ -2,7 +2,10 @@
 package {{.Package}}
 
 import (
+    "bytes"
     "context"
+    "errors"
+    "slices"
     "fmt"
     "unicode/utf8"
     native {{printf "%q" .Native}}

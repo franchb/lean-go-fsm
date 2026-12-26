@@ -1,0 +1,75 @@
+
+// CommandRequest identifies one command. Input must encode all application
+// arguments affecting the decision or handlers in a stable byte sequence.
+type CommandRequest struct {
+    Workflow, Operation string
+    Event Event
+    Input []byte
+}
+
+// CommandReceipt is immutable and independent of delivery progress. The
+// last ExternalCount actions correspond to keys numbered from zero.
+type CommandReceipt struct {
+    Workflow, Operation, Event string
+    Input []byte
+    Revision uint64
+    Before, State, Result string
+    Actions []string
+    ExternalCount int
+}
+
+// CommandEvidence must be authoritative for this workflow and operation.
+// Its zero value is unresolved. CanStage requires exclusive permission to
+// insert a new record and certainty that no previous attempt can commit.
+type CommandEvidence struct {
+    Recorded *CommandReceipt
+    CanStage bool
+}
+
+var (
+    ErrUnresolved = errors.New("unresolved command")
+    ErrCommandConflict = errors.New("command ID reused with different input")
+)
+
+// CommandProposal describes a new write (receipt and plan), a committed
+// replay (receipt alone), or a disabled command (neither).
+type CommandProposal struct {
+    Receipt *CommandReceipt
+    Plan *EffectPlan
+}
+
+// StageCommand runs under the same transaction as the evidence lookup.
+// Supply the next workflow revision. Commit new receipts with the state,
+// revision and plan. Never publish a proposal before commit confirmation.
+func StageCommand(ctx context.Context, q CommandRequest, evidence CommandEvidence, state State, revision uint64, local LocalHandlers) (CommandProposal, error) {
+    if !validIdentity(q.Workflow,q.Operation) {
+        return CommandProposal{},fmt.Errorf("invalid workflow or operation")
+    }
+    if r := evidence.Recorded; r != nil {
+        if evidence.CanStage || r.Revision == 0 || r.ExternalCount < 0 || r.ExternalCount > len(r.Actions) {
+            return CommandProposal{},fmt.Errorf("invalid command evidence")
+        }
+        if r.Workflow != q.Workflow || r.Operation != q.Operation || r.Event != q.Event.String() || !bytes.Equal(r.Input,q.Input) {
+            return CommandProposal{},ErrCommandConflict
+        }
+        saved := *r
+        saved.Input = bytes.Clone(r.Input)
+        saved.Actions = slices.Clone(r.Actions)
+        return CommandProposal{Receipt:&saved},nil
+    }
+    if !evidence.CanStage { return CommandProposal{},ErrUnresolved }
+    if revision == 0 { return CommandProposal{},fmt.Errorf("expected a positive revision") }
+    input := bytes.Clone(q.Input)
+    d,p,err := Stage(ctx,q.Workflow,q.Operation,state,q.Event,local)
+    if err != nil || !d.Handled { return CommandProposal{},err }
+    receipt := CommandReceipt{
+        Workflow:q.Workflow, Operation:q.Operation, Event:q.Event.String(), Input:input,
+        Before:state.String(), State:d.State.String(), Revision:revision,
+        {{if .Outcomes}}Result:d.Result,{{end}}
+        ExternalCount:len(p.Actions),
+    }
+    for _, action := range d.Actions {
+        receipt.Actions = append(receipt.Actions, action.String())
+    }
+    return CommandProposal{Receipt:&receipt,Plan:&p},nil
+}

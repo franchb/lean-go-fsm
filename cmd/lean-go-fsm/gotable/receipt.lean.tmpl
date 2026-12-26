@@ -1,0 +1,98 @@
+{{define "receipt-contract"}}
+-- One slot per (workflow, operation) under a serializing transaction.
+structure CommandInput where
+  command : Event
+  payload : List UInt8
+  deriving DecidableEq
+
+structure SavedDecision where
+  request : CommandInput
+  revision : Nat
+  before : State
+  target : State
+  reply : String
+  effects : List Action
+  externalCount : Nat
+
+def saveDecision (q : CommandInput) (rev : Nat) (s : State) : SavedDecision :=
+  let result := stepResult s q.command
+  ⟨q, rev, s, result.state, {{if .Outcomes}}outcomeName (outcomeFor s q.command){{else}}""{{end}},
+    result.actions.toList, (externalActions s q.command).toList.length⟩
+
+def receiptAgreement : Prop := ∀ q revision s,
+  let r := saveDecision q revision s
+  r.request = q ∧ r.revision = revision ∧ r.before = s ∧
+  (enabled s q.command, label r.target, r.effects.map action) = expected (label s) q.command ∧
+  r.effects.drop (r.effects.length - r.externalCount) = (externalActions s q.command).toList ∧
+  r.reply = {{if .Outcomes}}(({{template "outcome-rows" .Outcomes}} : List ((String × String) × String)).lookup
+    (label s, event q.command)).getD ""{{else}}""{{end}}
+
+inductive Resolution where
+  | unresolved | conflict | refused
+  | replay (original : SavedDecision)
+  | write (candidate : SavedDecision) (pending : List Action)
+
+structure Submission where
+  request : CommandInput
+  revision : Nat
+  state : State
+  authorized : Bool
+  confirmed : Bool
+
+def resolveSlot (r : Option SavedDecision) (a : Submission) : Resolution :=
+  match r with
+  | some old => if old.request = a.request then .replay old else .conflict
+  | none =>
+    if !a.authorized then .unresolved
+    else if enabled a.state a.request.command then
+      .write (saveDecision a.request a.revision a.state) (externalActions a.state a.request.command).toList
+    else .refused
+
+def recordSlot (r : Option SavedDecision) (a : Submission) :=
+  match resolveSlot r a with
+  | .write candidate _ => if a.confirmed then some candidate else r
+  | _ => r
+
+/-- Replay and conflict never issue a write or return a delivery plan.
+Unresolved attempts cannot authorize a write. -/
+def reconciliation : Prop := ∀ a,
+  (∀ old, resolveSlot (some old) a =
+    if old.request = a.request then .replay old else .conflict) ∧
+  (a.authorized = false → resolveSlot none a = .unresolved ∧ recordSlot none a = none) ∧
+  (a.confirmed = false → recordSlot none a = none) ∧
+  (a.authorized = true → a.confirmed = true → enabled a.state a.request.command = true →
+    recordSlot none a = some (saveDecision a.request a.revision a.state))
+
+def singleDecision : Prop := ∀ r (attempts : List Submission),
+  attempts.foldl recordSlot (some r) = some r
+
+{{end}}
+{{define "receipt-proofs"}}
+theorem matchReceipt : receiptAgreement := by
+  intro q revision s
+  refine ⟨rfl,rfl,rfl,allPairs s q.command,?_,?_⟩
+  · simp only [saveDecision, ← (splitPlans s q.command).1]
+    simp
+  · {{if .Outcomes}}cases s <;> cases h : q.command <;> simp only [saveDecision, h] <;> decide +kernel{{else}}rfl{{end}}
+
+theorem reconcileCommand : reconciliation := by
+  intro a
+  refine ⟨fun _ => rfl, ?_, ?_, ?_⟩
+  · intro unknown
+    simp [recordSlot, resolveSlot, unknown]
+  · intro aborted
+    unfold recordSlot
+    split <;> simp [aborted]
+  · intro authorized confirmed on
+    simp [recordSlot, resolveSlot, authorized, confirmed, on]
+
+theorem retainDecision : singleDecision := by
+  intro r attempts
+  induction attempts with
+  | nil => rfl
+  | cons a rest ih =>
+    have keep : recordSlot (some r) a = some r := by
+      by_cases h : r.request = a.request <;> simp [recordSlot, resolveSlot, h]
+    rw [List.foldl_cons, keep, ih]
+
+{{end}}
