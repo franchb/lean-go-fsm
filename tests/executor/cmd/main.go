@@ -33,6 +33,10 @@ func main() {
 			{Action: "notifyOwner", Phase: gotable.AfterCommit},
 		}},
 	}
+	if len(os.Args) == 2 && os.Args[1] == "upgrade" {
+		table.Events = append(table.Events, "archive")
+		table.Rows = append(table.Rows, gotable.Row[string, string, string]{Source: "cancelled", Event: "archive", Target: "cancelled", Actions: []string{"notifyOwner"}})
+	}
 	if err := table.Write(os.Stdout); err != nil {
 		log.Fatal(err)
 	}

@@ -1,0 +1,70 @@
+{{define "plans-contract"}}
+-- Each decoder supplies the canonical meaning of its arguments.
+structure DecodedCall where
+  effect : Action
+  arguments : List UInt8
+  deriving DecidableEq
+
+structure PlanImage where
+  workflow : String
+  operation : String
+  calls : List DecodedCall
+  cursor : Nat
+
+def planKeys (p : PlanImage) :=
+  p.calls.mapIdx fun i call => (DeliveryKey.mk p.workflow p.operation i, call)
+
+def compatiblePlan (p q : PlanImage) : Bool :=
+  decide (p.workflow = q.workflow ∧ p.operation = q.operation ∧
+    p.cursor ≤ p.calls.length ∧ p.cursor = q.cursor ∧ p.calls = q.calls)
+
+def samePlanSequence : List PlanImage → List PlanImage → Bool
+  | [], [] => true
+  | p :: ps, q :: qs => compatiblePlan p q && samePlanSequence ps qs
+  | _, _ => false
+
+def compatibleBatch (before after : List PlanImage) : Bool :=
+  decide ((before.map fun p => (p.workflow,p.operation)).Nodup) &&
+    samePlanSequence before after
+
+/-- The acknowledged prefix stays complete. The pending suffix keeps
+every original key, action and argument in order. -/
+def pendingAgreement : Prop := ∀ p q, compatiblePlan p q = true →
+  p.cursor = q.cursor ∧
+  (planKeys p).take p.cursor = (planKeys q).take q.cursor ∧
+  (planKeys p).drop p.cursor = (planKeys q).drop q.cursor
+
+def uniqueOperations : Prop := ∀ before after, compatibleBatch before after = true →
+  (after.map fun p => (p.workflow,p.operation)).Nodup ∧
+  after = before
+
+{{end}}
+{{define "plans-proofs"}}
+private theorem samePlan (p q : PlanImage) (valid : compatiblePlan p q = true) : p = q := by
+  cases p
+  cases q
+  simp only [compatiblePlan, decide_eq_true_eq] at valid
+  obtain ⟨rfl,rfl,_,rfl,rfl⟩ := valid
+  rfl
+
+theorem retainPending : pendingAgreement := by
+  intro p q valid
+  rw [samePlan p q valid]
+  exact ⟨rfl,rfl,rfl⟩
+
+theorem preserveOperations : uniqueOperations := by
+  intro before after valid
+  simp only [compatibleBatch, Bool.and_eq_true, decide_eq_true_eq] at valid
+  obtain ⟨unique,compatible⟩ := valid
+  suffices eq : after = before from ⟨eq.symm ▸ unique,eq⟩
+  clear unique
+  induction before generalizing after with
+  | nil => cases after <;> simp_all [samePlanSequence]
+  | cons p ps ih =>
+    cases after with
+    | nil => contradiction
+    | cons q qs =>
+      simp only [samePlanSequence, Bool.and_eq_true] at compatible
+      rw [samePlan p q compatible.1, ih qs compatible.2]
+
+{{end}}
