@@ -136,6 +136,33 @@ authoritative log. The [SQLite example](../tests/executor/receipt_test.go)
 uses a finished transaction and a fresh immediate write lock to establish
 absence. It races two reconcilers after both commit and rollback.
 
+## Monitor confirmed revisions
+
+Use a declaration with safety and progress rules. Bind a
+[monitor pair](../gotable/pair.go) to one immutable receipt log. Start
+at revision zero. After a restart restore the pair with the checkpoint's
+revision and bind the same workflow again.
+
+```go
+stream, err := pair.Commits(workflow)
+if err != nil { return err }
+return receipt.ReportCommit(status, stream)
+```
+
+Report the database outcome even if a provider call subsequently fails.
+A rollback leaves the pair unchanged. An unknown status returns
+`ErrUnresolved`. A committed receipt advances the pair exactly once,
+checking its source, event, destination, ordered actions and business
+reply. The adapter translates qualified constructor names back to the
+declaration's labels. A missing revision returns `gotable.ErrRevisionGap`
+without advancing. Load the missing receipts in order before retrying.
+
+Save the pair's checkpoint under the workflow ID together with its position.
+Use this pair exclusively for committed decisions. Redelivery at or below
+the saved position is ignored, assuming an authoritative immutable log with
+one receipt per revision. Acknowledgments never consume monitor budget.
+See the [restart test](../tests/executor/commit_test.go).
+
 ## Observe actual calls
 
 Run `bash tests/executor/verify.sh` from the repository root. The standalone
@@ -177,6 +204,11 @@ For each serialized operation slot the model checks receipt agreement
 with the declared transition and external suffix. Once written, a decision
 survives arbitrary retries. Replay and conflict produce no new plan, and
 unresolved evidence authorizes no write.
+
+For any deterministic update of monitor memory, the modeled position
+and memory match folding over fresh, contiguous committed receipts.
+A gap stops the fold. Provider success or failure leaves the observation
+unchanged. The Go adapter additionally reports unresolved commits.
 
 These claims assume truthful commit reports. The generated Go bindings,
 handler behavior, database isolation, completeness of the observer and actual

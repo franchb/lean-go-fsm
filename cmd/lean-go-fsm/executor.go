@@ -57,6 +57,8 @@ func (c contract) checkExecutorClaims() error {
 		{"matchReceipt", "receiptAgreement"},
 		{"reconcileCommand", "reconciliation"},
 		{"retainDecision", "singleDecision"},
+		{"replayCommits", "committedReplay"},
+		{"commitBoundary", "committedBoundary"},
 	} {
 		if !slices.ContainsFunc(c.Claims, func(pair proofClaim) bool {
 			return pair.Theorem == c.Module+"Proofs."+claim[0] && pair.Expected == c.Module+"Contract."+claim[1]

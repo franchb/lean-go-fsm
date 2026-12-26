@@ -15,7 +15,9 @@
     {"theorem":"{{.Module}}Proofs.preservePending","expected":"{{.Module}}Contract.orderedRecovery"},
     {"theorem":"{{.Module}}Proofs.matchReceipt","expected":"{{.Module}}Contract.receiptAgreement"},
     {"theorem":"{{.Module}}Proofs.reconcileCommand","expected":"{{.Module}}Contract.reconciliation"},
-    {"theorem":"{{.Module}}Proofs.retainDecision","expected":"{{.Module}}Contract.singleDecision"},{{end}}
+    {"theorem":"{{.Module}}Proofs.retainDecision","expected":"{{.Module}}Contract.singleDecision"},
+    {"theorem":"{{.Module}}Proofs.replayCommits","expected":"{{.Module}}Contract.committedReplay"},
+    {"theorem":"{{.Module}}Proofs.commitBoundary","expected":"{{.Module}}Contract.committedBoundary"},{{end}}
     {"theorem": "{{.Module}}Proofs.uniqueKeys", "expected": "{{.Module}}Contract.deterministic"},
     {"theorem": "{{.Module}}Proofs.initialActions", "expected": "{{.Module}}Contract.startup"}{{if .Outcomes}},
     {"theorem":"{{.Module}}Proofs.outcomePairs","expected":"{{.Module}}Contract.outcomeAgreement"},
