@@ -47,7 +47,7 @@ func (c contract) checkExecutor() error {
 }
 
 func (c contract) checkExecutorClaims() error {
-	for _, claim := range [][2]string{
+	claims := [][2]string{
 		{"bindHandlers", "handlerAgreement"}, {"splitPlans", "executionPlans"},
 		{"releaseOnCommit", "commitGate"}, {"dispatchInOrder", "orderedDispatch"},
 		{"discardRolledBack", "retryIsolation"},
@@ -59,7 +59,12 @@ func (c contract) checkExecutorClaims() error {
 		{"retainDecision", "singleDecision"},
 		{"replayCommits", "committedReplay"},
 		{"commitBoundary", "committedBoundary"},
-	} {
+	}
+	roots, _ := c.operations()
+	if roots["outcomeFor"] {
+		claims = append(claims, [2]string{"checkOutcomeExecutions", "outcomeExecutionAgreement"}, [2]string{"coverOutcomeExecutions", "outcomeExecutionCoverage"})
+	}
+	for _, claim := range claims {
 		if !slices.ContainsFunc(c.Claims, func(pair proofClaim) bool {
 			return pair.Theorem == c.Module+"Proofs."+claim[0] && pair.Expected == c.Module+"Contract."+claim[1]
 		}) {

@@ -1,0 +1,77 @@
+{{define "outcome-executor-contract"}}
+/-- One fault-free execution, including a handled refusal or a disabled input. -/
+structure OutcomeExecution where
+  source : State
+  input : Event
+  handled : Bool
+  reply : String
+  target : State
+  tx : List Action
+  post : List Action
+  commit : Commit
+
+def executionRow (s : State) (e : Event) : OutcomeExecution :=
+  ⟨s, e, enabled s e, replyAt s e, (stepResult s e).state,
+    (transactionalActions s e).toList, (externalActions s e).toList,
+    if enabled s e then .confirmed else .rolledBack⟩
+
+/-- Compare the reply, phase boundary and successor at a single declaration key. -/
+def validExecution (s : State) (e : Event) (r : OutcomeExecution) : Prop :=
+  r.source = s ∧ r.input = e ∧ r.target = (stepResult s e).state ∧
+  (r.handled, label r.target, (r.tx ++ r.post).map action) = expected (label s) e ∧
+  r.reply = (replies.lookup (label s, event e)).getD "" ∧
+  r.handled = !r.reply.isEmpty ∧
+  r.tx ++ r.post = (stepResult s e).actions.toList ∧
+  r.tx.all (fun a => !afterCommit a) = true ∧ r.post.all afterCommit = true ∧
+  r.commit = (if r.handled then .confirmed else .rolledBack)
+
+def outcomeExecutionAgreement : Prop :=
+  ∀ s e, validExecution s e (executionRow s e)
+
+/-- Only handled decisions may be used to set up a fixture. -/
+inductive ExecutionSetup : List Event → State → Prop where
+  | start : ExecutionSetup [] initialState
+  | extend {es s} : ExecutionSetup es s → (e : Event) →
+      (executionRow s e).handled = true → validExecution s e (executionRow s e) →
+      ExecutionSetup (es ++ [e]) (executionRow s e).target
+
+def executionPair (s : State) (e f : Event) : OutcomeExecution × OutcomeExecution :=
+  let first := executionRow s e
+  (first, executionRow first.target f)
+
+/-- Each reachable source has a handled setup and a valid first row for
+every command. Its successor is the source checked for any second command. -/
+def outcomeExecutionCoverage : Prop :=
+  ∀ s, machine.Reachable s → ∀ e f, ∃ setup, ExecutionSetup setup s ∧
+    let (first, second) := executionPair s e f
+    validExecution s e first ∧ validExecution first.target f second
+
+{{end}}
+
+{{define "outcome-executor-proofs"}}
+theorem checkOutcomeExecutions : outcomeExecutionAgreement := by
+  intro s e
+  unfold validExecution
+  cases s <;> cases e <;> decide +kernel
+
+private theorem executionSetupExists (s : State) (reachable : machine.Reachable s) :
+    ∃ es, ExecutionSetup es s := by
+  have unchanged : ∀ s e, enabled s e = false → (machine.step s e).1 = s := by
+    intro s e
+    cases s <;> cases e <;> decide +kernel
+  induction reachable with
+  | init => exact ⟨[], .start⟩
+  | @next s _ e ih =>
+    obtain ⟨es, setup⟩ := ih
+    cases h : enabled s e with
+    | false =>
+      rw [unchanged s e h]
+      exact ⟨es, setup⟩
+    | true => exact ⟨es ++ [e], .extend setup e h (checkOutcomeExecutions s e)⟩
+
+theorem coverOutcomeExecutions : outcomeExecutionCoverage := by
+  intro s reachable e f
+  obtain ⟨es, setup⟩ := executionSetupExists s reachable
+  exact ⟨es, setup, checkOutcomeExecutions s e, checkOutcomeExecutions (executionRow s e).target f⟩
+
+{{end}}

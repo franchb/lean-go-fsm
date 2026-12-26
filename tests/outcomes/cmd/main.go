@@ -20,7 +20,7 @@ func save(path string, write func(io.Writer) error) {
 	}
 }
 func main() {
-	spec := reservation.Table()
+	spec := reservation.Executable()
 	if len(os.Args) > 1 {
 		if os.Args[1] == "extended" {
 			spec = reservation.Extended()
