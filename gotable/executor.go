@@ -26,7 +26,7 @@ func (t Table[S, E, A]) checkExecutor(actions map[A]bool) error {
 	if t.Executor == nil {
 		return nil
 	}
-	if t.Hierarchy != nil || t.Calls != nil || t.Requests != nil || t.Tuples != nil || t.Parallel != nil || t.Data != nil {
+	if t.Hierarchy != nil || t.Calls != nil || t.Requests != nil || t.Parallel != nil || t.Data != nil {
 		return fmt.Errorf("executor requires a flat table with plain action constructors")
 	}
 	if len(t.Startup) != 0 {

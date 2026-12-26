@@ -46,6 +46,22 @@ func compatibleFields(a, b *TupleSpec) error {
 			return &FieldChange{i, x, y}
 		}
 	}
+	if a != nil && b != nil {
+		return compatibleBindings(a.Bindings, b.Bindings)
+	}
+	return nil
+}
+
+func compatibleBindings(old, next []TupleBinding[string]) error {
+	sources := make(map[string]CaptureSource, len(next))
+	for _, binding := range next {
+		sources[binding.Action] = binding.Source
+	}
+	for _, binding := range old {
+		if sources[binding.Action] != binding.Source {
+			return fmt.Errorf("%w: changed capture source for action %q from %q to %q", ErrIncompatible, binding.Action, binding.Source, sources[binding.Action])
+		}
+	}
 	return nil
 }
 
@@ -82,6 +98,7 @@ func (c TupleChart[S, E, A, D]) InFieldOrder(fields ...string) (TupleChart[S, E,
 		}
 	}
 	c.Fields = slices.Clone(fields)
+	c.Bindings = slices.Clone(c.Bindings)
 	c.Initial.Values = reorder(c.Initial.Values, indices)
 	c.Configs = slices.Clone(c.Configs)
 	for i, v := range c.Configs {

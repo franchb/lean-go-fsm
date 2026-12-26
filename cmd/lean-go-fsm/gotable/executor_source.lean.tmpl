@@ -2,13 +2,13 @@
 {{define "effect-list"}}{{range .}}(.cons .{{ctor .}} {{end}}.nil{{range .}}){{end}}{{end}}
 {{define "effect-plan"}}
 set_option backward.match.sparseCases false in
-def {{.Name}} (s : State) (e : Event) : Actions :=
-  match s, e with
+def {{.Name}} ({{if .ByEvent}}_{{end}}s : State) (e : Event) : Actions :=
+  match {{if not .ByEvent}}s, {{end}}e with
 {{- range .Rows}}
-  | .{{ctor .Source}}, .{{ctor .Event}} => {{template "effect-list" .Actions}}
+  | {{if not $.ByEvent}}.{{ctor .Source}}, {{end}}.{{ctor .Event}} => {{template "effect-list" .Actions}}
 {{- end}}
 {{- if .Default}}
-  | _, _ => .nil
+  | {{if not .ByEvent}}_, {{end}}_ => .nil
 {{- end}}
 {{end}}
 {{define "executor-source"}}

@@ -186,6 +186,8 @@ jobs:
         run: bash tests/outcomes/verify.sh
       - name: Check typed dispatch, SQL retries and interrupted delivery
         run: bash tests/executor/verify.sh
+      - name: Deliver saved named fields after the upload advances
+        run: bash tests/typed-executor/verify.sh
 
   verify:
     needs: [model-tests, upgrades, generated, go-rules, executors]

@@ -107,3 +107,24 @@ func TestExecutorRequiresCombinedOutcomeProofs(t *testing.T) {
 		}
 	}
 }
+
+func TestEventOnlyEffectPlans(t *testing.T) {
+	type row = gotable.Row[string, string, string]
+	first := row{Source: "new", Event: "queue", Actions: []string{"notify", "notify"}}
+	second := row{Source: "retry", Event: "queue", Actions: []string{"notify", "notify"}}
+	for _, tc := range []struct {
+		rows    []row
+		byEvent bool
+	}{
+		{[]row{first, second}, true},
+		{[]row{first}, false},
+		{[]row{first, {Source: "retry", Event: "queue", Actions: []string{"notify"}}}, false},
+		{[]row{first, {Source: "retry", Event: "other", Actions: first.Actions}}, false},
+	} {
+		plan := effectPlan{Rows: slices.Clone(tc.rows)}
+		plan.groupEvents(2)
+		if plan.ByEvent != tc.byEvent || tc.byEvent && len(plan.Rows) != 1 || !tc.byEvent && len(plan.Rows) != len(tc.rows) {
+			t.Fatalf("rows %v, got %+v", tc.rows, plan)
+		}
+	}
+}

@@ -29,12 +29,13 @@ Use `Table.Generate` or the usual `import-go` and `gen` commands. The generated
 package keeps `Step`, `Enabled` and the fixture formats. Use
 `gen --snapshot=none` when the application persists its own state IDs.
 
-The executor supports flat event commands with argument-free action
+The basic executor supports flat event commands with argument-free action
 constructors. The generated interfaces have one method per constructor,
 such as `Save(context.Context) error`. Bind the transaction, request ID and
-application arguments to the handler instance. Startup actions, derived
-charts and payload-bearing constructors are unsupported. Generation rejects
-these configurations. An empty alphabet uses an empty phase list.
+application arguments to the handler instance. For finite named fields use
+the [tuple companion](typed-executor.md) with explicit capture sources.
+Startup actions, hierarchical charts and payload-bearing native constructors
+are unsupported. An empty alphabet uses an empty phase list.
 
 ## Run an attempt
 
