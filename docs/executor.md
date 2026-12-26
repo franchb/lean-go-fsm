@@ -1,0 +1,114 @@
+# Execute actions across an application-owned commit
+
+A cancellation disables access, removes shares, records the cancellation and
+then contacts a provider. If removing shares fails, the transaction must roll
+back. If the provider fails, the local cancellation must survive.
+
+## Declare the boundary
+
+Add an executor to a [flat Go table](../tests/executor/cmd/main.go).
+For a row emitting `save, save, notify`, this declaration calls `Save` twice
+in the same transaction, commits, then calls `Notify` once.
+
+```go
+Executor: &gotable.Executor[string]{
+    Phases: []gotable.ActionPhase[string]{
+        {Action: "save", Phase: gotable.Transactional},
+        {Action: "notify", Phase: gotable.AfterCommit},
+    },
+},
+```
+
+List every action exactly once, including unused actions. The row determines
+the order and count of calls. Compilation rejects an unknown action or phase,
+a duplicate or missing entry, and any transactional call after a provider
+call. An upgrade may add an executor. Once enabled, it must retain each
+existing action's phase.
+
+Use `Table.Generate` or the usual `import-go` and `gen` commands. The generated
+package keeps `Step`, `Enabled` and the fixture formats. Use
+`gen --snapshot=none` when the application persists its own state IDs.
+
+The executor supports flat event commands with argument-free action
+constructors. The generated interfaces have one method per constructor,
+such as `Save(context.Context) error`. Bind the transaction, request ID and
+application arguments to the handler instance. Startup actions, derived
+charts and payload-bearing constructors are unsupported. Generation rejects
+these configurations. An empty alphabet uses an empty phase list.
+
+## Run an attempt
+
+```go
+out, err := machine.Execute(ctx, machine.EventCancel(), run, provider)
+```
+
+The [SQLite example](../tests/executor/service_test.go) supplies both
+`run` and the handlers. The runner owns the transaction and any retry policy.
+
+1. Begin a transaction and read the current state. Call the supplied function
+   synchronously with that state and the transaction's `LocalHandlers`.
+2. Roll back a handler error or an unhandled decision. Otherwise write
+   `Decision.State` in the same transaction and commit, even for an empty
+   plan or a plan containing only provider calls.
+3. Retry only a known rollback. Start a fresh transaction, reload the state
+   and call the function again. A refusal on this attempt discards all
+   earlier delivery work. Never retain the function or call it concurrently.
+4. Return the final commit status. Return `Committed, nil` only after a
+   confirmed commit. Only then does `Execute` invoke `ExternalHandlers`,
+   stopping at the first error. Return `Indeterminate` if the commit outcome
+   is unknown.
+
+| Observation | Meaning |
+| --- | --- |
+| `RolledBack`, no error, `Handled == false` | The final attempt refused the event. |
+| `RolledBack`, error | The local operation failed. No provider ran. |
+| `Indeterminate` | Reconcile durable state before retrying or delivering. |
+| `Committed`, no error | The decision committed and every requested provider call returned success. |
+| `Committed`, provider error | The decision still stands. The provider may have applied the failing call. |
+
+The returned decision describes the last evaluation. Check `Commit` before
+treating its state or business result as durable. A handled silent loop
+commits and calls no handlers. A disabled event rolls back and also calls
+no handlers. With [outcomes](business-outcomes.md), a handled business
+refusal can commit its own result.
+
+A process can exit between commit and delivery. The application owns
+durable recovery and provider deduplication. In the example a retry from
+`Cancelling` rechecks eligibility and can contact the provider again with
+the original ID. The executor makes no exactly-once delivery guarantee.
+
+## Observe actual calls
+
+Run `bash tests/executor/verify.sh` from the repository root. The standalone
+consumer generates the package and checks a missing method fails to compile.
+
+* [ReplayExecutions](../tests/executor/executor_test.go) uses complete v2
+  fixtures or ordered v3 pairs. Supply a fresh adapter per case, including
+  its setup steps. Bind each fixture action independently to the expected
+  phase, method name and argument strings. Record actual calls inside the
+  operations that do the work. Logging the plan would miss a miswired method.
+* `fsmtest.CheckExecution` compares one chronological log per attempt.
+  Include the failing call, the transaction outcome and any provider
+  attempts. Query committed local actions separately. For example, a failed
+  write followed by success has two attempted prefixes and one durable
+  sequence. Diagnostics identify the command, attempt, phase and occurrence.
+* [CheckRecovery](../tests/executor/recovery_test.go) stops a child process
+  at each commit or delivery boundary, reopens SQLite and compares the
+  caller's outcome, local history, provider attempts and deduplicated count.
+
+## What the evidence covers
+
+The generated Lean contract checks the extracted `handlerFor` mapping,
+the ordered split of `stepResult` into `transactionalActions` and
+`externalActions`, and the `releaseActions` commit gate. For arbitrary
+per-occurrence handler outcomes, the abstract executor dispatches the full
+sequence on success and stops at the first failing call, including that
+call. Refusals dispatch nothing. External dispatch requires a successful
+local phase and a confirmed commit. A sequence of rolled-back attempts
+contributes no external calls to a later attempt.
+
+These claims assume truthful commit reports. The generated Go bindings,
+handler behavior, database isolation, completeness of the observer and actual
+provider delivery remain trusted or tested. The standalone suite checks
+reordered and premature Lean dispatch, then separately tests Go mutations
+that leave identical business snapshots.
