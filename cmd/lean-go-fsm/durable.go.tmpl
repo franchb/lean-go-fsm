@@ -1,0 +1,93 @@
+
+// DeliveryKey identifies one occurrence, even if the method repeats.
+// Use a fresh operation ID per command within a workflow. Ordinal counts
+// only external actions, starting at zero.
+type DeliveryKey struct {
+    Workflow, Operation string
+    Ordinal int
+}
+
+// EffectPlan is an application-owned durable record. Only Next changes.
+// Keep its action list immutable and persist progress with a conditional
+// write matching the previous key.
+type EffectPlan struct {
+    Workflow, Operation string
+    Actions []string
+    Next int
+}
+
+func validIdentity(workflow,operation string) bool {
+    return workflow != "" && operation != "" && utf8.ValidString(workflow) && utf8.ValidString(operation)
+}
+
+// Stage runs inside the application's transaction. Save the decision and
+// plan together on success. Roll back errors and refusals. Deliver only
+// from a committed record. Re-evaluate each new attempt from fresh state.
+func Stage(ctx context.Context, workflow, operation string, state State, event Event, local LocalHandlers) (Decision, EffectPlan, error) {
+    if !validIdentity(workflow, operation) {
+        return Decision{}, EffectPlan{}, fmt.Errorf("invalid workflow or operation")
+    }
+    d := Decide(state,event)
+    if !d.Handled { return d,EffectPlan{},nil }
+    if err := dispatchLocal(ctx,local,native.TransactionalActions(state.stateValue,event)); err != nil {
+        return d,EffectPlan{},err
+    }
+    plan := EffectPlan{Workflow:workflow,Operation:operation}
+    for _, a := range actionSlice(native.ExternalActions(state.stateValue,event)) {
+        plan.Actions = append(plan.Actions,a.String())
+    }
+    return d,plan,nil
+}
+
+// Validate checks identities, bounds and the external vocabulary. The
+// application must ensure authenticity and completeness of stored records.
+func (p EffectPlan) Validate() error {
+    if !validIdentity(p.Workflow,p.Operation) || p.Next < 0 || p.Next > len(p.Actions) {
+        return fmt.Errorf("invalid effect plan identity or cursor")
+    }
+    for i, name := range p.Actions {
+        if _, err := externalAction(name); err != nil {
+            return fmt.Errorf("external ordinal %d: %w",i,err)
+        }
+    }
+    return nil
+}
+
+func externalAction(name string) (Action,error) {
+    {{if .External}}switch name {
+    {{range .External}}case native.Action{{.Method}}().String():
+        return native.Action{{.Method}}(),nil
+    {{end}}}
+    {{end}}return Action{},fmt.Errorf("unknown external action %q",name)
+}
+
+func (p EffectPlan) head() (DeliveryKey,error) {
+    if err := p.Validate(); err != nil { return DeliveryKey{},err }
+    if p.Next == len(p.Actions) { return DeliveryKey{},fmt.Errorf("no pending effects") }
+    return DeliveryKey{p.Workflow,p.Operation,p.Next},nil
+}
+
+// Acknowledge returns a new cursor only for the current occurrence.
+func (p EffectPlan) Acknowledge(key DeliveryKey) (EffectPlan,error) {
+    head,err := p.head()
+    if err != nil { return p,err }
+    if key != head { return p,fmt.Errorf("acknowledgment %v does not match %v",key,head) }
+    p.Next++
+    return p,nil
+}
+
+// DeliverNext calls just the next method with handlers bound to its stable
+// key. Persist the returned plan before attempting the following call.
+// A crash before persistence can repeat this key at the provider.
+func (p EffectPlan) DeliverNext(ctx context.Context, bind func(DeliveryKey) ExternalHandlers) (EffectPlan,error) {
+    key,err := p.head()
+    if err != nil { return p,err }
+    if bind == nil { return p,fmt.Errorf("nil external handler factory") }
+    action,err := externalAction(p.Actions[key.Ordinal])
+    if err != nil { return p,err }
+    if err := dispatchExternal(ctx,bind(key),native.ActionsCons(action,native.ActionsNil())); err != nil {
+        return p,fmt.Errorf("delivery %v: %w",key,err)
+    }
+    p.Next++
+    return p,nil
+}

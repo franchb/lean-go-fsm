@@ -72,10 +72,40 @@ commits and calls no handlers. A disabled event rolls back and also calls
 no handlers. With [outcomes](business-outcomes.md), a handled business
 refusal can commit its own result.
 
-A process can exit between commit and delivery. The application owns
-durable recovery and provider deduplication. In the example a retry from
-`Cancelling` rechecks eligibility and can contact the provider again with
-the original ID. The executor makes no exactly-once delivery guarantee.
+## Resume a committed plan
+
+The `bulk` and `cancel` commands both reach `Cancelling`, but only `bulk`
+also owes a notification to the owner. A new `retry` decision cannot recover
+this distinction. For durable delivery use `Stage` inside the application's
+transaction. Give each command a unique operation ID within its workflow.
+
+```go
+decision, plan, err := machine.Stage(ctx, workflow, operation, state, event, local)
+```
+
+Roll back on error or refusal. Otherwise persist the next state and the
+complete `EffectPlan` in that same transaction. The plan uses exported fields
+and can be stored with `json.Marshal` even when state snapshots are disabled.
+A worker reads **committed records only**, in commit order within a workflow.
+
+```go
+if plan.Next < len(plan.Actions) {
+    next, err := plan.DeliverNext(ctx, bindProvider)
+    if err != nil { return err }
+    return saveIfCurrent(ctx, plan, next)
+}
+```
+
+The factory `bindProvider(machine.DeliveryKey) machine.ExternalHandlers`
+passes the workflow, operation and zero-based external ordinal to the
+provider. Keep the action list immutable. Save progress conditionally on
+the old cursor and identity, then reload before another delivery. For an
+asynchronous acknowledgment, `plan.Acknowledge(key)` accepts only the
+current key. A lost acknowledgment can cause another attempt with that
+same key. The provider must deduplicate it for a single applied effect.
+The application owns record integrity, transaction isolation and worker
+coordination. Regenerate pre-release executor contracts with `import-go`
+to include the additional claims.
 
 ## Observe actual calls
 
@@ -106,6 +136,13 @@ sequence on success and stops at the first failing call, including that
 call. Refusals dispatch nothing. External dispatch requires a successful
 local phase and a confirmed commit. A sequence of rolled-back attempts
 contributes no external calls to a later attempt.
+
+The durable model numbers the winning external list in order, with distinct
+keys even for repeated calls. Other attempts stage nothing visible. An
+acknowledgment advances only the current key. After any list of
+acknowledgments, pending work is a suffix of the original keyed list.
+The [bulk recovery test](../tests/executor/durable_test.go) exercises process
+exit after commit, after provider success and after saving the first cursor.
 
 These claims assume truthful commit reports. The generated Go bindings,
 handler behavior, database isolation, completeness of the observer and actual
