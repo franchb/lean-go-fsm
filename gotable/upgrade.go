@@ -60,10 +60,7 @@ func compatibleLayout(old, next *Layout) error {
 	return nil
 }
 
-func behavior[S, E, A ~string](old, next Table[S, E, A], before, after *Machine[S, E, A]) error {
-	if old.Name != next.Name || old.Initial != next.Initial || !slices.Equal(old.Startup, next.Startup) {
-		return fmt.Errorf("%w: changed machine name, initial state or startup", ErrIncompatible)
-	}
+func compatibleDeclaration[S, E, A ~string](old, next Table[S, E, A]) error {
 	if err := retained("state", old.States, next.States); err != nil {
 		return err
 	}
@@ -77,6 +74,16 @@ func behavior[S, E, A ~string](old, next Table[S, E, A], before, after *Machine[
 		return err
 	}
 	if err := compatibleLayout(old.Hierarchy, next.Hierarchy); err != nil {
+		return err
+	}
+	return old.Executor.compatible(next.Executor)
+}
+
+func behavior[S, E, A ~string](old, next Table[S, E, A], before, after *Machine[S, E, A]) error {
+	if old.Name != next.Name || old.Initial != next.Initial || !slices.Equal(old.Startup, next.Startup) {
+		return fmt.Errorf("%w: changed machine name, initial state or startup", ErrIncompatible)
+	}
+	if err := compatibleDeclaration(old, next); err != nil {
 		return err
 	}
 	if err := before.compatibleOutcomes(after, old.Outcomes); err != nil {
