@@ -509,7 +509,7 @@ The importer reads a factory that creates and returns one machine. It takes eith
 
 The proof contract retains the factory's original parents, initial children, permits and ignores. Lean checks that each destination enters a unique leaf, that explicit leaf targets enter themselves, and that dispatch agrees with those declarations for every event trace, including final state, ancestry membership, enabled triggers and emitted actions. Run `bash tests/stateless/verify.sh` to generate into a separate Go module, compare every leaf and trigger with Stateless v1.8.0 using `go test`, and exercise invalid imports. [Go fixture and comparison](tests/stateless)
 
-Dispatch each guarded factory trigger with one Go `uint8` argument. The guard syntax uses Go’s predeclared types. The importer checks package files, including build-tag variants, for shadowing declarations. Supply inline guards to `Permit`, `PermitReentry` or `Ignore` with the signature `func(_ context.Context, args ...any) bool`. Compare `args[0].(uint8)` or `args[0].(byte)` with integer literals from 0 to 255 using `==`, `!=`, `<`, `<=`, `>` or `>=`. You can bind the argument to a local with `:=`, join comparisons with `&&`, or pass several guards to the same declaration. A failed child guard lets the parent handle the trigger. A matching child ignore accepts it and keeps the active leaf. The importer reports the first overlapping byte for conflicting declarations at one node.
+For guarded factories without `SetTriggerParameters`, dispatch each trigger with one Go `uint8` argument. The guard syntax uses Go’s predeclared types. The importer checks package files, including build-tag variants, for shadowing declarations. Supply inline guards to `Permit`, `PermitReentry` or `Ignore` with the signature `func(_ context.Context, args ...any) bool`. Compare `args[0].(uint8)` or `args[0].(byte)` with integer literals from 0 to 255 using `==`, `!=`, `<`, `<=`, `>` or `>=`. You can bind the argument to a local with `:=`, join comparisons with `&&`, or pass several guards to the same declaration. A failed child guard lets the parent handle the trigger. A matching child ignore accepts it and keeps the active leaf. The importer reports the first overlapping byte for conflicting declarations at one node.
 
 In the three-trigger example, `input := model.InputScore(3)` constructs a scored trigger. A factory with just one declared trigger exposes its byte as `input := model.Input{Field0: 3}`. Use `model.EnabledTrigger(state, input)` to check it and `model.StepTrigger(state, input)` to dispatch it. The low-level `Step` and `Enabled` operations work on synthetic route IDs. The guarded proof contract checks local uniqueness for every byte, selection of the nearest eligible declaration, and agreement on each acceptance bit, final leaf and ordered actions for every finite input sequence.
 
@@ -552,6 +552,21 @@ sm.Configure("session").InternalTransition("beat",
 ```
 
 The callback must emit one or more literal labels to the factory sink and return nil. A selected internal transition keeps the current leaf and emits the callback's labels once in order. It skips entry and exit hooks. Ignore has an empty log. Re-entry runs the lifecycle callbacks. The generated Lean contract checks the internal action against the selected declaration and checks the resulting trace. [The Go comparison](tests/stateless/heartbeat_test.go) exercises all 256 byte values at each of two leaves.
+
+### Import trigger-specific signatures
+
+Declare literal `SetTriggerParameters` calls before configuring handlers. [The review factory](tests/stateless/signatures.go) accepts a scored trigger and a parameterless reset.
+
+```go
+sm.SetTriggerParameters("score", reflect.TypeOf(uint8(0)), reflect.TypeOf(false))
+sm.SetTriggerParameters("reset")
+```
+
+Once signatures are enabled, a trigger can take no argument, one byte, one Boolean, or one byte followed by a Boolean. Undeclared triggers in that factory are parameterless. Use inline byte comparisons and Boolean assertions such as `args[0].(uint8) >= 128 && args[1].(bool)`. Negation is supported. The importer rejects a mismatched argument position, unsupported type, duplicate declaration or ambiguous guard.
+
+Use the generated `InputScore(value, verified)` and `InputReset()` constructors with `EnabledTrigger` and `StepTrigger`. For a dynamic caller, `BindTrigger(name, args...)` returns the input and a Boolean. Check the Boolean before dispatch. Unknown names, incorrect arity and mismatched Go types return false. A single-variant input may be a record. The binding operation works for either representation. `TriggerName` recovers the original label. The uniform byte `PermittedTriggers` and `guard-fixtures` APIs are for factories without per-trigger signatures.
+
+Lean checks the modeled payload round trip, original UTF-8 labels, local guard uniqueness, dispatch and trace agreement. The [Go test](tests/stateless/signatures_test.go) compares all 512 byte and Boolean combinations and 128 resets with Stateless v1.8.0 and rejects malformed dynamic inputs.
 
 ### Generate guard boundary cases
 
@@ -886,7 +901,7 @@ Lean proves that prepare keeps the source and emits only the approval request. W
 ## Generate and verify
 For application-owned state identifiers, see [generation without JSON snapshots](docs/generation-options.md).
 
-Install the CLI with `go install github.com/franchb/lean-go-fsm/cmd/lean-go-fsm@v0.1.0-alpha.34`. Generation requires Go 1.27.4 and Lean/Lake 4.36.0. The Go module pins the extractor to release `v0.1.0-alpha.20`. The generated packages use only Go and the standard library.
+Install the CLI with `go install github.com/franchb/lean-go-fsm/cmd/lean-go-fsm@v0.1.0-alpha.35`. Generation requires Go 1.27.4 and Lean/Lake 4.36.0. The Go module pins the extractor to release `v0.1.0-alpha.20`. The generated packages use only Go and the standard library.
 
 ```sh
 lake build

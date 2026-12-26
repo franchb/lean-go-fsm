@@ -1,10 +1,10 @@
-{{define "guarded-contract"}}def localMatches (key : String × String) (x : UInt8) :=
+{{define "guarded-contract"}}def localMatches (key : String × String) (x : Payload) :=
   guardedRows.filter fun row => row.key == key && row.eligible x
 
 /-- Each original declaration's node and trigger have at most one eligible
 declaration, including when two declarations have identical destinations. -/
 def localUniqueness : Prop :=
-  ∀ row ∈ guardedRows, ∀ x : UInt8, (localMatches row.key x).length ≤ 1
+  ∀ row ∈ guardedRows, ∀ x : Payload, (localMatches row.key x).length ≤ 1
 
 def nearest (s : String) (i : Input) : Option GuardedRow :=
   let (trigger, x) := inputKey i
@@ -22,11 +22,12 @@ def destination (s : String) (i : Input) (found : Option GuardedRow) : String :=
     | none => row.internalLog
     | some target => lifecycle s target (inputKey i).1 (row.reenter || (row.dynamicTarget && s == target))
 
-{{end}}def inputsAt (x : UInt8) : List Input := [{{range $i, $e := .Events}}{{if $i}}, {{end}}.{{ctor $e}} x{{end}}]
+{{end}}{{if .Signatures}}def publicTriggers : List String := [{{range $i,$e := .Events}}{{if $i}}, {{end}}{{quote $e}}{{end}}]
+{{else}}def inputsAt (x : UInt8) : List Input := [{{range $i, $e := .Events}}{{if $i}}, {{end}}.{{ctor $e}} x{{end}}]{{end}}
 
 def lookupAgreement : Prop :=
   stateName initialState = {{quote .Initial}} ∧
-  (∀ x (row : GuardedRow), row ∈ guardedRows → (row.key.2, x) ∈ (inputsAt x).map inputKey) ∧
+  {{if .Signatures}}(∀ row ∈ guardedRows, row.key.2 ∈ publicTriggers){{else}}(∀ x (row : GuardedRow), row ∈ guardedRows → (row.key.2, x) ∈ (inputsAt x).map inputKey){{end}} ∧
   ∀ (s : State) (i : Input),
     let found := nearest (stateName s) i
     classify s i = (found.map fun row => (row.handler.eval (inputKey i).2).1).getD .Refused ∧
@@ -61,7 +62,7 @@ def traceMembership : Prop := ∀ (s : State) (inputs : List Input) (n : Node),
   inState (inputs.foldl (fun leaf i => (stepTrigger leaf i).state) s) n =
     (ancestors (referenceRun (stateName s) inputs).1).contains (nodeName n)
 {{end}}
-{{template "permitted-contract" .}}{{end}}
+{{if not .Signatures}}{{template "permitted-contract" .}}{{end}}{{end}}
 
 {{define "guarded-proofs"}}
 private def bytes := (List.range 256).map UInt8.ofNat
@@ -69,7 +70,7 @@ private def bytes := (List.range 256).map UInt8.ofNat
 private theorem byByte (p : UInt8 → Prop) (all : ∀ x ∈ bytes, p x) (x : UInt8) : p x :=
   all x (List.mem_map.mpr ⟨x.toNat, List.mem_range.mpr x.toNat_lt_size, UInt8.ofNat_toNat⟩)
 
-set_option maxRecDepth 4096 in
+{{if .Signatures}}{{template "signed-proofs" .}}{{else}}set_option maxRecDepth 4096 in
 theorem locally_unique : localUniqueness := by
   have checked : ∀ row ∈ guardedRows, ∀ x ∈ bytes, (localMatches row.key x).length ≤ 1 := by
     decide +kernel
@@ -84,7 +85,7 @@ theorem agrees_with_declarations : lookupAgreement := by
   intro s i
   cases s <;> cases i <;> rename_i x <;> revert x <;> apply byByte <;> decide +kernel
 
-theorem agrees_on_traces : traceAgreement := by
+{{end}}theorem agrees_on_traces : traceAgreement := by
   intro s inputs
   induction inputs generalizing s with
   | nil => rfl
@@ -110,4 +111,4 @@ theorem trace_membership : traceMembership := by
     exact (ih (stepTrigger s i).state).trans
       (congrArg (fun leaf => (ancestors (referenceRun leaf rest).1).contains (nodeName n)) target)
 {{end}}
-{{template "permitted-proofs" .}}{{end}}
+{{if not .Signatures}}{{template "permitted-proofs" .}}{{end}}{{end}}
