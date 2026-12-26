@@ -62,7 +62,14 @@ func leanGuard(g stateless.Guard) string {
 	ops := map[token.Token]string{token.EQL: "==", token.NEQ: "!=", token.GTR: ">", token.GEQ: "≥", token.LSS: "<", token.LEQ: "≤"}
 	parts := make([]string, len(g))
 	for i, c := range g {
-		parts[i] = fmt.Sprintf("(x %s %d)", ops[c.Op], c.Value)
+		switch {
+		case c.Boolean != 0:
+			parts[i] = fmt.Sprintf("(x.2 == %t)", c.Value != 0)
+		case c.Mixed:
+			parts[i] = fmt.Sprintf("(x.1 %s %d)", ops[c.Op], c.Value)
+		default:
+			parts[i] = fmt.Sprintf("(x %s %d)", ops[c.Op], c.Value)
+		}
 	}
 	return strings.Join(parts, " && ")
 }

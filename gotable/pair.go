@@ -16,7 +16,7 @@ func MigrateProgressMonitor(previous, effective string, raw []byte) (*ProgressMo
 	if err != nil {
 		return nil, err
 	}
-	if _, err = migrationFlags(previous, effective, nil); err != nil {
+	if _, err = migrationFlags(previous, effective, old.saved.State, nil); err != nil {
 		return nil, err
 	}
 	next, err := newProgress(effective)

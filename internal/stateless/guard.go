@@ -13,8 +13,10 @@ import (
 type Guard []Comparison
 
 type Comparison struct {
-	Op    token.Token
-	Value uint8
+	Mixed   bool
+	Boolean int
+	Op      token.Token
+	Value   uint8
 }
 
 func (c Comparison) matches(x uint8) bool {
@@ -38,12 +40,7 @@ func (c Comparison) matches(x uint8) bool {
 
 // Matches evaluates the parsed comparisons at a particular byte.
 func (g Guard) Matches(x uint8) bool {
-	for _, c := range g {
-		if !c.matches(x) {
-			return false
-		}
-	}
-	return true
+	return g.at(x, false)
 }
 
 func identName(e ast.Expr) string {
@@ -140,6 +137,11 @@ var reverseComparison = map[token.Token]token.Token{
 }
 
 func (r *reader) comparisons(e ast.Expr, args, local string) (Guard, error) {
+	if r.model.Signatures != nil {
+		if c, ok := booleanArgument(e, args); ok {
+			return Guard{c}, nil
+		}
+	}
 	b, ok := ast.Unparen(e).(*ast.BinaryExpr)
 	if ok && b.Op == token.LAND {
 		left, err := r.comparisons(b.X, args, local)
@@ -153,10 +155,10 @@ func (r *reader) comparisons(e ast.Expr, args, local string) (Guard, error) {
 		if reversed, comparison := reverseComparison[b.Op]; comparison {
 			argument := func(e ast.Expr) bool { return byteArgument(e, args) || (local != "" && identName(e) == local) }
 			if v, ok := byteLiteral(b.Y); ok && argument(b.X) {
-				return Guard{{b.Op, v}}, nil
+				return Guard{{Op: b.Op, Value: v, Mixed: r.model.Signatures != nil}}, nil
 			}
 			if v, ok := byteLiteral(b.X); ok && argument(b.Y) {
-				return Guard{{reversed, v}}, nil
+				return Guard{{Op: reversed, Value: v, Mixed: r.model.Signatures != nil}}, nil
 			}
 		}
 	}

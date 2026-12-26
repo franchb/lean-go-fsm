@@ -26,8 +26,11 @@ func (s *Selector) assignRoutes(first int, routes *[]Route) {
 }
 
 func (s *Selector) eval(x uint8) int {
+	return s.choose(x, false)
+}
+func (s *Selector) choose(x uint8, flag bool) int {
 	for s.Yes != nil {
-		if s.Condition.Matches(x) {
+		if s.Condition.at(x, flag) {
 			s = s.Yes
 		} else {
 			s = s.No

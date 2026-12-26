@@ -198,6 +198,14 @@ Every region sees the same event and pre-dispatch configuration. The first enabl
 
 The generated Lean contract checks dispatch against the regional resolver, the completion count and final-state absorption. The Go test also compares the shared-worker case with a conflict-free broadcast. The API models synchronous dispatch. The application owns goroutines and effects. Use at most 256 combined configurations.
 
+### Generate reachable parallel configurations
+
+Set `Parallel.ReachableLimit` to a positive number up to 256 to explore from the initial region tuple. The default zero keeps the complete product, which also permits restoring arbitrary combinations. With reachable generation, only discovered configurations have constructors. Use the complete product if older snapshots require other combinations.
+
+[The barrier example](tests/rules/barrier.go) synchronizes nine binary regions in a single broadcast. Of 512 possible combinations only two can occur. Introducing a shared resource creates a third reachable configuration. If exploration exceeds the limit, generation fails without returning a partial table.
+
+The generated Lean contract checks a path to each emitted state, dispatch against the independent region resolver and agreement on every finite continuation including refusals, action order and final completion. [Go tests](tests/rules/barrier_test.go) exercise the generated two-state machine, resource contention and a deliberately short limit.
+
 ### Monitor a running handler
 
 Call `Orders.WriteMonitor(w, "audit")` during generation, where `w` writes a Go file in package `audit`. Use the same declaration for `Generate`. [The generator](tests/rules/cmd/generate/main.go) and [the external test](tests/rules/monitor_test.go) show live monitoring, replay, recovery and deliberate violations.
@@ -246,9 +254,17 @@ if err != nil {
 nextCheckpoint, err := m.Checkpoint()
 ```
 
-The generated audit package also exposes `MigrateMonitor(oldDocument, checkpoint)`. Migration validates the old binding, checks the upgrade again and matches each safety flag by the entire rule, including its scope and revocation. It accepts reordering. Changes to the safety rule set or progress declarations require replay and return `ErrReplayRequired` when the upgrade is otherwise compatible. Preserve strict coverage when it was enabled.
+The generated audit package also exposes `MigrateMonitor(oldDocument, checkpoint)`. Migration validates the old binding, checks the upgrade again and matches each safety flag by the entire rule, including its scope and revocation. It accepts reordering. By default, changes to the safety rule set or progress declarations require replay and return `ErrReplayRequired` when the upgrade is otherwise compatible. Preserve strict coverage when it was enabled.
 
 Store the new checkpoint atomically with the upgraded application state. Ordinary restore still requires the exact declaration. The Lean upgrade contract checks a shared rule's saved state and verdict across every prior input prefix and any new continuation. The Go tests cover document matching and checkpoint encoding.
+
+### Infer added safety flags from a checkpoint
+
+Set a positive `InferenceLimit` on a candidate and use `GenerateUpgrade`. Keep the effective declaration, including the prior safety rules in order. `MigrateMonitor` and `MigrateMonitorPair` then try to recover appended rules using the old control and flags. Progress declarations must stay unchanged. Zero keeps the default replay requirement. The limit bounds the number of reachable control and flag combinations explored over old events. If exceeded, the search returns no partial answer.
+
+When every history for the saved key agrees, migration restores those flags. Otherwise `errors.As` with `*gotable.InferenceConflict` gives two event sequences in `Left` and `Right` with distinct extended flags. The error wraps `ErrReplayRequired`. The summary excludes progress and absolute positions, so the test is conservative. Store the latest trusted checkpoint and keep the original history whenever replay might be necessary.
+
+[The reservation test](tests/outcomes/inference_test.go) reconstructs the hold flag for a held reservation. For a declined reservation, the original safety monitor cannot tell whether a retry occurred. Lean checks the recovered flags against replay or verifies a pair of conflicting histories for every reachable prior safety summary.
 
 ### Track pending progress during dispatch
 
@@ -337,13 +353,29 @@ Dispatch searches the active path from leaf to root. A failed comparison allows 
 
 The generated Lean contract compares the flattened trace with a leaf-first interpreter, including acceptance, data, remembered configuration and ordered effects. [The Go upload test](tests/rules/upload_test.go) distinguishes an old attempt from a different part and restores deep history after a pause. The finite domain shares one unsigned type. This declaration uses guarded handlers throughout and has no separate timer bindings.
 
+### Explain hierarchical guard selection
+
+Generate an optional companion with `Upload.WriteGuardTrace(w, "trace", "example.org/policy/upload")`. Supply the import path of the machine generated from the same declaration. [The upload consumer](tests/rules/trace_test.go) uses `trace.Explain(state, event)` to get the ordinary successor, handled bit, ordered actions and a `Report`.
+
+`Visited` lists nodes from the leaf up to the first matching node. `Checks` lists the rules for this event at those nodes, with every failed field name in declaration order. `Selected` is a one-based declaration index or zero for no match. `Disposition` distinguishes handled, refused and unmatched inputs. A matching refusal ends lookup. An input while paused may have no handler at all. Use `Table.GuardReports()` to inspect the same reports before generating a companion.
+
+Lean checks the diagnostic rows against an independent field-by-field search and verifies that discarding the explanation preserves dispatch. The Go test compares every generated pair and repeats the key decisions after deep history restoration.
+
 ### Share one child chart across callers
 
 [The handshake example](tests/rules/shared.go) declares a `gotable.Subchart[State, Event, Action, Port, Outcome]` with a flat parent, an ordinary child `Chart` and two call sites. Use the child's event and action lists for the entire alphabet. Map entry names to live leaves and terminal leaves to named outcomes. Each `Call` has a distinct site name, one parent command and one return destination per outcome. Optional fallback commands belong to that site. The child gets the first chance to handle an event, including a silent stay.
 
-Call `Flatten()` and generate the resulting table. The stored control includes the site, active leaf and child history. New calls begin with empty history. A return exits the remaining child path, emits owner exit actions and takes the site's continuation in the same dispatch. Use stable site names and preserve the full snapshot. `Limit` bounds active configurations across sites and defaults to 4096. Attach policies to the composed table. This API takes one reusable child without child-local timer bindings.
+Call `Flatten()` and generate the resulting table. The stored control includes the site, active leaf and child history. New calls begin with empty history. A return exits the remaining child path, emits owner exit actions and takes the site's continuation in the same dispatch. Use stable site names and preserve the full snapshot. `Limit` bounds active configurations across sites and defaults to 4096. Attach policies to the composed table. A child may own one-shot timers as described below.
 
 Lean checks the flat rows against inlining and relates every action trace to the [named-port interpreter](docs/statecharts.md#reuse-a-child-through-named-ports). [The external Go test](tests/rules/shared_test.go) restores the same child leaf at two sites, checks their distinct returns and exercises cancellation.
+
+### Time a reusable child invocation
+
+Declare timers in `Subchart.Child.Timers` using the child alphabet. Each timer owns its arm and cancel markers and timeout event. Parent actions and fallback commands cannot reuse them. The [timed handshake](tests/rules/timed.go) binds a five-tick deadline to a child with two callers.
+
+Pass the flattened table's `Write` document and a fresh workflow identifier to `gotable.StartTimedCalls`. Use `Dispatch(event, now)` for ordinary commands and `Pending(timeoutEvent)` to obtain the full ticket and absolute due tick. Only `Deliver(ticket, now)` routes timeouts. The same dispatch can reach an exit and return to the original caller. Commit `Checkpoint()` and application state together before scheduling work, and resume with `RestoreTimedCalls(doc, instance, raw)`. Preserve the latest trusted snapshot and serialize access.
+
+Each ticket binds the declaration, instance, call site, invocation, timer and activation. New invocations advance a counter that cannot wrap. The generated Lean contract checks ticket matching, retirement across later invocations, marker placement and routing. The [Go test](tests/rules/timed_test.go) compares the runtime with generated dispatch, including stale, early and duplicate deliveries across restore. The application supplies a consistent clock and scheduler.
 
 ### Attach a one-shot deadline to a Go chart
 
@@ -479,7 +511,7 @@ The importer reads a factory that creates and returns one machine. It takes eith
 
 The proof contract retains the factory's original parents, initial children, permits and ignores. Lean checks that each destination enters a unique leaf, that explicit leaf targets enter themselves, and that dispatch agrees with those declarations for every event trace, including final state, ancestry membership, enabled triggers and emitted actions. Run `bash tests/stateless/verify.sh` to generate into a separate Go module, compare every leaf and trigger with Stateless v1.8.0 using `go test`, and exercise invalid imports. [Go fixture and comparison](tests/stateless)
 
-Dispatch each guarded factory trigger with one Go `uint8` argument. The guard syntax uses Go’s predeclared types. The importer checks package files, including build-tag variants, for shadowing declarations. Supply inline guards to `Permit`, `PermitReentry` or `Ignore` with the signature `func(_ context.Context, args ...any) bool`. Compare `args[0].(uint8)` or `args[0].(byte)` with integer literals from 0 to 255 using `==`, `!=`, `<`, `<=`, `>` or `>=`. You can bind the argument to a local with `:=`, join comparisons with `&&`, or pass several guards to the same declaration. A failed child guard lets the parent handle the trigger. A matching child ignore accepts it and keeps the active leaf. The importer reports the first overlapping byte for conflicting declarations at one node.
+For guarded factories without `SetTriggerParameters`, dispatch each trigger with one Go `uint8` argument. The guard syntax uses Go’s predeclared types. The importer checks package files, including build-tag variants, for shadowing declarations. Supply inline guards to `Permit`, `PermitReentry` or `Ignore` with the signature `func(_ context.Context, args ...any) bool`. Compare `args[0].(uint8)` or `args[0].(byte)` with integer literals from 0 to 255 using `==`, `!=`, `<`, `<=`, `>` or `>=`. You can bind the argument to a local with `:=`, join comparisons with `&&`, or pass several guards to the same declaration. A failed child guard lets the parent handle the trigger. A matching child ignore accepts it and keeps the active leaf. The importer reports the first overlapping byte for conflicting declarations at one node.
 
 In the three-trigger example, `input := model.InputScore(3)` constructs a scored trigger. A factory with just one declared trigger exposes its byte as `input := model.Input{Field0: 3}`. Use `model.EnabledTrigger(state, input)` to check it and `model.StepTrigger(state, input)` to dispatch it. The low-level `Step` and `Enabled` operations work on synthetic route IDs. The guarded proof contract checks local uniqueness for every byte, selection of the nearest eligible declaration, and agreement on each acceptance bit, final leaf and ordered actions for every finite input sequence.
 
@@ -522,6 +554,21 @@ sm.Configure("session").InternalTransition("beat",
 ```
 
 The callback must emit one or more literal labels to the factory sink and return nil. A selected internal transition keeps the current leaf and emits the callback's labels once in order. It skips entry and exit hooks. Ignore has an empty log. Re-entry runs the lifecycle callbacks. The generated Lean contract checks the internal action against the selected declaration and checks the resulting trace. [The Go comparison](tests/stateless/heartbeat_test.go) exercises all 256 byte values at each of two leaves.
+
+### Import trigger-specific signatures
+
+Declare literal `SetTriggerParameters` calls before configuring handlers. [The review factory](tests/stateless/signatures.go) accepts a scored trigger and a parameterless reset.
+
+```go
+sm.SetTriggerParameters("score", reflect.TypeOf(uint8(0)), reflect.TypeOf(false))
+sm.SetTriggerParameters("reset")
+```
+
+Once signatures are enabled, a trigger can take no argument, one byte, one Boolean, or one byte followed by a Boolean. Undeclared triggers in that factory are parameterless. Use inline byte comparisons and Boolean assertions such as `args[0].(uint8) >= 128 && args[1].(bool)`. Negation is supported. The importer rejects a mismatched argument position, unsupported type, duplicate declaration or ambiguous guard.
+
+Use the generated `InputScore(value, verified)` and `InputReset()` constructors with `EnabledTrigger` and `StepTrigger`. For a dynamic caller, `BindTrigger(name, args...)` returns the input and a Boolean. Check the Boolean before dispatch. Unknown names, incorrect arity and mismatched Go types return false. A single-variant input may be a record. The binding operation works for either representation. `TriggerName` recovers the original label. The uniform byte `PermittedTriggers` and `guard-fixtures` APIs are for factories without per-trigger signatures.
+
+Lean checks the modeled payload round trip, original UTF-8 labels, local guard uniqueness, dispatch and trace agreement. The [Go test](tests/stateless/signatures_test.go) compares all 512 byte and Boolean combinations and 128 resets with Stateless v1.8.0 and rejects malformed dynamic inputs.
 
 ### Generate guard boundary cases
 
@@ -856,7 +903,7 @@ Lean proves that prepare keeps the source and emits only the approval request. W
 ## Generate and verify
 For application-owned state identifiers, see [generation without JSON snapshots](docs/generation-options.md).
 
-Install the CLI with `go install github.com/franchb/lean-go-fsm/cmd/lean-go-fsm@v0.1.0-alpha.34`. Generation requires Go 1.27.4 and Lean/Lake 4.36.0. The Go module pins the extractor to release `v0.1.0-alpha.20`. The generated packages use only Go and the standard library.
+Install the CLI with `go install github.com/franchb/lean-go-fsm/cmd/lean-go-fsm@v0.1.0-alpha.35`. Generation requires Go 1.27.4 and Lean/Lake 4.36.0. The Go module pins the extractor to release `v0.1.0-alpha.20`. The generated packages use only Go and the standard library.
 
 ```sh
 lake build

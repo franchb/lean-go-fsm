@@ -31,3 +31,12 @@ func Table() gotable.Table[string, string, string] {
 	t.Outcomes = append(t.Outcomes, gotable.Outcome[string, string]{Source: "held", Event: "audit", Result: "NoReply"})
 	return t
 }
+
+// Extended adds one reconstructible flag and another that needs the
+// history of retries when the old state is declined.
+func Extended() gotable.Table[string, string, string] {
+	t := Table()
+	t.InferenceLimit = 32
+	t.Properties = append(t.Properties[:len(t.Properties):len(t.Properties)], gotable.AtMostOnce("hold"), gotable.NeverAfter("hold", "retry"))
+	return t
+}

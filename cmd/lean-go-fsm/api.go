@@ -120,7 +120,7 @@ func writeAPI(stage, dest string, c contract, snapshots bool) error {
 	if err != nil {
 		return err
 	}
-	if err := operationsTemplate.Execute(&api, roots); err != nil {
+	if err := writeOperations(&api, types, roots); err != nil {
 		return err
 	}
 	if snapshots {

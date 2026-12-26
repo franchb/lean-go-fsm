@@ -36,6 +36,7 @@ type Leaf struct {
 }
 
 type Hierarchy struct {
+	Signatures       map[string]Signature
 	Module, Initial  string
 	Nodes, Events    []string
 	Leaves           []Leaf
@@ -53,6 +54,7 @@ type Hierarchy struct {
 // A dispatch splits the byte domain into consecutive intervals. Each interval
 // ends just below Limit; the last limit is 256.
 type Dispatch struct {
+	WhenTrue    []Interval
 	Leaf, Event string
 	Intervals   []Interval
 }
@@ -191,6 +193,9 @@ func (r *reader) statement(stmt ast.Stmt) error {
 	}
 	if expr, ok := stmt.(*ast.ExprStmt); ok {
 		if call, ok := expr.X.(*ast.CallExpr); ok {
+			if gofactory.Selected(call.Fun, r.machine, "SetTriggerParameters") {
+				return r.signature(call)
+			}
 			_, err := r.chain(call)
 			return err
 		}
@@ -263,6 +268,9 @@ func (r *reader) setParent(owner, parent string, pos token.Pos) error {
 }
 
 func (r *reader) method(owner string, method *ast.Ident, call *ast.CallExpr) error {
+	if err := r.signatureMatches(call); err != nil {
+		return err
+	}
 	switch method.Name {
 	case "InternalTransition", "PermitReentry":
 		return r.localAction(owner, method, call)
@@ -284,46 +292,8 @@ func (r *reader) method(owner string, method *ast.Ident, call *ast.CallExpr) err
 		}
 		r.initialChild[owner] = child
 		r.model.InitialChildren = append(r.model.InitialChildren, InitialChild{owner, child.value})
-	case "Permit":
-		if len(call.Args) < 2 || call.Ellipsis.IsValid() {
-			return r.fail(method.Pos(), "expected Permit(trigger, destination[, guards...])")
-		}
-		event, err := r.literal(call.Args[0])
-		if err != nil {
-			return err
-		}
-		target, err := r.literal(call.Args[1])
-		if err != nil {
-			return err
-		}
-		if target.value == owner {
-			return r.fail(target.pos, "Permit cannot target its declaring state %q", owner)
-		}
-		r.targets = append(r.targets, target)
-		r.nodes[target.value] = true
-		return r.declare(owner, event.value, &target.value, nil, method.Pos(), call.Args[2:])
-	case "PermitDynamic":
-		if len(call.Args) < 2 || call.Ellipsis.IsValid() {
-			return r.fail(method.Pos(), "expected PermitDynamic(trigger, selector[, guards...])")
-		}
-		event, err := r.literal(call.Args[0])
-		if err != nil {
-			return err
-		}
-		selector, err := r.selector(call.Args[1])
-		if err != nil {
-			return err
-		}
-		return r.declare(owner, event.value, nil, selector, method.Pos(), call.Args[2:])
-	case "Ignore":
-		if len(call.Args) < 1 || call.Ellipsis.IsValid() {
-			return r.fail(method.Pos(), "expected Ignore(trigger[, guards...])")
-		}
-		event, err := r.literal(call.Args[0])
-		if err != nil {
-			return err
-		}
-		return r.declare(owner, event.value, nil, nil, method.Pos(), call.Args[1:])
+	case "Permit", "Ignore", "PermitDynamic":
+		return r.eventMethod(owner, method, call)
 	default:
 		return r.fail(method.Pos(), "unsupported configuration method %s", method.Name)
 	}
@@ -340,14 +310,9 @@ func (r *reader) declare(owner, event string, target *string, selector *Selector
 		guard = append(guard, clauses...)
 	}
 	k := key{owner, event}
-	for x := range 256 {
-		if !guard.Matches(uint8(x)) {
-			continue
-		}
-		for _, i := range r.local[k] {
-			if r.model.Declarations[i].Guard.Matches(uint8(x)) {
-				return r.fail(pos, "duplicate declaration for %q on %q at byte %d", owner, event, x)
-			}
+	for _, i := range r.local[k] {
+		if x, overlap := guard.overlap(r.model.Declarations[i].Guard); overlap {
+			return r.fail(pos, "duplicate declaration for %q on %q at byte %d", owner, event, x)
 		}
 	}
 	r.local[k] = append(r.local[k], len(r.model.Declarations))
@@ -440,21 +405,22 @@ func (r *reader) addDispatch(path []string, event string, entry map[string]strin
 		}
 	}
 	if r.model.Guarded {
-		r.model.Dispatch = append(r.model.Dispatch, Dispatch{leaf, event, r.partition(candidates)})
+		row := r.routes(leaf, event, candidates)
+		r.model.Dispatch = append(r.model.Dispatch, row)
 	}
 }
 
 // Partition the 256 possible arguments by their nearest eligible declaration.
-func (r *reader) partition(candidates []int) []Interval {
+func (r *reader) partition(candidates []int, flag bool) []Interval {
 	var intervals []Interval
 	for value := range 256 {
 		route := -1
 		for _, i := range candidates {
 			decl := r.model.Declarations[i]
-			if decl.Guard.Matches(uint8(value)) {
+			if decl.Guard.at(uint8(value), flag) {
 				route = decl.Routes[0].ID
 				if decl.Selector != nil {
-					route = decl.Selector.eval(uint8(value))
+					route = decl.Selector.choose(uint8(value), flag)
 				}
 				break
 			}
@@ -481,6 +447,11 @@ func (r *reader) flatten() error {
 	}
 	r.model.Nodes = slices.Sorted(maps.Keys(r.nodes))
 	r.model.Events = slices.Sorted(maps.Keys(r.events))
+	for name := range r.model.Signatures {
+		if !r.events[name] {
+			return r.fail(r.Decl.Pos(), "unused trigger signature %q", name)
+		}
+	}
 	for _, n := range r.model.Nodes {
 		if composites[n] {
 			continue
@@ -495,4 +466,58 @@ func (r *reader) flatten() error {
 		}
 	}
 	return nil
+}
+
+func (r *reader) eventMethod(owner string, method *ast.Ident, call *ast.CallExpr) error {
+	switch method.Name {
+	case "Permit":
+		if len(call.Args) < 2 || call.Ellipsis.IsValid() {
+			return r.fail(method.Pos(), "expected Permit(trigger, destination[, guards...])")
+		}
+		event, err := r.literal(call.Args[0])
+		if err != nil {
+			return err
+		}
+		target, err := r.literal(call.Args[1])
+		if err != nil {
+			return err
+		}
+		if target.value == owner {
+			return r.fail(target.pos, "Permit cannot target its declaring state %q", owner)
+		}
+		r.targets = append(r.targets, target)
+		r.nodes[target.value] = true
+		return r.declare(owner, event.value, &target.value, nil, method.Pos(), call.Args[2:])
+	case "PermitDynamic":
+		if len(call.Args) < 2 || call.Ellipsis.IsValid() {
+			return r.fail(method.Pos(), "expected PermitDynamic(trigger, selector[, guards...])")
+		}
+		event, err := r.literal(call.Args[0])
+		if err != nil {
+			return err
+		}
+		selector, err := r.selector(call.Args[1])
+		if err != nil {
+			return err
+		}
+		return r.declare(owner, event.value, nil, selector, method.Pos(), call.Args[2:])
+	case "Ignore":
+		if len(call.Args) < 1 || call.Ellipsis.IsValid() {
+			return r.fail(method.Pos(), "expected Ignore(trigger[, guards...])")
+		}
+		event, err := r.literal(call.Args[0])
+		if err != nil {
+			return err
+		}
+		return r.declare(owner, event.value, nil, nil, method.Pos(), call.Args[1:])
+	}
+	return r.fail(method.Pos(), "unsupported event method %s", method.Name)
+}
+
+func (r *reader) routes(leaf, event string, candidates []int) Dispatch {
+	row := Dispatch{Leaf: leaf, Event: event, Intervals: r.partition(candidates, false)}
+	if r.model.Signatures[event].Flag {
+		row.WhenTrue = r.partition(candidates, true)
+	}
+	return row
 }

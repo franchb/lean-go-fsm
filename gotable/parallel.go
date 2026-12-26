@@ -28,18 +28,21 @@ type Region[S, E, A ~string] struct {
 // Parallel broadcasts an event to all regions. Earlier regions win ties.
 // Complete is reserved for the transition that finishes all regions.
 type Parallel[S, E, A ~string] struct {
-	Name     string            `json:"name"`
-	Regions  []Region[S, E, A] `json:"regions"`
-	Events   []E               `json:"events"`
-	Actions  []A               `json:"actions"`
-	Complete A                 `json:"complete"`
+	// ReachableLimit enables breadth-first discovery from the initial
+	// configuration. Zero retains the complete Cartesian product.
+	ReachableLimit int               `json:"reachableLimit,omitempty"`
+	Name           string            `json:"name"`
+	Regions        []Region[S, E, A] `json:"regions"`
+	Events         []E               `json:"events"`
+	Actions        []A               `json:"actions"`
+	Complete       A                 `json:"complete"`
 }
 
 type ParallelSpec = Parallel[string, string, string]
 
 // Table checks the region declarations and materializes their product.
 func (p Parallel[S, E, A]) Table() (Table[string, string, string], error) {
-	spec := ParallelSpec{Name: p.Name, Events: names(p.Events), Actions: names(p.Actions), Complete: string(p.Complete)}
+	spec := ParallelSpec{ReachableLimit: p.ReachableLimit, Name: p.Name, Events: names(p.Events), Actions: names(p.Actions), Complete: string(p.Complete)}
 	for _, r := range p.Regions {
 		region := Region[string, string, string]{Name: r.Name, States: names(r.States), Initial: string(r.Initial), Final: string(r.Final)}
 		for _, row := range r.Rows {
@@ -71,9 +74,28 @@ func (c ProductState) Label() string {
 	return b.String()
 }
 
+// Configs returns the complete product by default. When ReachableLimit
+// is positive it follows enabled events in breadth-first order.
 func (p Parallel[S, E, A]) Configs() ([]ProductState, error) {
+	if p.ReachableLimit == 0 {
+		return p.configs(ProductState{}, nil)
+	}
+	initial, finals, err := p.endpoints()
+	if err != nil {
+		return nil, err
+	}
+	return p.configs(initial, finals)
+}
+
+func (p Parallel[S, E, A]) configs(initial ProductState, finals []string) ([]ProductState, error) {
 	if len(p.Regions) < 2 || len(p.Regions) > 256 {
 		return nil, fmt.Errorf("expected 2 to 256 regions")
+	}
+	if p.ReachableLimit < 0 || p.ReachableLimit > 256 {
+		return nil, fmt.Errorf("reachable limit must be in [1,256] or zero for the complete product")
+	}
+	if p.ReachableLimit != 0 {
+		return p.discover(initial, finals)
 	}
 	configs := []ProductState{{}}
 	for _, r := range p.Regions {
@@ -116,31 +138,19 @@ func (p Parallel[S, E, A]) lower() (Table[string, string, string], error) {
 	if !slices.Contains(p.Actions, p.Complete) {
 		return t, fmt.Errorf("missing completion action")
 	}
-	configs, err := p.Configs()
+	initial, finals, err := p.endpoints()
 	if err != nil {
 		return t, err
 	}
-	var initial ProductState
-	var finals, regions []string
-	for _, r := range p.Regions {
-		if err := r.validate(p.Events, p.Actions, p.Complete); err != nil {
-			return t, fmt.Errorf("region %q: %w", r.Name, err)
-		}
-		initial.Parts = append(initial.Parts, string(r.Initial))
-		finals = append(finals, string(r.Final))
-		regions = append(regions, r.Name)
-	}
-	if _, err := inventory("region", regions); err != nil {
+	configs, err := p.configs(initial, finals)
+	if err != nil {
 		return t, err
-	}
-	if slices.Equal(initial.Parts, finals) {
-		return t, fmt.Errorf("all regions already final")
 	}
 	t.Initial = initial.Label()
 	for _, s := range configs {
 		t.States = append(t.States, s.Label())
 		for _, e := range p.Events {
-			row, ok := p.resolve(s, e, finals)
+			row, _, ok := p.resolve(s, e, finals)
 			if ok {
 				t.Rows = append(t.Rows, row)
 			}
@@ -150,7 +160,7 @@ func (p Parallel[S, E, A]) lower() (Table[string, string, string], error) {
 	return t, err
 }
 
-func (p Parallel[S, E, A]) resolve(s ProductState, e E, finals []string) (Row[string, string, string], bool) {
+func (p Parallel[S, E, A]) resolve(s ProductState, e E, finals []string) (Row[string, string, string], ProductState, bool) {
 	row := Row[string, string, string]{Source: s.Label(), Event: string(e)}
 	next := ProductState{slices.Clone(s.Parts)}
 	used := map[string]bool{}
@@ -173,5 +183,46 @@ func (p Parallel[S, E, A]) resolve(s ProductState, e E, finals []string) (Row[st
 	if handled && slices.Equal(next.Parts, finals) {
 		row.Actions = append(row.Actions, string(p.Complete))
 	}
-	return row, handled
+	return row, next, handled
+}
+
+// discover never constructs unreachable tuples. The bound is checked before
+// insertion and an incomplete enumeration cannot be used as a table.
+func (p Parallel[S, E, A]) discover(initial ProductState, finals []string) ([]ProductState, error) {
+	queue := []ProductState{initial}
+	known := map[string]bool{initial.Label(): true}
+	for i := 0; i < len(queue); i++ {
+		for _, event := range p.Events {
+			row, next, ok := p.resolve(queue[i], event, finals)
+			if !ok || known[row.Target] {
+				continue
+			}
+			if len(queue) >= p.ReachableLimit {
+				return nil, fmt.Errorf("exceeded reachable parallel limit %d on %q", p.ReachableLimit, event)
+			}
+			known[row.Target] = true
+			queue = append(queue, next)
+		}
+	}
+	return queue, nil
+}
+
+func (p Parallel[S, E, A]) endpoints() (ProductState, []string, error) {
+	var initial ProductState
+	var finals, regions []string
+	for _, r := range p.Regions {
+		if err := r.validate(p.Events, p.Actions, p.Complete); err != nil {
+			return initial, nil, fmt.Errorf("region %q: %w", r.Name, err)
+		}
+		initial.Parts = append(initial.Parts, string(r.Initial))
+		finals = append(finals, string(r.Final))
+		regions = append(regions, r.Name)
+	}
+	if _, err := inventory("region", regions); err != nil {
+		return initial, nil, err
+	}
+	if slices.Equal(initial.Parts, finals) {
+		return initial, nil, fmt.Errorf("all regions already final")
+	}
+	return initial, finals, nil
 }

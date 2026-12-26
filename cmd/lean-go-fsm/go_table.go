@@ -16,11 +16,13 @@ var goTableTemplates = template.Must(template.New("gotable").Funcs(template.Func
 }).ParseFS(importFiles, "gotable/*.tmpl"))
 
 type checkedTable struct {
+	RegionPaths []gotable.Reachability
 	gotable.Table[string, string, string]
 	Previous       *gotable.Table[string, string, string]
 	Safety         []gotable.Certificate
 	ProgressProofs []gotable.ProgressCertificate
 	Coverage       *gotable.CoverageReport
+	Inference      *gotable.Inference
 	Fixtures       *gotable.MonitorSuite
 	Failure        *gotable.Violation
 }
@@ -95,6 +97,21 @@ func publishTable(t gotable.Table[string, string, string], dest string, witness 
 		return err
 	}
 	model := checkedTable{Table: t, Previous: old, Safety: certs, ProgressProofs: progress}
+	if err := model.addCertificates(); err != nil {
+		return err
+	}
+	return writeImport(dest, t.Module(), goTableTemplates, model)
+}
+
+func (model *checkedTable) addCertificates() error {
+	t, old := model.Table, model.Previous
+	var err error
+	if old != nil && t.InferenceLimit > 0 && len(t.Properties) > len(old.Properties) {
+		model.Inference, err = gotable.InferMemory(*old, t)
+		if err != nil {
+			return err
+		}
+	}
 	if t.FixtureLimit != 0 {
 		suite, err := t.MonitorFixtures()
 		if err != nil {
@@ -102,14 +119,25 @@ func publishTable(t gotable.Table[string, string, string], dest string, witness 
 		}
 		model.Fixtures = &suite
 	}
-	if t.StrictCoverage {
+	return model.addPaths()
+}
+
+func (model *checkedTable) addPaths() error {
+	t := model.Table
+	reachable := t.Parallel != nil && t.Parallel.ReachableLimit > 0
+	if t.StrictCoverage || reachable {
 		report, err := t.Coverage()
 		if err != nil {
 			return err
 		}
-		model.Coverage = &report
+		if t.StrictCoverage {
+			model.Coverage = &report
+		}
+		if reachable {
+			model.RegionPaths = report.States
+		}
 	}
-	return writeImport(dest, t.Module(), goTableTemplates, model)
+	return nil
 }
 
 func readDeclaration(path string) (gotable.Table[string, string, string], error) {

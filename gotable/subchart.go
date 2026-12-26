@@ -72,12 +72,15 @@ func (c Call[S, E, A, In, Out]) normalize() siteBinding {
 // Flatten retains the caller and all child history in each active state.
 func (c Subchart[S, E, A, In, Out]) Flatten() (Table[string, string, string], error) {
 	var zero Table[string, string, string]
-	if len(c.Child.Timers)+len(c.Child.Properties) != 0 || c.Child.StrictCoverage {
-		return zero, fmt.Errorf("attach obligations to the composed table and use a child without timer bindings")
+	if len(c.Child.Properties) != 0 || c.Child.StrictCoverage {
+		return zero, fmt.Errorf("attach obligations to the composed table")
 	}
 	spec := &CallSpec{Name: c.Name, Initial: string(c.Initial), States: names(c.States), Events: names(c.Child.Events), Actions: names(c.Child.Actions), Limit: c.Limit,
 		Child:   c.Child.layout(),
 		Entries: map[string]string{}, Exits: map[string]string{}}
+	if err := c.Child.bindTimers(&spec.Child); err != nil {
+		return zero, err
+	}
 	for port, s := range c.Entries {
 		spec.Entries[string(port)] = string(s)
 	}
@@ -123,10 +126,13 @@ func (c *CallSpec) lower() (Table[string, string, string], error) {
 // Expand rebuilds all reachable child activations from the named ports.
 // The template uses the same location labels to decode stored configurations.
 func (c *CallSpec) Expand() (*CallGraph, error) {
-	if len(c.Calls) == 0 || len(c.Entries) == 0 || len(c.Exits) == 0 || c.Limit < 0 || len(c.Child.Timers) != 0 || c.Child.Guards != nil {
+	if len(c.Calls) == 0 || len(c.Entries) == 0 || len(c.Exits) == 0 || c.Limit < 0 || c.Child.Guards != nil {
 		return nil, fmt.Errorf("invalid subchart declaration")
 	}
-	tree := &Layout{Nodes: c.Child.Nodes, Initial: c.Child.Initial, Handlers: c.Child.Handlers, Limit: c.Child.Limit}
+	if err := c.validateTimers(); err != nil {
+		return nil, err
+	}
+	tree := &Layout{Timers: c.Child.Timers, Nodes: c.Child.Nodes, Initial: c.Child.Initial, Handlers: c.Child.Handlers, Limit: c.Child.Limit}
 	g, err := tree.compile(c.Events, c.Actions)
 	if err != nil {
 		return nil, err
