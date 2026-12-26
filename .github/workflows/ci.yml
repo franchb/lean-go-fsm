@@ -130,6 +130,8 @@ jobs:
         run: bash tests/gotable/verify.sh
       - name: Compare business outcomes with the compiled table and check upgrades
         run: bash tests/outcomes/verify.sh
+      - name: Check typed dispatch, SQL retries and interrupted delivery
+        run: bash tests/executor/verify.sh
       - name: Compare generated machines with and without JSON snapshots
         run: bash tests/snapshots/verify.sh
       - name: Check Stateless callback order and explicit reentry
