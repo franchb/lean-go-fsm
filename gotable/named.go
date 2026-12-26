@@ -49,8 +49,8 @@ type namedAPI struct {
 // machine. The import path names the package produced by Table.Generate.
 // Inputs use the underlying unsigned width of D, including for named types.
 func (c TupleChart[S, E, A, D]) WriteNamed(w io.Writer, pkg, path string) error {
-	if !token.IsIdentifier(pkg) || pkg == "_" || path == "" || strings.ContainsAny(path, " \n\t\\\"") {
-		return fmt.Errorf("invalid package or import path")
+	if err := companionNames(pkg, path); err != nil {
+		return err
 	}
 	t, err := c.Table()
 	if err != nil {
@@ -75,8 +75,18 @@ func (c TupleChart[S, E, A, D]) WriteNamed(w io.Writer, pkg, path string) error 
 	for i, id := range ids {
 		api.Names[api.Kinds[i]] = id
 	}
+	return writeCompanion(w, namedTemplate, api)
+}
+
+func companionNames(pkg, path string) error {
+	if !token.IsIdentifier(pkg) || pkg == "_" || path == "" || strings.ContainsAny(path, " \n\t\\\"") {
+		return fmt.Errorf("invalid package or import path")
+	}
+	return nil
+}
+func writeCompanion(w io.Writer, tmpl *template.Template, data any) error {
 	var b bytes.Buffer
-	if err = namedTemplate.Execute(&b, api); err != nil {
+	if err := tmpl.Execute(&b, data); err != nil {
 		return err
 	}
 	src, err := format.Source(b.Bytes())

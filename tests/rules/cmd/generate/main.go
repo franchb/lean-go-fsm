@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"io"
 	"log"
 	"os"
 
@@ -48,16 +49,8 @@ func main() {
 	if err := upgradeParts(); err != nil {
 		log.Fatal(err)
 	}
-	var named bytes.Buffer
-	if err := p.Parts.WriteNamed(&named, "named", "example.org/policy/parts"); err != nil {
-		log.Fatal(err)
-	}
-	if err := os.MkdirAll("named", 0755); err != nil {
-		log.Fatal(err)
-	}
-	if err := os.WriteFile("named/parts.go", named.Bytes(), 0644); err != nil {
-		log.Fatal(err)
-	}
+	companion("named", "parts", p.Parts.WriteNamed)
+	companion("trace", "upload", p.Upload.WriteGuardTrace)
 	var src bytes.Buffer
 	if err := p.Orders.WriteMonitor(&src, "audit"); err != nil {
 		log.Fatal(err)
@@ -100,4 +93,17 @@ func upgradeParts() error {
 	}
 	_, err = next.GenerateUpgrade(context.Background(), old, "parts-upgrade", "revisedparts")
 	return err
+}
+
+func companion(pkg, machine string, write func(io.Writer, string, string) error) {
+	var buf bytes.Buffer
+	if err := write(&buf, pkg, "example.org/policy/"+machine); err != nil {
+		log.Fatal(err)
+	}
+	if err := os.MkdirAll(pkg, 0755); err != nil {
+		log.Fatal(err)
+	}
+	if err := os.WriteFile(pkg+"/"+machine+".go", buf.Bytes(), 0644); err != nil {
+		log.Fatal(err)
+	}
 }

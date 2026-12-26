@@ -351,6 +351,14 @@ Dispatch searches the active path from leaf to root. A failed comparison allows 
 
 The generated Lean contract compares the flattened trace with a leaf-first interpreter, including acceptance, data, remembered configuration and ordered effects. [The Go upload test](tests/rules/upload_test.go) distinguishes an old attempt from a different part and restores deep history after a pause. The finite domain shares one unsigned type. This declaration uses guarded handlers throughout and has no separate timer bindings.
 
+### Explain hierarchical guard selection
+
+Generate an optional companion with `Upload.WriteGuardTrace(w, "trace", "example.org/policy/upload")`. Supply the import path of the machine generated from the same declaration. [The upload consumer](tests/rules/trace_test.go) uses `trace.Explain(state, event)` to get the ordinary successor, handled bit, ordered actions and a `Report`.
+
+`Visited` lists nodes from the leaf up to the first matching node. `Checks` lists the rules for this event at those nodes, with every failed field name in declaration order. `Selected` is a one-based declaration index or zero for no match. `Disposition` distinguishes handled, refused and unmatched inputs. A matching refusal ends lookup. An input while paused may have no handler at all. Use `Table.GuardReports()` to inspect the same reports before generating a companion.
+
+Lean checks the diagnostic rows against an independent field-by-field search and verifies that discarding the explanation preserves dispatch. The Go test compares every generated pair and repeats the key decisions after deep history restoration.
+
 ### Share one child chart across callers
 
 [The handshake example](tests/rules/shared.go) declares a `gotable.Subchart[State, Event, Action, Port, Outcome]` with a flat parent, an ordinary child `Chart` and two call sites. Use the child's event and action lists for the entire alphabet. Map entry names to live leaves and terminal leaves to named outcomes. Each `Call` has a distinct site name, one parent command and one return destination per outcome. Optional fallback commands belong to that site. The child gets the first chance to handle an event, including a silent stay.
