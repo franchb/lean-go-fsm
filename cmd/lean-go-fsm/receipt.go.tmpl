@@ -73,3 +73,22 @@ func StageCommand(ctx context.Context, q CommandRequest, evidence CommandEvidenc
     }
     return CommandProposal{Receipt:&receipt,Plan:&p},nil
 }
+
+// CommitObserver accepts one immutable decision from a workflow log.
+type CommitObserver interface {
+    ObserveCommit(workflow, operation string, revision uint64, before, event, state, result string, actions []string) error
+}
+
+// ReportCommit advances the observer only on a confirmed write. Supply
+// the commit status independently of any subsequent delivery error.
+func (r CommandReceipt) ReportCommit(status CommitStatus, observer CommitObserver) error {
+    switch status {
+    case RolledBack:
+        return nil
+    case Committed:
+        if observer == nil { return fmt.Errorf("nil commit observer") }
+        return observer.ObserveCommit(r.Workflow,r.Operation,r.Revision,r.Before,r.Event,r.State,r.Result,slices.Clone(r.Actions))
+    default:
+        return ErrUnresolved
+    }
+}

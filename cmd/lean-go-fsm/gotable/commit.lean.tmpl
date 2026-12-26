@@ -1,0 +1,75 @@
+{{define "commit-contract"}}
+structure DeliveryReport where
+  receipt : SavedDecision
+  status : Commit
+  providerOK : Bool
+
+-- Select only fresh committed revisions. A missing position blocks replay.
+def committedLog (n : Nat) : List DeliveryReport → Option (List SavedDecision)
+  | [] => some []
+  | a :: rest =>
+    if a.status = .confirmed ∧ n < a.receipt.revision then
+      if a.receipt.revision = n+1 then
+        (committedLog (n+1) rest).map (a.receipt :: ·)
+      else none
+    else committedLog n rest
+
+-- The memory parameter may include all flags, budgets and control state.
+def observeReports {M : Type} (advance : M → SavedDecision → M)
+    (n : Nat) (memory : M) : List DeliveryReport → Option (Nat × M)
+  | [] => some (n,memory)
+  | a :: rest =>
+    if a.status ≠ .confirmed ∨ a.receipt.revision ≤ n then
+      observeReports advance n memory rest
+    else if a.receipt.revision = n+1 then
+      observeReports advance (n+1) (advance memory a.receipt) rest
+    else none
+
+def committedReplay : Prop := ∀ (M : Type) (advance : M → SavedDecision → M) n memory reports,
+  observeReports advance n memory reports =
+    (committedLog n reports).map (fun log => (n+log.length,log.foldl advance memory))
+
+def committedBoundary : Prop := ∀ (M : Type) (advance : M → SavedDecision → M) (n : Nat) (memory : M) (a : DeliveryReport),
+  (a.status ≠ .confirmed ∨ a.receipt.revision ≤ n →
+    observeReports advance n memory [a] = some (n,memory)) ∧
+  (a.status = .confirmed → n+1 < a.receipt.revision →
+    observeReports advance n memory [a] = none) ∧
+  (∀ ok, observeReports advance n memory [{a with providerOK := ok}] =
+    observeReports advance n memory [a])
+
+{{end}}
+{{define "commit-proofs"}}
+theorem replayCommits : committedReplay := by
+  intro M advance n memory reports
+  induction reports generalizing n memory with
+  | nil => rfl
+  | cons a rest ih =>
+    rw [observeReports, committedLog]
+    by_cases fresh : a.status = .confirmed ∧ n < a.receipt.revision
+    · have proceed : ¬ (a.status ≠ .confirmed ∨ a.receipt.revision ≤ n) := by
+        simp [fresh.1, Nat.not_le.mpr fresh.2]
+      simp only [ite_eq_left fresh, ite_eq_right proceed]
+      split
+      · rw [ih]
+        cases committedLog (n+1) rest with
+        | none => rfl
+        | some xs =>
+          simp only [Option.map_some, List.length_cons, List.foldl_cons]
+          rw [Nat.add_right_comm n 1 xs.length, Nat.add_assoc]
+      · rfl
+    · have skip : a.status ≠ .confirmed ∨ a.receipt.revision ≤ n := by
+        by_cases h : a.status = .confirmed
+        · exact .inr (Nat.le_of_not_gt (fun lt => fresh ⟨h,lt⟩))
+        · exact .inl h
+      rw [ite_eq_right fresh, ite_eq_left skip, ih]
+
+theorem commitBoundary : committedBoundary := by
+  intro M advance n memory a
+  refine ⟨fun skip => ?_, ?_, fun _ => rfl⟩
+  · rw [observeReports, ite_eq_left skip]
+    rfl
+  · intro confirmed gap
+    have newer := Nat.lt_trans (Nat.lt_succ_self n) gap
+    simp [observeReports, confirmed, Nat.not_le.mpr newer, Ne.symm (Nat.ne_of_lt gap)]
+
+{{end}}

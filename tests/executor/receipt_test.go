@@ -91,13 +91,7 @@ func TestLostCommitReply(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			path := filepath.Join(t.TempDir(), "receipt.db") + "?_txlock=immediate&_busy_timeout=5000"
-			db := setup(t, path)
-			if _, err := db.Exec(`ALTER TABLE subscription ADD COLUMN plan BLOB;
-				ALTER TABLE subscription ADD COLUMN revision INTEGER NOT NULL DEFAULT 0;
-				CREATE TABLE commands(workflow TEXT, operation TEXT, receipt BLOB NOT NULL,
-					PRIMARY KEY(workflow,operation))`); err != nil {
-				t.Fatal(err)
-			}
+			db := setupReceipts(t, path)
 			q := m.CommandRequest{Workflow: "sub", Operation: "bulk", Event: m.EventBulk(), Input: []byte("owner=alice")}
 			p, err := reconcile(t, db, q, true, func(tx *sql.Tx) error {
 				if err := tc.end(tx); err != nil {
@@ -155,4 +149,16 @@ func TestLostCommitReply(t *testing.T) {
 			checkBulk(t, db, 0, 0)
 		})
 	}
+}
+
+func setupReceipts(t *testing.T, path string) *sql.DB {
+	t.Helper()
+	db := setup(t, path)
+	if _, err := db.Exec(`ALTER TABLE subscription ADD COLUMN plan BLOB;
+				ALTER TABLE subscription ADD COLUMN revision INTEGER NOT NULL DEFAULT 0;
+				CREATE TABLE commands(workflow TEXT, operation TEXT, receipt BLOB NOT NULL,
+					PRIMARY KEY(workflow,operation))`); err != nil {
+		t.Fatal(err)
+	}
+	return db
 }

@@ -11,10 +11,11 @@ cd "$work"
 go mod edit -replace "github.com/franchb/lean-go-fsm=$root"
 export PATH="$work:$PATH"
 
-go run ./cmd | lean-go-fsm import-go - -o model
+go run ./cmd > declaration.json
+lean-go-fsm import-go declaration.json -o model
 source_file=source/GoCancellation.lean
 lean-go-fsm gen --snapshot=none "model/$source_file" -o machine
-for claim in bindHandlers splitPlans releaseOnCommit dispatchInOrder discardRolledBack stageOnCommit acknowledgeHead preservePending matchReceipt reconcileCommand retainDecision; do
+for claim in bindHandlers splitPlans releaseOnCommit dispatchInOrder discardRolledBack stageOnCommit acknowledgeHead preservePending matchReceipt reconcileCommand retainDecision replayCommits commitBoundary; do
   grep -F "\"name\": \"GoCancellationProofs.$claim\"" machine/proof-evidence.json
 done
 lean-go-fsm fixtures --complete "model/$source_file" > singles.json

@@ -22,6 +22,8 @@ func main() {
 			// An intentional repeat and a second delivery make occurrence and suffix checks observable.
 			{Source: "active", Event: "bulk", Target: "cancelling", Actions: []string{"suspendAccess", "removeShares", "removeShares", "recordCancellation", "notifyProvider", "notifyOwner"}},
 		},
+		Properties: []gotable.Property{gotable.ActionBefore("suspendAccess", "notifyProvider")},
+		Progress:   []gotable.ProgressRule{gotable.Within(1, "cancelling")},
 		Executor: &gotable.Executor[string]{Phases: []gotable.ActionPhase[string]{
 			{Action: "suspendAccess", Phase: gotable.Transactional},
 			{Action: "removeShares", Phase: gotable.Transactional},
