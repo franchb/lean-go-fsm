@@ -38,6 +38,9 @@ type Table[S, E, A ~string] struct {
 	StrictCoverage bool           `json:"strictCoverage,omitempty"`
 	Properties     []Property     `json:"properties,omitempty"`
 
+	// Executor opts in to dispatch across an application-owned commit.
+	Executor *Executor[A] `json:"executor,omitempty"`
+
 	// Outcomes opts in to one business reply per handled pair.
 	Outcomes []Outcome[S, E] `json:"outcomes,omitempty"`
 }
@@ -136,6 +139,9 @@ func (t Table[S, E, A]) compileRows(states map[S]bool, events map[E]bool, action
 		}
 		row.Actions = slices.Clone(row.Actions)
 		m.rows[k] = row
+	}
+	if err := t.checkExecutor(actions); err != nil {
+		return nil, err
 	}
 	if err := m.indexOutcomes(t.Outcomes, t.Rows); err != nil {
 		return nil, err

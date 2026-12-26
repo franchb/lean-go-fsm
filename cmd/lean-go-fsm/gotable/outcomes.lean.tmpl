@@ -93,7 +93,9 @@ theorem outcomeStreams : outcomeTraces := by
   | cons e es ih =>
     have dst : label (stepResult s e).state = (expected (label s) e).2.1 :=
       congrArg (fun x : Observation => x.2.1) (allPairs s e)
-    simp only [repliesFrom,declaredReplies,(outcomePairs s e).2.1,ih,dst]
+{{if .Executor}}    rw [repliesFrom, declaredReplies]
+    exact congr (congrArg List.cons (outcomePairs s e).2.1) ((ih _).trans
+      (congrArg (fun next => declaredReplies next es) dst)){{else}}    simp only [repliesFrom,declaredReplies,(outcomePairs s e).2.1,ih,dst]{{end}}
 
 {{end}}
 

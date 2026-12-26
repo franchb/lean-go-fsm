@@ -128,7 +128,22 @@ func writeAPI(stage, dest string, c contract, snapshots bool) error {
 			return err
 		}
 	}
-	if roots["vetoDecision"] {
+	writeStep(&api, roots["vetoDecision"])
+	b, err := format.Source(api.Bytes())
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(filepath.Join(stage, "step.go"), b, 0644); err != nil {
+		return err
+	}
+	if roots["handlerFor"] {
+		return writeExecutor(stage, path, c.Module, roots["outcomeFor"])
+	}
+	return nil
+}
+
+func writeStep(api *bytes.Buffer, veto bool) {
+	if veto {
 		api.WriteString("\n// Step projects a structurally enabled row with all callbacks passing. Use Dispatch\n// for the reachable state, outcome and notification prefix for a Boolean argument.")
 	} else {
 		api.WriteString("\n// Step applies one event and returns its actions in emission order.")
@@ -152,9 +167,4 @@ func actionSlice(rest native.Actions) []Action {
 	return actions
 }
 `)
-	b, err := format.Source(api.Bytes())
-	if err != nil {
-		return err
-	}
-	return os.WriteFile(filepath.Join(stage, "step.go"), b, 0644)
 }

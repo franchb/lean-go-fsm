@@ -1,0 +1,149 @@
+{{define "executor-contract"}}
+-- Read the requirements directly from the declaration, independently of
+-- the extracted handler tags and per-transition execution plans.
+def declaredHandler : Action → EffectHandler
+{{- range .Executor.Phases}}
+  | .{{ctor .Action}} => .{{if eq .Phase "transactional"}}Local{{else}}External{{end}}{{ctor .Action}}{{else}}
+  | .NoAction => .NoAction{{end}}
+
+def afterCommit : Action → Bool
+{{- range .Executor.Phases}}
+  | .{{ctor .Action}} => {{eq .Phase "afterCommit"}}{{else}}
+  | .NoAction => false{{end}}
+
+def handlerAgreement : Prop := ∀ a, handlerFor a = declaredHandler a
+
+def executionPlans : Prop := ∀ s e,
+  let tx := (transactionalActions s e).toList
+  let post := (externalActions s e).toList
+  tx ++ post = (stepResult s e).actions.toList ∧
+  tx.all (fun a => !afterCommit a) = true ∧ post.all afterCommit = true ∧
+  (enabled s e = false → tx = [] ∧ post = [])
+
+def commitGate : Prop := ∀ confirmed pending,
+  releaseActions confirmed pending = if confirmed then pending else .nil
+
+structure Calls where
+  methods : List EffectHandler
+  succeeded : Bool
+
+/-- The outcome is indexed by occurrence, even for repeated methods. -/
+def invoke : List EffectHandler → (Nat → Bool) → Calls
+  | [], _ => ⟨[], true⟩
+  | h :: rest, ok =>
+    if ok 0 then
+      let tail := invoke rest (fun i => ok (i + 1))
+      ⟨h :: tail.methods, tail.succeeded⟩
+    else ⟨[h], false⟩
+
+def exactCalls (plan : List EffectHandler) (ok : Nat → Bool) (r : Calls) : Prop :=
+  (r.succeeded = true ∧ r.methods = plan ∧ ∀ i < plan.length, ok i = true) ∨
+  (r.succeeded = false ∧ ∃ i < plan.length, r.methods = plan.take (i+1) ∧
+    ok i = false ∧ ∀ j < i, ok j = true)
+
+inductive Commit where
+  | rolledBack | confirmed | indeterminate
+  deriving DecidableEq
+
+structure Attempt where
+  state : State
+  localOK : Nat → Bool
+  commit : Commit
+  externalOK : Nat → Bool
+
+/-- A fresh read determines both phases. Only a successful handled
+attempt with a confirmed commit can release its own continuation. -/
+def executeAttempt (e : Event) (a : Attempt) : Calls × Calls :=
+  let tx := invoke ((transactionalActions a.state e).toList.map handlerFor) a.localOK
+  let confirmed := enabled a.state e && tx.succeeded && decide (a.commit = .confirmed)
+  let work := releaseActions confirmed (externalActions a.state e)
+  (tx, invoke (work.toList.map handlerFor) a.externalOK)
+
+def orderedDispatch : Prop := ∀ e a,
+  let (tx, post) := executeAttempt e a
+  exactCalls ((transactionalActions a.state e).toList.map declaredHandler) a.localOK tx ∧
+  (enabled a.state e = false → tx.methods = [] ∧ post.methods = []) ∧
+  (if enabled a.state e = true ∧ tx.succeeded = true ∧ a.commit = .confirmed then
+    exactCalls ((externalActions a.state e).toList.map declaredHandler) a.externalOK post ∧
+    (post.succeeded = true →
+      tx.methods ++ post.methods = (stepResult a.state e).actions.toList.map declaredHandler)
+  else post.methods = [])
+
+/-- A transaction retry may re-read any state, including a refusal.
+A later explicit retry of the command is a new execution. -/
+def retryIsolation : Prop := ∀ e (prior : List Attempt) last,
+  (∀ a ∈ prior, a.commit = .rolledBack) →
+    (prior ++ [last]).flatMap (fun a => (executeAttempt e a).2.methods) =
+    (executeAttempt e last).2.methods
+
+{{end}}
+
+{{define "executor-proof"}}
+theorem bindHandlers : handlerAgreement := by
+  intro a
+  cases a <;> rfl
+
+theorem splitPlans : executionPlans := by
+  intro s e
+  cases s <;> cases e <;> decide +kernel
+
+theorem releaseOnCommit : commitGate := by
+  intro b work
+  cases b <;> rfl
+
+private theorem prefixCalls (plan : List EffectHandler) (ok : Nat → Bool) :
+    exactCalls plan ok (invoke plan ok) := by
+  induction plan generalizing ok with
+  | nil => exact .inl ⟨rfl, rfl, by simp⟩
+  | cons h rest ih =>
+    cases first : ok 0 with
+    | false =>
+      simp only [invoke, first, Bool.false_eq_true, ↓reduceIte]
+      exact .inr ⟨rfl, 0, by simp, rfl, first, by simp⟩
+    | true =>
+      simp only [invoke, first, ↓reduceIte]
+      rcases ih (fun i => ok (i+1)) with ⟨success, calls, all⟩ | ⟨failed, i, bound, calls, stop, prev⟩
+      · refine .inl ⟨success, congrArg (h :: ·) calls, ?_⟩
+        rintro (_ | i) hi
+        · exact first
+        · exact all i (Nat.lt_of_succ_lt_succ hi)
+      · refine .inr ⟨failed, i+1, Nat.succ_lt_succ bound, congrArg (h :: ·) calls, stop, ?_⟩
+        rintro (_ | j) hj
+        · exact first
+        · exact prev j (Nat.lt_of_succ_lt_succ hj)
+
+private theorem fullCalls {plan ok r} (exactly : exactCalls plan ok r)
+    (success : r.succeeded = true) : r.methods = plan := by
+  rcases exactly with h | h
+  · exact h.2.1
+  · simp [success] at h
+
+theorem dispatchInOrder : orderedDispatch := by
+  intro e a
+  have tags : handlerFor = declaredHandler := funext bindHandlers
+  have gate : ∀ b w, releaseActions b w = if b then w else .nil := releaseOnCommit
+  simp only [executeAttempt, tags, gate, Bool.and_eq_true, decide_eq_true_eq, and_assoc]
+  have tx := prefixCalls ((transactionalActions a.state e).toList.map declaredHandler) a.localOK
+  obtain ⟨plan, _, _, refused⟩ := splitPlans a.state e
+  refine ⟨tx, ?_, ?_⟩
+  · intro off
+    simp [off, (refused off).1, Actions.toList, invoke]
+  · split
+    · rename_i confirmed
+      have post := prefixCalls ((externalActions a.state e).toList.map declaredHandler) a.externalOK
+      refine ⟨post, fun ok => ?_⟩
+      rw [fullCalls tx confirmed.2.1, fullCalls post ok, ← List.map_append, plan]
+    · rfl
+
+theorem discardRolledBack : retryIsolation := by
+  intro e prior last rolledBack
+  induction prior with
+  | nil => simp
+  | cons a rest ih =>
+    have abort := rolledBack a (by simp)
+    have noCalls : (executeAttempt e a).2.methods = [] := by
+      simpa [executeAttempt, abort] using (dispatchInOrder e a).2.2
+    have tail := ih (fun b hb => rolledBack b (by simp [hb]))
+    simp only [List.cons_append, List.flatMap_cons, noCalls, List.nil_append, tail]
+
+{{end}}

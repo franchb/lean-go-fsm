@@ -1,0 +1,11 @@
+{
+  "schema": "lean-go-fsm/go-table/v1",
+  "name": "Silent",
+  "initial": "ready",
+  "states": ["ready"],
+  "events": ["ack", "cancel"],
+  "actions": [],
+  "executor": {"phases": []},
+  "rows": [{"source": "ready", "event": "ack", "target": "ready", "actions": []}],
+  "outcomes": [{"source": "ready", "event": "ack", "result": "AlreadyDone"}]
+}

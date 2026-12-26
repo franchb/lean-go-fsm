@@ -145,3 +145,35 @@ func reportCoverage(path string, strict bool, out io.Writer) error {
 	}
 	return nil
 }
+
+type effectPlan struct {
+	Name    string
+	Rows    []gotable.Row[string, string, string]
+	Default bool
+}
+
+// EffectPlans preserves occurrences in each validated prefix and suffix.
+// The independent contract checks their concatenation against stepResult.
+func (t checkedTable) EffectPlans() []effectPlan {
+	phases := make(map[string]gotable.Phase)
+	for _, p := range t.Executor.Phases {
+		phases[p.Action] = p.Phase
+	}
+	plans := []effectPlan{{Name: "transactionalActions"}, {Name: "externalActions"}}
+	for i, phase := range []gotable.Phase{gotable.Transactional, gotable.AfterCommit} {
+		for _, r := range t.Rows {
+			var actions []string
+			for _, a := range r.Actions {
+				if phases[a] == phase {
+					actions = append(actions, a)
+				}
+			}
+			if len(actions) > 0 {
+				r.Actions = actions
+				plans[i].Rows = append(plans[i].Rows, r)
+			}
+		}
+		plans[i].Default = len(plans[i].Rows) < len(t.States)*len(t.Events)
+	}
+	return plans
+}
