@@ -1,0 +1,57 @@
+{
+  "schema": "lean-go-proof-contract/v1",
+  "source_dir": "source",
+  "proof_dir": "proof",
+  "module": "SourceCheckpoint",
+  "roots": ["SourceCheckpoint.scan", "SourceCheckpoint.choose"],
+  "claims": [
+    {
+      "theorem": "CheckpointProofs.maximum_prefix",
+      "expected": "CheckpointContract.maximum"
+    },
+    {
+      "theorem": "CheckpointProofs.prefix_evidence",
+      "expected": "CheckpointContract.prefixEvidence"
+    },
+    {
+      "theorem": "CheckpointProofs.saved_monotone",
+      "expected": "CheckpointContract.monotone"
+    },
+    {
+      "theorem": "CheckpointProofs.save_authority",
+      "expected": "CheckpointContract.authority"
+    },
+    {
+      "theorem": "CheckpointProofs.uncertain_save",
+      "expected": "CheckpointContract.uncertain"
+    },
+    {
+      "theorem": "CheckpointProofs.proposed_before_loss",
+      "expected": "CheckpointContract.unresolved"
+    },
+    {
+      "theorem": "CheckpointProofs.failed_save",
+      "expected": "CheckpointContract.failedSave"
+    },
+    {
+      "theorem": "CheckpointProofs.ignore_receipt",
+      "expected": "CheckpointContract.ignored"
+    },
+    {
+      "theorem": "CheckpointProofs.stale_receipt",
+      "expected": "CheckpointContract.stale"
+    },
+    {
+      "theorem": "CheckpointProofs.retire_failure",
+      "expected": "CheckpointContract.retires"
+    },
+    {
+      "theorem": "CheckpointProofs.changed_suffix",
+      "expected": "CheckpointContract.changedSuffix"
+    },
+    {
+      "theorem": "CheckpointProofs.split_retry",
+      "expected": "CheckpointContract.splitRetry"
+    }
+  ]
+}

@@ -43,6 +43,8 @@ jobs:
         run: go -C tests/consumer test -race -count=1 -run '^TestCommandReceipt' .
       - name: Check revision policies and kill SQLite workers across commits and delivery
         run: go -C tests/consumer test -race -count=1 ./recovery
+      - name: Check source checkpoint proofs, compare Lean observations and kill readers around cursor writes
+        run: bash tests/checkpoint/verify.sh
       - name: Race scanner replies after restart and replay a TLC reservation trace
         run: |
           export TLA2TOOLS_JAR="$RUNNER_TEMP/tla2tools.jar"

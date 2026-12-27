@@ -1,0 +1,96 @@
+import CheckpointModel
+
+namespace CheckpointContract
+open CheckpointModel SourceCheckpoint
+
+/-- The extracted fold returns the last member of the longest confirmed prefix.
+Whole-batch mode may use that answer only if there is no gap. -/
+def maximum : Prop := ∀ saved xs,
+  let f := scanAll ⟨saved, false⟩ xs
+  let last := (((xs.takeWhile ready).getLast?).map (·.occ.position)).getD saved
+  choose saved f false = last ∧ choose saved f true = (if xs.all ready then last else saved)
+
+/-- Every advance after any finite history ends a contiguous prefix. Each
+member has an actual confirmation event after submission, while the exact
+generation, occurrence and attempt were pending. -/
+def prefixEvidence : Prop := ∀ g start events whole,
+  let s := run (initial g start) events
+  propose s whole ≠ s.saved →
+    ∃ pre last rest, batch s = pre ++ [last] ++ rest ∧
+      propose s whole = last.occ.position ∧ (whole = true → rest = []) ∧
+      ∀ x ∈ pre ++ [last],
+        let t := Token.mk g x.occ x.attempt
+        ∃ before after, events = before ++ [.receipt t .confirmed] ++ after ∧
+          .submit x.occ x.attempt ∈ before ∧
+          (run (initial g start) before).unknown = none ∧
+          waiting t ∈ (run (initial g start) before).slots
+
+/-- Extending a history cannot regress the saved cursor or switch generation. -/
+def monotone : Prop := ∀ s events,
+  s.saved ≤ (run s events).saved ∧ (run s events).generation = s.generation
+
+/-- Only a successful write or an authoritative read of an unresolved
+proposal can advance the saved cursor. -/
+def authority : Prop := ∀ s e,
+  let p := (step s e).saved
+  s.saved ≠ p →
+    (∃ whole, e = .save whole .saved ∧ p = propose s whole) ∨
+    (s.unknown = some p ∧ (e = .readback p ∨ e = .restart p))
+
+/-- A lost response preserves the old cursor and bars every further change
+until an authoritative read of either possible position. -/
+def uncertain : Prop := ∀ s whole,
+  let p := propose s whole
+  s.saved < p →
+  let u := step s (.save whole .unknown)
+  u.saved = s.saved ∧ u.unknown = some p ∧
+  ∀ e, step u e ≠ u →
+    ∃ pos, (pos = s.saved ∨ pos = p) ∧ (e = .readback pos ∨ e = .restart pos)
+
+/-- Every unresolved target comes from an actual advance proposed before
+the reply was lost. Thus the same prefix guarantee covers readback. -/
+def unresolved : Prop := ∀ g start events p,
+  (run (initial g start) events).unknown = some p →
+    ∃ before whole after, events = before ++ [.save whole .unknown] ++ after ∧
+      let s := run (initial g start) before
+      p = propose s whole ∧ s.saved < p
+
+/-- A definite failure never consumes the proposal. -/
+def failedSave : Prop := ∀ s whole, step s (.save whole .failed) = s
+
+/-- An unsolicited or foreign receipt has no effect. A timeout does not
+retire a pending attempt. -/
+def ignored : Prop := ∀ s t result,
+  (s.generation ≠ t.generation ∨ waiting t ∉ s.slots ∨ result = .timeout) →
+    step s (.receipt t result) = s
+
+/-- Once a ticket has expired it can never fill a gap, even if a later
+retry returns to the same batch. -/
+def stale : Prop := ∀ s t,
+  t.attempt ≤ s.highWater → waiting t ∉ s.slots → ∀ events,
+  let later := run s events
+  step later (.receipt t .confirmed) = later
+
+/-- A definite failure retires this attempt. -/
+def retires : Prop := ∀ s t, s.generation = t.generation → s.unknown = none →
+  waiting t ∉ (step s (.receipt t .failed)).slots
+
+/-- The first changed occurrence invalidates the whole suffix. Even rows
+that match again later must start without a ticket or confirmation. -/
+def changedSuffix : Prop := ∀ (pre : List Slot) (old : Slot) rest row rows,
+  old.occ ≠ row →
+    align (pre ++ old :: rest) (pre.map Slot.occ ++ row :: rows) =
+      pre ++ (row :: rows).map (fun r => ⟨r, 0, .idle⟩)
+
+/-- A shorter matching retry preserves every held receipt. Saving its
+confirmed batch consumes exactly that prefix, leaving the tail intact. -/
+def splitRetry : Prop := ∀ (s : State) (pre : List Slot) last tail,
+  let part := pre ++ [last]
+  s.slots = part ++ tail → s.unknown = none →
+  ordered s.saved (part.map Slot.occ) → part.all ready →
+  let retry := step s (.batch (part.map Slot.occ))
+  retry.slots = s.slots ∧ batch retry = part ∧
+    let saved := step retry (.save true .saved)
+    saved.saved = last.occ.position ∧ saved.slots = tail
+
+end CheckpointContract
