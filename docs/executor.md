@@ -39,6 +39,23 @@ Startup dispatch requires an unguarded `gotable.Chart`. Composed subcharts
 and payload-bearing native constructors are unsupported. An empty alphabet
 uses an empty phase list.
 
+## Keep membership on a flat machine
+
+Keep the existing `<Module>.inState` root when adding the four executor
+roots and their proofs to a flat contract. Regenerate the package as usual,
+including `--snapshot=none` if the application owns persistence. Existing
+`Node` and `InState` calls keep their answers. Omitting the membership
+export is also supported. The [four-state consumer](../tests/flat-membership)
+compares all 16 answers with Lean and checks both versions of the facade.
+
+Neither `inState` nor `startResult` requests transactional startup. For
+executors, any chart proof or startup root selects the full chart contract.
+Keep `openResult`, `transactionalStartup`, `externalStartup`, membership,
+initial state, start result and all seven chart proofs together. Partial
+contracts fail generation. The generator derives the mode from the existing
+contract. There is no new JSON field. Only chart executors expose
+`ExecuteStart`.
+
 ## Run an attempt
 
 ```go

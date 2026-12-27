@@ -17,3 +17,16 @@ for claim in chartStart chartSteps chartRuns splitLifecycle openChart dispatchSt
 done
 go vet ./...
 go test -race -count=1 ./...
+
+# Even removing all three startup roots and their three plan claims leaves a
+# chart. Keep its structural proofs and require the original startup contract.
+jq '.roots |= map(select(test("[.](openResult|transactionalStartup|externalStartup)$") | not)) |
+    .claims |= map(select(.theorem | test("[.](splitLifecycle|openChart|dispatchStartup)$") | not))' \
+    model/proof-contract.json > stripped.json
+cp stripped.json model/proof-contract.json
+if ./lean-go-fsm gen model/source/GoTransfer.lean -o stripped > stripped.log 2>&1; then
+  echo "generated a flat executor from a chart with no startup roots" >&2
+  exit 1
+fi
+test ! -e stripped
+grep -F 'executor requires the openResult root' stripped.log

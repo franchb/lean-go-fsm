@@ -189,6 +189,8 @@ jobs:
         run: bash tests/executor/verify.sh
       - name: Deliver saved named fields after the upload advances
         run: bash tests/typed-executor/verify.sh
+      - name: Compare flat executor membership with Lean and preserve ordered fixtures
+        run: bash tests/flat-membership/verify.sh
       - name: Check chart startup, fallback, re-entry and deep history across the transaction boundary
         run: bash tests/chart-executor/verify.sh
 

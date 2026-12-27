@@ -1,0 +1,20 @@
+{
+  "schema": "lean-go-fsm/go-table/v1",
+  "name": "Parcel",
+  "initial": "draft",
+  "states": ["draft", "queued", "sent", "cancelled"],
+  "events": ["submit", "deliver", "cancel"],
+  "actions": ["record", "notify"],
+  "executor": {
+    "phases": [
+      {"action": "record", "phase": "transactional"},
+      {"action": "notify", "phase": "afterCommit"}
+    ]
+  },
+  "rows": [
+    {"source": "draft", "event": "submit", "target": "queued", "actions": ["record"]},
+    {"source": "queued", "event": "deliver", "target": "sent", "actions": ["record", "notify"]},
+    {"source": "queued", "event": "cancel", "target": "cancelled", "actions": ["notify"]},
+    {"source": "cancelled", "event": "cancel", "target": "cancelled", "actions": []}
+  ]
+}
