@@ -1013,6 +1013,7 @@ For a handler that owns its transactions, see [how to test revision conflicts an
 
 | What the handler uses | What to check |
 | --- | --- |
+| [Source checkpoints](docs/checkpoint.md) | Compare sink attempts, confirmations, proposed saves and the durable cursor across retries and restart. |
 | [Opaque IDs and versions](docs/opaque.md) | Compare instance identity before version order. Distinguish missing values from zero when a scanner restarts or a document name is reused. |
 | [TLA+ counterexamples](docs/tlc.md) | Map TLC actions to Go requests and expected observations. Mark ignored actions explicitly and locate the first mismatch in the original trace. |
 | [Protobuf enums](docs/protobuf.md) | Generate typed conversions between wire numbers and fixture symbols. Check aliases, unspecified values and unknown numbers without adding Protobuf to the SDK. |

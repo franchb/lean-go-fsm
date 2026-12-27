@@ -1,0 +1,139 @@
+{
+  "assurance": "Kernel-replayed source statements; extraction and Go execution remain tested and trusted.",
+  "claims": [
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "CheckpointContract.changedSuffix",
+      "name": "CheckpointProofs.changed_suffix",
+      "statement": "∀ (pre : List CheckpointModel.Slot) (old : CheckpointModel.Slot) (rest : List CheckpointModel.Slot) (row : CheckpointModel.Occurrence) (rows : List CheckpointModel.Occurrence), Ne CheckpointModel.Occurrence (CheckpointModel.Slot.occ old) row → Eq (List CheckpointModel.Slot) (CheckpointModel.align (HAppend.hAppend (List CheckpointModel.Slot) (List CheckpointModel.Slot) (List CheckpointModel.Slot) (instHAppendOfAppend (List CheckpointModel.Slot) (List.instAppend CheckpointModel.Slot)) pre (List.cons CheckpointModel.Slot old rest)) (HAppend.hAppend (List CheckpointModel.Occurrence) (List CheckpointModel.Occurrence) (List CheckpointModel.Occurrence) (instHAppendOfAppend (List CheckpointModel.Occurrence) (List.instAppend CheckpointModel.Occurrence)) (List.map CheckpointModel.Slot CheckpointModel.Occurrence CheckpointModel.Slot.occ pre) (List.cons CheckpointModel.Occurrence row rows))) (HAppend.hAppend (List CheckpointModel.Slot) (List CheckpointModel.Slot) (List CheckpointModel.Slot) (instHAppendOfAppend (List CheckpointModel.Slot) (List.instAppend CheckpointModel.Slot)) pre (List.map CheckpointModel.Occurrence CheckpointModel.Slot (fun (r : CheckpointModel.Occurrence) => CheckpointModel.Slot.mk r (OfNat.ofNat UInt64 0 (UInt64.instOfNat 0)) CheckpointModel.Status.idle) (List.cons CheckpointModel.Occurrence row rows)))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "CheckpointContract.failedSave",
+      "name": "CheckpointProofs.failed_save",
+      "statement": "∀ (s : CheckpointModel.State) (whole : Bool), Eq CheckpointModel.State (CheckpointModel.step s (CheckpointModel.Event.save whole CheckpointModel.Save.failed)) s"
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "CheckpointContract.ignored",
+      "name": "CheckpointProofs.ignore_receipt",
+      "statement": "∀ (s : CheckpointModel.State) (t : CheckpointModel.Token) (result : CheckpointModel.Receipt), Or (Ne UInt64 (CheckpointModel.State.generation s) (CheckpointModel.Token.generation t)) (Or (Not (Membership.mem CheckpointModel.Slot (List CheckpointModel.Slot) (List.instMembership CheckpointModel.Slot) (CheckpointModel.State.slots s) (CheckpointModel.waiting t))) (Eq CheckpointModel.Receipt result CheckpointModel.Receipt.timeout)) → Eq CheckpointModel.State (CheckpointModel.step s (CheckpointModel.Event.receipt t result)) s"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "CheckpointContract.maximum",
+      "name": "CheckpointProofs.maximum_prefix",
+      "statement": "∀ (saved : UInt64) (xs : List CheckpointModel.Slot), let f : SourceCheckpoint.Frontier := CheckpointModel.scanAll (SourceCheckpoint.Frontier.mk saved Bool.false) xs; let last : UInt64 := Option.getD UInt64 (Option.map CheckpointModel.Slot UInt64 (fun (x : CheckpointModel.Slot) => CheckpointModel.Occurrence.position (CheckpointModel.Slot.occ x)) (List.getLast? CheckpointModel.Slot (List.takeWhile CheckpointModel.Slot CheckpointModel.ready xs))) saved; And (Eq UInt64 (SourceCheckpoint.choose saved f Bool.false) last) (Eq UInt64 (SourceCheckpoint.choose saved f Bool.true) (ite UInt64 (Eq Bool (List.all CheckpointModel.Slot xs CheckpointModel.ready) Bool.true) (instDecidableEqBool (List.all CheckpointModel.Slot xs CheckpointModel.ready) Bool.true) last saved))"
+    },
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "CheckpointContract.prefixEvidence",
+      "name": "CheckpointProofs.prefix_evidence",
+      "statement": "∀ (g : UInt64) (start : UInt64) (events : List CheckpointModel.Event) (whole : Bool), let s : CheckpointModel.State := CheckpointModel.run (CheckpointModel.initial g start) events; Ne UInt64 (CheckpointModel.propose s whole) (CheckpointModel.State.saved s) → Exists (List CheckpointModel.Slot) (fun (pre : List CheckpointModel.Slot) => Exists CheckpointModel.Slot (fun (last : CheckpointModel.Slot) => Exists (List CheckpointModel.Slot) (fun (rest : List CheckpointModel.Slot) => And (Eq (List CheckpointModel.Slot) (CheckpointModel.batch s) (HAppend.hAppend (List CheckpointModel.Slot) (List CheckpointModel.Slot) (List CheckpointModel.Slot) (instHAppendOfAppend (List CheckpointModel.Slot) (List.instAppend CheckpointModel.Slot)) (HAppend.hAppend (List CheckpointModel.Slot) (List CheckpointModel.Slot) (List CheckpointModel.Slot) (instHAppendOfAppend (List CheckpointModel.Slot) (List.instAppend CheckpointModel.Slot)) pre (List.cons CheckpointModel.Slot last (List.nil CheckpointModel.Slot))) rest)) (And (Eq UInt64 (CheckpointModel.propose s whole) (CheckpointModel.Occurrence.position (CheckpointModel.Slot.occ last))) (And (Eq Bool whole Bool.true → Eq (List CheckpointModel.Slot) rest (List.nil CheckpointModel.Slot)) (∀ (x : CheckpointModel.Slot), Membership.mem CheckpointModel.Slot (List CheckpointModel.Slot) (List.instMembership CheckpointModel.Slot) (HAppend.hAppend (List CheckpointModel.Slot) (List CheckpointModel.Slot) (List CheckpointModel.Slot) (instHAppendOfAppend (List CheckpointModel.Slot) (List.instAppend CheckpointModel.Slot)) pre (List.cons CheckpointModel.Slot last (List.nil CheckpointModel.Slot))) x → let t : CheckpointModel.Token := CheckpointModel.Token.mk g (CheckpointModel.Slot.occ x) (CheckpointModel.Slot.attempt x); Exists (List CheckpointModel.Event) (fun (before : List CheckpointModel.Event) => Exists (List CheckpointModel.Event) (fun (after : List CheckpointModel.Event) => And (Eq (List CheckpointModel.Event) events (HAppend.hAppend (List CheckpointModel.Event) (List CheckpointModel.Event) (List CheckpointModel.Event) (instHAppendOfAppend (List CheckpointModel.Event) (List.instAppend CheckpointModel.Event)) (HAppend.hAppend (List CheckpointModel.Event) (List CheckpointModel.Event) (List CheckpointModel.Event) (instHAppendOfAppend (List CheckpointModel.Event) (List.instAppend CheckpointModel.Event)) before (List.cons CheckpointModel.Event (CheckpointModel.Event.receipt t CheckpointModel.Receipt.confirmed) (List.nil CheckpointModel.Event))) after)) (And (Membership.mem CheckpointModel.Event (List CheckpointModel.Event) (List.instMembership CheckpointModel.Event) before (CheckpointModel.Event.submit (CheckpointModel.Slot.occ x) (CheckpointModel.Slot.attempt x))) (And (Eq (Option UInt64) (CheckpointModel.State.unknown (CheckpointModel.run (CheckpointModel.initial g start) before)) (Option.none UInt64)) (Membership.mem CheckpointModel.Slot (List CheckpointModel.Slot) (List.instMembership CheckpointModel.Slot) (CheckpointModel.State.slots (CheckpointModel.run (CheckpointModel.initial g start) before)) (CheckpointModel.waiting t))))))))))))"
+    },
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "CheckpointContract.unresolved",
+      "name": "CheckpointProofs.proposed_before_loss",
+      "statement": "∀ (g : UInt64) (start : UInt64) (events : List CheckpointModel.Event) (p : UInt64), Eq (Option UInt64) (CheckpointModel.State.unknown (CheckpointModel.run (CheckpointModel.initial g start) events)) (Option.some UInt64 p) → Exists (List CheckpointModel.Event) (fun (before : List CheckpointModel.Event) => Exists Bool (fun (whole : Bool) => Exists (List CheckpointModel.Event) (fun (after : List CheckpointModel.Event) => And (Eq (List CheckpointModel.Event) events (HAppend.hAppend (List CheckpointModel.Event) (List CheckpointModel.Event) (List CheckpointModel.Event) (instHAppendOfAppend (List CheckpointModel.Event) (List.instAppend CheckpointModel.Event)) (HAppend.hAppend (List CheckpointModel.Event) (List CheckpointModel.Event) (List CheckpointModel.Event) (instHAppendOfAppend (List CheckpointModel.Event) (List.instAppend CheckpointModel.Event)) before (List.cons CheckpointModel.Event (CheckpointModel.Event.save whole CheckpointModel.Save.unknown) (List.nil CheckpointModel.Event))) after)) (let s : CheckpointModel.State := CheckpointModel.run (CheckpointModel.initial g start) before; And (Eq UInt64 p (CheckpointModel.propose s whole)) (LT.lt UInt64 instLTUInt64 (CheckpointModel.State.saved s) p)))))"
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "CheckpointContract.retires",
+      "name": "CheckpointProofs.retire_failure",
+      "statement": "∀ (s : CheckpointModel.State) (t : CheckpointModel.Token), Eq UInt64 (CheckpointModel.State.generation s) (CheckpointModel.Token.generation t) → Eq (Option UInt64) (CheckpointModel.State.unknown s) (Option.none UInt64) → Not (Membership.mem CheckpointModel.Slot (List CheckpointModel.Slot) (List.instMembership CheckpointModel.Slot) (CheckpointModel.State.slots (CheckpointModel.step s (CheckpointModel.Event.receipt t CheckpointModel.Receipt.failed))) (CheckpointModel.waiting t))"
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "CheckpointContract.authority",
+      "name": "CheckpointProofs.save_authority",
+      "statement": "∀ (s : CheckpointModel.State) (e : CheckpointModel.Event), let p : UInt64 := CheckpointModel.State.saved (CheckpointModel.step s e); Ne UInt64 (CheckpointModel.State.saved s) p → Or (Exists Bool (fun (whole : Bool) => And (Eq CheckpointModel.Event e (CheckpointModel.Event.save whole CheckpointModel.Save.saved)) (Eq UInt64 p (CheckpointModel.propose s whole)))) (And (Eq (Option UInt64) (CheckpointModel.State.unknown s) (Option.some UInt64 p)) (Or (Eq CheckpointModel.Event e (CheckpointModel.Event.readback p)) (Eq CheckpointModel.Event e (CheckpointModel.Event.restart p))))"
+    },
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "CheckpointContract.monotone",
+      "name": "CheckpointProofs.saved_monotone",
+      "statement": "∀ (s : CheckpointModel.State) (events : List CheckpointModel.Event), And (LE.le UInt64 instLEUInt64 (CheckpointModel.State.saved s) (CheckpointModel.State.saved (CheckpointModel.run s events))) (Eq UInt64 (CheckpointModel.State.generation (CheckpointModel.run s events)) (CheckpointModel.State.generation s))"
+    },
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "CheckpointContract.splitRetry",
+      "name": "CheckpointProofs.split_retry",
+      "statement": "∀ (s : CheckpointModel.State) (pre : List CheckpointModel.Slot) (last : CheckpointModel.Slot) (tail : List CheckpointModel.Slot), let part : List CheckpointModel.Slot := HAppend.hAppend (List CheckpointModel.Slot) (List CheckpointModel.Slot) (List CheckpointModel.Slot) (instHAppendOfAppend (List CheckpointModel.Slot) (List.instAppend CheckpointModel.Slot)) pre (List.cons CheckpointModel.Slot last (List.nil CheckpointModel.Slot)); Eq (List CheckpointModel.Slot) (CheckpointModel.State.slots s) (HAppend.hAppend (List CheckpointModel.Slot) (List CheckpointModel.Slot) (List CheckpointModel.Slot) (instHAppendOfAppend (List CheckpointModel.Slot) (List.instAppend CheckpointModel.Slot)) part tail) → Eq (Option UInt64) (CheckpointModel.State.unknown s) (Option.none UInt64) → Eq Bool (CheckpointModel.ordered (CheckpointModel.State.saved s) (List.map CheckpointModel.Slot CheckpointModel.Occurrence CheckpointModel.Slot.occ part)) Bool.true → Eq Bool (List.all CheckpointModel.Slot part CheckpointModel.ready) Bool.true → let retry : CheckpointModel.State := CheckpointModel.step s (CheckpointModel.Event.batch (List.map CheckpointModel.Slot CheckpointModel.Occurrence CheckpointModel.Slot.occ part)); And (Eq (List CheckpointModel.Slot) (CheckpointModel.State.slots retry) (CheckpointModel.State.slots s)) (And (Eq (List CheckpointModel.Slot) (CheckpointModel.batch retry) part) (let saved : CheckpointModel.State := CheckpointModel.step retry (CheckpointModel.Event.save Bool.true CheckpointModel.Save.saved); And (Eq UInt64 (CheckpointModel.State.saved saved) (CheckpointModel.Occurrence.position (CheckpointModel.Slot.occ last))) (Eq (List CheckpointModel.Slot) (CheckpointModel.State.slots saved) tail)))"
+    },
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "CheckpointContract.stale",
+      "name": "CheckpointProofs.stale_receipt",
+      "statement": "∀ (s : CheckpointModel.State) (t : CheckpointModel.Token), LE.le UInt64 instLEUInt64 (CheckpointModel.Token.attempt t) (CheckpointModel.State.highWater s) → Not (Membership.mem CheckpointModel.Slot (List CheckpointModel.Slot) (List.instMembership CheckpointModel.Slot) (CheckpointModel.State.slots s) (CheckpointModel.waiting t)) → ∀ (events : List CheckpointModel.Event), let later : CheckpointModel.State := CheckpointModel.run s events; Eq CheckpointModel.State (CheckpointModel.step later (CheckpointModel.Event.receipt t CheckpointModel.Receipt.confirmed)) later"
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "CheckpointContract.uncertain",
+      "name": "CheckpointProofs.uncertain_save",
+      "statement": "∀ (s : CheckpointModel.State) (whole : Bool), let p : UInt64 := CheckpointModel.propose s whole; LT.lt UInt64 instLTUInt64 (CheckpointModel.State.saved s) p → let u : CheckpointModel.State := CheckpointModel.step s (CheckpointModel.Event.save whole CheckpointModel.Save.unknown); And (Eq UInt64 (CheckpointModel.State.saved u) (CheckpointModel.State.saved s)) (And (Eq (Option UInt64) (CheckpointModel.State.unknown u) (Option.some UInt64 p)) (∀ (e : CheckpointModel.Event), Ne CheckpointModel.State (CheckpointModel.step u e) u → Exists UInt64 (fun (pos : UInt64) => And (Or (Eq UInt64 pos (CheckpointModel.State.saved s)) (Eq UInt64 pos p)) (Or (Eq CheckpointModel.Event e (CheckpointModel.Event.readback pos)) (Eq CheckpointModel.Event e (CheckpointModel.Event.restart pos))))))"
+    }
+  ],
+  "contract_sha256": "cc05bbd6848019dab69c8adcea1d3818a896817f7c1619f673b51705bfdbe929",
+  "generated_manifest_sha256": "63beae3a491bb5dd31143c95a7503dcd1ee8eb4821fcf181c391a7b2c6a5d95e",
+  "generated_mode": "native",
+  "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+  "lean_version": "4.36.0",
+  "module": "SourceCheckpoint",
+  "project_inputs": {
+    "proof/CheckpointContract.lean": "89f0eee315236459a558c1f21628b1050e3cee4885eb3fd7838676e90672b941",
+    "proof/CheckpointModel.lean": "02a03093e3c781e11f152fff3ff9af809e788fc93a6f7337f7ab7ec16ecdda33",
+    "proof/CheckpointProofs.lean": "3868dc7f8714cdfb4a43be3c34864f6e9455aca1147d7a957aef30e3cba347ea",
+    "source/SourceCheckpoint.lean": "3e2c8074cf6831774ea11bd1a894ff58648ecdaf935f0a3b803db05e5e4897b5"
+  },
+  "roots": [
+    "SourceCheckpoint.choose",
+    "SourceCheckpoint.scan"
+  ],
+  "schema": "lean-go-proof-evidence/v3",
+  "tool_inputs": {
+    "producer/LeanGo/Proofs/Check.lean": "18424adfd8114a2d3ded2f064a4be53199d3c3f2b06b2da3ab73d9394c3b3fbd",
+    "producer/lean-toolchain": "582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a",
+    "tool/lean-go/pipeline": "0ab58ea43c0002036916072da849b4880bc297598e8a2ce6fd23fa79e62cf335",
+    "tool/lean-go/proofcheck": "1028c76cec315fee431dec9519cfdca41e8cc8898ca2b1ccd4e7db57efed1ad7"
+  }
+}
