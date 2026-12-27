@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-# Set TLA2TOOLS_JAR to the absolute path of the TLA+ v1.8.0 release jar.
+# Set TLA2TOOLS_JAR to the absolute path of the verified TLC jar in docs/tlc.md.
 here=$(cd "$(dirname "$0")" && pwd)
 out=${1:-"$here/testdata/reservation.json"}
 work=$(mktemp -d)

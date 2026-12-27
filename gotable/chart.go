@@ -50,6 +50,8 @@ type Chart[S, E, A ~string] struct {
 	Properties     []Property
 	StrictCoverage bool
 	Limit          int
+	// Executor checks the startup path and every reachable lifecycle list.
+	Executor *Executor[A]
 }
 
 // Configuration records a leaf and its remembered visits in slot order.
@@ -93,6 +95,11 @@ func (c Chart[S, E, A]) Flatten() (Table[string, E, A], error) {
 		return Table[string, E, A]{}, err
 	}
 	out := Table[string, E, A]{Name: c.Name, Events: slices.Clone(c.Events), Actions: slices.Clone(c.Actions), Properties: slices.Clone(c.Properties), StrictCoverage: c.StrictCoverage, Hierarchy: l}
+	if c.Executor != nil {
+		executor := *c.Executor
+		executor.Phases = slices.Clone(executor.Phases)
+		out.Executor = &executor
+	}
 	graph, err := l.compile(names(c.Events), names(c.Actions))
 	if err != nil {
 		return Table[string, E, A]{}, err

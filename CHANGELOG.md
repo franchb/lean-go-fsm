@@ -6,6 +6,14 @@ notes and links to them. Generated packages, IR, validation reports and proof
 evidence are tied to the version that produced them; pair the CLI and examples
 from the same tag or commit.
 
+## v0.1.0-alpha.36 (2026-12-27)
+
+Go services can now stage external calls alongside a state change, reconcile uncertain commits by command ID and resume delivery from the first unacknowledged call. [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.36)
+
+- The [executor](docs/executor.md) supports local transactions, confirmed monitor revisions, pending plan upgrade checks and [chart lifecycle actions](tests/chart-executor). Providers must deduplicate repeated attempts by occurrence key.
+- The [reservation consumer](tests/outcomes/executor_test.go) checks v4 business replies alongside actual handler calls. The [typed upload](docs/typed-executor.md) captures named arguments before the workflow moves on.
+- Reimport executor declarations generated between alpha.35 and this release to include the new proof contracts.
+
 ## v0.1.0-alpha.35 (2026-12-26)
 
 Go services can now check business replies at runtime, trigger rules by result and recover newly added monitor flags when old checkpoints determine them. [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.35)

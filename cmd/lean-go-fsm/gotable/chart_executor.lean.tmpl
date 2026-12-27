@@ -1,0 +1,63 @@
+{{define "chart-executor-contract"}}
+/-- The split includes exits, the selected handler and entries, even on resume. -/
+def lifecyclePlans : Prop := ∀ s e,
+  (config (stepResult s e).state,
+    (transactionalActions s e).toList ++ (externalActions s e).toList) =
+    chart.step (config s) e
+
+/-- A saved configuration keeps its history and never replays startup. -/
+def startupPlans : Prop :=
+  (∀ s, openResult true s = startResult) ∧
+  (transactionalStartup true).toList ++ (externalStartup true).toList =
+    startResult.actions.toList ∧
+  (transactionalStartup true).toList.all (fun a => !afterCommit a) = true ∧
+  (externalStartup true).toList.all afterCommit = true ∧
+  ∀ s, openResult false s = ⟨s, .nil⟩ ∧
+    transactionalStartup false = .nil ∧ externalStartup false = .nil
+
+def executeStartup (fresh : Bool) (a : Attempt) : Calls × Calls :=
+  let tx := invoke ((transactionalStartup fresh).toList.map handlerFor) a.localOK
+  let confirmed := fresh && tx.succeeded && decide (a.commit = .confirmed)
+  let work := releaseActions confirmed (externalStartup fresh)
+  (tx, invoke (work.toList.map handlerFor) a.externalOK)
+
+def startupDispatch : Prop := ∀ fresh a,
+  let (tx, post) := executeStartup fresh a
+  exactCalls ((transactionalStartup fresh).toList.map declaredHandler) a.localOK tx ∧
+  (fresh = false → tx.methods = [] ∧ post.methods = []) ∧
+  (if fresh = true ∧ tx.succeeded = true ∧ a.commit = .confirmed then
+    exactCalls ((externalStartup fresh).toList.map declaredHandler) a.externalOK post ∧
+    (post.succeeded = true →
+      tx.methods ++ post.methods = chart.start.2.map declaredHandler)
+  else post.methods = [])
+
+{{end}}
+{{define "chart-executor-proof"}}
+theorem splitLifecycle : lifecyclePlans := by
+  intro s e
+  rw [(splitPlans s e).1]
+  exact (chartSteps.2 s e).2
+
+theorem openChart : startupPlans := by
+  refine ⟨fun _ => rfl, ?_, ?_, ?_, fun _ => ⟨rfl, rfl, rfl⟩⟩ <;> decide +kernel
+
+theorem dispatchStartup : startupDispatch := by
+  intro fresh a
+  have tags : handlerFor = declaredHandler := funext bindHandlers
+  have gate : ∀ b w, releaseActions b w = if b then w else .nil := releaseOnCommit
+  simp only [executeStartup, tags, gate, Bool.and_eq_true, decide_eq_true_eq, and_assoc]
+  have tx := prefixCalls ((transactionalStartup fresh).toList.map declaredHandler) a.localOK
+  refine ⟨tx, ?_, ?_⟩
+  · intro restored
+    simp [restored, transactionalStartup, Actions.toList, invoke]
+  · split
+    · rename_i confirmed
+      have post := prefixCalls ((externalStartup fresh).toList.map declaredHandler) a.externalOK
+      refine ⟨post, fun ok => ?_⟩
+      have entries : startResult.actions.toList = chart.start.2 :=
+        congrArg Prod.snd chartStart
+      rw [fullCalls tx confirmed.2.1, fullCalls post ok, ← List.map_append, confirmed.1,
+        openChart.2.1, entries]
+    · rfl
+
+{{end}}

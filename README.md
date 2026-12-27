@@ -66,6 +66,8 @@ Add [business outcomes](docs/business-outcomes.md) to distinguish a handled refu
 
 Use the [typed effect executor](docs/executor.md) to run local handlers in your transaction and contact providers after a confirmed commit. The [SQLite consumer](tests/executor) tests retries, miswired handlers and recovery after process exit.
 
+For durable delivery, store the plan and receipt from [StageCommand](docs/executor.md#reconcile-a-lost-commit-response) in the application transaction. Report confirmed revisions to a monitor pair. The [reservation tests](tests/outcomes/executor_test.go) compare actual handler calls and business replies together. The [upload](docs/typed-executor.md) captures named fields at dispatch. The [transfer chart](tests/chart-executor) runs startup, exits and entries across the same commit boundary.
+
 ### Check business rules declared in Go
 Use [control properties](docs/control-properties.md) to check closed sets, absorbing states and explicit refusals on reachable states.
 
@@ -903,7 +905,7 @@ Lean proves that prepare keeps the source and emits only the approval request. W
 ## Generate and verify
 For application-owned state identifiers, see [generation without JSON snapshots](docs/generation-options.md).
 
-Install the CLI with `go install github.com/franchb/lean-go-fsm/cmd/lean-go-fsm@v0.1.0-alpha.35`. Generation requires Go 1.27.4 and Lean/Lake 4.36.0. The Go module pins the extractor to release `v0.1.0-alpha.20`. The generated packages use only Go and the standard library.
+Install the CLI with `go install github.com/franchb/lean-go-fsm/cmd/lean-go-fsm@v0.1.0-alpha.36`. Generation requires Go 1.27.4 and Lean/Lake 4.36.0. The Go module pins the extractor to release `v0.1.0-alpha.20`. The generated packages use only Go and the standard library.
 
 ```sh
 lake build
