@@ -39,6 +39,22 @@ type TupleRule[S, E, A ~string, D Number] struct {
 	Actions []A             `json:"actions,omitempty"`
 }
 
+// CaptureSource selects all named fields at one point in a decision.
+type CaptureSource string
+
+const (
+	CaptureInput  CaptureSource = "input"
+	CaptureBefore CaptureSource = "before"
+	CaptureAfter  CaptureSource = "after"
+)
+
+// TupleBinding gives each occurrence of an action its phase and arguments.
+type TupleBinding[A ~string] struct {
+	Action A             `json:"action"`
+	Phase  Phase         `json:"phase"`
+	Source CaptureSource `json:"source"`
+}
+
 // TupleChart lists the legal joint configurations and concrete input domain.
 type TupleChart[S, E, A ~string, D Number] struct {
 	Name    string                  `json:"name"`
@@ -48,6 +64,9 @@ type TupleChart[S, E, A ~string, D Number] struct {
 	Inputs  []Tuple[E, D]           `json:"inputs"`
 	Actions []A                     `json:"actions"`
 	Rows    []TupleRule[S, E, A, D] `json:"rows"`
+
+	// Bindings opts into typed execution. Bind every action exactly once.
+	Bindings []TupleBinding[A] `json:"bindings,omitempty"`
 }
 
 type TupleSpec = TupleChart[string, string, string, uint64]
@@ -79,6 +98,9 @@ func (c TupleChart[S, E, A, D]) Table() (Table[string, string, string], error) {
 	spec.Inputs = unsignedTuples(c.Inputs)
 	for _, r := range c.Rows {
 		spec.Rows = append(spec.Rows, unsignedRule(r))
+	}
+	for _, b := range c.Bindings {
+		spec.Bindings = append(spec.Bindings, TupleBinding[string]{string(b.Action), b.Phase, b.Source})
 	}
 	t, err := spec.lower()
 	if err != nil {
@@ -142,8 +164,28 @@ func (c TupleChart[S, E, A, D]) lower() (Table[string, string, string], error) {
 	if i := slices.Index(used, false); i >= 0 {
 		return t, fmt.Errorf("unused tuple guard %d", i)
 	}
+	t.Executor, err = tuplePhases(c.Bindings)
+	if err != nil {
+		return t, err
+	}
 	_, err = t.Compile()
 	return t, err
+}
+
+func tuplePhases[A ~string](bindings []TupleBinding[A]) (*Executor[string], error) {
+	if len(bindings) == 0 {
+		return nil, nil
+	}
+	executor := &Executor[string]{}
+	for _, b := range bindings {
+		switch b.Source {
+		case CaptureInput, CaptureBefore, CaptureAfter:
+			executor.Phases = append(executor.Phases, ActionPhase[string]{string(b.Action), b.Phase})
+		default:
+			return nil, fmt.Errorf("unknown capture source %q for action %q", b.Source, b.Action)
+		}
+	}
+	return executor, nil
 }
 
 func (c TupleChart[S, E, A, D]) choose(s Tuple[S, D], e Tuple[E, D]) (int, error) {

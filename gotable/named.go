@@ -17,6 +17,9 @@ import (
 //go:embed named.go.tmpl
 var namedSource string
 
+//go:embed named_executor.go.tmpl
+var namedExecutorSource string
+
 func exportedNames(labels []string, reserved ...string) ([]string, error) {
 	names := make([]string, len(labels))
 	used := make(map[string]bool)
@@ -48,6 +51,7 @@ type namedAPI struct {
 // WriteNamed writes a companion Go package for this chart's generated
 // machine. The import path names the package produced by Table.Generate.
 // Inputs use the underlying unsigned width of D, including for named types.
+// With Bindings the companion also stages and delivers typed effects.
 func (c TupleChart[S, E, A, D]) WriteNamed(w io.Writer, pkg, path string) error {
 	if err := companionNames(pkg, path); err != nil {
 		return err
@@ -68,7 +72,11 @@ func (c TupleChart[S, E, A, D]) WriteNamed(w io.Writer, pkg, path string) error 
 			api.Kinds = append(api.Kinds, v.Kind)
 		}
 	}
-	ids, err := exportedNames(api.Kinds, "Input", "Fields", "Encode", "Decode", "Inspect", "Dispatch", "ErrDomain")
+	reserved := []string{"Input", "Fields", "Encode", "Decode", "Inspect", "Dispatch", "ErrDomain"}
+	if len(spec.Bindings) != 0 {
+		reserved = append(reserved, "Stage", "EffectPlan", "LocalHandlers", "ExternalHandlers")
+	}
+	ids, err := exportedNames(api.Kinds, reserved...)
 	if err != nil {
 		return err
 	}
@@ -97,4 +105,4 @@ func writeCompanion(w io.Writer, tmpl *template.Template, data any) error {
 	return err
 }
 
-var namedTemplate = template.Must(template.New("named").Funcs(template.FuncMap{"ctor": gofactory.Constructor}).Parse(namedSource))
+var namedTemplate = template.Must(template.New("named").Funcs(template.FuncMap{"ctor": gofactory.Constructor}).Parse(namedSource + namedExecutorSource))

@@ -1,0 +1,126 @@
+{{if .Spec.Bindings}}
+// LocalHandlers must use the same transaction as the state and effect plan.
+type LocalHandlers interface {
+{{range .Spec.Bindings}}{{if eq .Phase "transactional"}} {{ctor .Action}}(context.Context, Fields) error
+{{end}}{{end}}}
+
+// ExternalHandlers receive saved values, even after later state changes.
+type ExternalHandlers interface {
+{{range .Spec.Bindings}}{{if eq .Phase "afterCommit"}} {{ctor .Action}}(context.Context, Fields) error
+{{end}}{{end}}}
+
+type captures struct{ input, before, after Fields }
+
+func capture(s model.State, e model.Event) (captures, model.Decision, error) {
+ var c captures
+ _,before,err:=Inspect(s)
+ if err!=nil{return c,model.Decision{},err}
+ c.before=before
+ i,err:=Decode(e)
+ if err!=nil{return c,model.Decision{},err}
+ switch v:=i.(type){
+ {{range .Kinds}}case {{index $.Names .}}: c.input=Fields(v)
+ {{end}}default:return c,model.Decision{},ErrDomain
+ }
+ d:=model.Decide(s,e)
+ _,c.after,err=Inspect(d.State)
+ return c,d,err
+}
+
+type localCalls struct { h LocalHandlers; values captures }
+type externalCalls struct { h ExternalHandlers; args Fields }
+{{range .Spec.Bindings}}
+{{if eq .Phase "transactional"}}func (c localCalls) {{ctor .Action}}(ctx context.Context) error {
+ if c.h==nil{return fmt.Errorf("nil local handlers")}
+ return c.h.{{ctor .Action}}(ctx,c.values.{{.Source}})
+}{{else}}func (c externalCalls) {{ctor .Action}}(ctx context.Context) error {
+ if c.h==nil{return fmt.Errorf("nil external handlers")}
+ return c.h.{{ctor .Action}}(ctx,c.args)
+}{{end}}
+{{end}}
+func (c captures) external(a model.Action) (Fields,bool,error) {
+ switch a {
+ {{range .Spec.Bindings}}case model.Action{{ctor .Action}}():
+   {{if eq .Phase "afterCommit"}}return c.{{.Source}},true,nil{{else}}return Fields{},false,nil{{end}}
+ {{end}}default:return Fields{},false,fmt.Errorf("unbound action %v",a)
+ }
+}
+
+// Match the entire external suffix, including repeated and acknowledged calls.
+func (c captures) arguments(actions []model.Action,names []string)([]Fields,error){
+ var args []Fields
+ for _,a:=range actions {
+  fields,external,err:=c.external(a)
+  if err!=nil{return nil,err}
+  if !external{continue}
+  if len(args)>=len(names)||names[len(args)]!=a.String(){
+   return nil,fmt.Errorf("wrong action at external ordinal %d",len(args))
+  }
+  args=append(args,fields)
+ }
+ if len(args)!=len(names){return nil,fmt.Errorf("unexpected external actions")}
+ return args,nil
+}
+
+// EffectPlan stores the original dispatch and one payload per external
+// occurrence. Persist all fields together. Only Plan.Next may advance.
+type EffectPlan struct {
+ Plan model.EffectPlan
+ Source, Event string
+ Arguments []Fields
+}
+
+// Stage runs inside the caller's transaction. Roll back refusals and errors.
+// Commit a handled decision and the returned plan together before delivery.
+func Stage(ctx context.Context, workflow,operation string,s model.State,input Input,local LocalHandlers)(model.Decision,EffectPlan,error){
+ e,err:=Encode(input)
+ if err!=nil{return model.Decision{},EffectPlan{},err}
+ values,_,err:=capture(s,e)
+ if err!=nil{return model.Decision{},EffectPlan{},err}
+ d,p,err:=model.Stage(ctx,workflow,operation,s,e,localCalls{local,values})
+ if err!=nil||!d.Handled{return d,EffectPlan{},err}
+ args,err:=values.arguments(d.Actions,p.Actions)
+ if err!=nil{return d,EffectPlan{},err}
+ return d,EffectPlan{Plan:p,Source:s.String(),Event:e.String(),Arguments:args},nil
+}
+
+// Validate replays the original dispatch without handlers. It checks
+// consistency. The application is responsible for record authenticity.
+func (p EffectPlan) Validate() error {
+ if err:=p.Plan.Validate();err!=nil{return err}
+ var s model.State
+ switch p.Source {
+ {{range .Spec.Configs}}case model.State{{ctor .Label}}().String(): s=model.State{{ctor .Label}}()
+ {{end}}default:return ErrDomain
+ }
+ var e model.Event
+ switch p.Event {
+ {{range .Spec.Inputs}}case model.Event{{ctor .Label}}().String(): e=model.Event{{ctor .Label}}()
+ {{end}}default:return ErrDomain
+ }
+ values,d,err:=capture(s,e)
+ if err!=nil{return err}
+ if !d.Handled{return fmt.Errorf("effect plan for a disabled command")}
+ args,err:=values.arguments(d.Actions,p.Plan.Actions)
+ if err!=nil{return err}
+ if len(args)!=len(p.Arguments){return fmt.Errorf("wrong external payload count")}
+ for i,want:=range args{
+  if p.Arguments[i]!=want{return fmt.Errorf("wrong captured fields at external ordinal %d",i)}
+ }
+ return nil
+}
+
+// DeliverNext checks all captured arguments before calling the next handler.
+// Persist the returned cursor only after successful delivery.
+func (p EffectPlan) DeliverNext(ctx context.Context,bind func(model.DeliveryKey)ExternalHandlers)(EffectPlan,error){
+ if err:=p.Validate();err!=nil{return p,err}
+ if bind==nil{return p,fmt.Errorf("nil external handler factory")}
+ next,err:=p.Plan.DeliverNext(ctx,func(key model.DeliveryKey)model.ExternalHandlers{
+  args:=p.Arguments[key.Ordinal]
+  return externalCalls{bind(key),args}
+ })
+ if err!=nil{return p,err}
+ p.Plan=next
+ return p,nil
+}
+{{end}}

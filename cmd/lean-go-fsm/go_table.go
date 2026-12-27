@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"text/template"
 
 	"github.com/franchb/lean-go-fsm/gotable"
@@ -178,6 +179,7 @@ type effectPlan struct {
 	Name    string
 	Rows    []gotable.Row[string, string, string]
 	Default bool
+	ByEvent bool
 }
 
 // EffectPlans preserves occurrences in each validated prefix and suffix.
@@ -202,6 +204,32 @@ func (t checkedTable) EffectPlans() []effectPlan {
 			}
 		}
 		plans[i].Default = len(plans[i].Rows) < len(t.States)*len(t.Events)
+		plans[i].groupEvents(len(t.States))
 	}
 	return plans
+}
+
+// Match only on the event when all states emit the same list. Otherwise
+// Lean can optimize away the state discriminator inside a multi-pattern
+// match and leave a decision tree the native validator cannot replay.
+func (p *effectPlan) groupEvents(states int) {
+	if states < 2 || len(p.Rows) == 0 {
+		return
+	}
+	var rows []gotable.Row[string, string, string]
+	first := make(map[string][]string)
+	for _, r := range p.Rows {
+		if a, ok := first[r.Event]; ok {
+			if !slices.Equal(a, r.Actions) {
+				return
+			}
+			continue
+		}
+		first[r.Event] = r.Actions
+		rows = append(rows, r)
+	}
+	// Declaration validation has already ruled out duplicate keys.
+	if len(p.Rows) == len(rows)*states {
+		p.Rows, p.ByEvent = rows, true
+	}
 }

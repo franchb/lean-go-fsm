@@ -63,6 +63,11 @@ func (c contract) checkExecutorClaims() error {
 		{"preserveOperations", "uniqueOperations"},
 	}
 	roots, _ := c.operations()
+	if slices.ContainsFunc(c.Claims, func(p proofClaim) bool {
+		return p.Theorem == c.Module+"Proofs.tupleDispatch" || p.Theorem == c.Module+"Proofs.namedRoundtrip"
+	}) {
+		claims = append(claims, [2]string{"captureAtDispatch", "captureAgreement"}, [2]string{"retainCaptured", "captureStability"})
+	}
 	if roots["outcomeFor"] {
 		claims = append(claims, [2]string{"checkOutcomeExecutions", "outcomeExecutionAgreement"}, [2]string{"coverOutcomeExecutions", "outcomeExecutionCoverage"})
 	}

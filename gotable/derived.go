@@ -44,6 +44,10 @@ func (t Table[S, E, A]) matches(d declaration) error {
 	if err != nil {
 		return err
 	}
+	if t.Tuples != nil && ((t.Executor == nil) != (want.Executor == nil) ||
+		t.Executor != nil && !slices.Equal(t.Executor.declaration().Phases, want.Executor.Phases)) {
+		return fmt.Errorf("tuple executor does not match its bindings")
+	}
 	if t.Hierarchy != nil || string(t.Initial) != want.Initial ||
 		!slices.Equal(names(t.States), want.States) || !slices.Equal(names(t.Events), want.Events) ||
 		!slices.Equal(names(t.Actions), want.Actions) || !slices.Equal(names(t.Startup), want.Startup) ||
