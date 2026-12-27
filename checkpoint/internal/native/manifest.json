@@ -1,0 +1,443 @@
+{
+  "schema": "lean-go-native-manifest/v2",
+  "mode": "native",
+  "generator": "lean-go-nativegen/v3",
+  "generator_source_sha256": "01d95e0282ca7d3159197a708bb1b44b768e165194a61cd323ffc3de4f54a186",
+  "validator_source_sha256": "aa4abf81bef5bc7bb1fe0b283fa1bf27caf0c19b202ec55d6b34f85a56d03907",
+  "ir_sha256": "56434d021cd6a46b31bde5cf57e447ad8c419249d3147ddc967174c7347b3e97",
+  "max_depth": 10000,
+  "program": {
+    "schema": "lean-go-ir/v25",
+    "profile": "pure-module/v22",
+    "stage": "pure-mono",
+    "lean_version": "4.36.0",
+    "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+    "module": "SourceCheckpoint",
+    "roots": [
+      "SourceCheckpoint.choose",
+      "SourceCheckpoint.scan"
+    ],
+    "features": [
+      "uint64"
+    ],
+    "inputs": {
+      "producer/LeanGo/Module/Audit.lean": "5f4fa0a55452f23d95e39cce0a9f3754969cc5af110b2b2b1ca6cb08e4e82191",
+      "producer/LeanGo/Module/Diagnostics.lean": "f0c088bc2d62384fcaaf89c371e15d36d2cb974c37b4f87415e9529a27e689e7",
+      "producer/LeanGo/Module/Export.lean": "be5ea7b232eb8dbbf5a0a6b7acab537bec601b6d6c7fefb257bcd18f369f1809",
+      "producer/LeanGo/Module/Local.lean": "d6627c4d0914845b1b0a0d4649dddae2a26de3a227a6191102fcd3fc238a5e41",
+      "producer/LeanGo/Module/LocalObserve.lean": "e4de5b26e9771e848eb1cd511b0a8b0ba649eb8caddee38b7f66e4a1c6ff193b",
+      "producer/LeanGo/Module/LocalSource.lean": "e9b972aefa251c13302cd57841f0eb8dc0c4a70b7d8b188b46cf6e9ebd78c092",
+      "producer/LeanGo/Module/Primitives.lean": "fc57dc3e82c4a90f2f390a67655eaac8e96891779bc31d99bc3b0afd2925e018",
+      "producer/LeanGo/Module/Records.lean": "773eb71197429cbbb401a06a6cce6957a4114b2823a0e8dc99f36821df6d3f6b",
+      "producer/LeanGo/Module/Reduced.lean": "59214d12ac71738687bb2009f50fadd6189cbbffffa723c3746f349d42a2dc6a",
+      "source/SourceCheckpoint.lean": "3e2c8074cf6831774ea11bd1a894ff58648ecdaf935f0a3b803db05e5e4897b5",
+      "tool/lean-go/pipeline": "0ab58ea43c0002036916072da849b4880bc297598e8a2ce6fd23fa79e62cf335"
+    },
+    "types": [
+      {
+        "name": "Bool",
+        "constructors": [
+          {
+            "name": "Bool.false",
+            "tag": 0,
+            "fields": []
+          },
+          {
+            "name": "Bool.true",
+            "tag": 1,
+            "fields": []
+          }
+        ]
+      },
+      {
+        "name": "SourceCheckpoint.Frontier",
+        "constructors": [
+          {
+            "name": "SourceCheckpoint.Frontier.mk",
+            "tag": 0,
+            "fields": [
+              "UInt64",
+              "Bool"
+            ]
+          }
+        ]
+      }
+    ],
+    "claims": [],
+    "rewrites": [],
+    "provenance": [
+      {
+        "name": "SourceCheckpoint.Frontier",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "SourceCheckpoint.Frontier.blocked",
+        "dependencies": [
+          "SourceCheckpoint.Frontier"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "SourceCheckpoint.Frontier.through",
+        "dependencies": [
+          "SourceCheckpoint.Frontier"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "SourceCheckpoint.choose",
+        "dependencies": [
+          "Bool",
+          "Bool.true",
+          "Eq",
+          "SourceCheckpoint.Frontier",
+          "SourceCheckpoint.Frontier.blocked",
+          "SourceCheckpoint.Frontier.through",
+          "UInt64",
+          "instDecidableEqBool",
+          "ite"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "SourceCheckpoint.scan",
+        "dependencies": [
+          "Bool",
+          "Bool.false",
+          "Bool.true",
+          "Eq",
+          "SourceCheckpoint.Frontier",
+          "SourceCheckpoint.Frontier.blocked",
+          "SourceCheckpoint.Frontier.mk",
+          "SourceCheckpoint.Frontier.through",
+          "UInt64",
+          "instDecidableEqBool",
+          "ite"
+        ],
+        "rewrites": []
+      },
+      {
+        "name": "instDecidableEqBool",
+        "dependencies": [],
+        "rewrites": []
+      },
+      {
+        "name": "ite",
+        "dependencies": [],
+        "rewrites": []
+      }
+    ],
+    "functions": [
+      {
+        "name": "SourceCheckpoint.choose",
+        "params": [
+          {
+            "id": 1,
+            "type": "UInt64"
+          },
+          {
+            "id": 2,
+            "type": "SourceCheckpoint.Frontier"
+          },
+          {
+            "id": 3,
+            "type": "Bool"
+          }
+        ],
+        "result": "UInt64",
+        "body": {
+          "op": "cases",
+          "var": 3,
+          "type": "Bool",
+          "result": "UInt64",
+          "alts": [
+            {
+              "constructor": "Bool.false",
+              "params": [],
+              "body": {
+                "op": "cases",
+                "var": 2,
+                "type": "SourceCheckpoint.Frontier",
+                "result": "UInt64",
+                "alts": [
+                  {
+                    "constructor": "SourceCheckpoint.Frontier.mk",
+                    "params": [
+                      {
+                        "id": 4,
+                        "type": "UInt64"
+                      },
+                      {
+                        "id": 5,
+                        "type": "Bool"
+                      }
+                    ],
+                    "body": {
+                      "op": "return",
+                      "var": 4
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "constructor": "Bool.true",
+              "params": [],
+              "body": {
+                "op": "cases",
+                "var": 2,
+                "type": "SourceCheckpoint.Frontier",
+                "result": "UInt64",
+                "alts": [
+                  {
+                    "constructor": "SourceCheckpoint.Frontier.mk",
+                    "params": [
+                      {
+                        "id": 6,
+                        "type": "UInt64"
+                      },
+                      {
+                        "id": 7,
+                        "type": "Bool"
+                      }
+                    ],
+                    "body": {
+                      "op": "cases",
+                      "var": 7,
+                      "type": "Bool",
+                      "result": "UInt64",
+                      "alts": [
+                        {
+                          "constructor": "Bool.false",
+                          "params": [],
+                          "body": {
+                            "op": "return",
+                            "var": 6
+                          }
+                        },
+                        {
+                          "constructor": "Bool.true",
+                          "params": [],
+                          "body": {
+                            "op": "return",
+                            "var": 1
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "SourceCheckpoint.scan",
+        "params": [
+          {
+            "id": 1,
+            "type": "SourceCheckpoint.Frontier"
+          },
+          {
+            "id": 2,
+            "type": "UInt64"
+          },
+          {
+            "id": 3,
+            "type": "Bool"
+          }
+        ],
+        "result": "SourceCheckpoint.Frontier",
+        "body": {
+          "op": "cases",
+          "var": 1,
+          "type": "SourceCheckpoint.Frontier",
+          "result": "SourceCheckpoint.Frontier",
+          "alts": [
+            {
+              "constructor": "SourceCheckpoint.Frontier.mk",
+              "params": [
+                {
+                  "id": 4,
+                  "type": "UInt64"
+                },
+                {
+                  "id": 5,
+                  "type": "Bool"
+                }
+              ],
+              "body": {
+                "op": "cases",
+                "var": 5,
+                "type": "Bool",
+                "result": "SourceCheckpoint.Frontier",
+                "alts": [
+                  {
+                    "constructor": "Bool.false",
+                    "params": [],
+                    "body": {
+                      "op": "cases",
+                      "var": 3,
+                      "type": "Bool",
+                      "result": "SourceCheckpoint.Frontier",
+                      "alts": [
+                        {
+                          "constructor": "Bool.false",
+                          "params": [],
+                          "body": {
+                            "op": "let",
+                            "bind": {
+                              "id": 6,
+                              "type": "Bool"
+                            },
+                            "value": {
+                              "kind": "constructor",
+                              "name": "Bool.true",
+                              "args": []
+                            },
+                            "next": {
+                              "op": "let",
+                              "bind": {
+                                "id": 7,
+                                "type": "SourceCheckpoint.Frontier"
+                              },
+                              "value": {
+                                "kind": "constructor",
+                                "name": "SourceCheckpoint.Frontier.mk",
+                                "args": [
+                                  4,
+                                  6
+                                ]
+                              },
+                              "next": {
+                                "op": "return",
+                                "var": 7
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "constructor": "Bool.true",
+                          "params": [],
+                          "body": {
+                            "op": "let",
+                            "bind": {
+                              "id": 8,
+                              "type": "SourceCheckpoint.Frontier"
+                            },
+                            "value": {
+                              "kind": "constructor",
+                              "name": "SourceCheckpoint.Frontier.mk",
+                              "args": [
+                                2,
+                                5
+                              ]
+                            },
+                            "next": {
+                              "op": "return",
+                              "var": 8
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "constructor": "Bool.true",
+                    "params": [],
+                    "body": {
+                      "op": "return",
+                      "var": 1
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "api": {
+      "parameters": {
+        "SourceCheckpoint.choose": [
+          "saved",
+          "frontier",
+          "whole"
+        ],
+        "SourceCheckpoint.scan": [
+          "frontier",
+          "position",
+          "confirmed"
+        ]
+      },
+      "records": {
+        "SourceCheckpoint.Frontier": [
+          "through",
+          "blocked"
+        ]
+      }
+    }
+  },
+  "generated_files": {
+    "functions.go": "f0314a67cb3666da8e9740110159982ac03a5462182edc79753fca3196cf3b93",
+    "native.go": "314f1e641e15e77f7442d418cc5c0b03c9327211951643838f32fea132a28de6",
+    "types.go": "b22f6dc7cf1ae5a2d4d57cd2d5b4b39334ce0324e95e0ea437c8c7547250937f"
+  },
+  "evidence": "Tested/trusted extraction; not an end-to-end proof of Go correctness. Native mode enforces no resource budgets other than MaxDepth.",
+  "primitives": [],
+  "go_api": {
+    "types": {
+      "Bool": {
+        "go": "bool",
+        "kind": "bool"
+      },
+      "SourceCheckpoint.Frontier": {
+        "go": "Frontier",
+        "kind": "record",
+        "zero": "SourceCheckpoint.Frontier.mk",
+        "fields": [
+          "Through",
+          "Blocked"
+        ]
+      },
+      "UInt16": {
+        "go": "uint16",
+        "kind": "scalar"
+      },
+      "UInt32": {
+        "go": "uint32",
+        "kind": "scalar"
+      },
+      "UInt64": {
+        "go": "uint64",
+        "kind": "scalar"
+      },
+      "UInt8": {
+        "go": "uint8",
+        "kind": "scalar"
+      }
+    },
+    "functions": {
+      "SourceCheckpoint.choose": {
+        "go": "Choose",
+        "params": [
+          "saved",
+          "frontier",
+          "whole"
+        ],
+        "error": false
+      },
+      "SourceCheckpoint.scan": {
+        "go": "Scan",
+        "params": [
+          "frontier",
+          "position",
+          "confirmed"
+        ],
+        "error": false
+      }
+    }
+  }
+}

@@ -1,0 +1,183 @@
+{
+ "schema": "lean-go-validation/v3",
+ "module": "SourceCheckpoint",
+ "roots": [
+  "SourceCheckpoint.choose",
+  "SourceCheckpoint.scan"
+ ],
+ "status": "completed",
+ "ir_file_matches": true,
+ "ir_sha256": "320ca0c69aed237babeaea175d0f9b77c39b4dae910a0444602b0a3a612afd53",
+ "lean_version": "4.36.0",
+ "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+ "budget": {
+  "heartbeats": 200000,
+  "timeout_ms": 120000,
+  "memory_mb": 4096,
+  "process_timeout_ms": 3600000
+ },
+ "library": {
+  "producer/LeanGo/Validate.lean": "7830c3286b8a079fed88fe503cf01415e6be8a56750b22e71d1390a4ca9fe668",
+  "producer/LeanGo/Validate/Attr.lean": "921c765cd3d6b1d545b736cd6543b57835a3781fef49f6dc8c894268c42d0ccd",
+  "producer/LeanGo/Validate/Command.lean": "0d339efde8f8a40e9929b601773a163a2fe498e968aa08cc92f7ae7103707a74",
+  "producer/LeanGo/Validate/Meta.lean": "d48de3a6582762bd0b2c3d2c32a16eff0b0a7bc5427e0c947ee4d64d2f340a14",
+  "producer/LeanGo/Validate/Meta/Axioms.lean": "790d7bc6a6098f85e8910c31f708f65a1189afa5b06a7a753c9d5784e6171320",
+  "producer/LeanGo/Validate/Meta/Derive.lean": "dbf13a8a75c3e71d3c5c5bbbb06d9687bbb766699bdc0577d6fbf5720a0f65fd",
+  "producer/LeanGo/Validate/Meta/Load.lean": "0577ddf48ec969a97c6c5f0ffdb7f87d399a0cd46921778e9f193c8215707d86",
+  "producer/LeanGo/Validate/Meta/Tactic.lean": "c748899c721685aa7d3e4a693738e4617045afae8b9fff620efe3979e46652a4",
+  "producer/LeanGo/Validate/Prim.lean": "589a0dd044cb6f05880df329d048048dcacf7b0b8b976d24e9840646baa27ee6",
+  "producer/LeanGo/Validate/Semantics.lean": "931ca0afa704842954cf28127d917a68b0eb6b5902a813354180491fe3b7ba44",
+  "producer/LeanGo/Validate/Soundness.lean": "e77e6ebfce735dd1be5f935f8071417842ed1899025cb2fad2aa9188666da8b4",
+  "producer/LeanGo/Validate/Spec.lean": "d93b152c7319d94dd21a8c131c44cb9a5c5a9b8d87bae6fdec079faf602a846d",
+  "producer/LeanGo/Validate/Syntax.lean": "c648dce4dbd711439d6a0bfb600bbba47ecfd0d96a02d6555f3e08563f5974d3",
+  "producer/LeanGo/Validate/Value.lean": "988344d71b95ffbbb301a96acaa1ae337e0f7e5f9b19747a778e5e5c44c8d0f2",
+  "tool/lean-go/validate": "b537b2e2ae6d81287054a9bd46f172d56ff667de316e01f74fec7f487c95d0e6"
+ },
+ "program": "LeanGo.Validated.prog",
+ "specification_list": "LeanGo.Validated.spec",
+ "encodings": [
+  {
+   "type": "SourceCheckpoint.Frontier",
+   "status": "available"
+  }
+ ],
+ "functions": [
+  {
+   "name": "SourceCheckpoint.choose",
+   "params": [
+    "UInt64",
+    "SourceCheckpoint.Frontier",
+    "Bool"
+   ],
+   "result": "UInt64",
+   "kind": "source",
+   "source_owner": "SourceCheckpoint.choose",
+   "specification": "SourceCheckpoint.choose",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_0",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec)\n    LeanGo.Validated.prog.«SourceCheckpoint.choose»)\n  SourceCheckpoint.choose",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "SourceCheckpoint.scan",
+   "params": [
+    "SourceCheckpoint.Frontier",
+    "UInt64",
+    "Bool"
+   ],
+   "result": "SourceCheckpoint.Frontier",
+   "kind": "source",
+   "source_owner": "SourceCheckpoint.scan",
+   "specification": "SourceCheckpoint.scan",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_1",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec)\n    LeanGo.Validated.prog.«SourceCheckpoint.scan»)\n  SourceCheckpoint.scan",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  }
+ ],
+ "programs": [
+  {
+   "root": "SourceCheckpoint.choose",
+   "closure": [
+    "SourceCheckpoint.choose"
+   ],
+   "status": "proved",
+   "prefixed_theorem": "LeanGo.Validated.prefixed_0",
+   "theorem": "LeanGo.Validated.sound_0",
+   "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"SourceCheckpoint.choose\")\n    SourceCheckpoint.choose",
+   "explicit_theorem": "LeanGo.Validated.explicit_0",
+   "explicit_statement": "∀ (n : Nat) (saved : UInt64) (frontier : SourceCheckpoint.Frontier) (whole : Bool) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"SourceCheckpoint.choose\"\n        [LeanGo.Validate.Encode.encode saved, LeanGo.Validate.Encode.encode frontier,\n          LeanGo.Validate.Encode.encode whole] =\n      some v →\n    v = LeanGo.Validate.Encode.encode (SourceCheckpoint.choose saved frontier whole)",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "witnesses": {
+    "status": "checked",
+    "fuel": 64,
+    "cases": [
+     {
+      "theorem": "LeanGo.Validated.witness_0_0",
+      "statement": "LeanGo.Validated.prog.run 64 \"SourceCheckpoint.choose\"\n    [LeanGo.Validate.Encode.encode 0, LeanGo.Validate.Encode.encode { through := 1, blocked := false },\n      LeanGo.Validate.Encode.encode false] =\n  some (LeanGo.Validate.Encode.encode (SourceCheckpoint.choose 0 { through := 1, blocked := false } false))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_0_1",
+      "statement": "LeanGo.Validated.prog.run 64 \"SourceCheckpoint.choose\"\n    [LeanGo.Validate.Encode.encode 1,\n      LeanGo.Validate.Encode.encode { through := 18446744073709551615, blocked := true },\n      LeanGo.Validate.Encode.encode true] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (SourceCheckpoint.choose 1 { through := 18446744073709551615, blocked := true } true))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_0_2",
+      "statement": "LeanGo.Validated.prog.run 64 \"SourceCheckpoint.choose\"\n    [LeanGo.Validate.Encode.encode 18446744073709551615,\n      LeanGo.Validate.Encode.encode { through := 11944489850714860875, blocked := false },\n      LeanGo.Validate.Encode.encode false] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (SourceCheckpoint.choose 18446744073709551615 { through := 11944489850714860875, blocked := false } false))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_0_3",
+      "statement": "LeanGo.Validated.prog.run 64 \"SourceCheckpoint.choose\"\n    [LeanGo.Validate.Encode.encode 11944489850714860875,\n      LeanGo.Validate.Encode.encode { through := 0, blocked := true }, LeanGo.Validate.Encode.encode true] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (SourceCheckpoint.choose 11944489850714860875 { through := 0, blocked := true } true))",
+      "status": "checked"
+     }
+    ]
+   }
+  },
+  {
+   "root": "SourceCheckpoint.scan",
+   "closure": [
+    "SourceCheckpoint.scan"
+   ],
+   "status": "proved",
+   "prefixed_theorem": "LeanGo.Validated.prefixed_1",
+   "theorem": "LeanGo.Validated.sound_1",
+   "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"SourceCheckpoint.scan\")\n    SourceCheckpoint.scan",
+   "explicit_theorem": "LeanGo.Validated.explicit_1",
+   "explicit_statement": "∀ (n : Nat) (frontier : SourceCheckpoint.Frontier) (position : UInt64) (confirmed : Bool) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"SourceCheckpoint.scan\"\n        [LeanGo.Validate.Encode.encode frontier, LeanGo.Validate.Encode.encode position,\n          LeanGo.Validate.Encode.encode confirmed] =\n      some v →\n    v = LeanGo.Validate.Encode.encode (SourceCheckpoint.scan frontier position confirmed)",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "witnesses": {
+    "status": "checked",
+    "fuel": 64,
+    "cases": [
+     {
+      "theorem": "LeanGo.Validated.witness_1_0",
+      "statement": "LeanGo.Validated.prog.run 64 \"SourceCheckpoint.scan\"\n    [LeanGo.Validate.Encode.encode { through := 0, blocked := true }, LeanGo.Validate.Encode.encode 1,\n      LeanGo.Validate.Encode.encode false] =\n  some (LeanGo.Validate.Encode.encode (SourceCheckpoint.scan { through := 0, blocked := true } 1 false))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_1_1",
+      "statement": "LeanGo.Validated.prog.run 64 \"SourceCheckpoint.scan\"\n    [LeanGo.Validate.Encode.encode { through := 1, blocked := false },\n      LeanGo.Validate.Encode.encode 18446744073709551615, LeanGo.Validate.Encode.encode true] =\n  some\n    (LeanGo.Validate.Encode.encode (SourceCheckpoint.scan { through := 1, blocked := false } 18446744073709551615 true))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_1_2",
+      "statement": "LeanGo.Validated.prog.run 64 \"SourceCheckpoint.scan\"\n    [LeanGo.Validate.Encode.encode { through := 18446744073709551615, blocked := true },\n      LeanGo.Validate.Encode.encode 11944489850714860875, LeanGo.Validate.Encode.encode false] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (SourceCheckpoint.scan { through := 18446744073709551615, blocked := true } 11944489850714860875 false))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_1_3",
+      "statement": "LeanGo.Validated.prog.run 64 \"SourceCheckpoint.scan\"\n    [LeanGo.Validate.Encode.encode { through := 11944489850714860875, blocked := false },\n      LeanGo.Validate.Encode.encode 0, LeanGo.Validate.Encode.encode true] =\n  some\n    (LeanGo.Validate.Encode.encode (SourceCheckpoint.scan { through := 11944489850714860875, blocked := false } 0 true))",
+      "status": "checked"
+     }
+    ]
+   }
+  }
+ ],
+ "summary": {
+  "functions": 2,
+  "proved": 2,
+  "failed": 0,
+  "not_attempted": 0,
+  "roots": 2,
+  "roots_proved": 2,
+  "roots_witnessed": 2
+ }
+}
