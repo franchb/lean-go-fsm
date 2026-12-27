@@ -129,10 +129,49 @@ type ExecutionAdapter struct {
 }
 
 // ReplayExecutions checks every fixture command, including setup, with one
-// transaction attempt per command. Refusals roll back and handled no-ops commit.
+// transaction attempt per command. Disabled commands roll back and handled no-ops commit.
 // Bind each fixture action independently to its expected method, phase and
 // arguments. Return an empty step for an unmapped action.
 func ReplayExecutions(spec *Spec, bind func(id, event, action string) ExecutionStep, newHandler func() ExecutionAdapter) error {
+	if newHandler == nil {
+		return fmt.Errorf("fsmtest: missing handler factory")
+	}
+	return replayExecutions(spec, bind, func() OutcomeExecutionAdapter {
+		h := newHandler()
+		if h.Send == nil {
+			return OutcomeExecutionAdapter{}
+		}
+		return OutcomeExecutionAdapter{State: h.State, Send: func(id, event string) (bool, string, Execution, error) {
+			handled, got, err := h.Send(id, event)
+			return handled, "", got, err
+		}}
+	})
+}
+
+// OutcomeExecutionAdapter observes a single execution of each v4 command.
+// State reads the store. Send reports the handling decision, symbolic reply
+// (empty when disabled), actual calls and durable effects, and any error.
+type OutcomeExecutionAdapter struct {
+	State func() (string, error)
+	Send  func(id, event string) (handled bool, result string, execution Execution, err error)
+}
+
+// ReplayOutcomeExecutions checks single commands or ordered pairs and all
+// setup steps. Each case uses a fresh handler. As in ReplayExecutions, bind
+// maps each fixture action to an expected call independently of the handler.
+// A handled business refusal commits. A disabled command rolls back. An error
+// stops replay even if the store committed. Executors do not run startup actions.
+func ReplayOutcomeExecutions(spec *OutcomeSpec, bind func(id, event, action string) ExecutionStep, newHandler func() OutcomeExecutionAdapter) error {
+	if spec == nil || spec.spec == nil || !spec.spec.outcomes {
+		return fmt.Errorf("fsmtest: expected a parsed outcome spec")
+	}
+	if len(spec.spec.startup) != 0 {
+		return fmt.Errorf("fsmtest: execution replay does not support startup actions")
+	}
+	return replayExecutions(spec.spec, bind, newHandler)
+}
+
+func replayExecutions(spec *Spec, bind func(id, event, action string) ExecutionStep, newHandler func() OutcomeExecutionAdapter) error {
 	if spec == nil || len(spec.traces) == 0 || bind == nil || newHandler == nil {
 		return fmt.Errorf("fsmtest: expected a parsed spec, action binding and handler factory")
 	}
@@ -146,7 +185,7 @@ func ReplayExecutions(spec *Spec, bind func(id, event, action string) ExecutionS
 		}
 		for j, r := range trace {
 			id := strconv.Itoa(j + 1)
-			if err := h.execute(id, r, bind); err != nil {
+			if err := h.execute(id, r, spec.outcomes, bind); err != nil {
 				return fmt.Errorf("case %d step %d %s/%s: %w", i+1, j+1, r.Source, r.Event, err)
 			}
 		}
@@ -154,7 +193,7 @@ func ReplayExecutions(spec *Spec, bind func(id, event, action string) ExecutionS
 	return nil
 }
 
-func (h ExecutionAdapter) checkState(want string) error {
+func (h OutcomeExecutionAdapter) checkState(want string) error {
 	state, err := h.State()
 	switch {
 	case err != nil:
@@ -167,14 +206,17 @@ func (h ExecutionAdapter) checkState(want string) error {
 	return nil
 }
 
-func (h ExecutionAdapter) execute(id string, r row, bind func(id, event, action string) ExecutionStep) error {
+func (h OutcomeExecutionAdapter) execute(id string, r row, outcomes bool, bind func(id, event, action string) ExecutionStep) error {
 	want, err := expectedExecution(id, r, bind)
 	if err != nil {
 		return err
 	}
-	handled, got, err := h.Send(id, r.Event)
+	handled, result, got, err := h.Send(id, r.Event)
 	if err != nil {
 		return fmt.Errorf("command %q: %w", id, err)
+	}
+	if outcomes && result != *r.Result {
+		return fmt.Errorf("command %q: result=%q, want %q", id, result, *r.Result)
 	}
 	if err := CheckExecution(id, want, got); err != nil {
 		return err

@@ -173,6 +173,13 @@ consumer generates the package and checks a missing method fails to compile.
   its setup steps. Bind each fixture action independently to the expected
   phase, method name and argument strings. Record actual calls inside the
   operations that do the work. Logging the plan would miss a miswired method.
+* [ReplayOutcomeExecutions](../tests/outcomes/executor_test.go) adds the
+  v4 business result to the same replay, including every setup step. Use
+  `fsmtest.ParseOutcomes` and return the symbolic reply alongside the
+  execution log. A handled `SoldOut` commits, a disabled input has an
+  empty reply and rolls back, and a transport error stops replay. The
+  first mismatch identifies the command and either the reply or the call
+  phase and occurrence. This replay expects no startup actions.
 * `fsmtest.CheckExecution` compares one chronological log per attempt.
   Include the failing call, the transaction outcome and any provider
   attempts. Query committed local actions separately. For example, a failed
@@ -199,6 +206,11 @@ acknowledgment advances only the current key. After any list of
 acknowledgments, pending work is a suffix of the original keyed list.
 The [bulk recovery test](../tests/executor/durable_test.go) exercises process
 exit after commit, after provider success and after saving the first cursor.
+
+With outcomes, the proof checks the reply and both phases against a
+single declaration row. Every reachable state has a handled setup path,
+and the second command in each pair starts at the first command's target.
+Serialization of the fixture file and actual Go calls are tested separately.
 
 For each serialized operation slot the model checks receipt agreement
 with the declared transition and external suffix. Once written, a decision
