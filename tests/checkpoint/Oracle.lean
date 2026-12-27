@@ -31,8 +31,10 @@ def main : IO Unit := do
           for (outcome, result) in [("ok", Save.saved), ("failed", .failed),
               ("lost-old", .unknown), ("lost-new", .unknown)] do
             let written := step s (.save whole result)
-            let stored := if outcome = "lost-new" then propose s whole else s.saved
+            let offered := propose s whole
+            let write := if s.saved < offered then toString offered else "-"
+            let stored := if outcome = "lost-new" || outcome = "ok" then offered else s.saved
             let settled := if written.unknown.isSome then step written (.readback stored) else written
             let late := reply settled b 2 (some .confirmed)
             IO.println (String.intercalate " " [ka ++ kb ++ kc, policy, outcome,
-              observe s, observe written, observe settled, observe late])
+              observe s, observe written, observe settled, observe late, write, toString stored])

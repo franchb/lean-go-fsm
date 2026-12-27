@@ -22,7 +22,7 @@ func TestLeanCheckpointOracle(t *testing.T) {
 	rows := bufio.NewScanner(file)
 	for rows.Scan() {
 		fields := strings.Fields(rows.Text())
-		if len(fields) != 7 || len(fields[0]) != 3 {
+		if len(fields) != 9 || len(fields[0]) != 3 {
 			t.Fatal(rows.Text())
 		}
 		key := strings.Join(fields[:3], " ")
@@ -62,13 +62,7 @@ func compareHistory(t *testing.T, fields []string) {
 	if !ok || !valid {
 		t.Fatal(fields)
 	}
-	stored := uint64(5)
-	err := r.Save(policy, func(pos uint64) SaveResult {
-		if fields[2] == "ok" || fields[2] == "lost-new" {
-			stored = pos
-		}
-		return result
-	})
+	stored, err := compareSave(t, r, policy, result, fields[2], fields[7], fields[8])
 	comparePosition(t, r, "reply", fields[4])
 	if err == ErrUnknown {
 		if err := r.ReadBack(7, stored); err != nil {
@@ -80,6 +74,28 @@ func compareHistory(t *testing.T, fields []string) {
 	comparePosition(t, r, "late B", fields[6])
 }
 
+// Observe the store at its boundary, independently of the reader's state.
+func compareSave(t *testing.T, r *Reader, policy Policy, result SaveResult, outcome, wantWrite, wantStored string) (uint64, error) {
+	t.Helper()
+	stored := uint64(5)
+	var writes []string
+	err := r.Save(policy, func(pos uint64) SaveResult {
+		writes = append(writes, fmt.Sprint(pos))
+		if outcome == "ok" || outcome == "lost-new" {
+			stored = pos
+		}
+		return result
+	})
+	wantErr := map[SaveResult]error{SaveConfirmed: nil, SaveFailed: ErrSaveFailed, SaveUnknown: ErrUnknown}[result]
+	if wantWrite == "-" {
+		wantWrite, wantErr = "", ErrNoAdvance
+	}
+	if strings.Join(writes, ",") != wantWrite || fmt.Sprint(stored) != wantStored || err != wantErr {
+		t.Fatalf("writes %v, stored %d, err %v, want [%s], %s, %v", writes, stored, err, wantWrite, wantStored, wantErr)
+	}
+	return stored, err
+}
+
 func comparePosition(t *testing.T, r *Reader, stage, want string) {
 	t.Helper()
 	saved, known := r.Saved()
@@ -89,7 +105,7 @@ func comparePosition(t *testing.T, r *Reader, stage, want string) {
 	if !known && saved == 0 && p == 0 && w == 0 {
 		got = "unknown"
 	}
-	if got != want || prefix != (p > saved) || whole != (w > saved) {
-		t.Fatalf("%s: got %s (advance %t/%t), want %s", stage, got, prefix, whole, want)
+	if known != (want != "unknown") || got != want || prefix != (p > saved) || whole != (w > saved) {
+		t.Fatalf("%s: got %s (known %t, advance %t/%t), want %s", stage, got, known, prefix, whole, want)
 	}
 }
