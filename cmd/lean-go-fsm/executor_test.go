@@ -148,3 +148,19 @@ func TestEventOnlyEffectPlans(t *testing.T) {
 		}
 	}
 }
+
+func TestDomainClaimNamesDoNotSelectExecutor(t *testing.T) {
+	c := contract{
+		Module: "Order",
+		Roots:  []string{"Order.stepResult", "Order.inState", "Order.startResult"},
+		Claims: []proofClaim{
+			{"OrderProofs.replayCommits", "OrderContract.domainReplay"},
+			{"OrderProofs.domainBinding", "OrderContract.handlerAgreement"},
+			{"OrderProofs.openChart", "OrderContract.domainOpen"},
+			{"OrderProofs.domainStart", "OrderContract.startupDispatch"},
+		},
+	}
+	if err := c.checkExecutor(); err != nil || c.executor != noExecutor {
+		t.Fatalf("domain claims selected an executor: %v, %v", c.executor, err)
+	}
+}

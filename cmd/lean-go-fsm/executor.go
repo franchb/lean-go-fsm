@@ -26,6 +26,12 @@ var receiptSource string
 
 var executorTemplate = template.Must(template.New("executor").Parse(executorSource + durableSource + receiptSource))
 
+// Even a contract stripped of every chart root and proof cannot hide
+// declarations in the elaborated machine. Check before emitting flat Go.
+//
+//go:embed check_flat_source.lean.tmpl
+var checkFlatSource string
+
 type executorMode uint8
 
 const (
@@ -63,8 +69,15 @@ var startupClaims = [][2]string{
 	{"dispatchStartup", "startupDispatch"},
 }
 
-// Either half is evidence of intent, even when the other half is missing
-// or has been replaced. Validation below requires the exact pair.
+func (c contract) hasClaim(pair [2]string) bool {
+	return slices.Contains(c.Claims, proofClaim{
+		Theorem:  c.Module + "Proofs." + pair[0],
+		Expected: c.Module + "Contract." + pair[1],
+	})
+}
+
+// Once the executor is selected, either half of a lifecycle claim is
+// evidence of chart intent. Validation below requires the exact pair.
 func (c contract) mentionsClaim(pairs [][2]string) bool {
 	for _, pair := range pairs {
 		for _, claim := range c.Claims {
@@ -83,14 +96,17 @@ func (c *contract) checkExecutor() error {
 	c.executor = noExecutor
 	roots, _ := c.operations()
 	present := func(name string) bool { return roots[name] }
-	startup := slices.ContainsFunc(startupRoots, present) || c.mentionsClaim(startupClaims)
-	if !startup && !slices.ContainsFunc(executorRoots, present) && !c.mentionsClaim(executorClaims) {
+	// A domain theorem can share a name with an executor theorem. In the
+	// absence of roots, require a complete pair as evidence of an executor.
+	startup := slices.ContainsFunc(startupRoots, present)
+	if !startup && !slices.ContainsFunc(executorRoots, present) &&
+		!slices.ContainsFunc(executorClaims, c.hasClaim) && !slices.ContainsFunc(startupClaims, c.hasClaim) {
 		return nil
 	}
 	mode := flatExecutor
 	required := append(slices.Clone(executorRoots), "enabled")
 	claims := slices.Clone(executorClaims)
-	if startup || c.mentionsClaim(chartClaims) {
+	if startup || c.mentionsClaim(startupClaims) || c.mentionsClaim(chartClaims) {
 		mode = chartExecutor
 		required = append(required, "inState", "initialState", "startResult")
 		required = append(required, startupRoots...)
@@ -124,9 +140,7 @@ func (c contract) checkExecutorClaims(roots map[string]bool, claims [][2]string)
 		claims = append(claims, [2]string{"checkOutcomeExecutions", "outcomeExecutionAgreement"}, [2]string{"coverOutcomeExecutions", "outcomeExecutionCoverage"})
 	}
 	for _, claim := range claims {
-		if !slices.ContainsFunc(c.Claims, func(pair proofClaim) bool {
-			return pair.Theorem == c.Module+"Proofs."+claim[0] && pair.Expected == c.Module+"Contract."+claim[1]
-		}) {
+		if !c.hasClaim(claim) {
 			return fmt.Errorf("executor requires the %s proof of %s", claim[0], claim[1])
 		}
 	}

@@ -30,3 +30,14 @@ if ./lean-go-fsm gen model/source/GoTransfer.lean -o stripped > stripped.log 2>&
 fi
 test ! -e stripped
 grep -F 'executor requires the openResult root' stripped.log
+
+# A contract that hides every chart claim is indistinguishable from a flat
+# contract by JSON alone. The staged Lean module still declares startup.
+jq '.claims |= map(select(.theorem | test("[.](validChart|chartStart|chartSteps|chartRuns)$") | not))' \
+  stripped.json > model/proof-contract.json
+if ./lean-go-fsm gen --snapshot=none model/source/GoTransfer.lean -o hidden > hidden.log 2>&1; then
+  echo "generated a flat executor after removing all chart metadata" >&2
+  exit 1
+fi
+test ! -e hidden
+grep -F 'flat executor conflicts with chart startup declaration GoTransfer.openResult' hidden.log
