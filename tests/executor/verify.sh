@@ -15,13 +15,18 @@ go run ./cmd > declaration.json
 lean-go-fsm import-go declaration.json -o model
 source_file=source/GoCancellation.lean
 lean-go-fsm gen --snapshot=none "model/$source_file" -o machine
-for claim in bindHandlers splitPlans releaseOnCommit dispatchInOrder discardRolledBack stageOnCommit acknowledgeHead preservePending matchReceipt reconcileCommand retainDecision replayCommits commitBoundary; do
+for claim in bindHandlers splitPlans releaseOnCommit dispatchInOrder discardRolledBack \
+  stageOnCommit acknowledgeHead preservePending \
+  matchReceipt reconcileCommand retainDecision \
+  replayCommits commitBoundary retainPending preserveOperations; do
   grep -F "\"name\": \"GoCancellationProofs.$claim\"" machine/proof-evidence.json
 done
 lean-go-fsm fixtures --complete "model/$source_file" > singles.json
 lean-go-fsm fixtures --two-commands "model/$source_file" > pairs.json
 lean-go-fsm import-go testdata/silent.json -o empty
 lean-go-fsm gen empty/source/GoSilent.lean -o silent
+go run ./cmd upgrade | lean-go-fsm upgrade-go declaration.json - -o v2 > effective.json
+lean-go-fsm gen --snapshot=none "v2/$source_file" -o upgraded
 go vet ./...
 go test -race -count=1 ./...
 

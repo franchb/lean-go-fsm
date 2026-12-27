@@ -163,6 +163,31 @@ the saved position is ignored, assuming an authoritative immutable log with
 one receipt per revision. Acknowledgments never consume monitor budget.
 See the [restart test](../tests/executor/commit_test.go).
 
+## Upgrade while deliveries are pending
+
+Use `gotable.UpgradeWithPlans(previous, candidate, before, after)` during a
+deployment. It runs the declaration and phase checks, then compares two
+ordered slices of `gotable.DecodedPlan`. Keep the previous decoder available
+until all records have been checked.
+
+1. Freeze delivery or take a consistent snapshot. Decode each old record
+   with the old version and its proposed replacement with the new version.
+   Include the full list, even when its cursor is at the end.
+2. Convert the generated plan with `gotable.EffectPlan(plan)`. Supply one
+   canonical argument byte string per occurrence, including any recipient
+   or other context bound by the application. Use a nil entry for a call
+   with no data. Both decoders must agree on the meaning of those bytes.
+3. Check the entire batch in the same order. Reject duplicate operation
+   keys, changed calls or arguments, cursor movement and incompatible
+   declarations. Install the checked result only if the live snapshot
+   still matches. Resume at the saved cursor.
+
+This conservative check allows changes to storage encoding. It assumes
+the caller supplies complete batches and faithful decoders. It cannot infer
+the meaning of application data. The [upgrade test](../tests/executor/plans_test.go)
+loads the original plan into a second generated package and delivers only
+the pending owner notification.
+
 ## Observe actual calls
 
 Run `bash tests/executor/verify.sh` from the repository root. The standalone
@@ -221,6 +246,10 @@ For any deterministic update of monitor memory, the modeled position
 and memory match folding over fresh, contiguous committed receipts.
 A gap stops the fold. Provider success or failure leaves the observation
 unchanged. The Go adapter additionally reports unresolved commits.
+
+For compatible decoded plans the model preserves both the acknowledged
+prefix and pending suffix with their keys, actions and arguments.
+An accepted batch retains the original sequence and unique operation IDs.
 
 These claims assume truthful commit reports. The generated Go bindings,
 handler behavior, database isolation, completeness of the observer and actual

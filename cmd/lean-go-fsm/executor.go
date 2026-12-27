@@ -59,6 +59,8 @@ func (c contract) checkExecutorClaims() error {
 		{"retainDecision", "singleDecision"},
 		{"replayCommits", "committedReplay"},
 		{"commitBoundary", "committedBoundary"},
+		{"retainPending", "pendingAgreement"},
+		{"preserveOperations", "uniqueOperations"},
 	}
 	roots, _ := c.operations()
 	if roots["outcomeFor"] {

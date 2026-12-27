@@ -17,7 +17,9 @@
     {"theorem":"{{.Module}}Proofs.reconcileCommand","expected":"{{.Module}}Contract.reconciliation"},
     {"theorem":"{{.Module}}Proofs.retainDecision","expected":"{{.Module}}Contract.singleDecision"},
     {"theorem":"{{.Module}}Proofs.replayCommits","expected":"{{.Module}}Contract.committedReplay"},
-    {"theorem":"{{.Module}}Proofs.commitBoundary","expected":"{{.Module}}Contract.committedBoundary"},{{if .Outcomes}}
+    {"theorem":"{{.Module}}Proofs.commitBoundary","expected":"{{.Module}}Contract.committedBoundary"},
+    {"theorem":"{{.Module}}Proofs.retainPending","expected":"{{.Module}}Contract.pendingAgreement"},
+    {"theorem":"{{.Module}}Proofs.preserveOperations","expected":"{{.Module}}Contract.uniqueOperations"},{{if .Outcomes}}
     {"theorem":"{{.Module}}Proofs.checkOutcomeExecutions","expected":"{{.Module}}Contract.outcomeExecutionAgreement"},
     {"theorem":"{{.Module}}Proofs.coverOutcomeExecutions","expected":"{{.Module}}Contract.outcomeExecutionCoverage"},{{end}}{{end}}
     {"theorem": "{{.Module}}Proofs.uniqueKeys", "expected": "{{.Module}}Contract.deterministic"},
