@@ -239,6 +239,11 @@ func generatePackage(machine, dest string, snapshots bool) error {
 	if err != nil {
 		return err
 	}
+	if c.executor == flatExecutor {
+		if _, err := runModelDriver(work, c, checkFlatSource); err != nil {
+			return err
+		}
+	}
 	native := filepath.Join(stage, "internal", "native")
 	if err := os.MkdirAll(filepath.Dir(native), 0755); err != nil {
 		return err

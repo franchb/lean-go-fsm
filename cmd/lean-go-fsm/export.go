@@ -130,40 +130,50 @@ func evaluateModel(machine, driverTemplate string) ([]byte, string, error) {
 	if err != nil {
 		return nil, "", err
 	}
+	output, err := runModelDriver(work, c, driverTemplate)
+	if err != nil {
+		return nil, "", err
+	}
+	data, err := os.ReadFile(output)
+	return data, c.Module, err
+}
+
+// Run a Lean driver against the exact sources staged for this operation.
+// Driver files and build products stay outside the extraction source tree.
+func runModelDriver(work string, c contract, driverTemplate string) (string, error) {
 	// Quote module components in Lean syntax, including components that are keywords.
 	parts := strings.Split(c.Module, ".")
 	for i, part := range parts {
 		if part == "" || strings.ContainsAny(part, "«»\r\n") {
-			return nil, "", fmt.Errorf("invalid Lean module name %q", c.Module)
+			return "", fmt.Errorf("invalid Lean module name %q", c.Module)
 		}
 		parts[i] = "«" + part + "»"
 	}
 	src := filepath.Join(work, c.Source)
 	driverDir, err := os.MkdirTemp(work, "driver-")
 	if err != nil {
-		return nil, "", err
+		return "", err
 	}
 	driver := filepath.Join(driverDir, "Export.lean")
 	output := filepath.Join(driverDir, "table.json")
-	if err := os.WriteFile(filepath.Join(src, "lean-toolchain"), []byte(fsm.LeanToolchain), 0600); err != nil {
-		return nil, "", err
+	if err := os.WriteFile(filepath.Join(work, "lean-toolchain"), []byte(fsm.LeanToolchain), 0600); err != nil {
+		return "", err
 	}
 	config := filepath.Join(driverDir, "lakefile.toml")
 	if err := writeExportProject(src, config); err != nil {
-		return nil, "", err
+		return "", err
 	}
 	if err := os.WriteFile(driver, []byte(strings.ReplaceAll(driverTemplate, "@MODULE@", strings.Join(parts, "."))), 0600); err != nil {
-		return nil, "", err
+		return "", err
 	}
 	cmd := exec.Command("lake", "-f", config, "lean", driver)
 	cmd.Dir = src
 	cmd.Env = append(os.Environ(), "LEAN_GO_FSM_TABLE="+output)
 	cmd.Stdout, cmd.Stderr = os.Stderr, os.Stderr
 	if err := cmd.Run(); err != nil {
-		return nil, "", fmt.Errorf("export Lean model %s: %w", c.Module, err)
+		return "", fmt.Errorf("evaluate Lean model %s: %w", c.Module, err)
 	}
-	data, err := os.ReadFile(output)
-	return data, c.Module, err
+	return output, nil
 }
 
 // List actual source modules so Lake builds user imports without shadowing Lean's

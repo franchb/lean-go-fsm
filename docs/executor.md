@@ -116,8 +116,9 @@ Neither `inState` nor `startResult` requests transactional startup. For
 executors, any chart proof or startup root selects the full chart contract.
 Keep `openResult`, `transactionalStartup`, `externalStartup`, membership,
 initial state, start result and all seven chart proofs together. Partial
-contracts fail generation. The generator derives the mode from the existing
-contract. There is no new JSON field. Only chart executors expose
+contracts fail generation. Before emitting a flat executor the generator
+checks that the Lean module declares none of the three chart startup
+operations, even if all chart claims were removed. There is no new JSON field. Only chart executors expose
 `ExecuteStart`.
 
 ## Run an attempt
