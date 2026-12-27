@@ -22,7 +22,7 @@ def saveDecision (q : CommandInput) (rev : Nat) (s : State) : SavedDecision :=
 def receiptAgreement : Prop := ∀ q revision s,
   let r := saveDecision q revision s
   r.request = q ∧ r.revision = revision ∧ r.before = s ∧
-  (enabled s q.command, label r.target, r.effects.map action) = expected (label s) q.command ∧
+  {{if .FromLean}}(r.target, r.effects) = step r.before r.request.command{{else}}(enabled s q.command, label r.target, r.effects.map action) = expected (label s) q.command{{end}} ∧
   r.effects.drop (r.effects.length - r.externalCount) = (externalActions s q.command).toList ∧
   r.reply = {{if .Outcomes}}(({{template "outcome-rows" .Outcomes}} : List ((String × String) × String)).lookup
     (label s, event q.command)).getD ""{{else}}""{{end}}
@@ -70,7 +70,7 @@ def singleDecision : Prop := ∀ r (attempts : List Submission),
 {{define "receipt-proofs"}}
 theorem matchReceipt : receiptAgreement := by
   intro q revision s
-  refine ⟨rfl,rfl,rfl,allPairs s q.command,?_,?_⟩
+  refine ⟨rfl,rfl,rfl,{{if .FromLean}}rfl{{else}}allPairs s q.command{{end}},?_,?_⟩
   · simp only [saveDecision, ← (splitPlans s q.command).1]
     simp
   · {{if .Outcomes}}cases s <;> cases h : q.command <;> simp only [saveDecision, h] <;> decide +kernel{{else}}rfl{{end}}

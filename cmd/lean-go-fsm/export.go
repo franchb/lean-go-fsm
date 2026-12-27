@@ -95,7 +95,11 @@ func readTable(path string) (modelTable, error) {
 }
 
 func exportTable(machine string) (modelTable, error) {
-	data, module, err := evaluateModel(machine, exportDriver)
+	return exportWithDriver(machine, exportDriver)
+}
+
+func exportWithDriver(machine, driver string) (modelTable, error) {
+	data, module, err := evaluateModel(machine, driver)
 	var table modelTable
 	if err == nil {
 		err = json.Unmarshal(data, &table)

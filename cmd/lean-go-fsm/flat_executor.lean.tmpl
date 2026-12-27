@@ -1,0 +1,14 @@
+-- A specialized chart can have application-specific claim names. Check the
+-- elaborated active paths before treating its event table as a flat FSM.
+#eval show IO Unit from do
+  for s in Fintype.elems (α := @MODULE@.State) do
+    let active := (Fintype.elems (α := @MODULE@.Node)).filter (@MODULE@.inState s)
+    let label := fun name : String => (name.splitOn ".").getLast?
+    unless active.map (fun n => label (reprStr n)) == [label (reprStr s)] do
+      throw (IO.userError "add-executor requires flat state membership")
+
+-- The ordinary fsm macro has no startResult. A specialized table can have
+-- one even without startup work. Test its actions when it exists.
+run_cmd
+  if (← getEnv).contains `@MODULE@.startResult then
+    LeanGoFsm.DSL.emit "example : @MODULE@.startResult.state = @MODULE@.initialState ∧ @MODULE@.startResult.actions.toList = [] := by decide +kernel"

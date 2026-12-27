@@ -64,7 +64,7 @@ See the [complete kiosk project](tests/gotable/kiosk.go), [generator](tests/gota
 
 Add [business outcomes](docs/business-outcomes.md) to distinguish a handled refusal such as `SoldOut` from a disabled command. `Decide` returns the reply alongside the state and ordered actions.
 
-Use the [typed effect executor](docs/executor.md) to run local handlers in your transaction and contact providers after a confirmed commit. The [SQLite consumer](tests/executor) tests retries, miswired handlers and recovery after process exit.
+Use the [typed effect executor](docs/executor.md) to run local handlers in your transaction and contact providers after a confirmed commit. For a hand-written Lean FSM, [derive the executor from its actions](docs/executor.md#start-from-a-lean-fsm) with `add-executor` and a phase file. The [SQLite consumer](tests/executor) tests retries, miswired handlers and recovery after process exit.
 
 For durable delivery, store the plan and receipt from [StageCommand](docs/executor.md#reconcile-a-lost-commit-response) in the application transaction. Report confirmed revisions to a monitor pair. The [reservation tests](tests/outcomes/executor_test.go) compare actual handler calls and business replies together. The [upload](docs/typed-executor.md) captures named fields at dispatch. The [transfer chart](tests/chart-executor) runs startup, exits and entries across the same commit boundary.
 

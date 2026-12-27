@@ -23,6 +23,7 @@ const usage = `usage: lean-go-fsm gen [--snapshot=none] <machine.lean> -o <dir>
        lean-go-fsm counterexample <table.json|-> -o <diagnostic-dir>
        lean-go-fsm upgrade-go <prior.json> <candidate.json> -o <model-dir>
        lean-go-fsm import-go <table.json|-> -o <model-dir>
+       lean-go-fsm add-executor <machine.lean> <phases.json> -o <model-dir>
        lean-go-fsm import-looplab <file.go> <factory> -o <model-dir>
        lean-go-fsm guard-fixtures <file.go> <factory>
        lean-go-fsm import-stateless <file.go> <factory> -o <model-dir>
@@ -43,7 +44,7 @@ func runCommand(args []string) error {
 		"gen": generate, "workflow": generateWorkflow, "import-go": importGo, "counterexample": counterexample,
 	}
 	threeArgs := map[string]func(string, string, string) error{
-		"gen": generateWithOption, "upgrade-go": upgradeGo, "import-looplab": importLooplab, "import-stateless": importStateless,
+		"gen": generateWithOption, "add-executor": addExecutor, "upgrade-go": upgradeGo, "import-looplab": importLooplab, "import-stateless": importStateless,
 	}
 	var err error
 	flat, isFlat := flatFixtureArgs(args)
@@ -83,18 +84,32 @@ func runCommand(args []string) error {
 	return err
 }
 
-type proofClaim struct{ Theorem, Expected string }
+type proofClaim struct {
+	Theorem  string `json:"theorem"`
+	Expected string `json:"expected"`
+}
 
 type contract struct {
 	executor executorMode // Derived during validation. Never read from contract JSON.
-	Claims   []proofClaim
-	Module   string
-	Roots    []string
-	Source   string `json:"source_dir"`
-	Proof    string `json:"proof_dir"`
+	Schema   string       `json:"schema"`
+	Claims   []proofClaim `json:"claims"`
+	Module   string       `json:"module"`
+	Roots    []string     `json:"roots"`
+	Source   string       `json:"source_dir"`
+	Proof    string       `json:"proof_dir"`
 }
 
 func stageProject(machine, work string) (contract, error) {
+	c, err := copyProject(machine, work)
+	if err != nil {
+		return c, err
+	}
+	return c, os.CopyFS(filepath.Join(work, c.Source), library.Sources)
+}
+
+// copyProject snapshots only the user's Lean modules. The embedded library
+// belongs in a temporary build workspace, never in a generated input project.
+func copyProject(machine, work string) (contract, error) {
 	var c contract
 	if filepath.Ext(machine) != ".lean" {
 		return c, fmt.Errorf("expected a .lean module: %s", machine)
@@ -130,9 +145,6 @@ func stageProject(machine, work string) (contract, error) {
 				if err := copyLean(filepath.Join(dir, sub), filepath.Join(work, sub)); err != nil {
 					return c, err
 				}
-			}
-			if err := os.CopyFS(filepath.Join(work, c.Source), library.Sources); err != nil {
-				return c, err
 			}
 			return c, os.WriteFile(filepath.Join(work, "proof-contract.json"), data, 0644)
 		}
