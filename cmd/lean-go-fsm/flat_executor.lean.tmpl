@@ -12,3 +12,12 @@
 run_cmd
   if (← getEnv).contains `@MODULE@.startResult then
     LeanGoFsm.DSL.emit "example : @MODULE@.startResult.state = @MODULE@.initialState ∧ @MODULE@.startResult.actions.toList = [] := by decide +kernel"
+
+-- Unexported domain helpers can still collide with the derived declarations.
+-- Check the elaborated namespace, including names introduced by imports.
+run_cmd
+  let env ← getEnv
+  for name in [`@MODULE@.EffectHandler, `@MODULE@.handlerFor, `@MODULE@.transactionalActions,
+               `@MODULE@.externalActions, `@MODULE@.releaseActions] do
+    if env.contains name then
+      throwError "add-executor conflicts with existing Lean declaration {name}"

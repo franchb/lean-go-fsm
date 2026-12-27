@@ -19,7 +19,7 @@ def sharingRemoved : Prop := ∀ e, e = .Revoke ∨ e = .Bulk →
   .BeginRevocation ∈ actions ∧
     (actions.takeWhile (· != .BeginRevocation)).count .Unshare = (if e = .Bulk then 2 else 1)
 
-/-- Only pending requests can be retried. A retry does no local work. -/
+/-- Only pending requests can be retried. A retry emits just RequestRevocation. -/
 def retryEffects : Prop := ∀ s,
   enabled s .Retry = decide (s = .Pending) ∧
   step s .Retry = (s, if s = .Pending then [.RequestRevocation] else [])

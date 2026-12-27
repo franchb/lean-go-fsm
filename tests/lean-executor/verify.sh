@@ -80,6 +80,16 @@ test ! -e chart
 grep -F 'add-executor requires flat state membership' chart.log
 grep -F 'Job.startResult.actions.toList = []' chart.log
 
+# Names absent from the extraction roots may already exist in Lean.
+cp -R model collision
+echo 'def Revocation.releaseActions : List Revocation.Action := [.Unshare]' >> "collision/$source"
+if ./fsm add-executor "collision/$source" phases.json -o conflicting > collision.log 2>&1; then
+  echo 'published duplicate executor declarations' >&2
+  exit 1
+fi
+test ! -e conflicting
+grep -F 'add-executor conflicts with existing Lean declaration Revocation.releaseActions' collision.log
+
 # Duplicate an external occurrence *before* deriving the plans. Both calls
 # are legal for dispatch. Only the domain rule requires one notification.
 cp -R model repeated

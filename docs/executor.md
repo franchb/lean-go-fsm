@@ -77,7 +77,9 @@ source_file="$work/augmented/source/Revocation.lean"
    and rejects a transactional occurrence after an external occurrence.
    Each occurrence counts, so `Bulk` calls `Unshare` twice. This path accepts
    flat DSL machines with nullary actions, simple ASCII constructor names,
-   and no startup work.
+   and no startup work. It checks that the Lean module has no existing
+   declarations named `EffectHandler`, `handlerFor`, `transactionalActions`,
+   `externalActions` or `releaseActions` before adding those names.
 2. The command copies the original source and proof modules, appends the
    executor definitions to the copy of the machine and writes two new proof
    modules. It extends the v1 contract with the executor roots and 15
