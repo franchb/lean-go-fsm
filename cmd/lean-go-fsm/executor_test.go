@@ -27,13 +27,33 @@ func TestExecutorRequiresCompleteContract(t *testing.T) {
 		return c
 	}
 	legacy := render()
-	if err := legacy.checkExecutor(); err != nil || slices.Contains(legacy.Roots, "GoSample.handlerFor") {
+	if err := legacy.checkExecutor(); err != nil || legacy.executor != noExecutor || slices.Contains(legacy.Roots, "GoSample.handlerFor") {
 		t.Fatal(err, legacy)
 	}
 	model.Executor = &gotable.Executor[string]{}
 	c := render()
-	if err := c.checkExecutor(); err != nil {
-		t.Fatal(err)
+	if err := c.checkExecutor(); err != nil || c.executor != flatExecutor {
+		t.Fatal(err, c.executor)
+	}
+	c.Roots = append(c.Roots, "GoSample.inState")
+	if err := c.checkExecutor(); err != nil || c.executor != flatExecutor {
+		t.Fatal(err, c.executor)
+	}
+	// Either side of a lifecycle pair conflicts with an event-only contract.
+	for _, mark := range []proofClaim{
+		{Theorem: "GoSampleProofs.chartStart", Expected: "Domain.weaker"},
+		{Theorem: "Domain.other", Expected: "GoSampleContract.lifecyclePlans"},
+	} {
+		bad := c
+		bad.Claims = append(slices.Clone(c.Claims), mark)
+		if err := bad.checkExecutor(); err == nil || !strings.Contains(err.Error(), "openResult") || bad.executor != noExecutor {
+			t.Fatalf("accepted conflicting chart claim %+v: %v", mark, err)
+		}
+	}
+	stripped := c
+	stripped.Roots = legacy.Roots
+	if err := stripped.checkExecutor(); err == nil || !strings.Contains(err.Error(), "handlerFor") {
+		t.Fatalf("accepted executor claims without roots: %v", err)
 	}
 	for _, name := range []string{"transactionalActions", "externalActions", "handlerFor", "releaseActions", "enabled"} {
 		bad := c

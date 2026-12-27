@@ -26,20 +26,78 @@ var receiptSource string
 
 var executorTemplate = template.Must(template.New("executor").Parse(executorSource + durableSource + receiptSource))
 
-// A partial extraction must never silently drop a phase or fall back to Step.
-func (c contract) checkExecutor() error {
+type executorMode uint8
+
+const (
+	noExecutor executorMode = iota
+	flatExecutor
+	chartExecutor
+)
+
+var executorRoots = []string{"handlerFor", "transactionalActions", "externalActions", "releaseActions"}
+var startupRoots = []string{"openResult", "transactionalStartup", "externalStartup"}
+
+var executorClaims = [][2]string{
+	{"bindHandlers", "handlerAgreement"}, {"splitPlans", "executionPlans"},
+	{"releaseOnCommit", "commitGate"}, {"dispatchInOrder", "orderedDispatch"},
+	{"discardRolledBack", "retryIsolation"},
+	{"stageOnCommit", "durableStaging"},
+	{"acknowledgeHead", "exactAcknowledgement"},
+	{"preservePending", "orderedRecovery"},
+	{"matchReceipt", "receiptAgreement"},
+	{"reconcileCommand", "reconciliation"},
+	{"retainDecision", "singleDecision"},
+	{"replayCommits", "committedReplay"},
+	{"commitBoundary", "committedBoundary"},
+	{"retainPending", "pendingAgreement"},
+	{"preserveOperations", "uniqueOperations"},
+}
+
+var chartClaims = [][2]string{
+	{"validChart", "chartStructure"}, {"chartStart", "chartStartup"},
+	{"chartSteps", "chartDispatch"}, {"chartRuns", "chartTraces"},
+}
+
+var startupClaims = [][2]string{
+	{"splitLifecycle", "lifecyclePlans"}, {"openChart", "startupPlans"},
+	{"dispatchStartup", "startupDispatch"},
+}
+
+// Either half is evidence of intent, even when the other half is missing
+// or has been replaced. Validation below requires the exact pair.
+func (c contract) mentionsClaim(pairs [][2]string) bool {
+	for _, pair := range pairs {
+		for _, claim := range c.Claims {
+			if claim.Theorem == c.Module+"Proofs."+pair[0] || claim.Expected == c.Module+"Contract."+pair[1] {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// Membership and startResult are ordinary flat exports too. A chart may
+// omit the executor entirely, but its executor must include all startup
+// roots and proofs. Keep the validated mode for Go rendering.
+func (c *contract) checkExecutor() error {
+	c.executor = noExecutor
 	roots, _ := c.operations()
-	required := []string{"handlerFor", "transactionalActions", "externalActions", "releaseActions"}
-	startup := []string{"openResult", "transactionalStartup", "externalStartup"}
 	present := func(name string) bool { return roots[name] }
-	if !slices.ContainsFunc(required, present) && !slices.ContainsFunc(startup, present) {
+	startup := slices.ContainsFunc(startupRoots, present) || c.mentionsClaim(startupClaims)
+	if !startup && !slices.ContainsFunc(executorRoots, present) && !c.mentionsClaim(executorClaims) {
 		return nil
 	}
-	if roots["inState"] || slices.ContainsFunc(startup, present) {
+	mode := flatExecutor
+	required := append(slices.Clone(executorRoots), "enabled")
+	claims := slices.Clone(executorClaims)
+	if startup || c.mentionsClaim(chartClaims) {
+		mode = chartExecutor
 		required = append(required, "inState", "initialState", "startResult")
-		required = append(required, startup...)
+		required = append(required, startupRoots...)
+		claims = append(claims, chartClaims...)
+		claims = append(claims, startupClaims...)
 	}
-	for _, name := range append(required, "enabled") {
+	for _, name := range required {
 		if !roots[name] {
 			return fmt.Errorf("executor requires the %s root", name)
 		}
@@ -49,34 +107,14 @@ func (c contract) checkExecutor() error {
 			return fmt.Errorf("executor does not support %s", name)
 		}
 	}
-	return c.checkExecutorClaims()
+	if err := c.checkExecutorClaims(roots, claims); err != nil {
+		return err
+	}
+	c.executor = mode
+	return nil
 }
 
-func (c contract) checkExecutorClaims() error {
-	claims := [][2]string{
-		{"bindHandlers", "handlerAgreement"}, {"splitPlans", "executionPlans"},
-		{"releaseOnCommit", "commitGate"}, {"dispatchInOrder", "orderedDispatch"},
-		{"discardRolledBack", "retryIsolation"},
-		{"stageOnCommit", "durableStaging"},
-		{"acknowledgeHead", "exactAcknowledgement"},
-		{"preservePending", "orderedRecovery"},
-		{"matchReceipt", "receiptAgreement"},
-		{"reconcileCommand", "reconciliation"},
-		{"retainDecision", "singleDecision"},
-		{"replayCommits", "committedReplay"},
-		{"commitBoundary", "committedBoundary"},
-		{"retainPending", "pendingAgreement"},
-		{"preserveOperations", "uniqueOperations"},
-	}
-	roots, _ := c.operations()
-	if roots["inState"] {
-		claims = append(claims, [][2]string{
-			{"validChart", "chartStructure"}, {"chartStart", "chartStartup"},
-			{"chartSteps", "chartDispatch"}, {"chartRuns", "chartTraces"},
-			{"splitLifecycle", "lifecyclePlans"}, {"openChart", "startupPlans"},
-			{"dispatchStartup", "startupDispatch"},
-		}...)
-	}
+func (c contract) checkExecutorClaims(roots map[string]bool, claims [][2]string) error {
 	if slices.ContainsFunc(c.Claims, func(p proofClaim) bool {
 		return p.Theorem == c.Module+"Proofs.tupleDispatch" || p.Theorem == c.Module+"Proofs.namedRoundtrip"
 	}) {
@@ -151,7 +189,7 @@ func (api executorAPI) Phases() []dispatchPhase {
 	return []dispatchPhase{{"Local", "transactional", api.Local}, {"External", "afterCommit", api.External}}
 }
 
-func writeExecutor(stage, path, module string, roots map[string]bool) error {
+func writeExecutor(stage, path, module string, mode executorMode, outcomes bool) error {
 	var manifest struct {
 		API struct{ Types map[string]nativeSum } `json:"go_api"`
 	}
@@ -162,7 +200,7 @@ func writeExecutor(stage, path, module string, roots map[string]bool) error {
 	if err := json.Unmarshal(data, &manifest); err != nil {
 		return err
 	}
-	api := executorAPI{Package: machinePackage(module), Native: path + "/internal/native", Outcomes: roots["outcomeFor"], Chart: roots["inState"]}
+	api := executorAPI{Package: machinePackage(module), Native: path + "/internal/native", Outcomes: outcomes, Chart: mode == chartExecutor}
 	if err := api.bind(module, manifest.API.Types[module+".Action"], manifest.API.Types[module+".EffectHandler"]); err != nil {
 		return err
 	}
