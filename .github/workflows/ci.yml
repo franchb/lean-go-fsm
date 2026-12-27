@@ -46,8 +46,9 @@ jobs:
       - name: Race scanner replies after restart and replay a TLC reservation trace
         run: |
           export TLA2TOOLS_JAR="$RUNNER_TEMP/tla2tools.jar"
-          curl --fail --location --retry 3 https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar -o "$TLA2TOOLS_JAR"
-          echo "cb415ca1d408c5201e7c039921969700e7829451ebc53605b3e500b866e7b04d  $TLA2TOOLS_JAR" | sha256sum --check
+          # The upstream v1.8.0 asset is replaced on every build. Use a fixed TLA+ tools commit.
+          curl --fail --location --retry 5 https://raw.githubusercontent.com/tlaplus/vscode-tlaplus/96ad1f0b73619c56909928f4e1c2d7437060b8b3/tools/tla2tools.jar -o "$TLA2TOOLS_JAR"
+          echo "c953c663948041f6b198935952233aacc09bef81784c929acb26eae07bedc72c  $TLA2TOOLS_JAR" | sha256sum --check
           bash tests/consumer/tlc/generate.sh "$RUNNER_TEMP/reservation.json"
           jq -S . tests/consumer/tlc/testdata/reservation.json > "$RUNNER_TEMP/expected-trace.json"
           jq -S . "$RUNNER_TEMP/reservation.json" > "$RUNNER_TEMP/actual-trace.json"

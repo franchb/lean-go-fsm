@@ -56,12 +56,16 @@ go -C tests/consumer test -race -count=1 ./tlc
 ```
 
 To regenerate the trace from [Reservation.tla](../tests/consumer/tlc/testdata/Reservation.tla),
-use Java and the [TLA+ v1.8.0 release](https://github.com/tlaplus/tlaplus/releases/tag/v1.8.0).
+use Java and the [TLC build pinned in CI](https://raw.githubusercontent.com/tlaplus/vscode-tlaplus/96ad1f0b73619c56909928f4e1c2d7437060b8b3/tools/tla2tools.jar).
+The TLA+ extension repository retains this JAR at a fixed commit. The
+upstream v1.8.0 download changes as new builds are published.
 The script uses `-invlevel 4` to deliberately trigger a counterexample at
 the fourth state. It requires TLC's invariant violation exit code (12).
 Pass a destination path as the first argument to write a separate file.
 
 ```sh
-TLA2TOOLS_JAR=/absolute/path/to/tla2tools.jar bash tests/consumer/tlc/generate.sh
+export TLA2TOOLS_JAR="$(mktemp)"
+curl --fail --location --retry 5 https://raw.githubusercontent.com/tlaplus/vscode-tlaplus/96ad1f0b73619c56909928f4e1c2d7437060b8b3/tools/tla2tools.jar -o "$TLA2TOOLS_JAR"
+echo "c953c663948041f6b198935952233aacc09bef81784c929acb26eae07bedc72c  $TLA2TOOLS_JAR" | sha256sum --check && bash tests/consumer/tlc/generate.sh
 git diff --exit-code -- tests/consumer/tlc/testdata/reservation.json
 ```
