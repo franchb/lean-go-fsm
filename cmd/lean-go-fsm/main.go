@@ -86,11 +86,12 @@ func runCommand(args []string) error {
 type proofClaim struct{ Theorem, Expected string }
 
 type contract struct {
-	Claims []proofClaim
-	Module string
-	Roots  []string
-	Source string `json:"source_dir"`
-	Proof  string `json:"proof_dir"`
+	executor executorMode // Derived during validation. Never read from contract JSON.
+	Claims   []proofClaim
+	Module   string
+	Roots    []string
+	Source   string `json:"source_dir"`
+	Proof    string `json:"proof_dir"`
 }
 
 func stageProject(machine, work string) (contract, error) {
@@ -225,6 +226,11 @@ func generatePackage(machine, dest string, snapshots bool) error {
 	c, err := stageProject(machine, work)
 	if err != nil {
 		return err
+	}
+	if c.executor == flatExecutor {
+		if _, err := runModelDriver(work, c, checkFlatSource); err != nil {
+			return err
+		}
 	}
 	native := filepath.Join(stage, "internal", "native")
 	if err := os.MkdirAll(filepath.Dir(native), 0755); err != nil {

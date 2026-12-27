@@ -136,8 +136,8 @@ func writeAPI(stage, dest string, c contract, snapshots bool) error {
 	if err := os.WriteFile(filepath.Join(stage, "step.go"), b, 0644); err != nil {
 		return err
 	}
-	if roots["handlerFor"] {
-		return writeExecutor(stage, path, c.Module, roots)
+	if c.executor != noExecutor {
+		return writeExecutor(stage, path, c.Module, c.executor, roots["outcomeFor"])
 	}
 	return nil
 }

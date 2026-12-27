@@ -35,8 +35,30 @@ func TestChartExecutorContract(t *testing.T) {
 	if err := json.Unmarshal(render("contract.json.tmpl"), &c); err != nil {
 		t.Fatal(err)
 	}
-	if err := c.checkExecutor(); err != nil {
+	if err := c.checkExecutor(); err != nil || c.executor != chartExecutor {
+		t.Fatal(err, c.executor)
+	}
+	// Removing even the entire startup export must not select flat dispatch.
+	stripped := c
+	stripped.Roots = slices.DeleteFunc(slices.Clone(c.Roots), func(root string) bool {
+		return root == "GoSample.openResult" || root == "GoSample.transactionalStartup" || root == "GoSample.externalStartup"
+	})
+	if err := stripped.checkExecutor(); err == nil || !strings.Contains(err.Error(), "openResult") || stripped.executor != noExecutor {
+		t.Fatalf("accepted chart without startup roots: %v", err)
+	}
+	// A chart without an executor has chart proofs but no lifecycle plans.
+	plain := model
+	plain.Executor = nil
+	var data bytes.Buffer
+	if err := goTableTemplates.ExecuteTemplate(&data, "contract.json.tmpl", plain); err != nil {
 		t.Fatal(err)
+	}
+	var chartOnly contract
+	if err := json.Unmarshal(data.Bytes(), &chartOnly); err != nil {
+		t.Fatal(err)
+	}
+	if err := chartOnly.checkExecutor(); err != nil || chartOnly.executor != noExecutor {
+		t.Fatalf("plain chart selected an executor: %v", err)
 	}
 	for _, name := range []string{"inState", "initialState", "startResult", "openResult", "transactionalStartup", "externalStartup"} {
 		bad := c

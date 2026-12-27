@@ -1,0 +1,8 @@
+import @MODULE@
+import Lean
+
+run_cmd
+  let env ← Lean.getEnv
+  for name in [`@MODULE@.openResult, `@MODULE@.transactionalStartup, `@MODULE@.externalStartup] do
+    if env.contains name then
+      throwError "flat executor conflicts with chart startup declaration {name}"
