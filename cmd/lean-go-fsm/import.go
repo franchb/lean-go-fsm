@@ -3,7 +3,6 @@ package main
 import (
 	"bytes"
 	"embed"
-
 	"fmt"
 	"go/token"
 	"os"
@@ -11,6 +10,7 @@ import (
 	"strings"
 	"text/template"
 
+	"github.com/franchb/lean-go-fsm/fsmtest"
 	"github.com/franchb/lean-go-fsm/internal/gofactory"
 	"github.com/franchb/lean-go-fsm/internal/looplab"
 	"github.com/franchb/lean-go-fsm/internal/stateless"
@@ -83,7 +83,19 @@ func importStateless(filename, factory, dest string) error {
 	if err != nil {
 		return err
 	}
-	return writeImport(dest, model.Module, statelessTemplates, model)
+	data := struct {
+		stateless.Hierarchy
+		Classes []fsmtest.GuardClass
+		Setups  map[string][]fsmtest.TypedGuardStep
+	}{Hierarchy: model}
+	if model.Signatures != nil {
+		suite, paths, err := typedGuardFixtures(model)
+		if err != nil {
+			return err
+		}
+		data.Classes, data.Setups = suite.Classes, paths
+	}
+	return writeImport(dest, model.Module, statelessTemplates, data)
 }
 
 func importLooplab(filename, factory, dest string) error {

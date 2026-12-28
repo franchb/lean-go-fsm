@@ -62,7 +62,7 @@ def traceMembership : Prop := ∀ (s : State) (inputs : List Input) (n : Node),
   inState (inputs.foldl (fun leaf i => (stepTrigger leaf i).state) s) n =
     (ancestors (referenceRun (stateName s) inputs).1).contains (nodeName n)
 {{end}}
-{{if not .Signatures}}{{template "permitted-contract" .}}{{end}}{{end}}
+{{if .Signatures}}{{template "fixtures-contract" .}}{{else}}{{template "permitted-contract" .}}{{end}}{{end}}
 
 {{define "guarded-proofs"}}
 private def bytes := (List.range 256).map UInt8.ofNat
@@ -111,4 +111,4 @@ theorem trace_membership : traceMembership := by
     exact (ih (stepTrigger s i).state).trans
       (congrArg (fun leaf => (ancestors (referenceRun leaf rest).1).contains (nodeName n)) target)
 {{end}}
-{{if not .Signatures}}{{template "permitted-proofs" .}}{{end}}{{end}}
+{{if .Signatures}}{{template "fixtures-proofs" .}}{{else}}{{template "permitted-proofs" .}}{{end}}{{end}}

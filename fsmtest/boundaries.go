@@ -39,3 +39,49 @@ type GuardSuite struct {
 	Values  []int         `json:"values"`
 	Cases   [][]GuardStep `json:"cases"`
 }
+
+// TypedGuardInput preserves the declared argument list, including zero and false.
+// Absent arguments are omitted, never supplied as zero-valued placeholders.
+type TypedGuardInput struct {
+	Trigger string `json:"trigger"`
+	Value   *uint8 `json:"value,omitempty"`
+	Flag    *bool  `json:"flag,omitempty"`
+}
+
+// Args returns the arguments in BindTrigger order.
+func (i TypedGuardInput) Args() []any {
+	var args []any
+	if i.Value != nil {
+		args = append(args, *i.Value)
+	}
+	if i.Flag != nil {
+		args = append(args, *i.Flag)
+	}
+	return args
+}
+
+// GuardClass describes one trigger with a fixed optional Boolean. A byte
+// argument ranges from Value inclusive to Limit exclusive. Its witness is Value.
+// Without a byte the class contains just the indicated input and has no limit.
+type GuardClass struct {
+	TypedGuardInput
+	Limit int `json:"limit,omitempty"`
+}
+
+// TypedGuardStep records a legal call, including calls the current state refuses.
+type TypedGuardStep struct {
+	TypedGuardInput
+	Source  string `json:"source"`
+	Enabled bool   `json:"enabled"`
+	Target  string `json:"target"`
+}
+
+// TypedGuardSuite contains one shortest setup and probe per reachable leaf
+// and guard class for a factory using SetTriggerParameters.
+type TypedGuardSuite struct {
+	Schema  string             `json:"schema"`
+	Machine string             `json:"machine"`
+	Initial string             `json:"initial"`
+	Classes []GuardClass       `json:"classes"`
+	Cases   [][]TypedGuardStep `json:"cases"`
+}

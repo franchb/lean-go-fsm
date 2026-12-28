@@ -8,6 +8,9 @@
     {"theorem":"{{.Module}}Proofs.internal_actions","expected":"{{.Module}}Contract.internalAgreement"},{{end}}{{if .Dynamic}}
     {"theorem": "{{.Module}}Proofs.selector_partition", "expected": "{{.Module}}Contract.selectorPartition"},
     {"theorem": "{{.Module}}Proofs.trace_membership", "expected": "{{.Module}}Contract.traceMembership"},{{end}}{{if .Guarded}}{{if .Signatures}}
+    {"theorem":"{{.Module}}Proofs.guard_partition","expected":"{{.Module}}Contract.guardPartition"},
+    {"theorem":"{{.Module}}Proofs.guard_agreement","expected":"{{.Module}}Contract.guardAgreement"},
+    {"theorem":"{{.Module}}Proofs.guard_coverage","expected":"{{.Module}}Contract.guardCoverage"},
     {"theorem":"{{.Module}}Proofs.signature_roundtrip","expected":"{{.Module}}Contract.signatureAgreement"},{{else}}
     {"theorem": "{{.Module}}Proofs.permitted_sound", "expected": "{{.Module}}Contract.permittedSound"},
     {"theorem": "{{.Module}}Proofs.permitted_complete", "expected": "{{.Module}}Contract.permittedComplete"},

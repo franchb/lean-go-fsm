@@ -1,0 +1,121 @@
+{{define "typed-input"}}.{{ctor .Trigger}}{{if .Value}} {{.Value}}{{end}}{{if .Flag}} {{.Flag}}{{end}}{{end}}
+
+{{define "fixtures-contract"}}
+/-- Each witness carries the trigger and exact argument shape. Its byte, if
+present, is the inclusive lower bound. The second component is exclusive. -/
+def guardClasses : List (Input × Nat) := [
+{{- range $i, $c := .Classes}}{{if $i}},{{end}}
+  ({{template "typed-input" $c}}, {{$c.Limit}}){{end}}]
+
+def coversInput (i : Input) (c : Input × Nat) : Bool :=
+  let (t, x, b) := wire i
+  let (u, y, d) := wire c.1
+  t == u && b == d && match x, y with
+    | some v, some lo => lo ≤ v && v.toNat < c.2
+    | none, none => true
+    | _, _ => false
+
+def matchingWitnesses (i : Input) :=
+  (guardClasses.filter (coversInput i)).map Prod.fst
+
+def guardWitness (i : Input) := (matchingWitnesses i).head?.getD i
+
+/-- Every class contains its witness. Every legal input matches exactly one class. -/
+def guardPartition : Prop :=
+  (∀ c ∈ guardClasses, coversInput c.1 c = true) ∧
+  ∀ i, matchingWitnesses i = [guardWitness i]
+
+/-- Preserve the original handler and selector branch, including inherited
+handlers and refusal. Routes distinguish declarations with equal targets. -/
+def selectedRoute (s : State) (i : Input) : Event :=
+  ((nearest (stateName s) i).map fun row => (row.handler.eval (inputKey i).2).1).getD .Refused
+
+def guardAgreement : Prop :=
+  ∀ s i, ∀ c ∈ guardClasses, coversInput i c = true → selectedRoute s i = selectedRoute s c.1
+
+def fixtureSetup : State → Option (List Input)
+{{- range .Leaves}}
+  | .{{ctor .Name}} => {{if eq .Name $.Initial}}some []{{else}}{{with index $.Setups .Name}}some [{{range $i, $step := .}}{{if $i}}, {{end}}{{template "typed-input" $step}}{{end}}]{{else}}none{{end}}{{end}}{{end}}
+
+def runSetup : State → List Input → Option State
+  | s, [] => some s
+  | s, i :: rest =>
+    if enabledTrigger s i then runSetup (stepTrigger s i).state rest else none
+
+def fixtureTraces (s : State) : List (List Input) :=
+  match fixtureSetup s with
+  | none => []
+  | some path => guardClasses.map fun c => path ++ [c.1]
+
+/-- Each class is probed after a valid, enabled setup at every reachable leaf,
+even if that leaf refuses the probe itself. -/
+def guardCoverage : Prop := ∀ (inputs : List Input) (s : State),
+  inputs.foldl (fun q i => (stepTrigger q i).state) initialState = s →
+  ∀ c ∈ guardClasses, ∃ path, runSetup initialState path = some s ∧
+    coversInput c.1 c = true ∧ path ++ [c.1] ∈ fixtureTraces s
+{{end}}
+
+{{define "fixtures-proofs"}}
+set_option maxRecDepth 4096 in
+theorem guard_partition : guardPartition := by
+  refine ⟨by decide +kernel, ?_⟩
+  intro i
+  cases i
+  {{- range $name := .Events}}{{$sig := index $.Signatures $name}}
+  · {{if $sig.Flag}}rename_i {{if $sig.Byte}}x {{end}}b
+    cases b <;> {{else if $sig.Byte}}rename_i x
+    {{end}}{{if $sig.Byte}}revert x <;> apply byByte <;> {{end}}decide +kernel{{end}}
+
+set_option maxRecDepth 4096 in
+private theorem witness_route (s : State) (i : Input) :
+    classify s i = classify s (guardWitness i) := by
+  cases i
+  {{- range $name := .Events}}{{$sig := index $.Signatures $name}}
+  · {{if $sig.Flag}}rename_i {{if $sig.Byte}}x {{end}}b
+    cases b <;> {{else if $sig.Byte}}rename_i x
+    {{end}}{{if $sig.Byte}}revert x <;> {{end}}cases s <;> {{if $sig.Byte}}apply byByte <;> {{end}}decide +kernel{{end}}
+
+theorem guard_agreement : guardAgreement := by
+  intro s i c hc hi
+  have member : c.1 ∈ matchingWitnesses i :=
+    List.mem_map.mpr ⟨c, List.mem_filter.mpr ⟨hc, hi⟩, rfl⟩
+  rw [guard_partition.2 i, List.mem_singleton] at member
+  rw [member]
+  exact (agrees_with_declarations.2.2 s i).1.symm.trans
+    ((witness_route s i).trans (agrees_with_declarations.2.2 s (guardWitness i)).1)
+
+private theorem setup_closed (s : State) (inputs : List Input) (hs : (fixtureSetup s).isSome = true) :
+    (fixtureSetup (inputs.foldl (fun q i => (stepTrigger q i).state) s)).isSome = true := by
+  induction inputs generalizing s with
+  | nil => exact hs
+  | cons i rest ih =>
+    have closed : ∀ q, (fixtureSetup q).isSome = true → ∀ c ∈ guardClasses,
+        (fixtureSetup (stepTrigger q c.1).state).isSome = true := by
+      intro q
+      cases q <;> decide +kernel
+    have member : guardWitness i ∈ matchingWitnesses i := by
+      rw [guard_partition.2 i]
+      exact List.mem_singleton.mpr rfl
+    obtain ⟨c, hc, eq⟩ := List.mem_map.mp member
+    have step : stepTrigger s i = stepTrigger s c.1 := by
+      rw [eq]
+      exact congrArg (stepResult s) (witness_route s i)
+    apply ih (stepTrigger s i).state
+    rw [step]
+    exact closed s hs c (List.mem_filter.mp hc).1
+
+theorem guard_coverage : guardCoverage := by
+  intro inputs s reached c hc
+  have hs : (fixtureSetup s).isSome = true := by
+    rw [← reached]
+    exact setup_closed initialState inputs rfl
+  obtain ⟨path, hp⟩ := Option.isSome_iff_exists.mp hs
+  have valid : ∀ q, (fixtureSetup q).bind (runSetup initialState) = (fixtureSetup q).map (fun _ => q) := by
+    intro q
+    cases q <;> decide +kernel
+  refine ⟨path, ?_, guard_partition.1 c hc, ?_⟩
+  · simpa only [hp, Option.bind_some, Option.map_some] using valid s
+  · unfold fixtureTraces
+    rw [hp]
+    exact List.mem_map.mpr ⟨c, hc, rfl⟩
+{{end}}
