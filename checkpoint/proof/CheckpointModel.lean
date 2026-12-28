@@ -176,4 +176,31 @@ def submitCommand (slot : Option Decision) (proposal : Decision) :
   | none => (some proposal, some proposal, proposal.plan)
   | some d => (slot, if proposal.request = d.request then some d else none, [])
 
+/-- A cursor row for one stream generation. A successful claim increments
+the owner independently of the source generation. The version includes
+both the saved position and the attempt counter. -/
+structure CursorRow where
+  epoch : Nat
+  cursor : Nat
+  issued : Nat
+  deriving DecidableEq
+
+inductive CursorChange where
+  | reserve
+  | advance (position : Nat)
+
+inductive Statement where
+  | claim
+  | update (seen : CursorRow) (change : CursorChange)
+
+/-- Each statement is atomic. A lost reply can hide a completed statement,
+but does not change how it is ordered with respect to the next claim. -/
+def writeRow (s : CursorRow) : Statement → CursorRow
+  | .claim => if s.epoch < 2^63-1 then {s with epoch := s.epoch+1} else s
+  | .update seen change =>
+    if seen ≠ s then s else
+    match change with
+    | .reserve => if s.issued < 2^64-1 then {s with issued := s.issued+1} else s
+    | .advance p => if s.cursor < p then {s with cursor := p} else s
+
 end CheckpointModel

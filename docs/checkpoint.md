@@ -132,6 +132,50 @@ Retain enough source data to replay everything after that cursor. Duplicate
 delivery is possible. The application owns synchronization, receipt
 authenticity, storage durability, retention and provider deduplication.
 
+## Transfer ownership in SQL
+
+Use [checkpoint/sqlstore](../checkpoint/sqlstore/session.go) for a worker
+that can fail over between processes. Use a `*sql.DB` connected to the
+authoritative SQLite or PostgreSQL store. Each operation must commit on
+its own. Run `sqlstore.Init(ctx, db)` once before starting readers.
+
+```go
+session, err := sqlstore.Claim(ctx, db, "billing/0", generation, initial)
+if err != nil { return err }
+saved, _ := session.Saved()
+// Read a complete ordered batch after saved.
+if err := session.Batch(rows); err != nil { return err }
+for _, row := range rows {
+    ticket, fresh, err := session.Submit(ctx, row.Position)
+    if err != nil { return err }
+    if fresh {
+        // The attempt has already been reserved durably.
+        if err := send(ticket); err != nil { return err }
+    }
+}
+// Serialize Receive or ConfirmCommand calls, then save when ready.
+return session.Save(ctx, checkpoint.ReadyPrefix)
+```
+
+Each claim explicitly takes over one stream generation, increments its
+ownership number and returns the authoritative cursor and attempt counter.
+Only a new generation uses the supplied initial position. A scheduler can
+call `Claim` on worker restart. The adapter does not elect leaders or
+cancel in-flight calls. Avoid competing claim loops.
+
+A reservation or save checks the last read cursor, attempt and ownership
+number in the same statement. If another worker took over, the old update
+fails with `sqlstore.ErrFenced` even if the cursor has not moved. Stop that
+worker. After `checkpoint.ErrUnknown`, discard the session. The replacement
+must claim the row again. The new claim observes any prior completed write
+and fences a delayed one. Uncertain reservations can leave unused attempt
+numbers. Never reset counters or delete a row while its generation can recur.
+The adapter requires SQLite with UPSERT and RETURNING or PostgreSQL.
+
+See the [two-connection test](../tests/postgres/source_ownership_test.go).
+It covers takeover with an unchanged cursor, a lost reservation reply,
+a lost save reply and full-width unsigned positions.
+
 ## What the checks establish
 
 The [proof contract](../checkpoint/proof-contract.json) pairs independent
@@ -150,6 +194,12 @@ preservation of the first serialized decision under retries and matching
 committed records for each member of a saved prefix, including readback.
 The model uses structured keys. The Go string encoding, lookup and actual
 transaction boundaries are tested separately.
+
+The SQL model assumes atomic, serially ordered row statements. Its
+contracts check monotone counters and positions, rejection of old owners
+across later statements, uniqueness of successful reservations and the two
+possible orderings of an uncertain write and takeover. The SQL statements
+and driver durability are outside the Lean proof.
 
 The [extracted functions](../checkpoint/source/SourceCheckpoint.lean) scan
 the prefix and apply the policy. CI replays translation validation and

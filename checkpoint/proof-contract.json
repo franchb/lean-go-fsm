@@ -19,6 +19,10 @@
     {"theorem": "CheckpointProofs.split_retry", "expected": "CheckpointContract.splitRetry"},
     {"theorem": "CheckpointProofs.stable_operation", "expected": "CheckpointContract.stableKey"},
     {"theorem": "CheckpointProofs.saved_commands", "expected": "CheckpointContract.committedPrefix"},
-    {"theorem": "CheckpointProofs.replay_command", "expected": "CheckpointContract.commandReplay"}
+    {"theorem": "CheckpointProofs.replay_command", "expected": "CheckpointContract.commandReplay"},
+    {"theorem": "CheckpointProofs.cursor_monotone", "expected": "CheckpointContract.durableCounters"},
+    {"theorem": "CheckpointProofs.reject_old_owner", "expected": "CheckpointContract.fencedUpdates"},
+    {"theorem": "CheckpointProofs.fresh_attempt", "expected": "CheckpointContract.uniqueTickets"},
+    {"theorem": "CheckpointProofs.claim_settles_write", "expected": "CheckpointContract.takeoverRead"}
   ]
 }

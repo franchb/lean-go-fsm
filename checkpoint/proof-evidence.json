@@ -12,11 +12,39 @@
     },
     {
       "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "CheckpointContract.takeoverRead",
+      "name": "CheckpointProofs.claim_settles_write",
+      "statement": "∀ (s : CheckpointModel.CursorRow) (c : CheckpointModel.CursorChange), LT.lt Nat instLTNat (CheckpointModel.CursorRow.epoch s) (HSub.hSub Nat Nat Nat (instHSub Nat instSubNat) (HPow.hPow Nat Nat Nat (instHPow Nat Nat (instPowNat Nat instNatPowNat)) (OfNat.ofNat Nat 2 (instOfNatNat 2)) (OfNat.ofNat Nat 63 (instOfNatNat 63))) (OfNat.ofNat Nat 1 (instOfNatNat 1))) → let written : CheckpointModel.CursorRow := CheckpointModel.writeRow s (CheckpointModel.Statement.update s c); let observed : CheckpointModel.CursorRow := CheckpointModel.writeRow written CheckpointModel.Statement.claim; let fresh : CheckpointModel.CursorRow := CheckpointModel.writeRow s CheckpointModel.Statement.claim; And (Eq Nat (CheckpointModel.CursorRow.cursor observed) (CheckpointModel.CursorRow.cursor written)) (And (Eq Nat (CheckpointModel.CursorRow.issued observed) (CheckpointModel.CursorRow.issued written)) (And (Eq Nat (CheckpointModel.CursorRow.cursor fresh) (CheckpointModel.CursorRow.cursor s)) (And (Eq Nat (CheckpointModel.CursorRow.issued fresh) (CheckpointModel.CursorRow.issued s)) (Eq CheckpointModel.CursorRow (CheckpointModel.writeRow fresh (CheckpointModel.Statement.update s c)) fresh))))"
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "CheckpointContract.durableCounters",
+      "name": "CheckpointProofs.cursor_monotone",
+      "statement": "∀ (s : CheckpointModel.CursorRow) (xs : List CheckpointModel.Statement), let later : CheckpointModel.CursorRow := List.foldl CheckpointModel.CursorRow CheckpointModel.Statement CheckpointModel.writeRow s xs; And (LE.le Nat instLENat (CheckpointModel.CursorRow.epoch s) (CheckpointModel.CursorRow.epoch later)) (And (LE.le Nat instLENat (CheckpointModel.CursorRow.cursor s) (CheckpointModel.CursorRow.cursor later)) (LE.le Nat instLENat (CheckpointModel.CursorRow.issued s) (CheckpointModel.CursorRow.issued later)))"
+    },
+    {
+      "axioms": [
         "propext"
       ],
       "expected": "CheckpointContract.failedSave",
       "name": "CheckpointProofs.failed_save",
       "statement": "∀ (s : CheckpointModel.State) (whole : Bool), Eq CheckpointModel.State (CheckpointModel.step s (CheckpointModel.Event.save whole CheckpointModel.Save.failed)) s"
+    },
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "CheckpointContract.uniqueTickets",
+      "name": "CheckpointProofs.fresh_attempt",
+      "statement": "∀ (s : CheckpointModel.CursorRow) (a : CheckpointModel.CursorRow) (b : CheckpointModel.CursorRow) (xs : List CheckpointModel.Statement), let first : CheckpointModel.CursorRow := CheckpointModel.writeRow s (CheckpointModel.Statement.update a CheckpointModel.CursorChange.reserve); let later : CheckpointModel.CursorRow := List.foldl CheckpointModel.CursorRow CheckpointModel.Statement CheckpointModel.writeRow first xs; let second : CheckpointModel.CursorRow := CheckpointModel.writeRow later (CheckpointModel.Statement.update b CheckpointModel.CursorChange.reserve); Ne CheckpointModel.CursorRow first s → Ne CheckpointModel.CursorRow second later → LT.lt Nat instLTNat (CheckpointModel.CursorRow.issued first) (CheckpointModel.CursorRow.issued second)"
     },
     {
       "axioms": [
@@ -54,6 +82,15 @@
       "expected": "CheckpointContract.unresolved",
       "name": "CheckpointProofs.proposed_before_loss",
       "statement": "∀ (g : UInt64) (start : UInt64) (events : List CheckpointModel.Event) (p : UInt64), Eq (Option UInt64) (CheckpointModel.State.unknown (CheckpointModel.run (CheckpointModel.initial g start) events)) (Option.some UInt64 p) → Exists (List CheckpointModel.Event) (fun (before : List CheckpointModel.Event) => Exists Bool (fun (whole : Bool) => Exists (List CheckpointModel.Event) (fun (after : List CheckpointModel.Event) => And (Eq (List CheckpointModel.Event) events (HAppend.hAppend (List CheckpointModel.Event) (List CheckpointModel.Event) (List CheckpointModel.Event) (instHAppendOfAppend (List CheckpointModel.Event) (List.instAppend CheckpointModel.Event)) (HAppend.hAppend (List CheckpointModel.Event) (List CheckpointModel.Event) (List CheckpointModel.Event) (instHAppendOfAppend (List CheckpointModel.Event) (List.instAppend CheckpointModel.Event)) before (List.cons CheckpointModel.Event (CheckpointModel.Event.save whole CheckpointModel.Save.unknown) (List.nil CheckpointModel.Event))) after)) (let s : CheckpointModel.State := CheckpointModel.run (CheckpointModel.initial g start) before; And (Eq UInt64 p (CheckpointModel.propose s whole)) (LT.lt UInt64 instLTUInt64 (CheckpointModel.State.saved s) p)))))"
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "CheckpointContract.fencedUpdates",
+      "name": "CheckpointProofs.reject_old_owner",
+      "statement": "∀ (s : CheckpointModel.CursorRow) (stale : CheckpointModel.CursorRow) (xs : List CheckpointModel.Statement) (c : CheckpointModel.CursorChange), LT.lt Nat instLTNat (CheckpointModel.CursorRow.epoch stale) (CheckpointModel.CursorRow.epoch s) → let later : CheckpointModel.CursorRow := List.foldl CheckpointModel.CursorRow CheckpointModel.Statement CheckpointModel.writeRow s xs; Eq CheckpointModel.CursorRow (CheckpointModel.writeRow later (CheckpointModel.Statement.update stale c)) later"
     },
     {
       "axioms": [
@@ -139,16 +176,16 @@
       "statement": "∀ (s : CheckpointModel.State) (whole : Bool), let p : UInt64 := CheckpointModel.propose s whole; LT.lt UInt64 instLTUInt64 (CheckpointModel.State.saved s) p → let u : CheckpointModel.State := CheckpointModel.step s (CheckpointModel.Event.save whole CheckpointModel.Save.unknown); And (Eq UInt64 (CheckpointModel.State.saved u) (CheckpointModel.State.saved s)) (And (Eq (Option UInt64) (CheckpointModel.State.unknown u) (Option.some UInt64 p)) (∀ (e : CheckpointModel.Event), Ne CheckpointModel.State (CheckpointModel.step u e) u → Exists UInt64 (fun (pos : UInt64) => And (Or (Eq UInt64 pos (CheckpointModel.State.saved s)) (Eq UInt64 pos p)) (Or (Eq CheckpointModel.Event e (CheckpointModel.Event.readback pos)) (Eq CheckpointModel.Event e (CheckpointModel.Event.restart pos))))))"
     }
   ],
-  "contract_sha256": "c4fe6a2d989f76a31a2a8e1c8f1f2a3e01e3d43c2183e48674410ec9aa6ba95c",
+  "contract_sha256": "9065624a4e95b0ebac161baee2e4026557575a9c1ba325a70fe2dd040bc8320f",
   "generated_manifest_sha256": "63beae3a491bb5dd31143c95a7503dcd1ee8eb4821fcf181c391a7b2c6a5d95e",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
   "lean_version": "4.36.0",
   "module": "SourceCheckpoint",
   "project_inputs": {
-    "proof/CheckpointContract.lean": "d53594baf9959435394e46ed386f24e0ff88d5d5423968fc9a3b17aaf3557b1b",
-    "proof/CheckpointModel.lean": "aae8120e0518809018236d116153774758612cbceb6fe8df6f08350ddc3b3e20",
-    "proof/CheckpointProofs.lean": "16c1ef3ff564aabd4ccd4a0fecf15b37c7ca33944c7491bc95e20e02770fe0be",
+    "proof/CheckpointContract.lean": "a11ddc9d9695133b47d9b6f701d6e82a5d6036fbe2f7ae7ecbb8afae1ea8eeb4",
+    "proof/CheckpointModel.lean": "7b516b356df8cd517d46120bd636c0d060c106ba339f95d28c6f8382307c3928",
+    "proof/CheckpointProofs.lean": "7ed930faba4df45c842a76926d89513d19918504f68c512c48e56edefeb3e432",
     "source/SourceCheckpoint.lean": "3e2c8074cf6831774ea11bd1a894ff58648ecdaf935f0a3b803db05e5e4897b5"
   },
   "roots": [
