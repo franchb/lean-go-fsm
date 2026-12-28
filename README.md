@@ -68,6 +68,8 @@ Use the [typed effect executor](docs/executor.md) to run local handlers in your 
 
 For durable delivery, store the plan and receipt from [StageCommand](docs/executor.md#reconcile-a-lost-commit-response) in the application transaction. Report confirmed revisions to a monitor pair. The [reservation tests](tests/outcomes/executor_test.go) compare actual handler calls and business replies together. The [upload](docs/typed-executor.md) captures named fields at dispatch. The [transfer chart](tests/chart-executor) runs startup, exits and entries across the same commit boundary.
 
+After a restart, [confirm source tickets from durable receipts](docs/checkpoint.md#confirm-a-source-command). For multiple workers, [claim the reader in SQL](docs/checkpoint.md#transfer-ownership-in-sql) to fence old writers. A [strict monitor](docs/executor.md#verify-redeliveries-against-retained-receipts) can compare each redelivery with the original decision. For typed commands, use [the generated request encoder](docs/typed-executor.md#reconcile-a-typed-command). The [guarded upload](tests/guard-executor) demonstrates rollback and parent fallback.
+
 ### Check business rules declared in Go
 Use [control properties](docs/control-properties.md) to check closed sets, absorbing states and explicit refusals on reachable states.
 
@@ -579,7 +581,7 @@ sm.SetTriggerParameters("reset")
 
 Once signatures are enabled, a trigger can take no argument, one byte, one Boolean, or one byte followed by a Boolean. Undeclared triggers in that factory are parameterless. Use inline byte comparisons and Boolean assertions such as `args[0].(uint8) >= 128 && args[1].(bool)`. Negation is supported. The importer rejects a mismatched argument position, unsupported type, duplicate declaration or ambiguous guard.
 
-Use the generated `InputScore(value, verified)` and `InputReset()` constructors with `EnabledTrigger` and `StepTrigger`. For a dynamic caller, `BindTrigger(name, args...)` returns the input and a Boolean. Check the Boolean before dispatch. Unknown names, incorrect arity and mismatched Go types return false. A single-variant input may be a record. The binding operation works for either representation. `TriggerName` recovers the original label. The uniform byte `PermittedTriggers` and `guard-fixtures` APIs are for factories without per-trigger signatures.
+Use the generated `InputScore(value, verified)` and `InputReset()` constructors with `EnabledTrigger` and `StepTrigger`. For a dynamic caller, `BindTrigger(name, args...)` returns the input and a Boolean. Check the Boolean before dispatch. Unknown names, incorrect arity and mismatched Go types return false. A single-variant input may be a record. The binding operation works for either representation. `TriggerName` recovers the original label. The uniform byte `PermittedTriggers` API requires a factory without per-trigger signatures.
 
 Lean checks the modeled payload round trip, original UTF-8 labels, local guard uniqueness, dispatch and trace agreement. The [Go test](tests/stateless/signatures_test.go) compares all 512 byte and Boolean combinations and 128 resets with Stateless v1.8.0 and rejects malformed dynamic inputs.
 
@@ -587,11 +589,16 @@ Lean checks the modeled payload round trip, original UTF-8 labels, local guard u
 
 ```sh
 lean-go-fsm guard-fixtures tests/stateless/dynamic.go Triage > boundaries.json
+lean-go-fsm guard-fixtures tests/stateless/signatures.go Review > review.json
 ```
 
-The command reads a guarded Stateless factory without running it. It collects literals from guards and nested selectors, adds each in-range neighbor and the byte extrema, then sorts and deduplicates. Decode the JSON into `fsmtest.GuardSuite`. Each case starts from the initial leaf. Replay its setup, then compare the final trigger's availability and destination. Setup uses a shortest path over the selected values. The generator rejects a dispatch interval with no representative.
+The command reads a guarded Stateless factory without running it. It collects literals from guards and nested selectors, adds each in-range neighbor and the byte extrema, then sorts and deduplicates. For a uniform byte input, decode the v1 JSON into `fsmtest.GuardSuite`. Each case starts from the initial leaf. Replay its setup, then compare the final trigger's availability and destination. Setup uses a shortest path over the selected values. The generator rejects a dispatch interval with no representative.
 
 The [triage test](tests/stateless/boundaries_test.go) compares all 64 probes against the original Go factory. For the thresholds 32 and 200 the suite uses 0, 31, 32, 33, 199, 200, 201 and 255. Each reachable leaf and public trigger contributes one probe for each of these values.
+
+For factories with trigger signatures, decode `lean-go-fsm/guard-fixtures/v2` into `fsmtest.TypedGuardSuite`. Each class fixes a trigger and its optional Boolean. The byte boundaries for that trigger split its domain into intervals from `value` inclusive to `limit` exclusive. The lower bound is the witness. A trigger without a byte has one class per legal argument list. An omitted field means the argument is absent, so zero and false remain explicit. Pass `step.Trigger, step.Args()...` to `BindTrigger` and check the result before dispatch.
+
+The imported Lean contract checks that the classes partition legal inputs, every member selects the same declaration route as its witness (including inherited handlers and refusals), and every reachable leaf has an enabled setup for each probe. The [Go consumer test](tests/stateless/signature_fixtures_test.go) replays the JSON against the generated package and Stateless. Review has 11 classes and 22 traces, including scores 127 and 128 with both Boolean values and a parameterless reset from each leaf.
 
 For data-dependent bounds, call `fsmtest.BoundaryValues(data.Attempt)` with unsigned Go values. Combine independent field lists as in the [upload test](tests/consumer/upload_boundaries_test.go). The [Lean contract](examples/approval/proof/GuardBoundaries.lean) checks domain bounds and representative coverage of the six literal comparisons. This assumes all relevant thresholds were supplied. Arithmetic and comparisons between varying fields require separate analysis.
 
@@ -916,7 +923,7 @@ Lean proves that prepare keeps the source and emits only the approval request. W
 ## Generate and verify
 For application-owned state identifiers, see [generation without JSON snapshots](docs/generation-options.md).
 
-Install the CLI with `go install github.com/franchb/lean-go-fsm/cmd/lean-go-fsm@v0.1.0-alpha.37`. Generation requires Go 1.27.4 and Lean/Lake 4.36.0. The Go module pins the extractor to release `v0.1.0-alpha.20`. The generated packages use only Go and the standard library.
+Install the CLI with `go install github.com/franchb/lean-go-fsm/cmd/lean-go-fsm@v0.1.0-alpha.38`. Generation requires Go 1.27.4 and Lean/Lake 4.36.0. The Go module pins the extractor to release `v0.1.0-alpha.20`. The generated packages use only Go and the standard library.
 
 ```sh
 lake build

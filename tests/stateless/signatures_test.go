@@ -44,7 +44,12 @@ func TestTriggerSignatures(t *testing.T) {
 	if accepted != 128 {
 		t.Fatal(accepted)
 	}
-	for _, args := range [][]any{nil, {uint8(150)}, {uint8(150), 1}, {150, true}, {false, uint8(150)}, {uint8(150), true, 0}} {
+	// Reject malformed calls before passing their arguments to either dispatcher.
+	type scoreByte uint8
+	for _, args := range [][]any{
+		nil, {uint8(150)}, {uint8(150), 1}, {150, true}, {false, uint8(150)}, {uint8(150), true, 0},
+		{nil, true}, {uint8(128), nil}, {scoreByte(128), false}, {uint16(128), true},
+	} {
 		if _, ok := m.BindTrigger("score", args...); ok {
 			t.Fatal("accepted", args)
 		}

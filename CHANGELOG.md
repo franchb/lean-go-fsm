@@ -6,6 +6,16 @@ notes and links to them. Generated packages, IR, validation reports and proof
 evidence are tied to the version that produced them; pair the CLI and examples
 from the same tag or commit.
 
+## v0.1.0-alpha.38 (2026-12-28)
+
+Go consumers can now confirm source records from durable command receipts, transfer checkpoint ownership in SQL and verify redelivered monitor revisions. [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.38)
+
+- [Source readers](docs/checkpoint.md) can reconcile a fresh ticket against a committed command after restart. [SQL ownership](checkpoint/sqlstore) reserves attempts and fences stale cursor writes in SQLite and PostgreSQL.
+- [Strict monitor replay](docs/executor.md#verify-redeliveries-against-retained-receipts) checks covered decisions. [Typed commands](docs/typed-executor.md#reconcile-a-typed-command) recover their original receipt without staging a second plan.
+- [Guarded chart executors](tests/guard-executor) preserve refusal and parent fallback. [Internal moves](tests/internal-moves) retain the handling composite. The [Stateless review example](tests/stateless/signature_fixtures_test.go) replays guard fixtures for typed triggers.
+- Regenerate executor proof contracts and Go packages together. Use keyed Go literals when constructing `gotable.Handler` or `gotable.GuardedChart` to accommodate new fields.
+
+
 ## v0.1.0-alpha.37 (2026-12-28)
 
 Go readers can checkpoint a confirmed source prefix, and flat Lean machines can add typed executors while keeping their membership API. [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.37)
