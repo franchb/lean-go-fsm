@@ -18,6 +18,8 @@
     {"theorem":"{{.Module}}Proofs.retainDecision","expected":"{{.Module}}Contract.singleDecision"},
     {"theorem":"{{.Module}}Proofs.replayCommits","expected":"{{.Module}}Contract.committedReplay"},
     {"theorem":"{{.Module}}Proofs.commitBoundary","expected":"{{.Module}}Contract.committedBoundary"},
+    {"theorem":"{{.Module}}Proofs.strictRedelivery","expected":"{{.Module}}Contract.redeliveryAgreement"},
+    {"theorem":"{{.Module}}Proofs.strictFreshReplay","expected":"{{.Module}}Contract.freshReplayAgreement"},
     {"theorem":"{{.Module}}Proofs.retainPending","expected":"{{.Module}}Contract.pendingAgreement"},
     {"theorem":"{{.Module}}Proofs.preserveOperations","expected":"{{.Module}}Contract.uniqueOperations"},{{if .Outcomes}}
     {"theorem":"{{.Module}}Proofs.checkOutcomeExecutions","expected":"{{.Module}}Contract.outcomeExecutionAgreement"},
