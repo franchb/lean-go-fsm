@@ -1,0 +1,8 @@
+{
+  "phases": [
+    {"action": "Invalidate", "phase": "transactional"},
+    {"action": "Unshare", "phase": "transactional"},
+    {"action": "BeginRevocation", "phase": "transactional"},
+    {"action": "RequestRevocation", "phase": "afterCommit"}
+  ]
+}

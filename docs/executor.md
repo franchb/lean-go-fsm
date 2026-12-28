@@ -39,6 +39,72 @@ Startup dispatch requires an unguarded `gotable.Chart`. Composed subcharts
 and payload-bearing native constructors are unsupported. An empty alphabet
 uses an empty phase list.
 
+## Start from a Lean FSM
+
+The [revocation example](../tests/lean-executor/model/source/Revocation.lean)
+uses a hand-written `fsm` and [eight domain claims](../tests/lean-executor/model/proof-contract.json).
+Keep these as the source of truth. Add a [phase file](../tests/lean-executor/phases.json)
+using the exact spelling of each Lean action constructor.
+
+```json
+{
+  "phases": [
+    {"action": "Invalidate", "phase": "transactional"},
+    {"action": "Unshare", "phase": "transactional"},
+    {"action": "BeginRevocation", "phase": "transactional"},
+    {"action": "RequestRevocation", "phase": "afterCommit"}
+  ]
+}
+```
+
+Run these commands from the repository root. Use a separate output
+directory for the derived Lean project and another for its Go package.
+
+```sh
+work=$(mktemp -d)
+example=tests/lean-executor
+go build -o "$work/fsm" ./cmd/lean-go-fsm
+"$work/fsm" add-executor "$example/model/source/Revocation.lean" \
+    "$example/phases.json" -o "$work/augmented"
+source_file="$work/augmented/source/Revocation.lean"
+"$work/fsm" gen --snapshot=none "$source_file" -o "$work/machine"
+"$work/fsm" fixtures --complete "$source_file" > "$work/singles.json"
+"$work/fsm" fixtures --two-commands "$source_file" > "$work/pairs.json"
+```
+
+1. `add-executor` evaluates the elaborated Lean machine and derives the
+   handler bindings and both ordered plans. It checks total phase coverage
+   and rejects a transactional occurrence after an external occurrence.
+   Each occurrence counts, so `Bulk` calls `Unshare` twice. This path accepts
+   flat DSL machines with nullary actions, simple ASCII constructor names,
+   and no startup work. It checks that the Lean module has no existing
+   declarations named `EffectHandler`, `handlerFor`, `transactionalActions`,
+   `externalActions` or `releaseActions` before adding those names.
+2. The command copies the original source and proof modules, appends the
+   executor definitions to the copy of the machine and writes two new proof
+   modules. It extends the v1 contract with the executor roots and 15
+   theorem/expected-proposition pairs. Keep the generated project separate
+   and regenerate it whenever the machine or phases change.
+3. `gen` extracts and validates the combined source and checks all claims.
+   Review `proof-evidence.json` with the generated manifest and domain
+   requirements. The machine remains `Revocation`. Its existing constructor
+   names, membership and fixture symbols stay the same. Omit
+   `--snapshot=none` to keep generated JSON snapshots.
+
+The executor proofs cover the model's bindings, ordered dispatch, commit
+gate, retries and recovery plans. They allow repeated occurrences. The
+[domain requirement](../tests/lean-executor/model/proof/RevocationContract.lean)
+that requests emit exactly one notification catches a duplicate that is
+legal under the executor rules. Review the expected propositions whenever
+the declaration changes.
+
+Run `bash tests/lean-executor/verify.sh` for the [standalone Go consumer](../tests/lean-executor).
+It compares actual calls with v2 and v3 fixtures, checks all 23 proof pairs
+and their source and manifest hashes, and rejects missing handlers and
+altered proof contracts. Go behavior is tested. Handlers, truthful commit
+reports, persistence, recovery and provider deduplication belong to the
+application.
+
 ## Keep membership on a flat machine
 
 Keep the existing `<Module>.inState` root when adding the four executor

@@ -193,6 +193,8 @@ jobs:
         run: bash tests/typed-executor/verify.sh
       - name: Compare flat executor membership with Lean and preserve ordered fixtures
         run: bash tests/flat-membership/verify.sh
+      - name: Derive an executor from a Lean FSM and replay its domain proofs
+        run: bash tests/lean-executor/verify.sh
       - name: Check chart startup, fallback, re-entry and deep history across the transaction boundary
         run: bash tests/chart-executor/verify.sh
 

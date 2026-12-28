@@ -1,0 +1,23 @@
+{
+  "schema": "lean-go-proof-contract/v1",
+  "source_dir": "source",
+  "proof_dir": "proof",
+  "module": "Revocation",
+  "roots": [
+    "Revocation.initialState",
+    "Revocation.stepResult",
+    "Revocation.enabled",
+    "Revocation.enabledEvents",
+    "Revocation.inState"
+  ],
+  "claims": [
+    {"theorem": "RevocationProofs.oneRequest", "expected": "RevocationContract.singleNotification"},
+    {"theorem": "RevocationProofs.invalidateFirst", "expected": "RevocationContract.firstInvalidation"},
+    {"theorem": "RevocationProofs.unshareBeforeBegin", "expected": "RevocationContract.sharingRemoved"},
+    {"theorem": "RevocationProofs.retryOnlyRequests", "expected": "RevocationContract.retryEffects"},
+    {"theorem": "RevocationProofs.confirmPending", "expected": "RevocationContract.revocationConfirmed"},
+    {"theorem": "RevocationProofs.repeatConfirmation", "expected": "RevocationContract.idempotentConfirmation"},
+    {"theorem": "RevocationProofs.expiryFinal", "expected": "RevocationContract.expiredRefuses"},
+    {"theorem": "RevocationProofs.noResurrection", "expected": "RevocationContract.terminalStable"}
+  ]
+}

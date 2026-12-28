@@ -6,6 +6,14 @@ notes and links to them. Generated packages, IR, validation reports and proof
 evidence are tied to the version that produced them; pair the CLI and examples
 from the same tag or commit.
 
+## v0.1.0-alpha.37 (2026-12-28)
+
+Go readers can checkpoint a confirmed source prefix, and flat Lean machines can add typed executors while keeping their membership API. [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.37)
+
+- [Source checkpoints](docs/checkpoint.md) distinguish proposals from confirmed saves. A lost reply blocks progress until authoritative readback. Applications must preserve attempt numbers across restarts.
+- [Flat executor membership](docs/executor.md#keep-membership-on-a-flat-machine) retains `Node` and `InState` without requiring transactional chart startup.
+- [Add an executor to a Lean FSM](docs/executor.md#start-from-a-lean-fsm) with `add-executor` and a phase file. The [revocation example](tests/lean-executor) checks eight domain claims alongside 15 executor claims.
+
 ## v0.1.0-alpha.36 (2026-12-27)
 
 Go services can now stage external calls alongside a state change, reconcile uncertain commits by command ID and resume delivery from the first unacknowledged call. [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.36)
