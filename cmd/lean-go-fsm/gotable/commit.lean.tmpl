@@ -37,6 +37,72 @@ def committedBoundary : Prop := ∀ (M : Type) (advance : M → SavedDecision �
   (∀ ok, observeReports advance n memory [{a with providerOK := ok}] =
     observeReports advance n memory [a])
 
+-- Strict observation starts after commit confirmation and identity checks.
+-- The lookup compares precisely the fields sent by ReportCommit.
+structure ConfirmedReceipt where
+  workflow : String
+  operation : String
+  receipt : SavedDecision
+
+structure CommitImage where
+  workflow : String
+  operation : String
+  revision : Nat
+  before : State
+  event : Event
+  target : State
+  reply : String
+  effects : List Action
+  deriving DecidableEq
+
+def commitImage (a : ConfirmedReceipt) : CommitImage :=
+  let r := a.receipt
+  ⟨a.workflow, a.operation, r.revision, r.before, r.request.command, r.target, r.reply, r.effects⟩
+
+abbrev CommitLookup := String → Nat → Option CommitImage
+
+inductive ReplayStatus where
+  | fresh | duplicate | conflict | unverifiable | gap
+
+def strictStep {M : Type} (advance : M → SavedDecision → M) (prior : CommitLookup)
+    (n : Nat) (memory : M) (a : ConfirmedReceipt) : ReplayStatus × Nat × M :=
+  if a.receipt.revision ≤ n then
+    match prior a.workflow a.receipt.revision with
+    | none => (.unverifiable, n, memory)
+    | some old => if old = commitImage a then (.duplicate, n, memory) else (.conflict, n, memory)
+  else if a.receipt.revision = n+1 then (.fresh, n+1, advance memory a.receipt)
+  else (.gap, n, memory)
+
+/-- Every covered delivery preserves the full monitor memory and revision.
+Only exact evidence qualifies for successful redelivery. -/
+def redeliveryAgreement : Prop :=
+  ∀ (M : Type) (advance : M → SavedDecision → M) (prior : CommitLookup) n memory (a : ConfirmedReceipt),
+    a.receipt.revision ≤ n →
+    let evidence := prior a.workflow a.receipt.revision
+    let result := strictStep advance prior n memory a
+    (evidence = some (commitImage a) → result = (.duplicate, n, memory)) ∧
+    (∀ old, evidence = some old → old ≠ commitImage a → result = (.conflict, n, memory)) ∧
+    (evidence = none → result = (.unverifiable, n, memory))
+
+def contiguousReceipts (n : Nat) : List ConfirmedReceipt → Prop
+  | [] => True
+  | a :: rest => a.receipt.revision = n+1 ∧ contiguousReceipts (n+1) rest
+
+def strictReports {M : Type} (advance : M → SavedDecision → M) (prior : CommitLookup)
+    (n : Nat) (memory : M) : List ConfirmedReceipt → Option (Nat × M)
+  | [] => some (n,memory)
+  | a :: rest =>
+    let r := strictStep advance prior n memory a
+    match r.1 with
+    | .fresh | .duplicate => strictReports advance prior r.2.1 r.2.2 rest
+    | _ => none
+
+def freshReplayAgreement : Prop :=
+  ∀ (M : Type) (advance : M → SavedDecision → M) prior n memory reports,
+    contiguousReceipts n reports →
+    strictReports advance prior n memory reports =
+      observeReports advance n memory (reports.map fun a => ⟨a.receipt, .confirmed, true⟩)
+
 {{end}}
 {{define "commit-proofs"}}
 theorem replayCommits : committedReplay := by
@@ -71,5 +137,25 @@ theorem commitBoundary : committedBoundary := by
   · intro confirmed gap
     have newer := Nat.lt_trans (Nat.lt_succ_self n) gap
     simp [observeReports, confirmed, Nat.not_le.mpr newer, Ne.symm (Nat.ne_of_lt gap)]
+
+theorem strictRedelivery : redeliveryAgreement := by
+  intro M advance prior n memory a covered
+  refine ⟨?_, ?_, ?_⟩
+  · intro same
+    simp [strictStep, covered, same]
+  · intro old found changed
+    simp [strictStep, covered, found, changed]
+  · intro missing
+    simp [strictStep, covered, missing]
+
+theorem strictFreshReplay : freshReplayAgreement := by
+  intro M advance prior n memory reports fresh
+  induction reports generalizing n memory with
+  | nil => rfl
+  | cons a rest ih =>
+    obtain ⟨next, later⟩ := fresh
+    have newer : ¬ n+1 ≤ n := by omega
+    simpa [strictReports, strictStep, observeReports, next, newer] using
+      ih (n := n+1) (memory := advance memory a.receipt) later
 
 {{end}}

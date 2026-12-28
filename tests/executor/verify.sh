@@ -18,7 +18,7 @@ lean-go-fsm gen --snapshot=none "model/$source_file" -o machine
 for claim in bindHandlers splitPlans releaseOnCommit dispatchInOrder discardRolledBack \
   stageOnCommit acknowledgeHead preservePending \
   matchReceipt reconcileCommand retainDecision \
-  replayCommits commitBoundary retainPending preserveOperations; do
+  replayCommits commitBoundary strictRedelivery strictFreshReplay retainPending preserveOperations; do
   grep -F "\"name\": \"GoCancellationProofs.$claim\"" machine/proof-evidence.json
 done
 lean-go-fsm fixtures --complete "model/$source_file" > singles.json

@@ -55,6 +55,8 @@ var executorClaims = [][2]string{
 	{"retainDecision", "singleDecision"},
 	{"replayCommits", "committedReplay"},
 	{"commitBoundary", "committedBoundary"},
+	{"strictRedelivery", "redeliveryAgreement"},
+	{"strictFreshReplay", "freshReplayAgreement"},
 	{"retainPending", "pendingAgreement"},
 	{"preserveOperations", "uniqueOperations"},
 }
