@@ -35,9 +35,9 @@ constructors. The generated interfaces have one method per constructor,
 such as `Save(context.Context) error`. Bind the transaction, request ID and
 application arguments to the handler instance. For finite named fields use
 the [tuple companion](typed-executor.md) with explicit capture sources.
-Startup dispatch requires an unguarded `gotable.Chart`. Composed subcharts
-and payload-bearing native constructors are unsupported. An empty alphabet
-uses an empty phase list.
+Startup dispatch supports `gotable.Chart` and `gotable.GuardedChart`.
+Composed subcharts and payload-bearing native constructors are unsupported.
+An empty alphabet uses an empty phase list.
 
 ## Start from a Lean FSM
 
@@ -340,6 +340,31 @@ Restore preserves the entire configuration without entering any nodes.
 An explicit resume event enters the remembered path and runs its entries.
 Run `bash tests/chart-executor/verify.sh` for the
 [standalone transfer consumer](../tests/chart-executor/chart_test.go).
+
+## Execute a guarded chart
+
+Set `GuardedChart.Executor`, call `Flatten`, then use `Table.Generate`.
+Each declared input tuple becomes a finite event. Action handlers have
+the same argument-free signatures as on a plain chart. Store the complete
+generated `State` with local writes. It includes the leaf, history and
+saved fields. Each transaction attempt selects the two phases again
+using its own read of that state.
+
+In the [upload consumer](../tests/guard-executor/cmd/main.go), starting
+part 1, attempt 2 runs `Record` locally and enters the sending leaf. Its
+`Start` handler runs only after a confirmed commit. From that configuration,
+`EventAckV1V2()` runs the local `Commit` handler. A stale `EventAckV1V1()`
+matches an explicit refusal, so the parent cannot handle it. For
+`EventAckV2V2()` both child guards miss and the parent requests `Review`
+after commit. A refusal and an unmatched event both return `Handled == false`
+and call no handlers. Use `WriteGuardTrace` and the companion's `Explain`
+to distinguish them on the state read by that attempt.
+
+The guarded `splitLifecycle` claim compares the next configuration, acceptance
+and concatenated phases with the leaf-first Lean interpreter. It checks
+modeled call order on success, silence on refusal and suppression of external
+calls on rollback. Run `bash tests/guard-executor/verify.sh` to test the
+generated Go handlers, retries and deep-history resume in a separate module.
 
 ## Observe actual calls
 

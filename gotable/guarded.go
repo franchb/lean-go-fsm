@@ -25,6 +25,8 @@ type GuardedChart[S, E, A ~string, D Number] struct {
 	Inputs      []Tuple[E, D]
 	Handlers    []GuardedHandler[S, E, A, D]
 	Limit       int
+	// Executor splits the lifecycle selected for each reachable data and history configuration.
+	Executor *Executor[A]
 }
 
 type guardRule = GuardedHandler[string, string, string, uint64]
@@ -56,14 +58,21 @@ func (c GuardedChart[S, E, A, D]) Flatten() (Table[string, string, string], erro
 		guards.Rules = append(guards.Rules, guardRule{unsignedRule(h.TupleRule), h.Stay, h.Resume})
 	}
 	l := &Layout{Nodes: normalizedNodes(c.Nodes), Initial: string(c.Initial), Limit: c.Limit, Guards: guards}
-	return l.guardedTable(c.Name, names(c.Actions))
+	return l.guardedTable(c.Name, names(c.Actions), c.Executor.declaration())
 }
 
-func (l *Layout) guardedTable(name string, actions []string) (Table[string, string, string], error) {
+func (l *Layout) checkGuardLayout() error {
+	if len(l.Handlers) != 0 || len(l.Timers) != 0 || len(l.Guards.Fields) == 0 {
+		return fmt.Errorf("guarded chart requires fields and cannot mix unguarded handlers or timers")
+	}
+	return nil
+}
+
+func (l *Layout) guardedTable(name string, actions []string, executor *Executor[string]) (Table[string, string, string], error) {
 	d := l.Guards
-	t := Table[string, string, string]{Name: name, Hierarchy: l, Actions: actions}
-	if len(l.Handlers) != 0 || len(l.Timers) != 0 || len(d.Fields) == 0 {
-		return t, fmt.Errorf("expected guarded handlers and nonempty fields")
+	t := Table[string, string, string]{Name: name, Hierarchy: l, Actions: actions, Executor: executor}
+	if err := l.checkGuardLayout(); err != nil {
+		return t, err
 	}
 	if _, err := inventory("field", d.Fields); err != nil {
 		return t, err
