@@ -1,10 +1,23 @@
 {{define "chart-executor-contract"}}
-/-- The split includes exits, the selected handler and entries, even on resume. -/
+{{if .Hierarchy.Guards}}/-- Compare both phases with leaf-first selection on the complete configuration.
+A refusal blocks both phases. Rollback blocks the external suffix. -/
+def lifecyclePlans : Prop :=
+  (∀ s e, (full (stepResult s e).state, enabled s e,
+    (transactionalActions s e).toList ++ (externalActions s e).toList) =
+    guarded (full s) e) ∧
+  ∀ e (a : Attempt),
+    let selected := guarded (full a.state) e
+    let (tx, post) := executeAttempt e a
+    (selected.2.1 = false → tx.methods = [] ∧ post.methods = []) ∧
+    (a.commit = .rolledBack → post.methods = []) ∧
+    (selected.2.1 = true → tx.succeeded = true → a.commit = .confirmed →
+      post.succeeded = true → tx.methods ++ post.methods = selected.2.2.map declaredHandler)
+{{else}}/-- The split includes exits, the selected handler and entries, even on resume. -/
 def lifecyclePlans : Prop := ∀ s e,
   (config (stepResult s e).state,
     (transactionalActions s e).toList ++ (externalActions s e).toList) =
     chart.step (config s) e
-
+{{end}}
 /-- A saved configuration keeps its history and never replays startup. -/
 def startupPlans : Prop :=
   (∀ s, openResult true s = startResult) ∧
@@ -34,10 +47,25 @@ def startupDispatch : Prop := ∀ fresh a,
 {{end}}
 {{define "chart-executor-proof"}}
 theorem splitLifecycle : lifecyclePlans := by
-  intro s e
+{{if .Hierarchy.Guards}}  constructor
+  · intro s e
+    rw [(splitPlans s e).1]
+    exact chartSteps.2.2.2.2 s e
+  · intro e a
+    rw [← chartSteps.2.2.2.2 a.state e]
+    have gate := (dispatchInOrder e a).2.2
+    refine ⟨(dispatchInOrder e a).2.1, ?_, ?_⟩
+    · intro abort
+      simpa [executeAttempt, abort] using gate
+    · intro on ok committed
+      split at gate
+      · exact gate.2
+      · rename_i skipped
+        exact False.elim (skipped ⟨on, ok, committed⟩)
+{{else}}  intro s e
   rw [(splitPlans s e).1]
   exact (chartSteps.2 s e).2
-
+{{end}}
 theorem openChart : startupPlans := by
   refine ⟨fun _ => rfl, ?_, ?_, ?_, fun _ => ⟨rfl, rfl, rfl⟩⟩ <;> decide +kernel
 

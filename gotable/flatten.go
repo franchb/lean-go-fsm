@@ -129,7 +129,7 @@ func restoreLayout(t *Table[string, string, string]) error {
 	var actual Table[string, string, string]
 	var err error
 	if l.Guards != nil {
-		actual, err = l.guardedTable(t.Name, t.Actions)
+		actual, err = l.guardedTable(t.Name, t.Actions, t.Executor)
 	} else {
 		actual, err = chart.Flatten()
 	}

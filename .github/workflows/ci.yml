@@ -175,6 +175,8 @@ jobs:
       - uses: ./.github/actions/setup-fsm
       - run: lake build
       - run: bash tests/rules/verify.sh
+      - name: Exercise guard selection and rollback across the transaction boundary
+        run: bash tests/guard-executor/verify.sh
 
   executors:
     runs-on: ubuntu-24.04
