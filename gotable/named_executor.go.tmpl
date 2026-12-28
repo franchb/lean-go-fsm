@@ -79,9 +79,62 @@ func Stage(ctx context.Context, workflow,operation string,s model.State,input In
  if err!=nil{return model.Decision{},EffectPlan{},err}
  d,p,err:=model.Stage(ctx,workflow,operation,s,e,localCalls{local,values})
  if err!=nil||!d.Handled{return d,EffectPlan{},err}
- args,err:=values.arguments(d.Actions,p.Actions)
- if err!=nil{return d,EffectPlan{},err}
- return d,EffectPlan{Plan:p,Source:s.String(),Event:e.String(),Arguments:args},nil
+ plan,err:=values.plan(s,e,d,p)
+ return d,plan,err
+}
+
+func (c captures) plan(s model.State,e model.Event,d model.Decision,p model.EffectPlan)(EffectPlan,error){
+ args,err:=c.arguments(d.Actions,p.Actions)
+ if err!=nil{return EffectPlan{},err}
+ return EffectPlan{Plan:p,Source:s.String(),Event:e.String(),Arguments:args},nil
+}
+
+// CommandRequest identifies a typed input within one workflow.
+type CommandRequest struct {
+ Workflow, Operation string
+ Input Input
+}
+
+// CommandProposal carries a plan only for a new write. A committed replay
+// returns its original receipt alone. A refusal returns neither.
+type CommandProposal struct {
+ Receipt *model.CommandReceipt
+ Plan *EffectPlan
+}
+
+// MachineRequest returns the exact event and input bytes for durable lookup.
+// The original tuple label includes the kind and each unsigned decimal
+// value in field order. Names and labels cannot contain a NUL.
+func (q CommandRequest) MachineRequest() (model.CommandRequest,error) {
+ e,err:=Encode(q.Input)
+ if err!=nil{return model.CommandRequest{},err}
+ const schema = "tuple/v1\x00{{range .Spec.Fields}}{{.}}\x00{{end}}"
+ var label string
+ switch e {
+ {{range .Spec.Inputs}}case model.Event{{ctor .Label}}(): label={{printf "%q" .Label}}
+ {{end}}default:return model.CommandRequest{},ErrDomain
+ }
+ return model.CommandRequest{Workflow:q.Workflow,Operation:q.Operation,Event:e,Input:[]byte(schema+label)},nil
+}
+
+// StageCommand uses authoritative evidence in the caller's transaction.
+// Persist new receipts with the typed plan, state and revision. Replays
+// never capture arguments from the current state or call local handlers.
+func StageCommand(ctx context.Context,q CommandRequest,evidence model.CommandEvidence,s model.State,revision uint64,local LocalHandlers)(CommandProposal,error){
+ request,err:=q.MachineRequest()
+ if err!=nil{return CommandProposal{},err}
+ var values captures
+ var d model.Decision
+ if evidence.Recorded==nil && evidence.CanStage {
+  values,d,err=capture(s,request.Event)
+  if err!=nil{return CommandProposal{},err}
+ }
+ result,err:=model.StageCommand(ctx,request,evidence,s,revision,localCalls{local,values})
+ if err!=nil{return CommandProposal{},err}
+ if result.Plan==nil{return CommandProposal{Receipt:result.Receipt},nil}
+ plan,err:=values.plan(s,request.Event,d,*result.Plan)
+ if err!=nil{return CommandProposal{},err}
+ return CommandProposal{Receipt:result.Receipt,Plan:&plan},nil
 }
 
 // Validate replays the original dispatch without handlers. It checks

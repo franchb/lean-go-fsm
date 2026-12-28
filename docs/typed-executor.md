@@ -63,6 +63,47 @@ the canonical bytes of every `pending.Arguments[i]`, including any other
 application context needed for delivery. Keep field order and capture
 sources stable.
 
+## Reconcile a typed command
+
+Use `upload.StageCommand` when a retry might follow a lost commit response.
+It accepts the same typed inputs as `Stage` and constructs the receipt bytes
+from the declaration.
+
+```go
+q := upload.CommandRequest{
+    Workflow: workflowID, Operation: commandID,
+    Input: upload.Queue{Part: 1, Attempt: 2},
+}
+proposal, err := upload.StageCommand(ctx, q, evidence, state, revision+1, local)
+```
+
+Use [authoritative evidence](executor.md#reconcile-a-lost-commit-response)
+from the same transaction. With `machine.CommandEvidence{CanStage: true}`,
+a handled command returns a receipt and a typed plan. Save both with the
+new state, revision and local changes, even for an empty plan. Roll back
+on error or refusal. A refusal has neither receipt nor plan.
+
+After a lost response, supply the committed receipt in `Recorded`. An exact
+retry returns a copy of that receipt and a nil plan. It calls no handlers
+and leaves the original arguments and delivery cursor alone. Keep the
+current workflow state, which may already be several revisions ahead.
+Swapping part and attempt under the same ID returns
+`machine.ErrCommandConflict`. Missing authority returns
+`machine.ErrUnresolved`.
+
+For a [source checkpoint](checkpoint.md#confirm-a-source-command), use
+`q.MachineRequest()` to obtain the same `Event` and `Input` that
+`StageCommand` records. Pass the event's qualified string and those bytes
+to `ConfirmCommand` with a fresh lookup of the committed record.
+
+The input bytes start with `tuple/v1` and each declared field name in order,
+each terminated by a NUL byte. The last component is the original tuple
+label, for example `queueV1V2`, containing the kind and unsigned decimal
+values in the same order. Keep the field order stable across upgrades.
+Use this API when the typed tuple describes the complete command. If a
+handler depends on additional request arguments, include those in the
+schema or use the machine API with a complete application encoding.
+
 ## Check the example
 
 Run `bash tests/typed-executor/verify.sh`. The Lean contract compares the
@@ -70,3 +111,10 @@ captured field names and values with the declared sources and checks that
 later staging preserves previously queued occurrences. The [Go tests](../tests/typed-executor/upload_test.go)
 exercise serialization, handler calls, retry keys and rejection of swapped
 fields before provider invocation.
+
+The `distinguishInputs` claim checks that two legal named inputs have the
+same canonical bytes exactly when they match. The `reconcileTyped` claim
+checks the captured plan for a fresh confirmed write, replay of a saved
+receipt and rejection of a changed tuple. The [retry test](../tests/typed-executor/command_test.go)
+races two requests after restoring a serialized store and checks that the
+old plan still delivers the original arguments.

@@ -132,11 +132,15 @@ func (c *contract) checkExecutor() error {
 	return nil
 }
 
+var typedExecutorClaims = [][2]string{
+	{"tupleDispatch", "tupleAgreement"}, {"namedRoundtrip", "namedCodec"},
+	{"captureAtDispatch", "captureAgreement"}, {"retainCaptured", "captureStability"},
+	{"distinguishInputs", "canonicalInputs"}, {"reconcileTyped", "typedReconciliation"},
+}
+
 func (c contract) checkExecutorClaims(roots map[string]bool, claims [][2]string) error {
-	if slices.ContainsFunc(c.Claims, func(p proofClaim) bool {
-		return p.Theorem == c.Module+"Proofs.tupleDispatch" || p.Theorem == c.Module+"Proofs.namedRoundtrip"
-	}) {
-		claims = append(claims, [2]string{"captureAtDispatch", "captureAgreement"}, [2]string{"retainCaptured", "captureStability"})
+	if c.mentionsClaim(typedExecutorClaims) {
+		claims = append(claims, typedExecutorClaims...)
 	}
 	if roots["outcomeFor"] {
 		claims = append(claims, [2]string{"checkOutcomeExecutions", "outcomeExecutionAgreement"}, [2]string{"coverOutcomeExecutions", "outcomeExecutionCoverage"})

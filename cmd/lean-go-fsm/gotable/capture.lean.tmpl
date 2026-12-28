@@ -47,6 +47,45 @@ def captureStability : Prop := ∀ first (later : List CaptureBatch), ∃ rest,
     (staged first.workflow first.operation first.input first.attempt).map (fun item =>
       (item, expectedPayload first.attempt.state first.input item.effect)) ++ rest
 
+/-- Version and field names are NUL-delimited. The original event label
+contains the input kind and ordered unsigned values. -/
+def typedRequest (e : Event) : CommandInput :=
+  let schema := ("tuple/v1" :: fieldNames).flatMap fun name =>
+    name.toUTF8.data.toList ++ [0]
+  ⟨e, schema ++ (event e).toUTF8.data.toList⟩
+
+/-- Compare just the bytes, independently of the command constructor. -/
+def canonicalInputs : Prop := ∀ e f,
+  (typedRequest e).payload = (typedRequest f).payload ↔ decodeEvent e = decodeEvent f
+
+abbrev TypedPlan := List (Action × Payload)
+
+def resolveTyped (old : Option SavedDecision) (pending : TypedPlan) (a : Submission) :
+    Resolution × Option TypedPlan × TypedPlan :=
+  let result := resolveSlot old a
+  match result with
+  | .write r actions =>
+    let plan := actions.map fun x => (x, captureFields r.before r.request.command x)
+    (result, some plan, if a.confirmed then pending ++ plan else pending)
+  | _ => (result, none, pending)
+
+/-- A new committed plan captures the declared arguments. A retry of an
+occupied slot returns the saved receipt or a conflict without a new plan,
+regardless of the current state or delivery progress. -/
+def typedReconciliation : Prop :=
+  (∀ s rev e, enabled s e = true →
+    let q := typedRequest e
+    let actions := (externalActions s e).toList
+    let plan := actions.map fun x => (x, expectedPayload s e x)
+    resolveTyped none [] ⟨q, rev, s, true, true⟩ =
+      (.write (saveDecision q rev s) actions, some plan, plan)) ∧
+  ∀ (r : SavedDecision) pending (a : Submission) e, r.request = typedRequest e →
+    resolveTyped (some r) pending { a with request := typedRequest e } =
+      (.replay r, none, pending) ∧
+    ∀ f, decodeEvent e ≠ decodeEvent f →
+      resolveTyped (some r) pending { a with request := typedRequest f } =
+        (.conflict, none, pending)
+
 {{end}}
 {{define "capture-proofs"}}
 theorem captureAtDispatch : captureAgreement := by
@@ -69,5 +108,23 @@ theorem retainCaptured : captureStability := by
   refine ⟨tail, ?_⟩
   rw [h]
   simp only [captureBatch, fields]
+
+theorem distinguishInputs : canonicalInputs := by
+  intro e f
+  cases e <;> cases f <;> decide +kernel
+
+theorem reconcileTyped : typedReconciliation := by
+  constructor
+  · intro s rev e on
+    have fields : ∀ t i x, captureFields t i x = expectedPayload t i x :=
+      fun t i x => (captureAtDispatch t i x).1
+    simp [resolveTyped, resolveSlot, typedRequest, saveDecision, on, fields]
+  · intro r pending a e saved
+    constructor
+    · simp [resolveTyped, resolveSlot, saved]
+    · intro f changed
+      have different : typedRequest e ≠ typedRequest f := fun same =>
+        changed ((distinguishInputs e f).mp (congrArg CommandInput.payload same))
+      simp [resolveTyped, resolveSlot, saved, different]
 
 {{end}}
