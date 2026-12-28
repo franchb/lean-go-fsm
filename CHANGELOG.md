@@ -6,7 +6,7 @@ notes and links to them. Generated packages, IR, validation reports and proof
 evidence are tied to the version that produced them; pair the CLI and examples
 from the same tag or commit.
 
-## v0.1.0-alpha.37 (2026-12-27)
+## v0.1.0-alpha.37 (2026-12-28)
 
 Go readers can checkpoint a confirmed source prefix, and flat Lean machines can add typed executors while keeping their membership API. [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.37)
 
