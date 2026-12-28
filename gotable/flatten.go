@@ -47,10 +47,16 @@ func (g graph) step(s Configuration, e string) (Configuration, []string, bool) {
 }
 
 func (g graph) move(s Configuration, h Handler[string, string, string], ancestors []string) (Configuration, []string) {
-	dest := g.l.Paths[h.Target]
 	keep := 0
-	for keep < len(ancestors) && keep < len(dest)-1 && ancestors[keep] == dest[keep] {
-		keep++
+	if h.Internal {
+		// A validated internal target lies strictly below the handler.
+		// Re-enter even shared descendants, retaining only through Source.
+		keep = len(ancestors) + 1
+	} else {
+		dest := g.l.Paths[h.Target]
+		for keep < len(ancestors) && keep < len(dest)-1 && ancestors[keep] == dest[keep] {
+			keep++
+		}
 	}
 	path := g.l.Paths[s.Leaf]
 	memory := slices.Clone(s.Memory)

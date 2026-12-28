@@ -63,7 +63,7 @@ def chart : LeanGoFsm.Statechart Leaf Node Event Action {{len .Owners}} where
     | .{{ctor .ID}} => {{template "labels" .Exit}}{{end}}
   handle {{if .Handlers}}n e{{else}}_ _{{end}} :=
     {{range .Handlers}}if n == .{{ctor .Source}} && e == .{{ctor .Event}} then
-      some ({{if .Stay}}.stay{{else}}.external (.{{if .Resume}}history{{else}}direct{{end}} .{{ctor .Target}}){{end}} {{template "labels" .Actions}})
+      some ({{if .Stay}}.stay{{else if .Internal}}.internal .{{ctor .Target}}{{else}}.external (.{{if .Resume}}history{{else}}direct{{end}} .{{ctor .Target}}){{end}} {{template "labels" .Actions}})
     else {{end}}none
 
 abbrev Config := LeanGoFsm.Statechart.Config Leaf Node {{len .Owners}}
@@ -108,7 +108,25 @@ def actualChart (s : State) : List Event → List (Config × List Action)
 /-- Every suffix from a stored flat configuration agrees with the chart. -/
 def chartTraces : Prop := ∀ s es, actualChart s es = referenceChart (config s) es
 
-{{end}}{{if $.Executor}}{{template "chart-executor-contract" $}}{{end}}{{end}}{{end}}
+{{range $i,$h := .Handlers}}{{if .Internal}}/-- This declaration targets a proper descendant. Whenever selected, it
+preserves the source and its history and runs only the two path suffixes. -/
+def internalLifecycle{{$i}} : Prop :=
+  let source := Node.{{ctor .Source}}
+  let target := Node.{{ctor .Target}}
+  let e := Event.{{ctor .Event}}
+  let actions : List Action := {{template "labels" .Actions}}
+  chart.handle source e = some (.internal target actions) ∧
+  source ∈ (chart.path (chart.initialLeaf target)).takeWhile (· != target) ∧
+  ∀ s, chart.selectHandler (config s).1 e = some (source, .internal target actions) →
+    let r := stepResult s e
+    ∃ above exited entered,
+      chart.path (config s).1 = above ++ source :: exited ∧
+      chart.path (chart.initialLeaf target) = above ++ source :: entered ∧
+      (config r.state).1 = chart.initialLeaf target ∧
+      r.actions.toList = exited.reverse.flatMap chart.exitActions ++ actions ++ entered.flatMap chart.entry ∧
+      ∀ i, chart.slot source = some i → (config r.state).2.get i = (config s).2.get i
+
+{{end}}{{end}}{{end}}{{if $.Executor}}{{template "chart-executor-contract" $}}{{end}}{{end}}{{end}}
 {{define "chart-proofs"}}
 {{template "tree-proof" .}}theorem chartStart : chartStartup := by
   unfold chartStartup
@@ -127,4 +145,11 @@ theorem chartRuns : chartTraces := by
     have stepEq := (chartSteps.2 s e).2
     simp only [actualChart,referenceChart,← stepEq,ih]
 
-{{end}}{{if .Executor}}{{template "chart-executor-proof" .}}{{end}}{{end}}
+{{range $i,$h := .Hierarchy.Handlers}}{{if .Internal}}theorem internalMove{{$i}} : internalLifecycle{{$i}} := by
+  refine ⟨rfl, by decide +kernel, ?_⟩
+  intro s selected
+  have moved := chart.internal_descendant validChart.1 (config s) .{{ctor .Event}} _ _ _ selected (by decide +kernel)
+  rw [← (chartSteps.2 s .{{ctor .Event}}).2] at moved
+  exact moved
+
+{{end}}{{end}}{{end}}{{if .Executor}}{{template "chart-executor-proof" .}}{{end}}{{end}}

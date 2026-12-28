@@ -70,7 +70,7 @@ func (l *Layout) checkTimer(d TimerSpec) error {
 			return fmt.Errorf("timer markers reserved for entry and exit")
 		}
 		if h.Event == d.Timeout {
-			if h.Source != d.Owner || h.Target != d.Target || h.Stay || h.Resume || len(h.Actions) != 0 {
+			if h.Source != d.Owner || h.Target != d.Target || h.Stay || h.Resume || h.Internal || len(h.Actions) != 0 {
 				return fmt.Errorf("reserved timeout %q", d.Timeout)
 			}
 			count++
