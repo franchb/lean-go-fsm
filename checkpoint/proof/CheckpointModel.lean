@@ -134,4 +134,46 @@ def step (s : State) : Event → State
 
 def run (s : State) (events : List Event) : State := events.foldl step s
 
+/-- The logical operation does not include the delivery attempt. -/
+abbrev Operation := String × UInt64 × Occurrence
+def opKey (stream : String) (t : Token) : Operation := (stream, t.generation, t.occ)
+
+structure Request where
+  workflow : String
+  name : String
+  input : List UInt8
+  deriving DecidableEq
+
+structure Record where
+  key : Operation
+  request : Request
+  committed : Bool
+
+def confirms (stream : String) (expected : Occurrence → Request) (t : Token)
+    (record : Option Record) : Bool :=
+  match record with
+  | none => false
+  | some r => r.committed && decide (r.key = opKey stream t) && decide (r.request = expected t.occ)
+
+/-- Only a successful authoritative check can supply a confirmation.
+All other events use the existing reader semantics. -/
+def reconcile (stream : String) (expected : Occurrence → Request) :
+    Event × Option Record → Event
+  | (.receipt t .confirmed, record) =>
+    if confirms stream expected t record then .receipt t .confirmed else .receipt t .timeout
+  | (e, _) => e
+
+/-- A serialized executor slot retains its first decision and plan. A retry
+of the same input gets that decision. A conflict gets no decision. -/
+structure Decision where
+  request : Request
+  reply : List UInt8
+  plan : List String
+
+def submitCommand (slot : Option Decision) (proposal : Decision) :
+    Option Decision × Option Decision × List String :=
+  match slot with
+  | none => (some proposal, some proposal, proposal.plan)
+  | some d => (slot, if proposal.request = d.request then some d else none, [])
+
 end CheckpointModel
