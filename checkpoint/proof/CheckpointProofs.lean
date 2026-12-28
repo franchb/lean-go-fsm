@@ -1,4 +1,4 @@
-import CheckpointModel
+import CheckpointContract
 
 namespace CheckpointProofs
 open CheckpointModel SourceCheckpoint
@@ -384,5 +384,57 @@ theorem split_retry (s : State) (pre : List Slot) (last : Slot) (tail : List Slo
   obtain ⟨lt, cut⟩ := bounds s.saved pre last orderedRows
   simp only [step, prop, consume, window]
   simp only [eq, lt, ite_true, slots, part, cut, List.drop_left, and_self]
+
+open CheckpointContract
+
+theorem stable_operation : stableKey := by
+  intro a b t u
+  simp [opKey]
+
+private theorem observed (stream : String) (expected : Occurrence → Request)
+    (log : List (Event × Option Record)) (t : Token)
+    (h : Event.receipt t .confirmed ∈ log.map (reconcile stream expected)) :
+    ∃ r, (.receipt t .confirmed, some r) ∈ log ∧ r.committed = true ∧
+      r.key = opKey stream t ∧ r.request = expected t.occ := by
+  obtain ⟨⟨e, record⟩, member, eq⟩ := List.mem_map.mp h
+  cases e with
+  | receipt u result =>
+    cases result <;> try solve | simp [reconcile] at eq
+    cases record with
+    | none => simp [reconcile, confirms] at eq
+    | some r =>
+      simp only [reconcile] at eq
+      split at eq
+      · rename_i accepted
+        cases eq
+        simp only [confirms, Bool.and_eq_true, decide_eq_true_eq] at accepted
+        exact ⟨r,member,accepted.1.1,accepted.1.2,accepted.2⟩
+      · cases eq
+  | _ => simp [reconcile] at eq
+
+theorem saved_commands : committedPrefix := by
+  intro stream expected g start log e events s p moved
+  have origin : ∃ before whole, List.IsPrefix before events ∧
+      p = propose (run (initial g start) before) whole ∧
+      p ≠ (run (initial g start) before).saved := by
+    rcases save_authority s e moved with ⟨whole,_,hp⟩ | ⟨u,_⟩
+    · exact ⟨events,whole,List.prefix_refl _,hp,Ne.symm moved⟩
+    · obtain ⟨before, whole, after, eq, hp, lt⟩ := proposed_before_loss g start events p u
+      exact ⟨before,whole,⟨[.save whole .unknown] ++ after, by rw [eq,List.append_assoc]⟩,hp,fun h => UInt64.lt_irrefl _ (h ▸ lt)⟩
+  obtain ⟨before,whole,sub,hp,ne⟩ := origin
+  obtain ⟨pre,last,rest,eq,pos,_,all⟩ := prefix_evidence g start before whole (hp ▸ ne)
+  refine ⟨before,pre,last,rest,sub,eq,hp.trans pos,?_⟩
+  intro x hx
+  obtain ⟨xs,ys,witness,_⟩ := all x hx
+  apply observed stream expected log ⟨g,x.occ,x.attempt⟩
+  exact sub.subset (by simp [witness])
+
+theorem replay_command : commandReplay := by
+  intro d q retries
+  constructor
+  · by_cases same : q.request = d.request <;> simp [submitCommand, same]
+  · induction retries with
+    | nil => rfl
+    | cons a rest ih => exact ih
 
 end CheckpointProofs

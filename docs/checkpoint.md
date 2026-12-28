@@ -13,7 +13,8 @@ a restart. The [Go reader](../checkpoint/reader.go) offers these choices.
 | Authoritative readback returned 30 | No advance | No advance | 30 |
 
 The application chooses when to write. A proposal alone never moves the cursor.
-This helper is independent of executor delivery and monitor revisions.
+Source positions are independent of executor delivery and monitor revisions.
+If the sink uses generated command receipts, see [reconciliation](#confirm-a-source-command).
 
 ## Connect the reader
 
@@ -62,6 +63,46 @@ for _, row := range rows {
   both B and C's tickets. A late reply for either cannot confirm a new
   attempt. A matching tail can still receive replies while hidden.
 
+## Confirm a source command
+
+For each source partition choose a stable stream name. Use
+`ticket.Operation(stream)` for the generated executor's operation ID.
+The ID includes stream, source generation, position and occurrence ID.
+The attempt changes on resubmission and stays out of the operation ID.
+Reserve the `source1/` namespace in each destination workflow.
+
+```go
+cmd := checkpoint.Command{
+    Stream: "billing/0", Workflow: accountID,
+    Event: machine.EventBulk().String(), Input: input,
+}
+op, err := ticket.Operation(cmd.Stream)
+if err != nil { return err }
+req := machine.CommandRequest{
+    Workflow: cmd.Workflow, Operation: op, Event: machine.EventBulk(), Input: cmd.Input,
+}
+// Submit req through the application's transaction runner.
+// After a confirmed write or on recovery, read the committed record.
+if err := reader.ConfirmCommand(ticket, cmd, lookup); err != nil {
+    return err
+}
+```
+
+Use the same event and canonical input on every retry. Supply an
+authoritative `lookup(workflow, operation)` returning a
+`checkpoint.CommandRecord`. Never feed a tentative proposal to the reader.
+An uncommitted command, changed input, lookup error or stale ticket cannot
+fill the gap. Only confirm source records through this path when relying
+on the command evidence guarantee. The source must preserve workflow and
+input for each occurrence. A replacement requires a fresh occurrence ID.
+A disabled command without a durable decision stays unresolved.
+
+After restart, submit the remaining source rows to the reader to obtain
+**new tickets**. Look up the original command by its stable operation ID.
+A committed record can confirm the new ticket. An old callback cannot.
+A saved source cursor acknowledges durable processing, even when provider
+calls are still pending. See the [SQLite worker test](../tests/executor/source_test.go).
+
 ## Resolve storage outcomes
 
 `r.Proposal(checkpoint.ReadyPrefix)` returns the furthest position and an
@@ -103,6 +144,12 @@ Only a confirmed write or an authoritative read of an unresolved proposal
 can advance it. The contract also covers stale replies, split retries and
 suffix invalidation. These properties assume the application supplies the
 records and evidence described above.
+
+For the receipt bridge, the contract checks logical operation identity,
+preservation of the first serialized decision under retries and matching
+committed records for each member of a saved prefix, including readback.
+The model uses structured keys. The Go string encoding, lookup and actual
+transaction boundaries are tested separately.
 
 The [extracted functions](../checkpoint/source/SourceCheckpoint.lean) scan
 the prefix and apply the policy. CI replays translation validation and

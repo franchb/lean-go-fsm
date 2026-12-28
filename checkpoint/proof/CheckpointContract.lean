@@ -93,4 +93,30 @@ def splitRetry : Prop := ∀ (s : State) (pre : List Slot) last tail,
     let saved := step retry (.save true .saved)
     saved.saved = last.occ.position ∧ saved.slots = tail
 
+/-- Only the full source identity determines a command key, across attempts. -/
+def stableKey : Prop := ∀ a b t u, opKey a t = opKey b u ↔
+  a = b ∧ t.generation = u.generation ∧ t.occ = u.occ
+
+/-- Any saved advance, including readback after a lost response, ends a
+contiguous segment of the batch that justified it. Every member has a
+matching durable decision in the supplied authoritative observations. -/
+def committedPrefix : Prop := ∀ stream (expected : Occurrence → Request) g start (log : List (Event × Option Record)) e,
+  let events := log.map (reconcile stream expected)
+  let s := run (initial g start) events
+  let p := (step s e).saved
+  s.saved ≠ p →
+    ∃ before pre last rest, List.IsPrefix before events ∧
+      batch (run (initial g start) before) = pre ++ [last] ++ rest ∧ p = last.occ.position ∧
+      ∀ x ∈ pre ++ [last], ∃ r : Record,
+        (.receipt ⟨g, x.occ, x.attempt⟩ .confirmed, some r) ∈ log ∧
+        r.committed = true ∧ r.key = (stream, g, x.occ) ∧ r.request = expected x.occ
+
+/-- Once a command has been decided, no sequence of retries adds a
+decision or a plan. A single retry gets the stored decision iff it matches. -/
+def commandReplay : Prop := ∀ d q (retries : List Decision),
+  ((submitCommand (some d) q).2.1 = some d ↔ q.request = d.request) ∧
+  retries.foldl (fun acc a =>
+    let out := submitCommand acc.1 a
+    (out.1, acc.2 ++ out.2.2)) (some d, []) = (some d, [])
+
 end CheckpointContract
