@@ -119,4 +119,33 @@ def commandReplay : Prop := ∀ d q (retries : List Decision),
     let out := submitCommand acc.1 a
     (out.1, acc.2 ++ out.2.2)) (some d, []) = (some d, [])
 
+/-- Cursor positions and both counters never regress under any interleaving. -/
+def durableCounters : Prop := ∀ (s : CursorRow) (xs : List Statement),
+  let later := xs.foldl writeRow s
+  s.epoch ≤ later.epoch ∧ s.cursor ≤ later.cursor ∧ s.issued ≤ later.issued
+
+/-- No old owner can change a row, even after future claims or reservations. -/
+def fencedUpdates : Prop := ∀ (s stale : CursorRow) (xs : List Statement) c,
+  stale.epoch < s.epoch →
+    let later := xs.foldl writeRow s
+    writeRow later (.update stale c) = later
+
+/-- A second successful reservation, even after failover, must return a
+strictly larger attempt than the first. -/
+def uniqueTickets : Prop := ∀ s a b (xs : List Statement),
+  let first := writeRow s (.update a .reserve)
+  let later := xs.foldl writeRow first
+  let second := writeRow later (.update b .reserve)
+  first ≠ s → second ≠ later → first.issued < second.issued
+
+/-- A new owner observes an uncertain write if it committed before takeover.
+If the write arrives later, it cannot change even an unchanged cursor. -/
+def takeoverRead : Prop := ∀ (s : CursorRow) c, s.epoch < 2^63-1 →
+  let written := writeRow s (.update s c)
+  let observed := writeRow written .claim
+  let fresh := writeRow s .claim
+  observed.cursor = written.cursor ∧ observed.issued = written.issued ∧
+  fresh.cursor = s.cursor ∧ fresh.issued = s.issued ∧
+  writeRow fresh (.update s c) = fresh
+
 end CheckpointContract

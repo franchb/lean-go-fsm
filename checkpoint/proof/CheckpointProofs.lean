@@ -437,4 +437,52 @@ theorem replay_command : commandReplay := by
     | nil => rfl
     | cons a rest ih => exact ih
 
+private theorem counters_step (s : CursorRow) (op : Statement) :
+    s.epoch ≤ (writeRow s op).epoch ∧ s.cursor ≤ (writeRow s op).cursor ∧
+    s.issued ≤ (writeRow s op).issued := by
+  cases op with
+  | claim => simp only [writeRow]; split <;> simp
+  | update seen c =>
+    cases c <;> simp only [writeRow] <;> split
+    all_goals first | exact ⟨Nat.le_refl _, Nat.le_refl _, Nat.le_refl _⟩ | (split <;> simp <;> omega)
+
+theorem cursor_monotone : durableCounters := by
+  intro s xs
+  induction xs generalizing s with
+  | nil => exact ⟨Nat.le_refl _,Nat.le_refl _,Nat.le_refl _⟩
+  | cons op rest ih =>
+    obtain ⟨a,b,c⟩ := counters_step s op
+    obtain ⟨d,e,f⟩ := ih (writeRow s op)
+    exact ⟨Nat.le_trans a d, Nat.le_trans b e, Nat.le_trans c f⟩
+
+theorem reject_old_owner : fencedUpdates := by
+  intro s stale xs c older later
+  have h : stale ≠ later := fun eq =>
+    (Nat.ne_of_lt (Nat.lt_of_lt_of_le older (cursor_monotone s xs).1)) (congrArg CursorRow.epoch eq)
+  simp [writeRow,h]
+
+private theorem reserved (s seen : CursorRow) :
+    writeRow s (.update seen .reserve) ≠ s →
+    (writeRow s (.update seen .reserve)).issued = s.issued+1 := by
+  simp only [writeRow]
+  split
+  · simp
+  · split <;> simp
+
+theorem fresh_attempt : uniqueTickets := by
+  intro s a b xs first later second ok success
+  have one : first.issued = s.issued+1 := reserved s a ok
+  have keep : first.issued ≤ later.issued := (cursor_monotone first xs).2.2
+  have two : second.issued = later.issued+1 := reserved later b success
+  omega
+
+theorem claim_settles_write : takeoverRead := by
+  intro s c bound written observed fresh
+  have older : s.epoch < fresh.epoch := by simp [fresh,writeRow,bound]
+  have same : observed.cursor = written.cursor ∧ observed.issued = written.issued := by
+    simp only [observed,writeRow]
+    split <;> simp
+  exact ⟨same.1,same.2,by simp [fresh,writeRow,bound],by simp [fresh,writeRow,bound],
+    reject_old_owner fresh s [] c older⟩
+
 end CheckpointProofs
