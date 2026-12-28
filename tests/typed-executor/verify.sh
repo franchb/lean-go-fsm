@@ -11,7 +11,7 @@ cd "$work"
 go mod edit -replace "github.com/franchb/lean-go-fsm=$root"
 go run ./cmd | ./lean-go-fsm import-go - -o model
 ./lean-go-fsm gen --snapshot=none model/source/GoUpload.lean -o machine
-for claim in captureAtDispatch retainCaptured; do
+for claim in captureAtDispatch retainCaptured distinguishInputs reconcileTyped; do
   grep -F "\"name\": \"GoUploadProofs.$claim\"" machine/proof-evidence.json
 done
 go vet ./...

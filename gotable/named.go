@@ -74,7 +74,8 @@ func (c TupleChart[S, E, A, D]) WriteNamed(w io.Writer, pkg, path string) error 
 	}
 	reserved := []string{"Input", "Fields", "Encode", "Decode", "Inspect", "Dispatch", "ErrDomain"}
 	if len(spec.Bindings) != 0 {
-		reserved = append(reserved, "Stage", "EffectPlan", "LocalHandlers", "ExternalHandlers")
+		reserved = append(reserved, "Stage", "EffectPlan", "LocalHandlers", "ExternalHandlers",
+			"StageCommand", "CommandRequest", "CommandProposal")
 	}
 	ids, err := exportedNames(api.Kinds, reserved...)
 	if err != nil {

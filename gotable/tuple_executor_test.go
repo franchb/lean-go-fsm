@@ -73,6 +73,7 @@ func TestTupleExecutorRejectsInvalidBindings(t *testing.T) {
 		"unknown phase":  func(c *captureChart) { c.Bindings[1].Phase = "other" },
 		"reordered":      func(c *captureChart) { slices.Reverse(c.Rows[0].Actions) },
 		"reserved name":  func(c *captureChart) { c.Inputs[0].Kind = "stage"; c.Rows[0].Event = "stage" },
+		"command name":   func(c *captureChart) { c.Inputs[0].Kind = "stageCommand"; c.Rows[0].Event = "stageCommand" },
 	} {
 		t.Run(name, func(t *testing.T) {
 			c := tupleExecutor()
@@ -123,7 +124,8 @@ func TestNamedExecutorOptIn(t *testing.T) {
 		if err := c.WriteNamed(&out, "api", "example.org/model"); err != nil {
 			t.Fatal(err)
 		}
-		if strings.Contains(out.String(), "func Stage(") != (phase != "") {
+		if strings.Contains(out.String(), "func Stage(") != (phase != "") ||
+			strings.Contains(out.String(), "func StageCommand(") != (phase != "") {
 			t.Fatalf("phase %q: %s", phase, out.String())
 		}
 	}

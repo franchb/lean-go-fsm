@@ -108,6 +108,30 @@ func TestExecutorRequiresCombinedOutcomeProofs(t *testing.T) {
 	model.Name = "Sample"
 	model.Executor = &gotable.Executor[string]{}
 	model.Outcomes = []gotable.Outcome[string, string]{{Source: "ready", Event: "book", Result: "SoldOut"}}
+	requireExecutorProofs(t, model, "checkOutcomeExecutions", "coverOutcomeExecutions")
+}
+
+func TestTypedExecutorRequiresCommandProofs(t *testing.T) {
+	type value = gotable.Tuple[string, uint64]
+	active := value{Kind: "active", Values: []uint64{1, 1}}
+	chart := gotable.TupleSpec{
+		Name: "Upload", Fields: []string{"part", "attempt"}, Initial: active, Configs: []value{active},
+		Inputs: []value{{Kind: "queue", Values: []uint64{1, 2}}}, Actions: []string{"save"},
+		Bindings: []gotable.TupleBinding[string]{{Action: "save", Phase: gotable.Transactional, Source: gotable.CaptureInput}},
+		Rows: []gotable.TupleRule[string, string, string, uint64]{
+			{Source: "active", Event: "queue", Target: "active", When: []gotable.Compare{gotable.Any, gotable.Any}, Actions: []string{"save"}},
+		},
+	}
+	table, err := chart.Table()
+	if err != nil {
+		t.Fatal(err)
+	}
+	requireExecutorProofs(t, checkedTable{Table: table}, "tupleDispatch", "namedRoundtrip", "captureAtDispatch",
+		"retainCaptured", "distinguishInputs", "reconcileTyped")
+}
+
+func requireExecutorProofs(t *testing.T, model checkedTable, names ...string) {
+	t.Helper()
 	var out bytes.Buffer
 	if err := goTableTemplates.ExecuteTemplate(&out, "contract.json.tmpl", model); err != nil {
 		t.Fatal(err)
@@ -119,7 +143,7 @@ func TestExecutorRequiresCombinedOutcomeProofs(t *testing.T) {
 	if err := c.checkExecutor(); err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"checkOutcomeExecutions", "coverOutcomeExecutions"} {
+	for _, name := range names {
 		bad := c
 		bad.Claims = slices.DeleteFunc(slices.Clone(c.Claims), func(claim proofClaim) bool { return claim.Theorem == c.Module+"Proofs."+name })
 		if err := bad.checkExecutor(); err == nil || !strings.Contains(err.Error(), name) {
