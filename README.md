@@ -335,6 +335,17 @@ Use a [typed chart](tests/gotable/chart.go) for one active leaf with nested pare
 
 Choose `gotable.Shallow` to remember the direct child or `gotable.Deep` to remember the active leaf. Set `Resume: true` on a transition to the history owner. Before the first visit it uses the owner's initial descendant. External moves search from the leaf upward, exit inside out, emit transition actions and enter outside in.
 
+Set `Internal: true` on a `gotable.Handler` to keep its source composite active while moving to a proper descendant. The target can be a leaf or a composite with an initial child. The handler cannot also set `Stay` or `Resume`. For example, the [handshake chart](tests/internal-moves/cmd/main.go) declares one retry for both connected leaves.
+
+```go
+gotable.Handler[string, string, string]{
+    Source: "connected", Event: "restartHandshake", Target: "handshaking",
+    Internal: true, Actions: []string{"resetHandshake"},
+}
+```
+
+The generated Lean contract checks that the source and its history slot survive. Descendants exit inside out, then the handler runs, then descendants enter outside in. Even a retry from `handshaking` exits and re-enters that leaf. The [Go test](tests/internal-moves/handshake_test.go) restores the socket state and timer together, retries, and rejects both older timer tokens.
+
 ```go
 flat, err := Transfer.Flatten()
 if err != nil {

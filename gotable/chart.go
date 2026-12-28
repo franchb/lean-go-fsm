@@ -26,15 +26,18 @@ type Node[S, A ~string] struct {
 	Exit    []A     `json:"exit,omitempty"`
 }
 
-// Handler is an external transition, or a handled Stay with no target.
-// Resume enters the target through its shallow or deep history slot.
+// Handler defaults to an external transition. Stay handles the event without
+// a target. Resume enters a target through its shallow or deep history slot.
+// Internal keeps Source active and enters a proper descendant directly.
+// Stay, Resume and Internal are mutually exclusive.
 type Handler[S, E, A ~string] struct {
-	Source  S    `json:"source"`
-	Event   E    `json:"event"`
-	Target  S    `json:"target,omitempty"`
-	Actions []A  `json:"actions,omitempty"`
-	Stay    bool `json:"stay,omitempty"`
-	Resume  bool `json:"resume,omitempty"`
+	Source   S    `json:"source"`
+	Event    E    `json:"event"`
+	Target   S    `json:"target,omitempty"`
+	Actions  []A  `json:"actions,omitempty"`
+	Stay     bool `json:"stay,omitempty"`
+	Resume   bool `json:"resume,omitempty"`
+	Internal bool `json:"internal,omitempty"`
 }
 
 // Chart describes a single active path. Flatten explores only reachable
@@ -116,7 +119,10 @@ func (c Chart[S, E, A]) Flatten() (Table[string, E, A], error) {
 func (c Chart[S, E, A]) layout() Layout {
 	l := Layout{Initial: string(c.Initial), Nodes: normalizedNodes(c.Nodes), Limit: c.Limit}
 	for _, h := range c.Handlers {
-		l.Handlers = append(l.Handlers, Handler[string, string, string]{string(h.Source), string(h.Event), string(h.Target), names(h.Actions), h.Stay, h.Resume})
+		l.Handlers = append(l.Handlers, Handler[string, string, string]{
+			Source: string(h.Source), Event: string(h.Event), Target: string(h.Target),
+			Actions: names(h.Actions), Stay: h.Stay, Resume: h.Resume, Internal: h.Internal,
+		})
 	}
 	return l
 }
@@ -246,6 +252,12 @@ func (g graph) validateHandler(r Handler[string, string, string], events []strin
 	}
 	if err := checkActions(actions, r.Actions); err != nil {
 		return err
+	}
+	if r.Internal {
+		if r.Stay || r.Resume || r.Source == r.Target || !slices.Contains(g.l.Paths[r.Target], r.Source) {
+			return fmt.Errorf("internal handler at %q on %q requires a direct move to a proper descendant, got %q", r.Source, r.Event, r.Target)
+		}
+		return nil
 	}
 	if r.Stay {
 		if r.Target != "" || r.Resume {
