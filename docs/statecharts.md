@@ -74,6 +74,23 @@ Lean proves that exit records the leaf node in a deep slot, that a history targe
 
 ## Settle a final child and automatic transitions
 
+A Go `gotable.Chart` can settle startup and each public command before returning. In the [Go checkout declaration](../tests/go-completion/cmd/main.go), the ordinary payment handler targets `validationDone`. The following fields declare the rest of that command and the automatic move on startup.
+
+```go
+Final: []string{"validationDone"},
+Done: []gotable.Automatic[string, string]{
+    {Source: "validating", Target: "approved", Actions: []string{"approveOrder"}},
+},
+Always: []gotable.Automatic[string, string]{
+    {Source: "initializing", Target: "validating"},
+    {Source: "approved", Target: "readyToCharge"},
+},
+```
+
+List only child leaves in `Final`. A `Done` source must directly own a final child. Each node can have one rule of each kind. Automatic rules use direct targets, including ordinary descent, or set `Internal` to keep the source while entering a proper descendant. A targetless `Done` with `Stay` consumes the notification once. An unconditional `Always` stay would run forever. Exits record history as usual, and public handlers can use `Resume`. The Go declarations apply to a standalone single-path chart and can use its executor.
+
+`Flatten` ranks every leaf twice, with and without a pending completion. Automatic rule selection and destinations are independent of saved history, so these ranks cover all memories. Even a cycle outside the reachable public states fails with its closed path, for example `automatic cycle: review -> approve -> review`. Only settled results count toward `Limit`. The generated proof contract checks the rank against the Lean interpreter, uniqueness of the settled configuration and action list, and agreement for every finite input sequence. Run `bash tests/go-completion/verify.sh` to build the package and test the Go checkout, including its transaction and external plan.
+
 Use a `CompletionChart` when one Go command should run a sequence of transitions before returning. Define the underlying chart over `Trigger Event`, wrap external events in `.input`, and mark final leaves with `isFinal`. Both startup and external dispatch settle according to the same priority.
 
 1. Entering a final leaf raises one `.done` notification for its immediate parent, if it has one. Consume it once, including when that parent has no handler. A targetless handler can emit actions and consume the notification. Re-entering a final child raises a new notification.

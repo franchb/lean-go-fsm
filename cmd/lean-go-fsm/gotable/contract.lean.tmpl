@@ -1,5 +1,6 @@
 import {{.Module}}{{if .Calls}}
-import LeanGoFsm.Subchart{{end}}
+import LeanGoFsm.Subchart{{end}}{{if and .Hierarchy .Hierarchy.HasCompletion}}
+import LeanGoFsm.Completion{{end}}
 
 namespace {{.Module}}Contract
 open {{.Module}}

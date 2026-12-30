@@ -82,21 +82,21 @@ def chartStructure : Prop :=
 {{- range .Configs}}
   | .{{ctor .Label}} => (.{{ctor .Leaf}}, {{range .Memory}}({{if .}}some .{{ctor .}}{{else}}none{{end}}, {{end}}(){{range .Memory}}){{end}}){{end}}
 
-/-- Startup includes all initial entries with empty memory. -/
+{{if .HasCompletion}}{{template "completion-contract" .}}{{end}}/-- Startup includes all initial entries with empty memory. -/
 def chartStartup : Prop :=
-  (config startResult.state, startResult.actions.toList) = chart.start
+  (config startResult.state, startResult.actions.toList) = {{template "chart-start" .}}
 
 {{if .Guards}}{{template "guard-contract" $}}{{else}}/-- Check the selected handler, memory, ordered lifecycle and active ancestors. -/
 def chartDispatch : Prop :=
   (∀ s n, inState s n = (chart.path (config s).1).contains n) ∧
   ∀ s e, let r := stepResult s e
     enabled s e = (chart.selectHandler (config s).1 e).isSome ∧
-    (config r.state, r.actions.toList) = chart.step (config s) e
+    (config r.state, r.actions.toList) = {{template "chart-step" .}} (config s) e
 
 def referenceChart (s : Config) : List Event → List (Config × List Action)
   | [] => []
   | e :: es =>
-    let r := chart.step s e
+    let r := {{template "chart-step" .}} s e
     r :: referenceChart r.1 es
 
 def actualChart (s : State) : List Event → List (Config × List Action)
@@ -118,13 +118,15 @@ def internalLifecycle{{$i}} : Prop :=
   chart.handle source e = some (.internal target actions) ∧
   source ∈ (chart.path (chart.initialLeaf target)).takeWhile (· != target) ∧
   ∀ s, chart.selectHandler (config s).1 e = some (source, .internal target actions) →
-    let r := stepResult s e
+    {{if $.Hierarchy.HasCompletion}}let r := chart.step (config s) e{{else}}let r := stepResult s e{{end}}
     ∃ above exited entered,
       chart.path (config s).1 = above ++ source :: exited ∧
       chart.path (chart.initialLeaf target) = above ++ source :: entered ∧
-      (config r.state).1 = chart.initialLeaf target ∧
+      {{if $.Hierarchy.HasCompletion}}r.1.1 = chart.initialLeaf target ∧
+      r.2 = exited.reverse.flatMap chart.exitActions ++ actions ++ entered.flatMap chart.entry ∧
+      ∀ i, chart.slot source = some i → r.1.2.get i = (config s).2.get i{{else}}(config r.state).1 = chart.initialLeaf target ∧
       r.actions.toList = exited.reverse.flatMap chart.exitActions ++ actions ++ entered.flatMap chart.entry ∧
-      ∀ i, chart.slot source = some i → (config r.state).2.get i = (config s).2.get i
+      ∀ i, chart.slot source = some i → (config r.state).2.get i = (config s).2.get i{{end}}
 
 {{end}}{{end}}{{end}}{{if $.Executor}}{{template "chart-executor-contract" $}}{{end}}{{end}}{{end}}
 {{define "chart-proofs"}}
@@ -145,11 +147,11 @@ theorem chartRuns : chartTraces := by
     have stepEq := (chartSteps.2 s e).2
     simp only [actualChart,referenceChart,← stepEq,ih]
 
-{{range $i,$h := .Hierarchy.Handlers}}{{if .Internal}}theorem internalMove{{$i}} : internalLifecycle{{$i}} := by
+{{if .Hierarchy.HasCompletion}}{{template "completion-proofs" .}}{{end}}{{range $i,$h := .Hierarchy.Handlers}}{{if .Internal}}theorem internalMove{{$i}} : internalLifecycle{{$i}} := by
   refine ⟨rfl, by decide +kernel, ?_⟩
   intro s selected
   have moved := chart.internal_descendant validChart.1 (config s) .{{ctor .Event}} _ _ _ selected (by decide +kernel)
-  rw [← (chartSteps.2 s .{{ctor .Event}}).2] at moved
-  exact moved
+{{if not $.Hierarchy.HasCompletion}}  rw [← (chartSteps.2 s .{{ctor .Event}}).2] at moved
+{{end}}  exact moved
 
 {{end}}{{end}}{{end}}{{if .Executor}}{{template "chart-executor-proof" .}}{{end}}{{end}}

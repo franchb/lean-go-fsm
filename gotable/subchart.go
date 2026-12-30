@@ -140,7 +140,7 @@ func (c *CallSpec) lower() (Table[string, string, string], error) {
 // Expand rebuilds all reachable child activations from the named ports.
 // The template uses the same location labels to decode stored configurations.
 func (c *CallSpec) Expand() (*CallGraph, error) {
-	if len(c.Calls) == 0 || len(c.Entries) == 0 || len(c.Exits) == 0 || c.Limit < 0 || c.Child.Guards != nil {
+	if len(c.Calls) == 0 || len(c.Entries) == 0 || len(c.Exits) == 0 || c.Limit < 0 || c.Child.Guards != nil || c.Child.HasCompletion() {
 		return nil, fmt.Errorf("invalid subchart declaration")
 	}
 	if err := c.validateTimers(); err != nil {

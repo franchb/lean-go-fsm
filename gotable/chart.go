@@ -43,13 +43,18 @@ type Handler[S, E, A ~string] struct {
 // Chart describes a single active path. Flatten explores only reachable
 // configurations. Limit defaults to 4096, and exceeding it fails generation.
 type Chart[S, E, A ~string] struct {
-	Name           string
-	Initial        S
-	Nodes          []Node[S, A]
-	Events         []E
-	Actions        []A
-	Timers         []Timer[S, E, A]
-	Handlers       []Handler[S, E, A]
+	Name     string
+	Initial  S
+	Nodes    []Node[S, A]
+	Events   []E
+	Actions  []A
+	Timers   []Timer[S, E, A]
+	Handlers []Handler[S, E, A]
+	// Entering a Final leaf offers Done once to its immediate parent.
+	// Always runs innermost first after pending notifications are consumed.
+	Final          []S
+	Done           []Automatic[S, A]
+	Always         []Automatic[S, A]
 	Properties     []Property
 	StrictCoverage bool
 	Limit          int
@@ -72,7 +77,11 @@ type Layout struct {
 	Initial  string                            `json:"initial"`
 	Nodes    []Node[string, string]            `json:"nodes"`
 	Handlers []Handler[string, string, string] `json:"handlers"`
+	Final    []string                          `json:"final,omitempty"`
+	Done     []Automatic[string, string]       `json:"done,omitempty"`
+	Always   []Automatic[string, string]       `json:"always,omitempty"`
 	Limit    int                               `json:"limit,omitempty"`
+	Ranks    []AutomaticRank                   `json:"-"`
 	Paths    map[string][]string               `json:"-"`
 	Defaults map[string]string                 `json:"-"`
 	Slots    map[string]int                    `json:"-"`
@@ -117,7 +126,8 @@ func (c Chart[S, E, A]) Flatten() (Table[string, E, A], error) {
 }
 
 func (c Chart[S, E, A]) layout() Layout {
-	l := Layout{Initial: string(c.Initial), Nodes: normalizedNodes(c.Nodes), Limit: c.Limit}
+	l := Layout{Initial: string(c.Initial), Nodes: normalizedNodes(c.Nodes), Limit: c.Limit,
+		Final: names(c.Final), Done: normalizedAutomatic(c.Done), Always: normalizedAutomatic(c.Always)}
 	for _, h := range c.Handlers {
 		l.Handlers = append(l.Handlers, Handler[string, string, string]{
 			Source: string(h.Source), Event: string(h.Event), Target: string(h.Target),
@@ -136,6 +146,8 @@ func normalizedNodes[S, A ~string](nodes []Node[S, A]) []Node[string, string] {
 }
 
 type graph struct {
+	final  map[string]bool
+	auto   map[microstate]automaticStep
 	guards map[selection]resolved
 	l      *Layout
 	nodes  map[string]Node[string, string]
@@ -143,7 +155,7 @@ type graph struct {
 }
 
 func (l *Layout) compile(events, actions []string) (graph, error) {
-	g := graph{nil, l, make(map[string]Node[string, string]), make(map[key[string, string]]Handler[string, string, string])}
+	g := graph{l: l, nodes: make(map[string]Node[string, string]), rules: make(map[key[string, string]]Handler[string, string, string])}
 	if l.Limit < 0 {
 		return g, fmt.Errorf("negative configuration limit")
 	}
@@ -175,6 +187,11 @@ func (l *Layout) compile(events, actions []string) (graph, error) {
 	}
 	if err := g.handlers(events, known); err != nil {
 		return g, err
+	}
+	if l.HasCompletion() {
+		if err := g.compileAutomatic(known); err != nil {
+			return g, err
+		}
 	}
 	return g, nil
 }
