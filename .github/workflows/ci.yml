@@ -197,6 +197,8 @@ jobs:
       - run: lake build
       - name: Compare business outcomes with the compiled table and check upgrades
         run: bash tests/outcomes/verify.sh
+      - name: Verify delivery lease extraction and ownership proofs
+        run: bash executorsql/verify.sh
       - name: Check typed dispatch, SQL retries and interrupted delivery
         run: bash tests/postgres/with-cluster.sh bash tests/executor/verify.sh
       - name: Deliver saved named fields after the upload advances

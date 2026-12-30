@@ -84,6 +84,9 @@ func (s *Store) Ack(ctx context.Context, key Key) error {
 	if _, _, err = lock(ctx, tx, key.Workflow); err != nil {
 		return headError(err)
 	}
+	if err := directAllowed(ctx, tx, key.Workflow); err != nil {
+		return err
+	}
 	p, err := head(ctx, tx, key.Workflow)
 	if err != nil {
 		return headError(err)
@@ -121,6 +124,9 @@ func (s *Store) DeliverNext(ctx context.Context, workflow string, send func(Pend
 	}
 	p, err := s.Head(ctx, workflow)
 	if err != nil {
+		return err
+	}
+	if err := directAllowed(ctx, s.db, workflow); err != nil {
 		return err
 	}
 	key := p.Key()

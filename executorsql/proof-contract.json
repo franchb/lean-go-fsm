@@ -1,0 +1,12 @@
+{
+  "schema": "lean-go-proof-contract/v1",
+  "source_dir": "source",
+  "proof_dir": "proof",
+  "module": "ExecutorDelivery",
+  "roots": ["ExecutorDelivery.available", "ExecutorDelivery.current"],
+  "claims": [
+    {"theorem": "DeliveryProofs.exclusive", "expected": "DeliveryContract.ownership"},
+    {"theorem": "DeliveryProofs.fence", "expected": "DeliveryContract.transfer"},
+    {"theorem": "DeliveryProofs.exactAck", "expected": "DeliveryContract.advancement"}
+  ]
+}

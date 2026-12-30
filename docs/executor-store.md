@@ -107,6 +107,42 @@ at the recipient. Use one active delivery worker per workflow when provider
 attempts themselves must be serialized. Completed records stay available
 for replay. Retention and compaction remain the application's responsibility.
 
+## Coordinate delivery workers
+
+Use `ClaimNext` instead of racing direct workers for the same workflow.
+Drain all old direct workers before switching. The first successful claim
+opts that workflow into claimed delivery permanently. Direct `Ack` and
+`DeliverNext` subsequently return `ErrLeaseRequired` for pending work.
+`Head` remains available for inspection.
+
+```go
+claim, err := store.ClaimNext(ctx, workflow, 30*time.Second)
+if err != nil { return err }
+_, err = machine.EffectPlan(claim.Plan).DeliverNext(ctx, bindProvider)
+if err != nil { return err } // leave the occurrence pending
+return store.AckClaim(ctx, claim)
+```
+
+Keep the claim intact. The claim generation changes on takeover. The
+provider key from `claim.Key()` stays the same. A second claimant gets
+`ErrLeased` before expiry. At expiry the old claim loses authority and
+the head becomes eligible again. An expired or superseded acknowledgment
+returns `ErrStaleClaim`. On an uncertain write inspect the current head and
+wait for any live lease. The lease cannot withdraw an in-flight request.
+Recipients still need to deduplicate by occurrence key.
+
+Use a common nondecreasing clock across clients, including on restart.
+`Open` uses wall time. `OpenWithClock` accepts a shared clock function
+sampled under the workflow lock. Timestamps are signed, nonnegative Unix
+nanoseconds. A clock that goes backwards violates the expiry assumption.
+Reserve enough lease time for the external call and acknowledgment.
+
+The [delivery contract](../executorsql/proof/DeliveryContract.lean) checks
+exclusivity, takeover with a stable head, and removal of exactly one call
+on valid acknowledgment. The Go worker uses the extracted availability
+and claim checks. The [race test](../tests/executor/sql_lease_test.go)
+holds an old claim while a second worker takes over on both databases.
+
 ## Check the behavior
 
 The executor proof contract checks that the acknowledged prefix followed

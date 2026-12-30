@@ -1,6 +1,6 @@
 name = "lean-go-fsm"
 version = "0.1.0"
-defaultTargets = ["LeanGoFsm", "OrderProofs", "CheckoutProofs", "ChildWorkProofs", "OneShotProofs", "RecurringProofs", "ApprovalProofs", "ConnectionProofs", "UploadProofs", "RolloutProofs", "DeviceProofs", "ReleaseProofs", "DeployProofs", "DeployGateProofs", "ApprovalHoldProofs", "TransferProofs", "JobProofs", "ProtocolProofs", "CheckpointProofs", "uploadOracle"]
+defaultTargets = ["LeanGoFsm", "OrderProofs", "CheckoutProofs", "ChildWorkProofs", "OneShotProofs", "RecurringProofs", "ApprovalProofs", "ConnectionProofs", "UploadProofs", "RolloutProofs", "DeviceProofs", "ReleaseProofs", "DeployProofs", "DeployGateProofs", "ApprovalHoldProofs", "TransferProofs", "JobProofs", "ProtocolProofs", "CheckpointProofs", "DeliveryProofs", "uploadOracle"]
 
 [[lean_lib]]
 name = "LeanGoFsm"
@@ -182,3 +182,12 @@ srcDir = "checkpoint/source"
 name = "CheckpointProofs"
 srcDir = "checkpoint/proof"
 roots = ["CheckpointModel", "CheckpointContract", "CheckpointProofs"]
+
+[[lean_lib]]
+name = "ExecutorDelivery"
+srcDir = "executorsql/source"
+
+[[lean_lib]]
+name = "DeliveryProofs"
+srcDir = "executorsql/proof"
+roots = ["DeliveryModel", "DeliveryContract", "DeliveryProofs"]
