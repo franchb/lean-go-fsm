@@ -32,6 +32,14 @@
       "axioms": [
         "propext"
       ],
+      "expected": "CheckpointContract.refusalBoundary",
+      "name": "CheckpointProofs.disabled_rejection",
+      "statement": "And (∀ (q : CheckpointModel.Request) (s : CheckpointModel.MachineImage) (reason : String), Eq CheckpointModel.CommandUpdate (CheckpointModel.submitTerminal (Option.none (CheckpointModel.FinalRejection → Bool)) (Option.none CheckpointModel.Terminal) (CheckpointModel.CommandAttempt.mk q s (CheckpointModel.Evaluation.disabled reason) Bool.true)) (CheckpointModel.CommandUpdate.mk (Option.none CheckpointModel.Terminal) (Option.none CheckpointModel.Terminal) s (List.nil String) (List.nil String))) (∀ (policy : CheckpointModel.FinalPolicy) (q : CheckpointModel.Request) (s : CheckpointModel.MachineImage) (reason : String) (written : Bool), let r : CheckpointModel.FinalRejection := CheckpointModel.FinalRejection.mk q s reason; let stored : Option CheckpointModel.Terminal := ite (Option CheckpointModel.Terminal) (And (Eq Bool written Bool.true) (Eq Bool (CheckpointModel.authorized policy r) Bool.true)) (instDecidableAnd (Eq Bool written Bool.true) (Eq Bool (CheckpointModel.authorized policy r) Bool.true) (instDecidableEqBool written Bool.true) (instDecidableEqBool (CheckpointModel.authorized policy r) Bool.true)) (Option.some CheckpointModel.Terminal (CheckpointModel.Terminal.rejected r)) (Option.none CheckpointModel.Terminal); Eq CheckpointModel.CommandUpdate (CheckpointModel.submitTerminal policy (Option.none CheckpointModel.Terminal) (CheckpointModel.CommandAttempt.mk q s (CheckpointModel.Evaluation.disabled reason) written)) (CheckpointModel.CommandUpdate.mk stored stored s (List.nil String) (List.nil String)))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
       "expected": "CheckpointContract.failedSave",
       "name": "CheckpointProofs.failed_save",
       "statement": "∀ (s : CheckpointModel.State) (whole : Bool), Eq CheckpointModel.State (CheckpointModel.step s (CheckpointModel.Event.save whole CheckpointModel.Save.failed)) s"
@@ -45,6 +53,12 @@
       "expected": "CheckpointContract.uniqueTickets",
       "name": "CheckpointProofs.fresh_attempt",
       "statement": "∀ (s : CheckpointModel.CursorRow) (a : CheckpointModel.CursorRow) (b : CheckpointModel.CursorRow) (xs : List CheckpointModel.Statement), let first : CheckpointModel.CursorRow := CheckpointModel.writeRow s (CheckpointModel.Statement.update a CheckpointModel.CursorChange.reserve); let later : CheckpointModel.CursorRow := List.foldl CheckpointModel.CursorRow CheckpointModel.Statement CheckpointModel.writeRow first xs; let second : CheckpointModel.CursorRow := CheckpointModel.writeRow later (CheckpointModel.Statement.update b CheckpointModel.CursorChange.reserve); Ne CheckpointModel.CursorRow first s → Ne CheckpointModel.CursorRow second later → LT.lt Nat instLTNat (CheckpointModel.CursorRow.issued first) (CheckpointModel.CursorRow.issued second)"
+    },
+    {
+      "axioms": [],
+      "expected": "CheckpointContract.handledBoundary",
+      "name": "CheckpointProofs.handled_decision",
+      "statement": "∀ (policy : CheckpointModel.FinalPolicy) (q : CheckpointModel.Request) (s : CheckpointModel.MachineImage) (target : String) (reply : List UInt8) (actions : List String) (plan : List String), let next : CheckpointModel.MachineImage := CheckpointModel.MachineImage.mk target (HAdd.hAdd Nat Nat Nat (instHAdd Nat instAddNat) (CheckpointModel.MachineImage.revision s) (OfNat.ofNat Nat 1 (instOfNatNat 1))); let t : CheckpointModel.Terminal := CheckpointModel.Terminal.committed (CheckpointModel.Decision.mk q reply plan) next; Eq CheckpointModel.CommandUpdate (CheckpointModel.submitTerminal policy (Option.none CheckpointModel.Terminal) (CheckpointModel.CommandAttempt.mk q s (CheckpointModel.Evaluation.handled target reply actions plan) Bool.true)) (CheckpointModel.CommandUpdate.mk (Option.some CheckpointModel.Terminal t) (Option.some CheckpointModel.Terminal t) next actions plan)"
     },
     {
       "axioms": [
@@ -102,6 +116,14 @@
     },
     {
       "axioms": [
+        "propext"
+      ],
+      "expected": "CheckpointContract.terminalReplay",
+      "name": "CheckpointProofs.replay_terminal",
+      "statement": "∀ (policy : CheckpointModel.FinalPolicy) (t : CheckpointModel.Terminal) (retries : List CheckpointModel.CommandAttempt) (a : CheckpointModel.CommandAttempt), let later : Option CheckpointModel.Terminal := List.foldl (Option CheckpointModel.Terminal) CheckpointModel.CommandAttempt (fun (slot : Option CheckpointModel.Terminal) => fun (x : CheckpointModel.CommandAttempt) => CheckpointModel.CommandUpdate.slot (CheckpointModel.submitTerminal policy slot x)) (Option.some CheckpointModel.Terminal t) retries; And (Eq (Option CheckpointModel.Terminal) later (Option.some CheckpointModel.Terminal t)) (And (Eq CheckpointModel.CommandUpdate (CheckpointModel.submitTerminal policy later a) (CheckpointModel.CommandUpdate.mk (Option.some CheckpointModel.Terminal t) (ite (Option CheckpointModel.Terminal) (Eq CheckpointModel.Request (CheckpointModel.CommandAttempt.request a) (CheckpointModel.Terminal.request t)) (CheckpointModel.instDecidableEqRequest (CheckpointModel.CommandAttempt.request a) (CheckpointModel.Terminal.request t)) (Option.some CheckpointModel.Terminal t) (Option.none CheckpointModel.Terminal)) (CheckpointModel.CommandAttempt.observed a) (List.nil String) (List.nil String))) (∀ (d : CheckpointModel.Decision) (s : CheckpointModel.MachineImage) (r : CheckpointModel.FinalRejection), Eq (Option CheckpointModel.Terminal) later (Option.some CheckpointModel.Terminal (CheckpointModel.Terminal.committed d s)) → Ne (Option CheckpointModel.Terminal) later (Option.some CheckpointModel.Terminal (CheckpointModel.Terminal.rejected r))))"
+    },
+    {
+      "axioms": [
         "Quot.sound",
         "propext"
       ],
@@ -144,6 +166,16 @@
         "Quot.sound",
         "propext"
       ],
+      "expected": "CheckpointContract.terminalPrefix",
+      "name": "CheckpointProofs.saved_terminals",
+      "statement": "∀ (policy : CheckpointModel.FinalPolicy) (ledger : CheckpointModel.Ledger) (stream : String) (expected : CheckpointModel.Occurrence → CheckpointModel.Request) (g : UInt64) (start : UInt64) (history : List (Prod CheckpointModel.Event CheckpointModel.Lookup)) (e : CheckpointModel.Event), let log : List (Prod CheckpointModel.Event (Option CheckpointModel.Record)) := List.map (Prod CheckpointModel.Event CheckpointModel.Lookup) (Prod CheckpointModel.Event (Option CheckpointModel.Record)) (CheckpointModel.projectLookup policy ledger) history; let events : List CheckpointModel.Event := List.map (Prod CheckpointModel.Event (Option CheckpointModel.Record)) CheckpointModel.Event (CheckpointModel.reconcile stream expected) log; let s : CheckpointModel.State := CheckpointModel.run (CheckpointModel.initial g start) events; let p : UInt64 := CheckpointModel.State.saved (CheckpointModel.step s e); Ne UInt64 (CheckpointModel.State.saved s) p → Exists (List CheckpointModel.Event) (fun (before : List CheckpointModel.Event) => Exists (List CheckpointModel.Slot) (fun (pre : List CheckpointModel.Slot) => Exists CheckpointModel.Slot (fun (last : CheckpointModel.Slot) => Exists (List CheckpointModel.Slot) (fun (rest : List CheckpointModel.Slot) => And (List.IsPrefix CheckpointModel.Event before events) (And (Eq (List CheckpointModel.Slot) (CheckpointModel.batch (CheckpointModel.run (CheckpointModel.initial g start) before)) (HAppend.hAppend (List CheckpointModel.Slot) (List CheckpointModel.Slot) (List CheckpointModel.Slot) (instHAppendOfAppend (List CheckpointModel.Slot) (List.instAppend CheckpointModel.Slot)) (HAppend.hAppend (List CheckpointModel.Slot) (List CheckpointModel.Slot) (List CheckpointModel.Slot) (instHAppendOfAppend (List CheckpointModel.Slot) (List.instAppend CheckpointModel.Slot)) pre (List.cons CheckpointModel.Slot last (List.nil CheckpointModel.Slot))) rest)) (And (Eq UInt64 p (CheckpointModel.Occurrence.position (CheckpointModel.Slot.occ last))) (∀ (x : CheckpointModel.Slot), Membership.mem CheckpointModel.Slot (List CheckpointModel.Slot) (List.instMembership CheckpointModel.Slot) (HAppend.hAppend (List CheckpointModel.Slot) (List CheckpointModel.Slot) (List CheckpointModel.Slot) (instHAppendOfAppend (List CheckpointModel.Slot) (List.instAppend CheckpointModel.Slot)) pre (List.cons CheckpointModel.Slot last (List.nil CheckpointModel.Slot))) x → let key : CheckpointModel.Operation := Prod.mk String (Prod UInt64 CheckpointModel.Occurrence) stream (Prod.mk UInt64 CheckpointModel.Occurrence g (CheckpointModel.Slot.occ x)); And (Membership.mem (Prod CheckpointModel.Event CheckpointModel.Lookup) (List (Prod CheckpointModel.Event CheckpointModel.Lookup)) (List.instMembership (Prod CheckpointModel.Event CheckpointModel.Lookup)) history (Prod.mk CheckpointModel.Event CheckpointModel.Lookup (CheckpointModel.Event.receipt (CheckpointModel.Token.mk g (CheckpointModel.Slot.occ x) (CheckpointModel.Slot.attempt x)) CheckpointModel.Receipt.confirmed) (CheckpointModel.Lookup.verified key))) (Or (Exists CheckpointModel.Decision (fun (d : CheckpointModel.Decision) => Exists CheckpointModel.MachineImage (fun (after : CheckpointModel.MachineImage) => And (Eq (Option CheckpointModel.Terminal) (ledger key) (Option.some CheckpointModel.Terminal (CheckpointModel.Terminal.committed d after))) (Eq CheckpointModel.Request (CheckpointModel.Decision.request d) (expected (CheckpointModel.Slot.occ x)))))) (Exists CheckpointModel.FinalRejection (fun (r : CheckpointModel.FinalRejection) => And (Eq (Option CheckpointModel.Terminal) (ledger key) (Option.some CheckpointModel.Terminal (CheckpointModel.Terminal.rejected r))) (And (Eq CheckpointModel.Request (CheckpointModel.FinalRejection.request r) (expected (CheckpointModel.Slot.occ x))) (Eq Bool (CheckpointModel.authorized policy r) Bool.true))))))))))))"
+    },
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
       "expected": "CheckpointContract.splitRetry",
       "name": "CheckpointProofs.split_retry",
       "statement": "∀ (s : CheckpointModel.State) (pre : List CheckpointModel.Slot) (last : CheckpointModel.Slot) (tail : List CheckpointModel.Slot), let part : List CheckpointModel.Slot := HAppend.hAppend (List CheckpointModel.Slot) (List CheckpointModel.Slot) (List CheckpointModel.Slot) (instHAppendOfAppend (List CheckpointModel.Slot) (List.instAppend CheckpointModel.Slot)) pre (List.cons CheckpointModel.Slot last (List.nil CheckpointModel.Slot)); Eq (List CheckpointModel.Slot) (CheckpointModel.State.slots s) (HAppend.hAppend (List CheckpointModel.Slot) (List CheckpointModel.Slot) (List CheckpointModel.Slot) (instHAppendOfAppend (List CheckpointModel.Slot) (List.instAppend CheckpointModel.Slot)) part tail) → Eq (Option UInt64) (CheckpointModel.State.unknown s) (Option.none UInt64) → Eq Bool (CheckpointModel.ordered (CheckpointModel.State.saved s) (List.map CheckpointModel.Slot CheckpointModel.Occurrence CheckpointModel.Slot.occ part)) Bool.true → Eq Bool (List.all CheckpointModel.Slot part CheckpointModel.ready) Bool.true → let retry : CheckpointModel.State := CheckpointModel.step s (CheckpointModel.Event.batch (List.map CheckpointModel.Slot CheckpointModel.Occurrence CheckpointModel.Slot.occ part)); And (Eq (List CheckpointModel.Slot) (CheckpointModel.State.slots retry) (CheckpointModel.State.slots s)) (And (Eq (List CheckpointModel.Slot) (CheckpointModel.batch retry) part) (let saved : CheckpointModel.State := CheckpointModel.step retry (CheckpointModel.Event.save Bool.true CheckpointModel.Save.saved); And (Eq UInt64 (CheckpointModel.State.saved saved) (CheckpointModel.Occurrence.position (CheckpointModel.Slot.occ last))) (Eq (List CheckpointModel.Slot) (CheckpointModel.State.slots saved) tail)))"
@@ -174,18 +206,26 @@
       "expected": "CheckpointContract.uncertain",
       "name": "CheckpointProofs.uncertain_save",
       "statement": "∀ (s : CheckpointModel.State) (whole : Bool), let p : UInt64 := CheckpointModel.propose s whole; LT.lt UInt64 instLTUInt64 (CheckpointModel.State.saved s) p → let u : CheckpointModel.State := CheckpointModel.step s (CheckpointModel.Event.save whole CheckpointModel.Save.unknown); And (Eq UInt64 (CheckpointModel.State.saved u) (CheckpointModel.State.saved s)) (And (Eq (Option UInt64) (CheckpointModel.State.unknown u) (Option.some UInt64 p)) (∀ (e : CheckpointModel.Event), Ne CheckpointModel.State (CheckpointModel.step u e) u → Exists UInt64 (fun (pos : UInt64) => And (Or (Eq UInt64 pos (CheckpointModel.State.saved s)) (Eq UInt64 pos p)) (Or (Eq CheckpointModel.Event e (CheckpointModel.Event.readback pos)) (Eq CheckpointModel.Event e (CheckpointModel.Event.restart pos))))))"
+    },
+    {
+      "axioms": [
+        "propext"
+      ],
+      "expected": "CheckpointContract.withheldEvidence",
+      "name": "CheckpointProofs.withhold_evidence",
+      "statement": "And (∀ (policy : CheckpointModel.FinalPolicy) (q : CheckpointModel.Request) (s : CheckpointModel.MachineImage) (result : CheckpointModel.Evaluation), Eq CheckpointModel.CommandUpdate (CheckpointModel.submitTerminal policy (Option.none CheckpointModel.Terminal) (CheckpointModel.CommandAttempt.mk q s result Bool.false)) (CheckpointModel.CommandUpdate.mk (Option.none CheckpointModel.Terminal) (Option.none CheckpointModel.Terminal) s (List.nil String) (List.nil String))) (And (∀ (policy : CheckpointModel.FinalPolicy) (q : CheckpointModel.Request) (s : CheckpointModel.MachineImage) (written : Bool), Eq CheckpointModel.CommandUpdate (CheckpointModel.submitTerminal policy (Option.none CheckpointModel.Terminal) (CheckpointModel.CommandAttempt.mk q s CheckpointModel.Evaluation.unresolved written)) (CheckpointModel.CommandUpdate.mk (Option.none CheckpointModel.Terminal) (Option.none CheckpointModel.Terminal) s (List.nil String) (List.nil String))) (∀ (policy : CheckpointModel.FinalPolicy) (ledger : CheckpointModel.Ledger) (stream : String) (expected : CheckpointModel.Occurrence → CheckpointModel.Request) (t : CheckpointModel.Token), And (∀ (read : CheckpointModel.Lookup), Or (Eq CheckpointModel.Lookup read CheckpointModel.Lookup.missing) (Or (Eq CheckpointModel.Lookup read CheckpointModel.Lookup.uncertain) (Eq CheckpointModel.Lookup read CheckpointModel.Lookup.failed)) → Eq CheckpointModel.Event (CheckpointModel.reconcile stream expected (CheckpointModel.projectLookup policy ledger (Prod.mk CheckpointModel.Event CheckpointModel.Lookup (CheckpointModel.Event.receipt t CheckpointModel.Receipt.confirmed) read))) (CheckpointModel.Event.receipt t CheckpointModel.Receipt.timeout)) (∀ (read : CheckpointModel.Lookup), Eq CheckpointModel.Event (CheckpointModel.reconcile stream expected (CheckpointModel.projectLookup policy ledger (Prod.mk CheckpointModel.Event CheckpointModel.Lookup (CheckpointModel.Event.receipt t CheckpointModel.Receipt.timeout) read))) (CheckpointModel.Event.receipt t CheckpointModel.Receipt.timeout))))"
     }
   ],
-  "contract_sha256": "9065624a4e95b0ebac161baee2e4026557575a9c1ba325a70fe2dd040bc8320f",
+  "contract_sha256": "5a185a78e441979f21a9c5a832ef439964a4de727dd9b8510e6a924032984346",
   "generated_manifest_sha256": "63beae3a491bb5dd31143c95a7503dcd1ee8eb4821fcf181c391a7b2c6a5d95e",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
   "lean_version": "4.36.0",
   "module": "SourceCheckpoint",
   "project_inputs": {
-    "proof/CheckpointContract.lean": "a11ddc9d9695133b47d9b6f701d6e82a5d6036fbe2f7ae7ecbb8afae1ea8eeb4",
-    "proof/CheckpointModel.lean": "7b516b356df8cd517d46120bd636c0d060c106ba339f95d28c6f8382307c3928",
-    "proof/CheckpointProofs.lean": "7ed930faba4df45c842a76926d89513d19918504f68c512c48e56edefeb3e432",
+    "proof/CheckpointContract.lean": "757b6743758f490cd10e1d514002790632daaca62fd93457059ab3ce2f79833c",
+    "proof/CheckpointModel.lean": "ae84c91c83c35f1f59520a0e8c9c9d63a948822f5eed7b8cea4bb569d215dd44",
+    "proof/CheckpointProofs.lean": "4c51191a502a751abf8471e5d1fcdc81100cab7f50370b6712cf783ba9fe32e4",
     "source/SourceCheckpoint.lean": "3e2c8074cf6831774ea11bd1a894ff58648ecdaf935f0a3b803db05e5e4897b5"
   },
   "roots": [

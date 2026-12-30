@@ -40,6 +40,10 @@ func Open(ctx context.Context, db *sql.DB) (*Store, error) {
             done BIGINT NOT NULL DEFAULT 0, total BIGINT NOT NULL,
             PRIMARY KEY(workflow, operation), UNIQUE(workflow, revision),
             CHECK(done>=0 AND done<=total))`,
+		`CREATE TABLE IF NOT EXISTS fsm_executor_rejections (
+            workflow TEXT NOT NULL REFERENCES fsm_executor_runs(workflow), operation TEXT NOT NULL,
+            event TEXT NOT NULL, input BYTEA, state TEXT NOT NULL, revision BIGINT NOT NULL CHECK(revision>=0),
+            reason TEXT NOT NULL, PRIMARY KEY(workflow,operation))`,
 		`CREATE INDEX IF NOT EXISTS fsm_executor_pending ON fsm_executor_log(workflow,revision) WHERE done<total`,
 	} {
 		if _, err := db.ExecContext(ctx, ddl); err != nil {
@@ -89,10 +93,12 @@ type Proposal struct {
 // every local effect. Do not commit, roll back, or invoke providers here.
 type Stage func(tx *sql.Tx, state string, next uint64) (Proposal, error)
 
-// Result returns the original receipt on replay. A disabled command has no receipt.
+// Result returns an original decision or final rejection on replay. A
+// disabled command left open for retry has neither.
 type Result struct {
-	Receipt *Receipt
-	Replay  bool
+	Rejection *Rejection
+	Receipt   *Receipt
+	Replay    bool
 }
 
 func (r Receipt) matches(q Request) bool {
@@ -156,6 +162,12 @@ func lock(ctx context.Context, tx *sql.Tx, w string) (string, uint64, error) {
 // Execute runs stage only for a fresh operation. On an uncertain commit,
 // repeat the same request. The next locked read resolves whether it committed.
 func (s *Store) Execute(ctx context.Context, q Request, stage Stage) (Result, error) {
+	return s.ExecuteWithPolicy(ctx, q, stage, nil)
+}
+
+// ExecuteWithPolicy evaluates policy only for a fresh, disabled command.
+// A final rejection occupies the same logical operation slot as a decision.
+func (s *Store) ExecuteWithPolicy(ctx context.Context, q Request, stage Stage, policy RejectionPolicy) (Result, error) {
 	if !valid(q.Workflow) || !valid(q.Operation) || !valid(q.Event) || stage == nil {
 		return Result{}, errors.New("executorsql: invalid command")
 	}
@@ -169,22 +181,23 @@ func (s *Store) Execute(ctx context.Context, q Request, stage Stage) (Result, er
 	if err != nil {
 		return Result{}, err
 	}
-	r, err := lookup(ctx, tx, q.Workflow, q.Operation)
-	if err == nil {
-		if !r.matches(q) {
-			return Result{}, ErrConflict
-		}
-		return Result{Receipt: &r, Replay: true}, nil
-	}
-	if !errors.Is(err, sql.ErrNoRows) {
-		return Result{}, err
+	if out, err := replay(ctx, tx, q); err != nil || out.Replay {
+		return out, err
 	}
 	if rev == math.MaxInt64 {
 		return Result{}, errors.New("executorsql: revision exhausted")
 	}
+	if policy != nil {
+		if _, err = tx.ExecContext(ctx, "SAVEPOINT executor_stage"); err != nil {
+			return Result{}, err
+		}
+	}
 	p, err := stage(tx, state, rev+1)
-	if err != nil || p.Receipt == nil {
+	if err != nil {
 		return Result{}, err
+	}
+	if p.Receipt == nil {
+		return finalize(ctx, tx, q, state, rev, policy)
 	}
 	if err := persist(ctx, tx, q, p, state, rev+1); err != nil {
 		return Result{}, err

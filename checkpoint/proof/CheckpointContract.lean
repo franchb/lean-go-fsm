@@ -148,4 +148,68 @@ def takeoverRead : Prop := ∀ (s : CursorRow) c, s.epoch < 2^63-1 →
   fresh.cursor = s.cursor ∧ fresh.issued = s.issued ∧
   writeRow fresh (.update s c) = fresh
 
+/-- Default to retry. Only a successful write authorized for this exact
+disabled request, observed state, revision and reason can record a refusal.
+No decision revision, local action or external plan accompanies it. -/
+def refusalBoundary : Prop :=
+  (∀ q s reason, submitTerminal none none ⟨q, s, .disabled reason, true⟩ =
+    ⟨none, none, s, [], []⟩) ∧
+  ∀ policy q s reason written,
+    let r : FinalRejection := ⟨q, s, reason⟩
+    let stored := if written = true ∧ authorized policy r = true then
+      some (Terminal.rejected r) else none
+    submitTerminal policy none ⟨q, s, .disabled reason, written⟩ =
+      ⟨stored, stored, s, [], []⟩
+
+/-- A handled business reply remains a decision under every refusal policy. -/
+def handledBoundary : Prop := ∀ policy q (s : MachineImage) target reply actions plan,
+  let next : MachineImage := ⟨target, s.revision + 1⟩
+  let t := Terminal.committed ⟨q, reply, plan⟩ next
+  submitTerminal policy none ⟨q, s, .handled target reply actions plan, true⟩ =
+    ⟨some t, some t, next, actions, plan⟩
+
+/-- A later evaluation, including one that now handles the command,
+cannot replace a prior outcome. Exact replays recover the original result
+and changed requests get no result. The two slot kinds are exclusive. -/
+def terminalReplay : Prop := ∀ policy (t : Terminal) (retries : List CommandAttempt) (a : CommandAttempt),
+  let later := retries.foldl (fun slot x => (submitTerminal policy slot x).slot) (some t)
+  later = some t ∧
+  submitTerminal policy later a =
+    ⟨some t, if a.request = t.request then some t else none, a.observed, [], []⟩ ∧
+  ∀ d s r, later = some (.committed d s) → later ≠ some (.rejected r)
+
+/-- Neither failed persistence nor an unresolved evaluation creates evidence.
+An uncertain or missing read cannot justify a confirmation. A timeout remains
+a timeout even when another read would reveal a durable result. -/
+def withheldEvidence : Prop :=
+  (∀ policy q s result, submitTerminal policy none ⟨q, s, result, false⟩ =
+    ⟨none, none, s, [], []⟩) ∧
+  (∀ policy q s written, submitTerminal policy none ⟨q, s, .unresolved, written⟩ =
+    ⟨none, none, s, [], []⟩) ∧
+  ∀ policy ledger stream expected t,
+    (∀ read : Lookup, (read = .missing ∨ read = .uncertain ∨ read = .failed) →
+      reconcile stream expected (projectLookup policy ledger (.receipt t .confirmed, read)) =
+        .receipt t .timeout) ∧
+    ∀ read, reconcile stream expected (projectLookup policy ledger (.receipt t .timeout, read)) =
+      .receipt t .timeout
+
+/-- Every saved prefix, including readback of an uncertain cursor write,
+has an authoritative lookup for the exact ticket and request. The operation
+slot contains a committed decision or an authorized final rejection. -/
+def terminalPrefix : Prop := ∀ policy (ledger : Ledger) stream (expected : Occurrence → Request)
+    g start (history : List (Event × Lookup)) e,
+  let log := history.map (projectLookup policy ledger)
+  let events := log.map (reconcile stream expected)
+  let s := run (initial g start) events
+  let p := (step s e).saved
+  s.saved ≠ p →
+    ∃ before pre last rest, List.IsPrefix before events ∧
+      batch (run (initial g start) before) = pre ++ [last] ++ rest ∧ p = last.occ.position ∧
+      ∀ x ∈ pre ++ [last],
+        let key : Operation := (stream, g, x.occ)
+        (.receipt ⟨g, x.occ, x.attempt⟩ .confirmed, .verified key) ∈ history ∧
+        ((∃ d after, ledger key = some (.committed d after) ∧ d.request = expected x.occ) ∨
+         (∃ r, ledger key = some (.rejected r) ∧ r.request = expected x.occ ∧
+           authorized policy r = true))
+
 end CheckpointContract
