@@ -49,11 +49,11 @@ def journalIsolation : Prop := ∀ w j,
 
 {{end}}
 {{define "ledger-proofs"}}
-private theorem journalInvariant (w : String) (j : Journal) (e : JournalEvent)
-    (order : j.acknowledged ++ j.pending = j.rows.flatMap (rowCalls w))
+private theorem journalInvariant (w : String) (startupWork : List Occurrence) (j : Journal) (e : JournalEvent)
+    (order : j.acknowledged ++ j.pending = startupWork ++ j.rows.flatMap (rowCalls w))
     (unique : (j.rows.map JournalRow.operation).Nodup) :
     let k := journalStep w j e
-    k.acknowledged ++ k.pending = k.rows.flatMap (rowCalls w) ∧
+    k.acknowledged ++ k.pending = startupWork ++ k.rows.flatMap (rowCalls w) ∧
       (k.rows.map JournalRow.operation).Nodup := by
   cases e with
   | command op q a =>
@@ -96,8 +96,8 @@ theorem journal_in_order : journalOrder := by
   | nil => exact fun _ h u => ⟨h,u⟩
   | cons e rest ih =>
     intro j h u
-    obtain ⟨ord,uniq⟩ := journalInvariant w j e h u
-    exact ih _ ord uniq
+    obtain ⟨ord,uniq⟩ := journalInvariant w [] j e (by simpa using h) u
+    exact ih _ (by simpa using ord) uniq
 
 theorem journal_isolation : journalIsolation := by
   intro w j

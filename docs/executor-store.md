@@ -9,7 +9,8 @@ optional payload and acknowledgment cursor per committed revision.
 
 Use `executorsql.Open(ctx, db)` with a SQLite or PostgreSQL `*sql.DB`.
 Call `store.Create(ctx, workflow, machine.Initial().String())` once for a new,
-already initialized instance. Handle any required startup effects separately.
+already initialized instance. For a chart with entry actions, use
+[atomic creation](#create-or-restore-a-chart) instead.
 For SQLite configure a busy timeout on each connection. The store uses
 `UPDATE ... RETURNING` and requires SQLite 3.35 or newer or PostgreSQL.
 
@@ -48,6 +49,40 @@ command and ID to reconcile. Never infer rollback from a missing response.
 Use `Lookup` by operation and `Revision` by revision for authoritative reads.
 The application owns authorization, stable command identities, complete
 input encoding and record integrity.
+
+## Create or restore a chart
+
+Call `CreateOrRestore` with a stable workflow ID and a transaction-bound
+initializer. On a fresh insert the callback runs exactly once for that
+attempt. A failed callback or transaction rolls back the state, local
+writes and startup plan together. A successful insert reserves revision
+zero for creation. The first ordinary command still has revision 1.
+
+```go
+instance, err := store.CreateOrRestore(ctx, workflow, func(tx *sql.Tx) (executorsql.Startup, error) {
+    d, plan, err := machine.StageStart(ctx, workflow, executorsql.StartupOperation, nil, bindLocal(tx))
+    if err != nil { return executorsql.Startup{}, err }
+    return executorsql.Startup{State: d.State.String(), Plan: executorsql.Plan(plan)}, nil
+})
+```
+
+On an existing instance the callback does not run. The returned state and
+revision describe the current workflow, including any history. Use
+`machine.StateByName(instance.State)` to decode it. Retry an uncertain
+commit with the same workflow ID. If an earlier attempt committed,
+`Created` will be false on the retry. Startup actions cannot be recreated
+from a previously registered state-only instance.
+
+Use `Head`, `Ack` and `DeliverNext` as for ordinary commands. The startup
+plan is delivered first, with `StartupOperation` as its operation ID. This
+ID is reserved even after all startup calls finish. Creation does not add
+a synthetic command receipt to the monitor. Initialize all writers and
+delivery workers with this version before creating new chart instances.
+
+The [transfer test](../tests/chart-executor/startup_sql_test.go) races
+creators and kills processes before commit, after commit and after provider
+success. Lean checks single committed creation, silent restore and ordering
+of startup and later command occurrences in the serialized model.
 
 ## Deliver one occurrence
 

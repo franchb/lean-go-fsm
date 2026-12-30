@@ -67,7 +67,7 @@ func TestChartExecutorContract(t *testing.T) {
 			t.Fatal(name, err)
 		}
 	}
-	for _, name := range []string{"validChart", "chartStart", "chartSteps", "chartRuns", "splitLifecycle", "openChart", "dispatchStartup", "preserveLifecycle"} {
+	for _, name := range []string{"validChart", "chartStart", "chartSteps", "chartRuns", "splitLifecycle", "openChart", "dispatchStartup", "preserveLifecycle", "openOnce", "orderedStartup"} {
 		bad := c
 		bad.Claims = slices.DeleteFunc(slices.Clone(c.Claims), func(p proofClaim) bool { return p.Theorem == "GoSampleProofs."+name })
 		if err := bad.checkExecutor(); err == nil || !strings.Contains(err.Error(), name) {

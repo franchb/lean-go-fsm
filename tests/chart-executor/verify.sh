@@ -6,13 +6,13 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 export GOWORK=off
 (cd "$root" && go build -o "$work/lean-go-fsm" ./cmd/lean-go-fsm)
-cp -R "$here"/{go.mod,*.go,cmd} "$work/"
+cp -R "$here"/{go.mod,go.sum,*.go,cmd} "$work/"
 cd "$work"
 go mod edit -replace "github.com/franchb/lean-go-fsm=$root"
 
 go run ./cmd | ./lean-go-fsm import-go - -o model
 ./lean-go-fsm gen model/source/GoTransfer.lean -o machine
-for claim in chartStart chartSteps chartRuns splitLifecycle openChart dispatchStartup preserveLifecycle discardRolledBack; do
+for claim in chartStart chartSteps chartRuns splitLifecycle openChart dispatchStartup preserveLifecycle openOnce orderedStartup discardRolledBack; do
   grep -F "\"name\": \"GoTransferProofs.$claim\"" machine/proof-evidence.json
 done
 ./lean-go-fsm fixtures --lifecycle model/source/GoTransfer.lean > lifecycle.json
@@ -23,7 +23,7 @@ go test -race -count=1 ./...
 # Even removing all three startup roots and their lifecycle claims leaves a
 # chart. Keep its structural proofs and require the original startup contract.
 jq '.roots |= map(select(test("[.](openResult|transactionalStartup|externalStartup)$") | not)) |
-    .claims |= map(select(.theorem | test("[.](splitLifecycle|openChart|dispatchStartup|preserveLifecycle)$") | not))' \
+    .claims |= map(select(.theorem | test("[.](splitLifecycle|openChart|dispatchStartup|preserveLifecycle|openOnce|orderedStartup)$") | not))' \
     model/proof-contract.json > stripped.json
 cp stripped.json model/proof-contract.json
 if ./lean-go-fsm gen model/source/GoTransfer.lean -o stripped > stripped.log 2>&1; then
