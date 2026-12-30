@@ -59,6 +59,8 @@ var executorClaims = [][2]string{
 	{"strictFreshReplay", "freshReplayAgreement"},
 	{"retainPending", "pendingAgreement"},
 	{"preserveOperations", "uniqueOperations"},
+	{"journal_in_order", "journalOrder"},
+	{"journal_isolation", "journalIsolation"},
 }
 
 var chartClaims = [][2]string{
@@ -160,6 +162,7 @@ type handlerBinding struct {
 type executorAPI struct {
 	Package, Native string
 	Outcomes, Chart bool
+	StateNames      []string
 	Local, External []handlerBinding
 }
 
@@ -209,7 +212,7 @@ func (api executorAPI) Phases() []dispatchPhase {
 	return []dispatchPhase{{"Local", "transactional", api.Local}, {"External", "afterCommit", api.External}}
 }
 
-func writeExecutor(stage, path, module string, mode executorMode, outcomes bool) error {
+func writeExecutor(stage, path, module string, mode executorMode, outcomes bool, states []string) error {
 	var manifest struct {
 		API struct{ Types map[string]nativeSum } `json:"go_api"`
 	}
@@ -220,7 +223,7 @@ func writeExecutor(stage, path, module string, mode executorMode, outcomes bool)
 	if err := json.Unmarshal(data, &manifest); err != nil {
 		return err
 	}
-	api := executorAPI{Package: machinePackage(module), Native: path + "/internal/native", Outcomes: outcomes, Chart: mode == chartExecutor}
+	api := executorAPI{StateNames: states, Package: machinePackage(module), Native: path + "/internal/native", Outcomes: outcomes, Chart: mode == chartExecutor}
 	if err := api.bind(module, manifest.API.Types[module+".Action"], manifest.API.Types[module+".EffectHandler"]); err != nil {
 		return err
 	}

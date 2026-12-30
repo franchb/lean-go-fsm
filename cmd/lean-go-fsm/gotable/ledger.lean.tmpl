@@ -1,0 +1,115 @@
+{{define "ledger-contract"}}
+-- One serialized workflow, with an independent immutable row per revision.
+structure JournalRow where
+  operation : String
+  decision : SavedDecision
+
+structure Journal where
+  rows : List JournalRow
+  acknowledged : List Occurrence
+  pending : List Occurrence
+
+inductive JournalEvent where
+  | command (op : String) (request : CommandInput) (a : Attempt)
+  | ack (key : DeliveryKey)
+
+def rowCalls (w : String) (row : JournalRow) : List Occurrence :=
+  let r := row.decision
+  (r.effects.drop (r.effects.length - r.externalCount)).mapIdx
+    (fun i effect => ⟨⟨w,row.operation,i⟩,effect⟩)
+
+def journalStep (w : String) (j : Journal) : JournalEvent → Journal
+  | .command op q a =>
+    if op ∉ j.rows.map JournalRow.operation ∧ enabled a.state q.command = true ∧
+        (executeAttempt q.command a).1.succeeded = true ∧ a.commit = .confirmed then
+      ⟨j.rows ++ [⟨op, saveDecision q (j.rows.length + 1) a.state⟩],
+        j.acknowledged, j.pending ++ staged w op q.command a⟩
+    else j
+  | .ack key =>
+    match j.pending with
+    | [] => j
+    | head :: _ =>
+      if key = head.key then
+        { j with acknowledged := j.acknowledged ++ [head], pending := acknowledge j.pending key }
+      else j
+
+/-- Across any interleaving of commands and acknowledgments, the acknowledged
+prefix and pending suffix reconstruct all committed calls in revision order. -/
+def journalOrder : Prop := ∀ w (events : List JournalEvent),
+  let j := events.foldl (journalStep w) ⟨[],[],[]⟩
+  j.acknowledged ++ j.pending = j.rows.flatMap (rowCalls w) ∧
+    (j.rows.map JournalRow.operation).Nodup
+
+/-- Neither replays nor conflicts nor aborted attempts can append work.
+Only the exact pending head can be acknowledged. -/
+def journalIsolation : Prop := ∀ w j,
+  (∀ op q a, op ∈ j.rows.map JournalRow.operation ∨ a.commit ≠ .confirmed →
+    journalStep w j (.command op q a) = j) ∧
+  (∀ key, (journalStep w j (.ack key)).pending = acknowledge j.pending key)
+
+{{end}}
+{{define "ledger-proofs"}}
+private theorem journalInvariant (w : String) (j : Journal) (e : JournalEvent)
+    (order : j.acknowledged ++ j.pending = j.rows.flatMap (rowCalls w))
+    (unique : (j.rows.map JournalRow.operation).Nodup) :
+    let k := journalStep w j e
+    k.acknowledged ++ k.pending = k.rows.flatMap (rowCalls w) ∧
+      (k.rows.map JournalRow.operation).Nodup := by
+  cases e with
+  | command op q a =>
+    simp only [journalStep]
+    split
+    · rename_i ok
+      have gate : ∀ b work, releaseActions b work = if b then work else .nil := releaseOnCommit
+      have localOK : (invoke ((transactionalActions a.state q.command).toList.map handlerFor) a.localOK).succeeded = true :=
+        ok.2.2.1
+      have stagedEq : staged w op q.command a =
+          rowCalls w ⟨op,saveDecision q (j.rows.length+1) a.state⟩ := by
+        simp only [rowCalls, (matchReceipt q (j.rows.length+1) a.state).2.2.2.2.1]
+        simp [staged, gate, localOK, ok.2.1, ok.2.2.2]
+      constructor
+      · rw [← List.append_assoc, order, stagedEq, List.flatMap_append]
+        simp
+      · simp [List.nodup_append, unique]
+        exact fun row member same => ok.1 (List.mem_map.mpr ⟨row,member,same⟩)
+    · exact ⟨order,unique⟩
+  | ack key =>
+    simp only [journalStep]
+    split
+    · exact ⟨order,unique⟩
+    · rename_i head rest pending
+      split
+      · rename_i eq
+        refine ⟨?_,unique⟩
+        rw [pending, eq, (acknowledgeHead.2 head rest).1, List.append_assoc]
+        rwa [pending] at order
+      · exact ⟨order,unique⟩
+
+theorem journal_in_order : journalOrder := by
+  intro w events
+  suffices ∀ j : Journal, j.acknowledged ++ j.pending = j.rows.flatMap (rowCalls w) →
+      (j.rows.map JournalRow.operation).Nodup →
+      let k := events.foldl (journalStep w) j
+      k.acknowledged ++ k.pending = k.rows.flatMap (rowCalls w) ∧
+        (k.rows.map JournalRow.operation).Nodup from this ⟨[],[],[]⟩ rfl (by simp)
+  induction events with
+  | nil => exact fun _ h u => ⟨h,u⟩
+  | cons e rest ih =>
+    intro j h u
+    obtain ⟨ord,uniq⟩ := journalInvariant w j e h u
+    exact ih _ ord uniq
+
+theorem journal_isolation : journalIsolation := by
+  intro w j
+  constructor
+  · intro op q a denied
+    rcases denied with used | abort
+    · simp [journalStep, used]
+    · simp [journalStep, abort]
+  · intro key
+    cases pending : j.pending with
+    | nil => simp [journalStep, pending, acknowledge]
+    | cons head rest =>
+      by_cases h : key = head.key <;> simp [journalStep, pending, h, acknowledge]
+
+{{end}}

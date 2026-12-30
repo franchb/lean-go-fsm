@@ -27,7 +27,7 @@ func TestExtendExecutorContract(t *testing.T) {
 			t.Fatal(err)
 		}
 		if got.Module != "Access" || got.Source != "src" || got.Proof != "requirements" ||
-			len(got.Claims) != 18 || got.Claims[0] != (proofClaim{"Domain.unique", "Rules.unique"}) {
+			len(got.Claims) != 20 || got.Claims[0] != (proofClaim{"Domain.unique", "Rules.unique"}) {
 			t.Fatalf("lost original contract: %s", data)
 		}
 		if !slices.Equal(got.Roots, []string{"Access.stepResult", "Access.inState", "Access.enabled",

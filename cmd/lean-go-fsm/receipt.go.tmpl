@@ -1,4 +1,12 @@
 
+// StateByName restores a qualified state ID, including with --snapshot=none.
+func StateByName(name string) (State,error) {
+    switch name {
+    {{range .StateNames}}case {{.}}().String():return {{.}}(),nil
+    {{end}}}
+    return State{},fmt.Errorf("unknown executor state %q",name)
+}
+
 // CommandRequest identifies one command. Input must encode all application
 // arguments affecting the decision or handlers in a stable byte sequence.
 type CommandRequest struct {
