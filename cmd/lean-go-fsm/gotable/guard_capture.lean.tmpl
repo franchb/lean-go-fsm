@@ -1,0 +1,51 @@
+{{define "guard-capture-contract"}}{{with .Hierarchy.Guards}}
+inductive GuardSource where
+  | input | before | after
+
+abbrev Payload := List (String × Nat)
+
+/-- Lookup uses the original argument and source field names. The
+successor is computed by the independent leaf-first interpreter. -/
+def projections : List (String × List (String × GuardSource × String)) := [{{range $i,$b := .Bindings}}{{if $i}},{{end}}
+  ({{quote .Action}}, [{{range $j,$a := .Arguments}}{{if $j}}, {{end}}({{quote .Name}}, .{{.Source}}, {{quote .Field}}){{end}}]){{end}}]
+
+def expectedPayload (s : State) (e : Event) (a : Action) : Payload :=
+  let names := {{template "field-list" .Fields}}
+  ((projections.lookup (action a)).getD []).filterMap fun (name, source, field) =>
+    let values := match source with
+      | .input => (payload e).2
+      | .before => saved s
+      | .after => (guarded (full s) e).1.2
+    ((names.zip values).lookup field).map fun value => (name, value)
+
+/-- The compiled plan reads fixed positions from the input, saved state
+or flattened successor at dispatch. -/
+def captureFields (s : State) (e : Event) : Action → Payload
+{{- range .Bindings}}
+  | .{{ctor .Action}} => [{{range $j,$a := .Arguments}}{{if $j}}, {{end}}({{quote .Name}},
+      ({{if eq .Source "input"}}(payload e).2{{else if eq .Source "before"}}(saved s){{else}}(saved (stepResult s e).state){{end}}[{{range $k,$name := $.Hierarchy.Guards.Fields}}{{if eq $name $a.Field}}{{$k}}{{end}}{{end}}]?).getD 0){{end}}]{{end}}
+
+def guardProjectionAgreement : Prop := ∀ s e a,
+  captureFields s e a = expectedPayload s e a ∧ captureFields s e a ≠ []
+
+/-- The entire lifecycle determines the payload sequence, including repeated
+actions. An explicit refusal or absent match leaves both phases empty. -/
+def guardPayloadSelection : Prop := ∀ s e,
+  let selected := guarded (full s) e
+  let bind := fun a => (a, captureFields s e a)
+  let tx := (transactionalActions s e).toList.map bind
+  let post := (externalActions s e).toList.map bind
+  tx ++ post = selected.2.2.map (fun a => (a, expectedPayload s e a)) ∧
+  (selected.2.1 = false → tx = [] ∧ post = [])
+
+{{end}}{{template "capture-pending-contract" .}}{{end}}
+{{define "guard-capture-proofs"}}
+theorem bindGuardPayload : guardProjectionAgreement := by
+  intro s e a
+  cases s <;> cases e <;> cases a <;> decide +kernel
+
+theorem selectGuardPayload : guardPayloadSelection := by
+  intro s e
+  cases s <;> cases e <;> decide +kernel
+
+{{template "capture-pending-proof" .}}{{end}}

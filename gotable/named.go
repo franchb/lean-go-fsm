@@ -20,6 +20,8 @@ var namedSource string
 //go:embed named_executor.go.tmpl
 var namedExecutorSource string
 
+func exportedField(label string) string { return strings.ToUpper(label[:1]) + label[1:] }
+
 func exportedNames(labels []string, reserved ...string) ([]string, error) {
 	names := make([]string, len(labels))
 	used := make(map[string]bool)
@@ -30,7 +32,7 @@ func exportedNames(labels []string, reserved ...string) ([]string, error) {
 		if !validName.MatchString(label) {
 			return nil, fmt.Errorf("expected an ASCII identifier, got %q", label)
 		}
-		id := strings.ToUpper(label[:1]) + label[1:]
+		id := exportedField(label)
 		if used[id] {
 			return nil, fmt.Errorf("ambiguous Go identifier %q", id)
 		}
@@ -40,12 +42,27 @@ func exportedNames(labels []string, reserved ...string) ([]string, error) {
 	return names, nil
 }
 
+type namedConfig struct {
+	Label, Kind string
+	Values      []uint64
+}
+
+type namedBinding struct {
+	Action    string
+	Phase     Phase
+	Source    CaptureSource
+	Arguments []GuardArgument
+}
+
 type namedAPI struct {
-	Package, Path, Type string
-	Fields              []string
-	Kinds               []string
-	Names               map[string]string
-	Spec                *TupleSpec
+	Package, Path, Type   string
+	Fields                []string
+	Kinds                 []string
+	Names                 map[string]string
+	FieldNames, Arguments []string
+	Inputs                []Tuple[string, uint64]
+	Configs               []namedConfig
+	Bindings              []namedBinding
 }
 
 // WriteNamed writes a companion Go package for this chart's generated
@@ -53,29 +70,45 @@ type namedAPI struct {
 // Inputs use the underlying unsigned width of D, including for named types.
 // With Bindings the companion also stages and delivers typed effects.
 func (c TupleChart[S, E, A, D]) WriteNamed(w io.Writer, pkg, path string) error {
-	if err := companionNames(pkg, path); err != nil {
-		return err
-	}
 	t, err := c.Table()
 	if err != nil {
 		return err
 	}
 	spec := t.Tuples
-	fields, err := exportedNames(spec.Fields, "TupleInput")
+	api := namedAPI{Package: pkg, Path: path, Type: reflect.TypeFor[D]().Kind().String(),
+		FieldNames: spec.Fields, Inputs: spec.Inputs}
+	for _, s := range spec.Configs {
+		api.Configs = append(api.Configs, namedConfig{s.Label(), s.Kind, s.Values})
+	}
+	for _, b := range spec.Bindings {
+		api.Bindings = append(api.Bindings, namedBinding{Action: b.Action, Phase: b.Phase, Source: b.Source})
+	}
+	return api.write(w)
+}
+
+func (api namedAPI) write(w io.Writer) error {
+	if err := companionNames(api.Package, api.Path); err != nil {
+		return err
+	}
+	fields, err := exportedNames(api.FieldNames, "TupleInput")
 	if err != nil {
 		return err
 	}
-	api := namedAPI{Package: pkg, Path: path, Type: reflect.TypeFor[D]().Kind().String(), Fields: fields, Names: map[string]string{}, Spec: spec}
-	for _, v := range spec.Inputs {
+	api.Fields = fields
+	api.Names = map[string]string{}
+	for _, v := range api.Inputs {
 		if _, ok := api.Names[v.Kind]; !ok {
 			api.Names[v.Kind] = ""
 			api.Kinds = append(api.Kinds, v.Kind)
 		}
 	}
 	reserved := []string{"Input", "Fields", "Encode", "Decode", "Inspect", "Dispatch", "ErrDomain"}
-	if len(spec.Bindings) != 0 {
+	if len(api.Bindings) != 0 {
 		reserved = append(reserved, "Stage", "EffectPlan", "LocalHandlers", "ExternalHandlers",
 			"StageCommand", "CommandRequest", "CommandProposal")
+	}
+	if len(api.Arguments) > 0 {
+		reserved = append(reserved, "Arguments")
 	}
 	ids, err := exportedNames(api.Kinds, reserved...)
 	if err != nil {
@@ -106,4 +139,4 @@ func writeCompanion(w io.Writer, tmpl *template.Template, data any) error {
 	return err
 }
 
-var namedTemplate = template.Must(template.New("named").Funcs(template.FuncMap{"ctor": gofactory.Constructor}).Parse(namedSource + namedExecutorSource))
+var namedTemplate = template.Must(template.New("named").Funcs(template.FuncMap{"ctor": gofactory.Constructor, "field": exportedField}).Parse(namedSource + namedExecutorSource))

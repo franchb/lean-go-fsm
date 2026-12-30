@@ -1,12 +1,17 @@
-{{if .Spec.Bindings}}
+{{if .Bindings}}{{$args := "Fields"}}{{if .Arguments}}{{$args = "Arguments"}}
+// Arguments is the union of declared handler fields. Unselected fields are zero.
+type Arguments struct{
+{{range .Arguments}} {{.}} {{$.Type}}
+{{end}}}
+{{end}}
 // LocalHandlers must use the same transaction as the state and effect plan.
 type LocalHandlers interface {
-{{range .Spec.Bindings}}{{if eq .Phase "transactional"}} {{ctor .Action}}(context.Context, Fields) error
+{{range .Bindings}}{{if eq .Phase "transactional"}} {{ctor .Action}}(context.Context, {{$args}}) error
 {{end}}{{end}}}
 
 // ExternalHandlers receive saved values, even after later state changes.
 type ExternalHandlers interface {
-{{range .Spec.Bindings}}{{if eq .Phase "afterCommit"}} {{ctor .Action}}(context.Context, Fields) error
+{{range .Bindings}}{{if eq .Phase "afterCommit"}} {{ctor .Action}}(context.Context, {{$args}}) error
 {{end}}{{end}}}
 
 type captures struct{ input, before, after Fields }
@@ -28,27 +33,31 @@ func capture(s model.State, e model.Event) (captures, model.Decision, error) {
 }
 
 type localCalls struct { h LocalHandlers; values captures }
-type externalCalls struct { h ExternalHandlers; args Fields }
-{{range .Spec.Bindings}}
+type externalCalls struct { h ExternalHandlers; args {{$args}} }
+{{range .Bindings}}
+{{if .Arguments}}func (c captures) payload{{ctor .Action}}() Arguments {
+ return Arguments{ {{range .Arguments}}{{field .Name}}: c.{{.Source}}.{{field .Field}},{{end}} }
+}
+{{end}}
 {{if eq .Phase "transactional"}}func (c localCalls) {{ctor .Action}}(ctx context.Context) error {
  if c.h==nil{return fmt.Errorf("nil local handlers")}
- return c.h.{{ctor .Action}}(ctx,c.values.{{.Source}})
+ return c.h.{{ctor .Action}}(ctx,c.values.{{if .Arguments}}payload{{ctor .Action}}(){{else}}{{.Source}}{{end}})
 }{{else}}func (c externalCalls) {{ctor .Action}}(ctx context.Context) error {
  if c.h==nil{return fmt.Errorf("nil external handlers")}
  return c.h.{{ctor .Action}}(ctx,c.args)
 }{{end}}
 {{end}}
-func (c captures) external(a model.Action) (Fields,bool,error) {
+func (c captures) external(a model.Action) ({{$args}},bool,error) {
  switch a {
- {{range .Spec.Bindings}}case model.Action{{ctor .Action}}():
-   {{if eq .Phase "afterCommit"}}return c.{{.Source}},true,nil{{else}}return Fields{},false,nil{{end}}
- {{end}}default:return Fields{},false,fmt.Errorf("unbound action %v",a)
+ {{range .Bindings}}case model.Action{{ctor .Action}}():
+   {{if eq .Phase "afterCommit"}}return c.{{if .Arguments}}payload{{ctor .Action}}(){{else}}{{.Source}}{{end}},true,nil{{else}}return {{$args}}{},false,nil{{end}}
+ {{end}}default:return {{$args}}{},false,fmt.Errorf("unbound action %v",a)
  }
 }
 
 // Match the entire external suffix, including repeated and acknowledged calls.
-func (c captures) arguments(actions []model.Action,names []string)([]Fields,error){
- var args []Fields
+func (c captures) arguments(actions []model.Action,names []string)([]{{$args}},error){
+ var args []{{$args}}
  for _,a:=range actions {
   fields,external,err:=c.external(a)
   if err!=nil{return nil,err}
@@ -67,7 +76,7 @@ func (c captures) arguments(actions []model.Action,names []string)([]Fields,erro
 type EffectPlan struct {
  Plan model.EffectPlan
  Source, Event string
- Arguments []Fields
+ Arguments []{{$args}}
 }
 
 // Stage runs inside the caller's transaction. Roll back refusals and errors.
@@ -108,10 +117,10 @@ type CommandProposal struct {
 func (q CommandRequest) MachineRequest() (model.CommandRequest,error) {
  e,err:=Encode(q.Input)
  if err!=nil{return model.CommandRequest{},err}
- const schema = "tuple/v1\x00{{range .Spec.Fields}}{{.}}\x00{{end}}"
+ const schema = "tuple/v1\x00{{range .FieldNames}}{{.}}\x00{{end}}"
  var label string
  switch e {
- {{range .Spec.Inputs}}case model.Event{{ctor .Label}}(): label={{printf "%q" .Label}}
+ {{range .Inputs}}case model.Event{{ctor .Label}}(): label={{printf "%q" .Label}}
  {{end}}default:return model.CommandRequest{},ErrDomain
  }
  return model.CommandRequest{Workflow:q.Workflow,Operation:q.Operation,Event:e,Input:[]byte(schema+label)},nil
@@ -143,12 +152,12 @@ func (p EffectPlan) Validate() error {
  if err:=p.Plan.Validate();err!=nil{return err}
  var s model.State
  switch p.Source {
- {{range .Spec.Configs}}case model.State{{ctor .Label}}().String(): s=model.State{{ctor .Label}}()
+ {{range .Configs}}case model.State{{ctor .Label}}().String(): s=model.State{{ctor .Label}}()
  {{end}}default:return ErrDomain
  }
  var e model.Event
  switch p.Event {
- {{range .Spec.Inputs}}case model.Event{{ctor .Label}}().String(): e=model.Event{{ctor .Label}}()
+ {{range .Inputs}}case model.Event{{ctor .Label}}().String(): e=model.Event{{ctor .Label}}()
  {{end}}default:return ErrDomain
  }
  values,d,err:=capture(s,e)

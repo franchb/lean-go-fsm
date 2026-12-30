@@ -27,17 +27,20 @@ type GuardedChart[S, E, A ~string, D Number] struct {
 	Limit       int
 	// Executor splits the lifecycle selected for each reachable data and history configuration.
 	Executor *Executor[A]
+	// Bindings declares phases and named projections instead of Executor.
+	Bindings []GuardBinding[A]
 }
 
 type guardRule = GuardedHandler[string, string, string, uint64]
 
 // GuardLayout preserves the predicates before expansion for independent replay.
 type GuardLayout struct {
-	Fields  []string                `json:"fields"`
-	Initial []uint64                `json:"initial"`
-	Domain  [][]uint64              `json:"domain"`
-	Inputs  []Tuple[string, uint64] `json:"inputs"`
-	Rules   []guardRule             `json:"rules"`
+	Bindings []GuardBinding[string]  `json:"bindings,omitempty"`
+	Fields   []string                `json:"fields"`
+	Initial  []uint64                `json:"initial"`
+	Domain   [][]uint64              `json:"domain"`
+	Inputs   []Tuple[string, uint64] `json:"inputs"`
+	Rules    []guardRule             `json:"rules"`
 }
 
 func unsignedValues[D Number](xs []D) []uint64 {
@@ -58,7 +61,11 @@ func (c GuardedChart[S, E, A, D]) Flatten() (Table[string, string, string], erro
 		guards.Rules = append(guards.Rules, guardRule{unsignedRule(h.TupleRule), h.Stay, h.Resume})
 	}
 	l := &Layout{Nodes: normalizedNodes(c.Nodes), Initial: string(c.Initial), Limit: c.Limit, Guards: guards}
-	return l.guardedTable(c.Name, names(c.Actions), c.Executor.declaration())
+	executor, err := c.bindGuards(guards)
+	if err != nil {
+		return Table[string, string, string]{}, err
+	}
+	return l.guardedTable(c.Name, names(c.Actions), executor)
 }
 
 func (l *Layout) checkGuardLayout() error {

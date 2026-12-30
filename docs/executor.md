@@ -388,8 +388,10 @@ Run `bash tests/chart-executor/verify.sh` for the
 ## Execute a guarded chart
 
 Set `GuardedChart.Executor`, call `Flatten`, then use `Table.Generate`.
-Each declared input tuple becomes a finite event. Action handlers have
-the same argument-free signatures as on a plain chart. Store the complete
+Each declared input tuple becomes a finite event. With `Executor`, handlers
+use the same argument-free signatures as on a plain chart. For a typed
+companion, declare [guard bindings](typed-executor.md#capture-guarded-chart-fields)
+and call `WriteNamed`. Store the complete
 generated `State` with local writes. It includes the leaf, history and
 saved fields. Each transaction attempt selects the two phases again
 using its own read of that state.

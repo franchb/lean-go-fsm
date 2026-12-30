@@ -177,6 +177,8 @@ jobs:
       - run: bash tests/rules/verify.sh
       - name: Exercise guard selection and rollback across the transaction boundary
         run: bash tests/guard-executor/verify.sh
+      - name: Deliver typed arguments from the selected guarded transition
+        run: bash tests/guard-payload/verify.sh
       - name: Keep parent state and re-arm the child timer across internal moves
         run: bash tests/internal-moves/verify.sh
 

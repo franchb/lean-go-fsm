@@ -26,17 +26,15 @@ type Executor[A ~string] struct {
 }
 
 func (t Table[S, E, A]) checkExecutor(actions map[A]bool) error {
+	if err := t.checkGuardExecutor(); err != nil {
+		return err
+	}
 	if t.Executor == nil {
 		return nil
 	}
 	if t.Calls != nil || t.Requests != nil || t.Parallel != nil || t.Data != nil ||
 		t.Hierarchy != nil && len(t.Hierarchy.Nodes) == 0 {
 		return fmt.Errorf("executor requires a flat table or chart with plain action constructors")
-	}
-	if l := t.Hierarchy; l != nil && l.Guards != nil {
-		if err := l.checkGuardLayout(); err != nil {
-			return err
-		}
 	}
 	if t.Hierarchy == nil && len(t.Startup) != 0 {
 		return fmt.Errorf("flat executor supports event commands only, found startup actions")

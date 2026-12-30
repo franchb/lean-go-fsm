@@ -44,8 +44,8 @@ func compatibleLayout(old, next *Layout) error {
 	if old == nil || next == nil {
 		return fmt.Errorf("%w: changed hierarchy kind", ErrIncompatible)
 	}
-	if (old.Guards == nil) != (next.Guards == nil) || old.Guards != nil && !slices.Equal(old.Guards.Fields, next.Guards.Fields) {
-		return fmt.Errorf("%w: changed hierarchical guard fields", ErrIncompatible)
+	if err := old.Guards.compatibleArguments(next.Guards); err != nil {
+		return err
 	}
 	for _, timer := range old.Timers {
 		if !slices.Contains(next.Timers, timer) {
