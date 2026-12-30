@@ -24,6 +24,47 @@ same declaration to generate the companion, passing the machine's Go import
 path. The companion's handler methods take a value of type `Fields`, for
 example `Notify(context.Context, upload.Fields) error`.
 
+## Capture guarded chart fields
+
+A [guarded upload](../tests/guard-payload/cmd/main.go) may receive an
+acknowledgment for part 2 while part 1 is active. The child guard misses.
+The parent selects `review`, whose handler needs both numbers.
+
+```go
+gotable.GuardBinding[string]{
+    Action: "review", Phase: gotable.AfterCommit,
+    Arguments: []gotable.GuardArgument{
+        {Name: "requested", Source: gotable.CaptureInput, Field: "part"},
+        {Name: "active", Source: gotable.CaptureBefore, Field: "part"},
+    },
+}
+```
+
+Use `GuardedChart.Bindings` to declare a phase and at least one named
+argument per action. Leave `Executor` unset because the bindings supply
+the phases. Choose each argument from the triggering input, the complete
+state read by the transaction, or the selected successor (`CaptureAfter`).
+Generate the machine from `Flatten()` and its event companion with
+`WriteNamed` on the same chart. The existing machine API handles startup.
+
+The companion uses `Fields` for inputs and inspection. Handler methods
+receive `Arguments`, a value containing the union of argument names. Only
+the fields declared for that action are populated. For the example above,
+`Review` receives `Arguments{Requested: 2, Active: 1}`. The companion's
+`Stage` and `StageCommand` use the actual selected lifecycle, including
+repeated actions. A child refusal stops fallback and produces no calls.
+
+Store the entire typed plan. Its source identifies the full configuration,
+including history. On delivery, validation recomputes the arguments from
+that source and the saved event. Upgrades check the projection names,
+order, fields and sources of existing bindings.
+
+Run `bash tests/guard-payload/verify.sh`. The generated Lean claims compare
+ordered payloads with the leaf-first interpreter and check that later
+staging preserves saved keys and values. The [consumer](../tests/guard-payload/upload_test.go)
+tests recovery after the upload advances, a lost cursor write, repeated
+review calls and rejection of swapped arguments before delivery.
+
 ## Stage and deliver
 
 Inside the application transaction, read the state and stage the command.

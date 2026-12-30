@@ -25,29 +25,7 @@ def captureFields (s : State) (e : Event) : Action → Payload
 def captureAgreement : Prop := ∀ s e a,
   captureFields s e a = expectedPayload s e a ∧ captureFields s e a ≠ []
 
-structure CaptureBatch where
-  workflow : String
-  operation : String
-  input : Event
-  attempt : Attempt
-
-abbrev CapturedEffect := Occurrence × Payload
-
-def captureBatch (b : CaptureBatch) : List CapturedEffect :=
-  (staged b.workflow b.operation b.input b.attempt).map fun item =>
-    (item, captureFields b.attempt.state b.input item.effect)
-
-def appendCaptured (pending : List CapturedEffect) (b : CaptureBatch) :=
-  pending ++ captureBatch b
-
-/-- Even if all later attempts read different states, staging their work
-leaves the original keys, actions and argument values intact. -/
-def captureStability : Prop := ∀ first (later : List CaptureBatch), ∃ rest,
-  later.foldl appendCaptured (captureBatch first) =
-    (staged first.workflow first.operation first.input first.attempt).map (fun item =>
-      (item, expectedPayload first.attempt.state first.input item.effect)) ++ rest
-
-/-- Version and field names are NUL-delimited. The original event label
+{{template "capture-pending-contract" .}}/-- Version and field names are NUL-delimited. The original event label
 contains the input kind and ordered unsigned values. -/
 def typedRequest (e : Event) : CommandInput :=
   let schema := ("tuple/v1" :: fieldNames).flatMap fun name =>
@@ -92,24 +70,7 @@ theorem captureAtDispatch : captureAgreement := by
   intro s e a
   cases s <;> cases e <;> cases a <;> decide +kernel
 
-theorem retainCaptured : captureStability := by
-  intro first later
-  have appendOnly : ∀ pending, ∃ tail,
-      later.foldl appendCaptured pending = pending ++ tail := by
-    induction later with
-    | nil => exact fun pending => ⟨[], by simp⟩
-    | cons b rest ih =>
-      intro pending
-      obtain ⟨tail, h⟩ := ih (appendCaptured pending b)
-      exact ⟨captureBatch b ++ tail, h.trans (List.append_assoc pending (captureBatch b) tail)⟩
-  obtain ⟨tail, h⟩ := appendOnly (captureBatch first)
-  have fields : ∀ s e a, captureFields s e a = expectedPayload s e a :=
-    fun s e a => (captureAtDispatch s e a).1
-  refine ⟨tail, ?_⟩
-  rw [h]
-  simp only [captureBatch, fields]
-
-theorem distinguishInputs : canonicalInputs := by
+{{template "capture-pending-proof" .}}theorem distinguishInputs : canonicalInputs := by
   intro e f
   cases e <;> cases f <;> decide +kernel
 
@@ -126,5 +87,46 @@ theorem reconcileTyped : typedReconciliation := by
       have different : typedRequest e ≠ typedRequest f := fun same =>
         changed ((distinguishInputs e f).mp (congrArg CommandInput.payload same))
       simp [resolveTyped, resolveSlot, saved, different]
+
+{{end}}
+{{define "capture-pending-contract"}}structure CaptureBatch where
+  workflow : String
+  operation : String
+  input : Event
+  attempt : Attempt
+
+abbrev CapturedEffect := Occurrence × Payload
+
+def captureBatch (b : CaptureBatch) : List CapturedEffect :=
+  (staged b.workflow b.operation b.input b.attempt).map fun item =>
+    (item, captureFields b.attempt.state b.input item.effect)
+
+def appendCaptured (pending : List CapturedEffect) (b : CaptureBatch) :=
+  pending ++ captureBatch b
+
+/-- Even if all later attempts read different states, staging their work
+leaves the original keys, actions and argument values intact. -/
+def {{if .Hierarchy}}guardCaptureStability{{else}}captureStability{{end}} : Prop := ∀ first (later : List CaptureBatch), ∃ rest,
+  later.foldl appendCaptured (captureBatch first) =
+    (staged first.workflow first.operation first.input first.attempt).map (fun item =>
+      (item, expectedPayload first.attempt.state first.input item.effect)) ++ rest
+
+{{end}}
+{{define "capture-pending-proof"}}theorem {{if .Hierarchy}}retainGuardPayload : guardCaptureStability{{else}}retainCaptured : captureStability{{end}} := by
+  intro first later
+  have appendOnly : ∀ pending, ∃ tail,
+      later.foldl appendCaptured pending = pending ++ tail := by
+    induction later with
+    | nil => exact fun pending => ⟨[], by simp⟩
+    | cons b rest ih =>
+      intro pending
+      obtain ⟨tail, h⟩ := ih (appendCaptured pending b)
+      exact ⟨captureBatch b ++ tail, h.trans (List.append_assoc pending (captureBatch b) tail)⟩
+  obtain ⟨tail, h⟩ := appendOnly (captureBatch first)
+  have fields : ∀ s e a, captureFields s e a = expectedPayload s e a :=
+    fun s e a => ({{if .Hierarchy}}bindGuardPayload{{else}}captureAtDispatch{{end}} s e a).1
+  refine ⟨tail, ?_⟩
+  rw [h]
+  simp only [captureBatch, fields]
 
 {{end}}

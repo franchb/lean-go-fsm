@@ -135,6 +135,12 @@ func (c *contract) checkExecutor() error {
 	return nil
 }
 
+var guardPayloadClaims = [][2]string{
+	{"bindGuardPayload", "guardProjectionAgreement"},
+	{"selectGuardPayload", "guardPayloadSelection"},
+	{"retainGuardPayload", "guardCaptureStability"},
+}
+
 var typedExecutorClaims = [][2]string{
 	{"tupleDispatch", "tupleAgreement"}, {"namedRoundtrip", "namedCodec"},
 	{"captureAtDispatch", "captureAgreement"}, {"retainCaptured", "captureStability"},
@@ -142,6 +148,9 @@ var typedExecutorClaims = [][2]string{
 }
 
 func (c contract) checkExecutorClaims(roots map[string]bool, claims [][2]string) error {
+	if c.mentionsClaim(guardPayloadClaims) {
+		claims = append(claims, guardPayloadClaims...)
+	}
 	if c.mentionsClaim(typedExecutorClaims) {
 		claims = append(claims, typedExecutorClaims...)
 	}

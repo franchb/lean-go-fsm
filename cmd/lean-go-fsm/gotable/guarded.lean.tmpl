@@ -67,7 +67,7 @@ def chartDispatch : Prop :=
   (∀ s n, inState s n = (chart.path (config s).1).contains n) ∧ guardAgreement
 def chartTraces : Prop := ∀ s es, actualChart s es = referenceChart (full s) es
 
-{{end}}{{end}}
+{{end}}{{if .Hierarchy.Guards.Bindings}}{{template "guard-capture-contract" .}}{{end}}{{end}}
 {{define "guard-proofs"}}
 theorem chartSteps : chartDispatch := by
   refine ⟨?_, by decide +kernel, ?_, ?_, ?_⟩
@@ -84,4 +84,4 @@ theorem chartRuns : chartTraces := by
     have stepEq := chartSteps.2.2.2.2 s e
     simp only [actualChart,referenceChart,← stepEq,ih]
 
-{{end}}
+{{if .Hierarchy.Guards.Bindings}}{{template "guard-capture-proofs" .}}{{end}}{{end}}
