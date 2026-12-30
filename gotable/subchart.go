@@ -37,6 +37,9 @@ type Subchart[S, E, A, In, Out ~string] struct {
 	Exits   map[S]Out
 	Calls   []Call[S, E, A, In, Out]
 	Limit   int
+
+	// Executor places parent and child actions on one commit boundary.
+	Executor *Executor[A]
 }
 
 type siteBinding = Call[string, string, string, string, string]
@@ -73,7 +76,7 @@ func (c Call[S, E, A, In, Out]) normalize() siteBinding {
 func (c Subchart[S, E, A, In, Out]) Flatten() (Table[string, string, string], error) {
 	var zero Table[string, string, string]
 	if c.Child.Executor != nil {
-		return zero, fmt.Errorf("subchart cannot embed an executor")
+		return zero, fmt.Errorf("declare Executor on the composed Subchart instead of embedding a child executor")
 	}
 	if len(c.Child.Properties) != 0 || c.Child.StrictCoverage {
 		return zero, fmt.Errorf("attach obligations to the composed table")
@@ -101,6 +104,14 @@ func (c Subchart[S, E, A, In, Out]) Flatten() (Table[string, string, string], er
 		return zero, err
 	}
 	t.Calls = spec
+	if c.Executor != nil {
+		t.Executor = c.Executor.declaration()
+		// lower just built the rows from spec. Check the complete action
+		// lists, including lifecycle calls crossing the owner boundary.
+		if _, err := t.compileFlat(); err != nil {
+			return zero, err
+		}
+	}
 	return t, nil
 }
 

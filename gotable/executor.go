@@ -32,7 +32,7 @@ func (t Table[S, E, A]) checkExecutor(actions map[A]bool) error {
 	if t.Executor == nil {
 		return nil
 	}
-	if t.Calls != nil || t.Requests != nil || t.Parallel != nil || t.Data != nil ||
+	if t.Requests != nil || t.Parallel != nil || t.Data != nil ||
 		t.Hierarchy != nil && len(t.Hierarchy.Nodes) == 0 {
 		return fmt.Errorf("executor requires a flat table or chart with plain action constructors")
 	}
@@ -57,7 +57,7 @@ func (t Table[S, E, A]) checkLifecycleOrder(phases map[A]Phase) error {
 	}
 	for _, row := range t.Rows {
 		if err := checkPhaseOrder(row.Actions, phases); err != nil {
-			if t.Hierarchy != nil {
+			if t.Hierarchy != nil || t.Calls != nil {
 				return fmt.Errorf("chart path %q, %q on %q entering %q: %w",
 					t.chartWitness(row), row.Source, row.Event, row.Target, err)
 			}
@@ -77,21 +77,28 @@ func checkPhaseOrder[A ~string](actions []A, phases map[A]Phase) error {
 	return nil
 }
 
-// Chart expansion emits rows in breadth-first order. On failure, reconstruct
-// the path to this particular history configuration before reporting the event.
+// Composed rows are grouped by site. Search from the initial parent to
+// reconstruct the path even when another site returned to this caller.
 func (t Table[S, E, A]) chartWitness(bad Row[S, E, A]) []E {
-	parent := map[S]Row[S, E, A]{t.Initial: {}}
+	edges := make(map[S][]Row[S, E, A])
 	for _, row := range t.Rows {
-		_, reached := parent[row.Source]
-		if _, seen := parent[row.Target]; reached && !seen {
-			parent[row.Target] = row
+		edges[row.Source] = append(edges[row.Source], row)
+	}
+	parent := map[S]Row[S, E, A]{t.Initial: {}}
+	queue := []S{t.Initial}
+	for i := 0; i < len(queue) && queue[i] != bad.Source; i++ {
+		for _, row := range edges[queue[i]] {
+			if _, seen := parent[row.Target]; !seen {
+				parent[row.Target] = row
+				queue = append(queue, row.Target)
+			}
 		}
 	}
 	events := []E{bad.Event}
 	for s := bad.Source; s != t.Initial; {
 		row, ok := parent[s]
 		if !ok {
-			return nil // Noncanonical rows in an invalid import.
+			return nil // An unreachable caller, or an invalid import.
 		}
 		events = append(events, row.Event)
 		s = row.Source

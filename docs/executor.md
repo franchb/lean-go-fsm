@@ -6,8 +6,9 @@ back. If the provider fails, the local cancellation must survive.
 
 ## Declare the boundary
 
-Add an executor to a [flat Go table](../tests/executor/cmd/main.go) or
-[hierarchical chart](../tests/chart-executor/cmd/main.go).
+Add an executor to a [flat Go table](../tests/executor/cmd/main.go),
+[hierarchical chart](../tests/chart-executor/cmd/main.go) or
+[composed subchart](../tests/child-executor/cmd/main.go).
 For a row emitting `save, save, notify`, this declaration calls `Save` twice
 in the same transaction, commits, then calls `Notify` once.
 
@@ -36,8 +37,33 @@ such as `Save(context.Context) error`. Bind the transaction, request ID and
 application arguments to the handler instance. For finite named fields use
 the [tuple companion](typed-executor.md) with explicit capture sources.
 Startup dispatch supports `gotable.Chart` and `gotable.GuardedChart`.
-Composed subcharts and payload-bearing native constructors are unsupported.
+Payload-bearing native constructors are unsupported.
 An empty alphabet uses an empty phase list.
+
+## Run a child in its owner's transaction
+
+Declare `Subchart.Executor` and leave `Subchart.Child.Executor` nil. Use the
+child's action alphabet for every call site and the flat parent. Call
+`Flatten` and generate the resulting table. Start in the parent with
+`Initial()`. Entering a child is an ordinary event passed to `Execute`
+or `Stage`. Save the entire state to retain the calling site and history.
+
+Each event has one commit boundary. On a call, transition actions precede
+owner and child entry. A handled child event, even a silent stay, takes
+priority over the owner's fallback. A named exit completes the child
+transition and unwinds its remaining path before the owner exits and the
+site's continuation runs. Fallback cancellation unwinds the active path,
+then exits the owner and runs that site's cancellation actions. Validation
+rejects a local write after an external action anywhere in these sequences.
+
+The generated contract compares both phases with the inlined edge, checks
+child priority and relates completed calls to delegated dispatch. Local
+failure or an unconfirmed commit leaves no external calls or staged work
+in the model. The application must roll back all tentative writes on
+local failure. Run `bash tests/child-executor/verify.sh` to check the
+[handshake consumer](../tests/child-executor/session_test.go). It restores
+two callers at the same leaf and tests both named exits, cancellation and
+rollback during child and owner exit.
 
 ## Start from a Lean FSM
 
@@ -114,8 +140,9 @@ including `--snapshot=none` if the application owns persistence. Existing
 export is also supported. The [four-state consumer](../tests/flat-membership)
 compares all 16 answers with Lean and checks both versions of the facade.
 
-Neither `inState` nor `startResult` requests transactional startup. For
-executors, any chart proof or startup root selects the full chart contract.
+Neither `inState` nor `startResult` requests transactional startup. The
+composed executor requires its own inlining and dispatch claims. For
+other executors, a chart proof or startup root selects the full chart contract.
 Keep `openResult`, `transactionalStartup`, `externalStartup`, membership,
 initial state, start result and all seven chart proofs together. Partial
 contracts fail generation. Before emitting a flat executor the generator
