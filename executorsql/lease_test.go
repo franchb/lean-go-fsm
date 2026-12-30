@@ -10,19 +10,26 @@ import (
 	es "github.com/franchb/lean-go-fsm/executorsql"
 )
 
-func TestLeaseBoundsAndStartup(t *testing.T) {
+func clockedStartup(t *testing.T, now *int64, actions ...string) *es.Store {
+	t.Helper()
 	db, _ := sqliteStore(t)
 	ctx := t.Context()
-	now := int64(1)
-	s, err := es.OpenWithClock(ctx, db, func() time.Time { return time.Unix(0, now) })
+	s, err := es.OpenWithClock(ctx, db, func() time.Time { return time.Unix(0, *now) })
 	if err != nil {
 		t.Fatal(err)
 	}
 	if _, err = s.CreateOrRestore(ctx, "w", func(*sql.Tx) (es.Startup, error) {
-		return es.Startup{State: "ready", Plan: es.Plan{Workflow: "w", Operation: es.StartupOperation, Actions: []string{"send", "send"}}}, nil
+		return es.Startup{State: "ready", Plan: es.Plan{Workflow: "w", Operation: es.StartupOperation, Actions: actions}}, nil
 	}); err != nil {
 		t.Fatal(err)
 	}
+	return s
+}
+
+func TestLeaseBoundsAndStartup(t *testing.T) {
+	ctx := t.Context()
+	now := int64(1)
+	s := clockedStartup(t, &now, "send", "send")
 	if _, err := s.ClaimNext(ctx, "w", 0); err == nil {
 		t.Fatal("zero TTL")
 	}

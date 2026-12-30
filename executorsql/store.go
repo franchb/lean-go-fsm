@@ -46,6 +46,13 @@ func OpenWithClock(ctx context.Context, db *sql.DB, now func() time.Time) (*Stor
 		`CREATE TABLE IF NOT EXISTS fsm_executor_runs (
             workflow TEXT PRIMARY KEY NOT NULL, state TEXT NOT NULL,
             revision BIGINT NOT NULL CHECK(revision>=0))`,
+		`CREATE TABLE IF NOT EXISTS fsm_executor_retry (
+            workflow TEXT PRIMARY KEY NOT NULL REFERENCES fsm_executor_runs(workflow),
+            operation TEXT NOT NULL, ordinal BIGINT NOT NULL CHECK(ordinal>=0),
+            attempts BIGINT NOT NULL CHECK(attempts>=0), cap BIGINT NOT NULL CHECK(cap>=0),
+            initial_delay BIGINT NOT NULL, max_delay BIGINT NOT NULL,
+            due BIGINT NOT NULL CHECK(due>=0), park_id BIGINT NOT NULL CHECK(park_id>=0),
+            reason TEXT NOT NULL)`,
 		`CREATE TABLE IF NOT EXISTS fsm_executor_leases (
             workflow TEXT PRIMARY KEY NOT NULL REFERENCES fsm_executor_runs(workflow),
             operation TEXT NOT NULL, ordinal BIGINT NOT NULL CHECK(ordinal>=0),

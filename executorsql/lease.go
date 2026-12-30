@@ -69,6 +69,15 @@ func (s *Store) tick() (int64, error) {
 // in-flight direct workers before opting in. Only ErrLeased indicates that
 // another current claim exists. Empty workflows return sql.ErrNoRows.
 func (s *Store) ClaimNext(ctx context.Context, w string, ttl time.Duration) (Claim, error) {
+	return s.ClaimNextWithPolicy(ctx, w, ttl, RetryPolicy{})
+}
+
+// ClaimNextWithPolicy sets the first nonzero policy for the current
+// occurrence. Later calls use the stored policy, including across restart.
+func (s *Store) ClaimNextWithPolicy(ctx context.Context, w string, ttl time.Duration, policy RetryPolicy) (Claim, error) {
+	if !policy.valid() {
+		return Claim{}, errors.New("executorsql: invalid retry policy")
+	}
 	if ttl <= 0 {
 		return Claim{}, errors.New("executorsql: expected a positive lease")
 	}
@@ -97,6 +106,9 @@ func (s *Store) ClaimNext(ctx context.Context, w string, ttl time.Duration) (Cla
 	}
 	if old.epoch == math.MaxInt64 || now > math.MaxInt64-int64(ttl) {
 		return Claim{}, errors.New("executorsql: lease exhausted")
+	}
+	if err = reserve(ctx, tx, p.Key(), policy, now, old.epoch); err != nil {
+		return Claim{}, err
 	}
 	c := Claim{p, p.Key(), old.epoch + 1, now + int64(ttl)}
 	if err = saveLease(ctx, tx, c); err != nil {
@@ -147,6 +159,16 @@ func (s *Store) current(ctx context.Context, tx *sql.Tx, c Claim) (Pending, erro
 // AckClaim checks the lease in the same locked transaction as advancement.
 // On a lost reply reload Head and reconcile. Do not assume a provider failed.
 func (s *Store) AckClaim(ctx context.Context, c Claim) error {
+	return s.finish(ctx, c, func(tx *sql.Tx, p Pending, _ int64) error {
+		if err := advanceHead(ctx, tx, p); err != nil {
+			return err
+		}
+		_, err := tx.ExecContext(ctx, "DELETE FROM fsm_executor_retry WHERE workflow=$1", c.key.Workflow)
+		return err
+	})
+}
+
+func (s *Store) finish(ctx context.Context, c Claim, apply func(*sql.Tx, Pending, int64) error) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -156,7 +178,14 @@ func (s *Store) AckClaim(ctx context.Context, c Claim) error {
 	if err != nil {
 		return err
 	}
-	if err = advanceHead(ctx, tx, p); err != nil {
+	now, err := s.tick()
+	if err != nil {
+		return err
+	}
+	if now >= c.expires {
+		return ErrStaleClaim
+	}
+	if err = apply(tx, p, now); err != nil {
 		return err
 	}
 	if err = oneRow(tx.ExecContext(ctx, "UPDATE fsm_executor_leases SET expires=0 WHERE workflow=$1", c.key.Workflow)); err != nil {

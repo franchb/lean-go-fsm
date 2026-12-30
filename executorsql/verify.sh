@@ -5,7 +5,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 go tool lean-go generate --strict-go --mode native --validate require \
   --source-dir executorsql/source --module ExecutorDelivery \
-  --root ExecutorDelivery.available --root ExecutorDelivery.current \
+  --root ExecutorDelivery.available --root ExecutorDelivery.current --root ExecutorDelivery.permitted \
   --out "$work/native" --ir-output "$work/delivery.ir.json"
 diff -ru executorsql/internal/native "$work/native"
 diff -u executorsql/delivery.ir.json "$work/delivery.ir.json"

@@ -30,23 +30,54 @@
       "expected": "DeliveryContract.transfer",
       "name": "DeliveryProofs.fence",
       "statement": "∀ (q : DeliveryModel.Queue) (now : UInt64) (deadline : UInt64) (later : DeliveryModel.Queue) (c : DeliveryModel.Token), Eq (Option (Prod DeliveryModel.Queue DeliveryModel.Token)) (DeliveryModel.claim q now deadline) (Option.some (Prod DeliveryModel.Queue DeliveryModel.Token) (Prod.mk DeliveryModel.Queue DeliveryModel.Token later c)) → And (LE.le UInt64 instLEUInt64 (DeliveryModel.Queue.expires q) now) (And (Eq (List DeliveryModel.Key) (DeliveryModel.Queue.pending later) (DeliveryModel.Queue.pending q)) (And (Eq (Option DeliveryModel.Key) (List.head? DeliveryModel.Key (DeliveryModel.Queue.pending q)) (Option.some DeliveryModel.Key (DeliveryModel.Token.key c))) (And (LT.lt UInt64 instLTUInt64 (DeliveryModel.Queue.epoch q) (DeliveryModel.Queue.epoch later)) (And (Eq Bool (DeliveryModel.authorized later c now) Bool.true) (And (∀ (old : DeliveryModel.Token) (time : UInt64), LE.le UInt64 instLEUInt64 (DeliveryModel.Token.epoch old) (DeliveryModel.Queue.epoch q) → Eq Bool (DeliveryModel.authorized later old time) Bool.false) (∀ (t : UInt64) (d : UInt64), LT.lt UInt64 instLTUInt64 t deadline → Eq (Option (Prod DeliveryModel.Queue DeliveryModel.Token)) (DeliveryModel.claim later t d) (Option.none (Prod DeliveryModel.Queue DeliveryModel.Token))))))))"
+    },
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "DeliveryContract.failureBoundary",
+      "name": "DeliveryProofs.reportFailure",
+      "statement": "∀ (s : DeliveryModel.Scheduled) (c : DeliveryModel.Token) (now : UInt64) (due : UInt64) (stop : Bool), let next : DeliveryModel.Scheduled := DeliveryModel.retryHead s c now due stop; And (Eq (List DeliveryModel.Key) (DeliveryModel.Queue.pending (DeliveryModel.Scheduled.queue next)) (DeliveryModel.Queue.pending (DeliveryModel.Scheduled.queue s))) (And (Eq Bool (DeliveryModel.authorized (DeliveryModel.Scheduled.queue s) c now) Bool.false → Eq DeliveryModel.Scheduled next s) (Eq Bool (DeliveryModel.authorized (DeliveryModel.Scheduled.queue s) c now) Bool.true → And (∀ (later : UInt64), Eq Bool (DeliveryModel.authorized (DeliveryModel.Scheduled.queue next) c later) Bool.false) (And (Or (Eq Bool stop Bool.true) (LE.le Nat instLENat (DeliveryModel.Scheduled.limit s) (DeliveryModel.Scheduled.attempts s)) → Eq (Option DeliveryModel.Token) (DeliveryModel.Scheduled.parked next) (Option.some DeliveryModel.Token c)) (Eq Bool stop Bool.false → LT.lt Nat instLTNat (DeliveryModel.Scheduled.attempts s) (DeliveryModel.Scheduled.limit s) → Eq UInt64 (DeliveryModel.Scheduled.ready next) due))))"
+    },
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "DeliveryContract.requeueSafety",
+      "name": "DeliveryProofs.requeueTicket",
+      "statement": "∀ (s : DeliveryModel.Scheduled) (ticket : DeliveryModel.Token), let next : DeliveryModel.Scheduled := DeliveryModel.requeue s ticket; And (Eq DeliveryModel.Queue (DeliveryModel.Scheduled.queue next) (DeliveryModel.Scheduled.queue s)) (And (Ne (Option DeliveryModel.Token) (DeliveryModel.Scheduled.parked s) (Option.some DeliveryModel.Token ticket) → Eq DeliveryModel.Scheduled next s) (And (Eq (Option DeliveryModel.Token) (DeliveryModel.Scheduled.parked s) (Option.some DeliveryModel.Token ticket) → And (Eq (Option DeliveryModel.Token) (DeliveryModel.Scheduled.parked next) (Option.none DeliveryModel.Token)) (And (Eq Nat (DeliveryModel.Scheduled.attempts next) (OfNat.ofNat Nat 0 (instOfNatNat 0))) (Eq UInt64 (DeliveryModel.Scheduled.ready next) (OfNat.ofNat UInt64 0 (UInt64.instOfNat 0))))) (∀ (c : DeliveryModel.Token) (now : UInt64), Eq Bool (DeliveryModel.authorized (DeliveryModel.Scheduled.queue s) c now) Bool.true → Eq DeliveryModel.Scheduled (DeliveryModel.requeue (DeliveryModel.finish s c now) ticket) (DeliveryModel.finish s c now))))"
+    },
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "DeliveryContract.retryAdmission",
+      "name": "DeliveryProofs.scheduledHead",
+      "statement": "∀ (s : DeliveryModel.Scheduled) (now : UInt64) (deadline : UInt64), And (Or (Ne (Option DeliveryModel.Token) (DeliveryModel.Scheduled.parked s) (Option.none DeliveryModel.Token)) (Or (LT.lt UInt64 instLTUInt64 now (DeliveryModel.Scheduled.ready s)) (And (Ne Nat (DeliveryModel.Scheduled.limit s) (OfNat.ofNat Nat 0 (instOfNatNat 0))) (LE.le Nat instLENat (DeliveryModel.Scheduled.limit s) (DeliveryModel.Scheduled.attempts s)))) → And (Eq (Option (Prod DeliveryModel.Scheduled DeliveryModel.Token)) (DeliveryModel.acquire s now deadline) (Option.none (Prod DeliveryModel.Scheduled DeliveryModel.Token))) (∀ (y : DeliveryModel.Scheduled), Eq (Option (Prod DeliveryModel.Scheduled DeliveryModel.Token)) (DeliveryModel.chooseWork s y now deadline) (DeliveryModel.acquire y now deadline))) (∀ (next : DeliveryModel.Scheduled) (t : DeliveryModel.Token), Eq (Option (Prod DeliveryModel.Scheduled DeliveryModel.Token)) (DeliveryModel.acquire s now deadline) (Option.some (Prod DeliveryModel.Scheduled DeliveryModel.Token) (Prod.mk DeliveryModel.Scheduled DeliveryModel.Token next t)) → And (Eq (Option DeliveryModel.Key) (List.head? DeliveryModel.Key (DeliveryModel.Queue.pending (DeliveryModel.Scheduled.queue s))) (Option.some DeliveryModel.Key (DeliveryModel.Token.key t))) (And (Eq (List DeliveryModel.Key) (DeliveryModel.Queue.pending (DeliveryModel.Scheduled.queue next)) (DeliveryModel.Queue.pending (DeliveryModel.Scheduled.queue s))) (And (Eq Nat (DeliveryModel.Scheduled.attempts next) (HAdd.hAdd Nat Nat Nat (instHAdd Nat instAddNat) (DeliveryModel.Scheduled.attempts s) (OfNat.ofNat Nat 1 (instOfNatNat 1)))) (Or (Eq Nat (DeliveryModel.Scheduled.limit s) (OfNat.ofNat Nat 0 (instOfNatNat 0))) (LE.le Nat instLENat (DeliveryModel.Scheduled.attempts next) (DeliveryModel.Scheduled.limit s))))))"
     }
   ],
-  "contract_sha256": "50358e123dbd4136e862ec084bbb0a9c53ca953291fc2012dbae9e87f0cea507",
-  "generated_manifest_sha256": "f67142cc8f20d395266198cceb6b18c27ff418161bd3a64fd754fe72d3c7f07e",
+  "contract_sha256": "a330baeabe4f5d59caabfacb0b663e91bf92f8e67825782b32d80821033e036d",
+  "generated_manifest_sha256": "a038df191249e16a432d84781e1f09eb82c30a5f6ed045a4a5f7b91bbbbf9541",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
   "lean_version": "4.36.0",
   "module": "ExecutorDelivery",
   "project_inputs": {
-    "proof/DeliveryContract.lean": "86b457543cabc0ffa6f03259dff9970c16659681b283225a505c222a4ef66ac4",
-    "proof/DeliveryModel.lean": "22329bd628895317e4ca4c45ffb106eebb1a6e22a93808defa043ec88c3a0def",
-    "proof/DeliveryProofs.lean": "50018fe2a5d1d98d0129e7fcafdac80fc0d5652acc70ca7d41d78b75c1c556a3",
-    "source/ExecutorDelivery.lean": "a9d4bad4d064c41f96da3a78e86a4f553e5423913f390b7c5de11dfd95f11a14"
+    "proof/DeliveryContract.lean": "a1fc89d987afb42d26264be65b776def01bcffb19714631b1df8e12e6e404628",
+    "proof/DeliveryModel.lean": "ac18741eda1f799533d3f48fa6f4dd6b1497c925afcae6c97406409f9c565d7b",
+    "proof/DeliveryProofs.lean": "8b7241865fcbf7a95ca2ce613127770ec8067adcb3f97cd13c0b6415fdbdf066",
+    "source/ExecutorDelivery.lean": "702bd0c218a9b5ffb32638e00c4ae6f3986a3a2a22e28f5d527f83e2af9807cf"
   },
   "roots": [
     "ExecutorDelivery.available",
-    "ExecutorDelivery.current"
+    "ExecutorDelivery.current",
+    "ExecutorDelivery.permitted"
   ],
   "schema": "lean-go-proof-evidence/v3",
   "tool_inputs": {

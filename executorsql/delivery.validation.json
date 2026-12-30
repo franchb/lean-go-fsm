@@ -3,11 +3,12 @@
  "module": "ExecutorDelivery",
  "roots": [
   "ExecutorDelivery.available",
-  "ExecutorDelivery.current"
+  "ExecutorDelivery.current",
+  "ExecutorDelivery.permitted"
  ],
  "status": "completed",
  "ir_file_matches": true,
- "ir_sha256": "2ee3f4bb0302f46c1eafcf4abf3802c363bcad3c3c11d8d7a7c8962e49cd2483",
+ "ir_sha256": "d3d6a1699840a6d9795c1bceabe6cc838078eb3d69c838992533070313af5534",
  "lean_version": "4.36.0",
  "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
  "budget": {
@@ -72,6 +73,26 @@
    "status": "proved",
    "theorem": "LeanGo.Validated.obl_1",
    "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec)\n    LeanGo.Validated.prog.«ExecutorDelivery.current»)\n  ExecutorDelivery.current",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "ExecutorDelivery.permitted",
+   "params": [
+    "Bool",
+    "UInt64",
+    "UInt64"
+   ],
+   "result": "Bool",
+   "kind": "source",
+   "source_owner": "ExecutorDelivery.permitted",
+   "specification": "ExecutorDelivery.permitted",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_2",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec)\n    LeanGo.Validated.prog.«ExecutorDelivery.permitted»)\n  ExecutorDelivery.permitted",
    "axioms": [
     "Classical.choice",
     "Quot.sound",
@@ -165,15 +186,58 @@
      }
     ]
    }
+  },
+  {
+   "root": "ExecutorDelivery.permitted",
+   "closure": [
+    "ExecutorDelivery.permitted"
+   ],
+   "status": "proved",
+   "prefixed_theorem": "LeanGo.Validated.prefixed_2",
+   "theorem": "LeanGo.Validated.sound_2",
+   "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"ExecutorDelivery.permitted\")\n    ExecutorDelivery.permitted",
+   "explicit_theorem": "LeanGo.Validated.explicit_2",
+   "explicit_statement": "∀ (n : Nat) (parked : Bool) (now due : UInt64) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"ExecutorDelivery.permitted\"\n        [LeanGo.Validate.Encode.encode parked, LeanGo.Validate.Encode.encode now, LeanGo.Validate.Encode.encode due] =\n      some v →\n    v = LeanGo.Validate.Encode.encode (ExecutorDelivery.permitted parked now due)",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "witnesses": {
+    "status": "checked",
+    "fuel": 64,
+    "cases": [
+     {
+      "theorem": "LeanGo.Validated.witness_2_0",
+      "statement": "LeanGo.Validated.prog.run 64 \"ExecutorDelivery.permitted\"\n    [LeanGo.Validate.Encode.encode false, LeanGo.Validate.Encode.encode 1,\n      LeanGo.Validate.Encode.encode 18446744073709551615] =\n  some (LeanGo.Validate.Encode.encode (ExecutorDelivery.permitted false 1 18446744073709551615))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_2_1",
+      "statement": "LeanGo.Validated.prog.run 64 \"ExecutorDelivery.permitted\"\n    [LeanGo.Validate.Encode.encode true, LeanGo.Validate.Encode.encode 18446744073709551615,\n      LeanGo.Validate.Encode.encode 11944489850714860875] =\n  some (LeanGo.Validate.Encode.encode (ExecutorDelivery.permitted true 18446744073709551615 11944489850714860875))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_2_2",
+      "statement": "LeanGo.Validated.prog.run 64 \"ExecutorDelivery.permitted\"\n    [LeanGo.Validate.Encode.encode false, LeanGo.Validate.Encode.encode 11944489850714860875,\n      LeanGo.Validate.Encode.encode 0] =\n  some (LeanGo.Validate.Encode.encode (ExecutorDelivery.permitted false 11944489850714860875 0))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_2_3",
+      "statement": "LeanGo.Validated.prog.run 64 \"ExecutorDelivery.permitted\"\n    [LeanGo.Validate.Encode.encode true, LeanGo.Validate.Encode.encode 0, LeanGo.Validate.Encode.encode 1] =\n  some (LeanGo.Validate.Encode.encode (ExecutorDelivery.permitted true 0 1))",
+      "status": "checked"
+     }
+    ]
+   }
   }
  ],
  "summary": {
-  "functions": 2,
-  "proved": 2,
+  "functions": 3,
+  "proved": 3,
   "failed": 0,
   "not_attempted": 0,
-  "roots": 2,
-  "roots_proved": 2,
-  "roots_witnessed": 2
+  "roots": 3,
+  "roots_proved": 3,
+  "roots_witnessed": 3
  }
 }
