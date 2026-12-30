@@ -23,7 +23,8 @@
     {"theorem":"{{.Module}}Proofs.retainPending","expected":"{{.Module}}Contract.pendingAgreement"},
     {"theorem":"{{.Module}}Proofs.preserveOperations","expected":"{{.Module}}Contract.uniqueOperations"},
     {"theorem":"{{.Module}}Proofs.journal_in_order","expected":"{{.Module}}Contract.journalOrder"},
-    {"theorem":"{{.Module}}Proofs.journal_isolation","expected":"{{.Module}}Contract.journalIsolation"},{{if .Outcomes}}
+    {"theorem":"{{.Module}}Proofs.journal_isolation","expected":"{{.Module}}Contract.journalIsolation"},
+    {"theorem":"{{.Module}}Proofs.replayPages","expected":"{{.Module}}Contract.pagedReplay"},{{if .Outcomes}}
     {"theorem":"{{.Module}}Proofs.checkOutcomeExecutions","expected":"{{.Module}}Contract.outcomeExecutionAgreement"},
     {"theorem":"{{.Module}}Proofs.coverOutcomeExecutions","expected":"{{.Module}}Contract.outcomeExecutionCoverage"},{{end}}{{end}}
     {"theorem": "{{.Module}}Proofs.uniqueKeys", "expected": "{{.Module}}Contract.deterministic"},

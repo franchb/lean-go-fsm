@@ -103,6 +103,65 @@ def freshReplayAgreement : Prop :=
     strictReports advance prior n memory reports =
       observeReports advance n memory (reports.map fun a => ⟨a.receipt, .confirmed, true⟩)
 
+/-- M includes all safety flags and remaining progress budgets. Each lookup
+is for the next revision. Missing evidence is represented by none. -/
+structure CommitCursor (M : Type) where
+  workflow : String
+  position : Nat
+  state : State
+  memory : M
+
+def resumeCursor {M : Type} (workflow : String) (position : Nat) (c : CommitCursor M) :=
+  if workflow = c.workflow ∧ position = c.position then some c else none
+
+def verifiedImage {M : Type} (c : CommitCursor M) (a : CommitImage) : Prop :=
+  a.workflow = c.workflow ∧ a.operation ≠ "" ∧ a.revision = c.position + 1 ∧
+  a.before = c.state ∧ enabled c.state a.event = true ∧
+  a.target = (stepResult c.state a.event).state ∧
+  a.effects = (stepResult c.state a.event).actions.toList ∧
+  a.reply = {{if .Outcomes}}outcomeName (outcomeFor c.state a.event){{else}}""{{end}}
+
+instance {M : Type} (c : CommitCursor M) (a : CommitImage) : Decidable (verifiedImage c a) := by
+  unfold verifiedImage
+  infer_instance
+
+def readPage {M : Type} (advance : M → CommitImage → Option M) (c : CommitCursor M) :
+    List (Option CommitImage) → CommitCursor M × Bool
+  | [] => (c,true)
+  | none :: _ => (c,false)
+  | some a :: rest =>
+    if verifiedImage c a then
+      match advance c.memory a with
+      | none => (c,false)
+      | some m => readPage advance ⟨c.workflow,c.position+1,a.target,m⟩ rest
+    else (c,false)
+
+def readPages {M : Type} (advance : M → CommitImage → Option M) (c : CommitCursor M) :
+    List (List (Option CommitImage)) → CommitCursor M × Bool
+  | [] => (c,true)
+  | page :: rest =>
+    let result := readPage advance c page
+    if result.2 then
+      match resumeCursor result.1.workflow result.1.position result.1 with
+      | some cut => readPages advance cut rest
+      | none => (result.1,false)
+    else result
+
+/-- Arbitrary page boundaries preserve the uninterrupted result. After any
+verified prefix the first missing or invalid decision stops at that exact
+checkpoint. A different workflow or position cannot resume it. -/
+def pagedReplay : Prop :=
+  ∀ (M : Type) (advance : M → CommitImage → Option M) (c : CommitCursor M),
+    (∀ pages, readPages advance c pages = readPage advance c pages.flatten) ∧
+    (∀ a m, verifiedImage c a → advance c.memory a = some m →
+      readPage advance c [some a] = (⟨c.workflow,c.position+1,a.target,m⟩,true)) ∧
+    (∀ earlier cut later, readPage advance c earlier = (cut,true) →
+      readPage advance c (earlier ++ none :: later) = (cut,false) ∧
+      ∀ a, (¬verifiedImage cut a ∨ advance cut.memory a = none) →
+        readPage advance c (earlier ++ some a :: later) = (cut,false)) ∧
+    resumeCursor c.workflow c.position c = some c ∧
+    ∀ w n, w ≠ c.workflow ∨ n ≠ c.position → resumeCursor w n c = none
+
 {{end}}
 {{define "commit-proofs"}}
 theorem replayCommits : committedReplay := by
@@ -157,5 +216,49 @@ theorem strictFreshReplay : freshReplayAgreement := by
     have newer : ¬ n+1 ≤ n := by omega
     simpa [strictReports, strictStep, observeReports, next, newer] using
       ih (n := n+1) (memory := advance memory a.receipt) later
+
+private theorem readPageAppend {M : Type} (advance : M → CommitImage → Option M)
+    (c : CommitCursor M) (xs ys : List (Option CommitImage)) :
+    readPage advance c (xs ++ ys) =
+      let r := readPage advance c xs
+      if r.2 then readPage advance r.1 ys else r := by
+  induction xs generalizing c with
+  | nil => rfl
+  | cons item rest ih =>
+    cases item with
+    | none => rfl
+    | some a =>
+      by_cases ok : verifiedImage c a
+      · cases h : advance c.memory a with
+        | none => simp [readPage,ok,h]
+        | some m => simpa [readPage,ok,h] using ih ⟨c.workflow,c.position+1,a.target,m⟩
+      · simp [readPage,ok]
+
+theorem replayPages : pagedReplay := by
+  intro M advance c
+  refine ⟨?_, ?_, ?_, by simp [resumeCursor], ?_⟩
+  · intro pages
+    induction pages generalizing c with
+    | nil => rfl
+    | cons page rest ih =>
+      simp only [List.flatten_cons, readPageAppend, readPages]
+      cases h : readPage advance c page with
+      | mk cut success =>
+        cases success <;> simp [resumeCursor,ih]
+  · intro a m valid updated
+    simp [readPage,valid,updated]
+  · intro earlier cut later verified
+    constructor
+    · rw [readPageAppend,verified]
+      rfl
+    · intro a failed
+      rw [readPageAppend,verified]
+      rcases failed with invalid | rejected
+      · simp [readPage,invalid]
+      · by_cases ok : verifiedImage cut a <;> simp [readPage,ok,rejected]
+  · intro w n mismatch
+    rcases mismatch with other | stale
+    · simp [resumeCursor,other]
+    · simp [resumeCursor,stale]
 
 {{end}}
