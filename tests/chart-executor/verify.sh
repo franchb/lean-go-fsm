@@ -12,16 +12,18 @@ go mod edit -replace "github.com/franchb/lean-go-fsm=$root"
 
 go run ./cmd | ./lean-go-fsm import-go - -o model
 ./lean-go-fsm gen model/source/GoTransfer.lean -o machine
-for claim in chartStart chartSteps chartRuns splitLifecycle openChart dispatchStartup discardRolledBack; do
+for claim in chartStart chartSteps chartRuns splitLifecycle openChart dispatchStartup preserveLifecycle discardRolledBack; do
   grep -F "\"name\": \"GoTransferProofs.$claim\"" machine/proof-evidence.json
 done
+./lean-go-fsm fixtures --lifecycle model/source/GoTransfer.lean > lifecycle.json
+./lean-go-fsm fixtures --lifecycle --two-commands model/source/GoTransfer.lean > lifecycle-pairs.json
 go vet ./...
 go test -race -count=1 ./...
 
-# Even removing all three startup roots and their three plan claims leaves a
+# Even removing all three startup roots and their lifecycle claims leaves a
 # chart. Keep its structural proofs and require the original startup contract.
 jq '.roots |= map(select(test("[.](openResult|transactionalStartup|externalStartup)$") | not)) |
-    .claims |= map(select(.theorem | test("[.](splitLifecycle|openChart|dispatchStartup)$") | not))' \
+    .claims |= map(select(.theorem | test("[.](splitLifecycle|openChart|dispatchStartup|preserveLifecycle)$") | not))' \
     model/proof-contract.json > stripped.json
 cp stripped.json model/proof-contract.json
 if ./lean-go-fsm gen model/source/GoTransfer.lean -o stripped > stripped.log 2>&1; then

@@ -88,6 +88,19 @@ private theorem fixtures_cover (s : State) (reachable : machine.Reachable s)
       ∀ event ∈ Fintype.elems, (includeRefused || enabled t event) = true → covered t event = true) := by decide +kernel
   exact complete s reachable e (Fintype.complete e) selected
 {{end}}
+{{if .Lifecycle -}}
+-- This export requires a chart executor. Check the exact initial action
+-- list and the identity of a read-only open for every saved configuration.
+private theorem lifecycle_entries (s : State) :
+    (openResult true s).state = initialState ∧
+    (openResult true s).actions.toList = startResult.actions.toList ∧
+    (transactionalStartup true).toList ++ (externalStartup true).toList =
+      startResult.actions.toList ∧
+    (openResult false s).state = s ∧ (openResult false s).actions.toList = [] ∧
+    (transactionalStartup false).toList = [] ∧ (externalStartup false).toList = [] := by
+  cases s <;> decide +kernel
+
+{{end -}}
 private def rowJson (row : Row) : Json := Json.mkObj <|
   (if includeRefused then [("enabled", toJson row.enabled)] else []) ++ [{{if .Outcomes}}
   ("result", toJson row.result),{{end}}
@@ -98,7 +111,8 @@ private def rowJson (row : Row) : Json := Json.mkObj <|
   let some output ← IO.getEnv "LEAN_GO_FSM_TABLE" | throw (IO.userError "missing export path")
   let suite := Json.mkObj [
     ("schema", toJson "lean-go-fsm/fixtures/{{.Version}}"), ("machine", toJson (`@MODULE@.machine).getPrefix.toString),
-    {{if .Outcomes}}("testedCommands", toJson testedCommands),
+    {{if .Lifecycle}}("restore", toJson "everyBoundary"),
+    {{end}}{{if or .Outcomes .Lifecycle}}("testedCommands", toJson testedCommands),
     ("startup", toJson (startResult.actions.toList.map reprStr)),
     {{end}}("initial", toJson (reprStr initialState)), ("cases", toJson (fixtures.map (List.map rowJson)))]
   IO.FS.writeFile output (suite.pretty ++ "\n")

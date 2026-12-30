@@ -10,6 +10,8 @@ func TestFlatFixtureModes(t *testing.T) {
 		{nil, handledFixtures},
 		{[]string{"--complete"}, completeFixtures},
 		{[]string{"--two-commands"}, twoCommandFixtures},
+		{[]string{"--lifecycle"}, lifecycleFixtures},
+		{[]string{"--lifecycle", "--two-commands"}, lifecyclePairs},
 		{[]string{"--outcomes"}, outcomeFixtures},
 		{[]string{"--outcomes", "--two-commands"}, outcomePairs},
 	} {
@@ -21,6 +23,7 @@ func TestFlatFixtureModes(t *testing.T) {
 	}
 	for _, args := range [][]string{
 		{"fixtures", "--typed", "x"}, {"fixtures", "--typed", "--reasons", "x"},
+		{"fixtures", "--lifecycle", "--outcomes", "x"}, {"fixtures", "--two-commands", "--lifecycle", "x"},
 		{"fixtures", "--complete", "--outcomes", "x"}, {"export", "x"},
 	} {
 		if _, ok := flatFixtureArgs(args); ok {

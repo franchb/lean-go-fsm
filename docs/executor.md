@@ -412,6 +412,46 @@ An explicit resume event enters the remembered path and runs its entries.
 Run `bash tests/chart-executor/verify.sh` for the
 [standalone transfer consumer](../tests/chart-executor/chart_test.go).
 
+## Replay creation and restore
+
+Export a v5 suite from a chart executor with one tested event or an ordered
+pair after each setup path. Both include refused events.
+
+```sh
+lean-go-fsm fixtures --lifecycle model/source/GoTransfer.lean > lifecycle.json
+lean-go-fsm fixtures --lifecycle --two-commands model/source/GoTransfer.lean > lifecycle-pairs.json
+```
+
+Pass the checked export, expected machine, initial state and all declared
+events to `fsmtest.ParseLifecycle`. The `startup` array gives the ordered
+entry actions, including repeats. The `restore` field must be `everyBoundary`.
+Use `TestedCommands()` to require singles or pairs. A v5 suite checks calls,
+transaction outcomes and stored state. Use v4 for symbolic business replies.
+
+Give `fsmtest.ReplayLifecycle` an independent action binding and a factory
+returning a `fsmtest.LifecycleAdapter` with an empty store for each case.
+
+1. `Open("create")` creates the instance. Bind startup actions with ID
+   `create` and an empty event. Expect a commit even with no entry actions.
+2. `Open("restore-0")` reloads the saved instance. It must report no
+   creation, one rollback, no method calls and no durable writes.
+3. `Send` runs each setup and tested event, with IDs starting at `1`.
+   After each event, even a refusal or the last event, `Open("restore-N")`
+   reloads the configuration saved after N events.
+
+Return one chronological attempt and the new durable local writes per
+operation. `State` reads the complete configuration from storage after each
+open and dispatch. The [transfer test](../tests/chart-executor/lifecycle_test.go)
+omits the second local entry, sends before commit and repeats the first
+entry on restore. Each failure reports the operation, phase and occurrence.
+
+The `preserveLifecycle` claim compares modeled runs with arbitrary restores
+against the same runs with restores removed. It covers the final state,
+event observations, ordered actions and pending keyed occurrences across
+dispatches and acknowledgments. The Go replay checks actual handlers and
+storage at the fixture boundaries. Test crash recovery and outstanding
+delivery separately, as in the [startup plan test](../tests/chart-executor/chart_test.go).
+
 ## Execute a guarded chart
 
 Set `GuardedChart.Executor`, call `Flatten`, then use `Table.Generate`.

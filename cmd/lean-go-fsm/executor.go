@@ -81,7 +81,7 @@ var callClaims = [][2]string{
 
 var startupClaims = [][2]string{
 	{"splitLifecycle", "lifecyclePlans"}, {"openChart", "startupPlans"},
-	{"dispatchStartup", "startupDispatch"},
+	{"dispatchStartup", "startupDispatch"}, {"preserveLifecycle", "lifecycleReplay"},
 }
 
 func (c contract) hasClaim(pair [2]string) bool {

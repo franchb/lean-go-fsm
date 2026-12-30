@@ -28,7 +28,7 @@ const usage = `usage: lean-go-fsm gen [--snapshot=none] <machine.lean> -o <dir>
        lean-go-fsm guard-fixtures <file.go> <factory>
        lean-go-fsm import-stateless <file.go> <factory> -o <model-dir>
        lean-go-fsm export <machine.lean>
-       lean-go-fsm fixtures [--complete | --two-commands | --outcomes [--two-commands] | --typed [--reasons]] <machine.lean>
+       lean-go-fsm fixtures [--complete | --two-commands | --outcomes [--two-commands] | --lifecycle [--two-commands] | --typed [--reasons]] <machine.lean>
        lean-go-fsm graph <machine.lean|table.json>
        ` + diffUsage
 
