@@ -31,6 +31,11 @@ type Instance struct {
 // Perform all local entry writes through tx. Return the initial state and
 // plan together. A lost commit reply is safe to retry with this workflow ID.
 func (s *Store) CreateOrRestore(ctx context.Context, workflow string, stage func(tx *sql.Tx) (Startup, error)) (Instance, error) {
+	return s.createOrRestore(ctx, workflow, stage, nil)
+}
+
+func (s *Store) createOrRestore(ctx context.Context, workflow string, stage func(*sql.Tx) (Startup, error),
+	restore func(*sql.Tx, Instance) error) (Instance, error) {
 	if !valid(workflow) || stage == nil {
 		return Instance{}, errors.New("executorsql: invalid workflow or startup callback")
 	}
@@ -52,7 +57,11 @@ func (s *Store) CreateOrRestore(ctx context.Context, workflow string, stage func
 	}
 	if n == 0 {
 		state, rev, err := lock(ctx, tx, workflow)
-		return Instance{State: state, Revision: rev}, err
+		found := Instance{State: state, Revision: rev}
+		if err == nil && restore != nil {
+			err = restore(tx, found)
+		}
+		return found, err
 	}
 	start, err := stage(tx)
 	if err != nil {

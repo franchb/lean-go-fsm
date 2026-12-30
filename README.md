@@ -423,6 +423,8 @@ A refusal or stay preserves the activation even when a stay updates data. Exitin
 
 The generated Lean contract checks the selected guard's marker sequence, field preservation on timeout and one-shot callback behavior across arbitrary later events for one timer and workflow with unbounded logical ticks. The [Go consumer](tests/guard-timers/attempt_test.go) compares generated dispatch with the timer adapter after retry and restore. The Go tests also cover multiple owners and rollback on `uint64` exhaustion.
 
+For an executor on SQLite or PostgreSQL, use the [timed SQL adapter](docs/executor-timers.md) to commit the checkpoint, next due times, local writes and external calls in one transaction.
+
 ### Preserve rules across upgrades
 
 Use `effective, err := gotable.Upgrade(previous, candidate)` for an in-process check. To generate a proof project and checked package, call `candidate.GenerateUpgrade(ctx, previous, "upgrade", "revised")`. Keep the returned effective table as the next baseline. The [checkout example](tests/gotable/upgrade.go) adds a new way to decline payment without copying the old rules.

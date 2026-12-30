@@ -1,0 +1,60 @@
+{{define "timed-sql-contract"}}
+/-- One serialized workflow, projected onto one state-owned clock. The
+operation is a function of the original generation for this timer. -/
+structure TimedJournal where
+  current : State × Activation
+  log : Journal
+
+def commitTimeout (t : GuardTimer) (w : String) (op : Nat → String) (x : TimedJournal)
+    (token now : Nat) (input : List UInt8) (confirmed : Bool) : TimedJournal :=
+  let fired := callback t x.current token now
+  if fired.2.2 = true ∧ confirmed = true ∧ op token ∉ x.log.rows.map JournalRow.operation then
+    let row : JournalRow := ⟨op token,
+      saveDecision ⟨t.timeout,input⟩ (x.log.rows.length + 1) x.current.1⟩
+    ⟨fired.1, ⟨x.log.rows ++ [row], x.log.acknowledged, x.log.pending ++ rowCalls w row⟩⟩
+  else x
+
+/-- Rollback leaves the original clock and journal retryable. A fresh,
+live and due activation commits one decision with its exact external suffix.
+After any further steps the same token cannot append, even to a fresh log. -/
+def timeoutCommitSafety (t : GuardTimer) : Prop := ∀ w op x token now input,
+  commitTimeout t w op x token now input false = x ∧
+  if (token = x.current.2.generation ∧ x.current.2.due.isSome = true ∧
+      x.current.2.due.getD 0 ≤ now ∧ inState x.current.1 t.owner = true) ∧
+      op token ∉ x.log.rows.map JournalRow.operation then
+    let row : JournalRow := ⟨op token,
+      saveDecision ⟨t.timeout,input⟩ (x.log.rows.length + 1) x.current.1⟩
+    let next := (callback t x.current token now).1
+    commitTimeout t w op x token now input true =
+      ⟨next, ⟨x.log.rows ++ [row], x.log.acknowledged, x.log.pending ++ rowCalls w row⟩⟩ ∧
+    ∀ future later other args,
+      let last : TimedJournal := ⟨timedSuffix t next future, other⟩
+      commitTimeout t w op last token later args true = last
+  else commitTimeout t w op x token now input true = x
+
+{{range $i,$d := .Hierarchy.Timers}}def timeoutCommit{{$i}} : Prop :=
+  timeoutCommitSafety ⟨.{{ctor .Owner}}, .{{ctor .Arm}}, .{{ctor .Cancel}}, .{{ctor .Timeout}}, {{.Delay}}⟩
+{{end}}{{end}}
+
+{{define "timed-sql-proofs"}}
+private theorem checkTimeoutCommit (t : GuardTimer) : timeoutCommitSafety t := by
+  intro w op x token now input
+  have live := ((checkCallback t).1 x.current token now).1
+  refine ⟨by simp [commitTimeout], ?_⟩
+  split
+  · rename_i ok
+    have fired := live.mpr ok.1
+    refine ⟨by simp [commitTimeout, fired, ok.2], ?_⟩
+    intro future later other args
+    have spent := (checkCallback t).2 x.current token now fired future later
+    simp [commitTimeout, spent]
+  · rename_i denied
+    dsimp only [commitTimeout]
+    split
+    · rename_i allowed
+      exact False.elim (denied ⟨live.mp allowed.1, allowed.2.2⟩)
+    · rfl
+
+{{range $i,$d := .Hierarchy.Timers}}theorem commitActivation{{$i}} : timeoutCommit{{$i}} :=
+  checkTimeoutCommit _
+{{end}}{{end}}

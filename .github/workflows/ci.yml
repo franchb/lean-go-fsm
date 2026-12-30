@@ -197,21 +197,33 @@ jobs:
       - run: lake build
       - name: Compare business outcomes with the compiled table and check upgrades
         run: bash tests/outcomes/verify.sh
-      - name: Verify delivery lease extraction and ownership proofs
-        run: bash executorsql/verify.sh
-      - name: Check typed dispatch, SQL retries and interrupted delivery
-        run: bash tests/postgres/with-cluster.sh bash tests/executor/verify.sh
       - name: Deliver saved named fields after the upload advances
         run: bash tests/typed-executor/verify.sh
       - name: Compare flat executor membership with Lean and preserve ordered fixtures
         run: bash tests/flat-membership/verify.sh
       - name: Derive an executor from a Lean FSM and replay its domain proofs
         run: bash tests/lean-executor/verify.sh
+
+  executor-sql:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-fsm
+      - run: lake build
+      - name: Verify delivery lease extraction and ownership proofs
+        run: bash tests/postgres/with-cluster.sh bash executorsql/verify.sh
+      - name: Check typed dispatch, SQL retries and interrupted delivery
+        run: bash tests/postgres/with-cluster.sh bash tests/executor/verify.sh
       - name: Check chart startup, fallback, re-entry and deep history across the transaction boundary
         run: bash tests/postgres/with-cluster.sh bash tests/chart-executor/verify.sh
+      - name: Commit timed chart decisions, deadlines and calls together
+        run: bash tests/postgres/with-cluster.sh bash tests/sql-timers/verify.sh
 
   verify:
-    needs: [model-tests, upgrades, generated, go-rules, executors]
+    needs: [model-tests, upgrades, generated, go-rules, executors, executor-sql]
     if: always()
     runs-on: ubuntu-24.04
     steps:
@@ -220,6 +232,7 @@ jobs:
           MODEL_TESTS: ${{ needs['model-tests'].result }}
           UPGRADES: ${{ needs.upgrades.result }}
           GO_RULES: ${{ needs['go-rules'].result }}
+          EXECUTOR_SQL: ${{ needs['executor-sql'].result }}
           EXECUTORS: ${{ needs.executors.result }}
           GENERATED: ${{ needs.generated.result }}
-        run: test "$MODEL_TESTS" = success && test "$UPGRADES" = success && test "$GENERATED" = success && test "$GO_RULES" = success && test "$EXECUTORS" = success
+        run: test "$MODEL_TESTS" = success && test "$UPGRADES" = success && test "$GENERATED" = success && test "$GO_RULES" = success && test "$EXECUTORS" = success && test "$EXECUTOR_SQL" = success
