@@ -19,7 +19,7 @@ def timerLifecycle (owner target : Node) (arm cancel : Action) (timeout : Event)
 
 {{range $i,$d := .Hierarchy.Timers}}def timer{{$i}} : Prop :=
   timerLifecycle .{{ctor .Owner}} .{{ctor .Target}} .{{ctor .Arm}} .{{ctor .Cancel}} .{{ctor .Timeout}}
-{{end}}
+{{end}}{{if .Hierarchy.Guards}}{{template "guard-timer-contract" .}}{{end}}
 {{end}}
 {{define "timer-proofs"}}
 {{range $i,$d := .Hierarchy.Timers}}theorem timerBindings{{$i}} : timer{{$i}} := by
@@ -30,5 +30,5 @@ def timerLifecycle (owner target : Node) (arm cancel : Action) (timeout : Event)
     cases s <;> decide +kernel
   · intro s e
     cases s <;> cases e <;> decide +kernel
-{{end}}
+{{end}}{{if .Hierarchy.Guards}}{{template "guard-timer-proofs" .}}{{end}}
 {{end}}

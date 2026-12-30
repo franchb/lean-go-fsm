@@ -8,7 +8,9 @@ import (
 )
 
 // Timer declares one state-owned timeout. Reserve Arm and Cancel in the
-// chart's action alphabet and Timeout in its event alphabet.
+// chart's action alphabet and Timeout in its event alphabet. For a
+// GuardedChart, Timeout names an input kind before flattening and the
+// corresponding concrete tuple label in Layout.Timers.
 type Timer[S, E, A ~string] struct {
 	Owner   S      `json:"owner"`
 	Target  S      `json:"target"`
@@ -25,6 +27,10 @@ func (d Timer[S, E, A]) Rule() deadline.Rule[A, E] {
 
 type TimerSpec = Timer[string, string, string]
 
+func (d Timer[S, E, A]) spec() TimerSpec {
+	return TimerSpec{Owner: string(d.Owner), Target: string(d.Target), Arm: string(d.Arm), Cancel: string(d.Cancel), Timeout: string(d.Timeout), Delay: d.Delay}
+}
+
 func (l *Layout) addTimer(d TimerSpec) error {
 	owner := slices.IndexFunc(l.Nodes, func(n Node[string, string]) bool { return n.ID == d.Owner })
 	if owner < 0 {
@@ -33,7 +39,22 @@ func (l *Layout) addTimer(d TimerSpec) error {
 	n := &l.Nodes[owner]
 	n.Entry = append(n.Entry, d.Arm)
 	n.Exit = append(n.Exit, d.Cancel)
-	l.Handlers = append(l.Handlers, Handler[string, string, string]{Source: d.Owner, Target: d.Target, Event: d.Timeout})
+	if g := l.Guards; g != nil {
+		input, err := g.timerInput(d.Timeout)
+		if err != nil {
+			return err
+		}
+		when := make([]Compare, len(g.Fields))
+		for i := range when {
+			when[i] = Any
+		}
+		g.Rules = append(g.Rules, guardRule{TupleRule: TupleRule[string, string, string, uint64]{
+			Source: d.Owner, Target: d.Target, Event: d.Timeout, When: when,
+		}})
+		d.Timeout = input.Label()
+	} else {
+		l.Handlers = append(l.Handlers, Handler[string, string, string]{Source: d.Owner, Target: d.Target, Event: d.Timeout})
+	}
 	l.Timers = append(l.Timers, d)
 	return nil
 }
@@ -64,6 +85,9 @@ func (l *Layout) checkTimer(d TimerSpec) error {
 			return fmt.Errorf("invalid lifecycle markers for timer %q", d.Timeout)
 		}
 	}
+	if l.Guards != nil && found {
+		return l.Guards.checkTimer(d, marker)
+	}
 	count := 0
 	for _, h := range l.Handlers {
 		if slices.ContainsFunc(h.Actions, marker) {
@@ -81,6 +105,53 @@ func (l *Layout) checkTimer(d TimerSpec) error {
 	}
 	return nil
 }
+
+func (g *GuardLayout) timerInput(kind string) (Tuple[string, uint64], error) {
+	var input Tuple[string, uint64]
+	count := 0
+	for _, e := range g.Inputs {
+		if e.Kind == kind {
+			input = e
+			count++
+		}
+	}
+	if count != 1 {
+		return input, fmt.Errorf("timer %q requires exactly one input tuple", kind)
+	}
+	return input, nil
+}
+
+// Validate the whole declared alphabet, including unreachable owners,
+// guards shadowed by child handlers, and unused input variants.
+func (g *GuardLayout) checkTimer(d TimerSpec, marker func(string) bool) error {
+	i := slices.IndexFunc(g.Inputs, func(e Tuple[string, uint64]) bool { return e.Label() == d.Timeout })
+	if i < 0 {
+		return fmt.Errorf("unknown timeout %q", d.Timeout)
+	}
+	input, err := g.timerInput(g.Inputs[i].Kind)
+	if err != nil {
+		return err
+	}
+	count := 0
+	for _, h := range g.Rules {
+		if slices.ContainsFunc(h.Actions, marker) {
+			return fmt.Errorf("timer markers reserved for entry and exit")
+		}
+		if h.Event == input.Kind {
+			if h.Source != d.Owner || h.Target != d.Target || h.Stay || h.Resume || h.Refuse ||
+				len(h.Actions)+len(h.Set) != 0 || len(h.When) != len(g.Fields) ||
+				slices.ContainsFunc(h.When, func(c Compare) bool { return c != Any }) {
+				return fmt.Errorf("reserved timeout %q", d.Timeout)
+			}
+			count++
+		}
+	}
+	if count != 1 {
+		return fmt.Errorf("expected one handler for timeout %q", d.Timeout)
+	}
+	return nil
+}
+
 func validMarker(as []string, marker func(string) bool, want string, owner bool) bool {
 	for _, a := range as {
 		if !marker(a) {
