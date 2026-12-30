@@ -16,12 +16,14 @@ def markers (t : GuardTimer) (s : State) (e : Event) : List Action :=
   (stepResult s e).actions.toList.filter fun a => a == t.arm || a == t.cancel
 
 /-- Compare the selected declaration's transition domain independently of
-the emitted markers. Only strict ancestors of both endpoints are retained.
-A miss, refusal or stay leaves the activation untouched. -/
+the emitted markers. External moves retain strict ancestors of both endpoints.
+Internal moves retain the source and its ancestors. A miss, refusal or stay
+leaves the activation untouched. -/
 def expectedMarkers (t : GuardTimer) (s : State) (e : Event) : List Action :=
   let path := chart.path (config s).1
-  let selected := path.reverse.findSome? fun n => (eligible (saved s) e n).head?
-  match selected with
+  let changed := (if inState s t.owner then [t.cancel] else []) ++
+    (if inState (stepResult s e).state t.owner then [t.arm] else [])
+  match selectGuard (full s) e with
   | none => []
   | some h =>
     match h.move with
@@ -30,9 +32,10 @@ def expectedMarkers (t : GuardTimer) (s : State) (e : Event) : List Action :=
       let incoming := chart.path (chart.initialLeaf target)
       if (path.takeWhile (· != h.owner)).contains t.owner &&
          (incoming.takeWhile (· != target)).contains t.owner then []
-      else
-        (if inState s t.owner then [t.cancel] else []) ++
-        (if inState (stepResult s e).state t.owner then [t.arm] else [])
+      else changed
+    | some (.internal _ _) =>
+      if t.owner == h.owner || (path.takeWhile (· != h.owner)).contains t.owner then []
+      else changed
     | _ => []
 
 def advanceClock (t : GuardTimer) (c : Activation) (now : Nat) (log : List Action) : Activation :=
@@ -69,9 +72,18 @@ def callbackSafety (t : GuardTimer) : Prop :=
     let last := timedSuffix t (callback t p token now).1 future
     callback t last token later = (last,[],false)
 
-def activationBinding (t : GuardTimer) : Prop :=
+{{if .HasInternalGuards}}def retainsSource (t : GuardTimer) (s : State) (e : Event) : Bool :=
+  match selectGuard (full s) e with
+  | some h =>
+    match h.move with
+    | some (.internal _ _) => t.owner == h.owner
+    | _ => false
+  | none => false
+
+{{end}}def activationBinding (t : GuardTimer) : Prop :=
   (∀ s e, markers t s e = expectedMarkers t s e) ∧
-  (∀ s, saved (stepResult s t.timeout).state = saved s) ∧
+{{if .HasInternalGuards}}  (∀ s e, retainsSource t s e = true → ∀ c now, (timedStep t (s,c) e now).2 = c) ∧
+{{end}}  (∀ s, saved (stepResult s t.timeout).state = saved s) ∧
   (∀ c now,
     advanceClock t c now [] = c ∧
     advanceClock t c now [t.cancel] = ⟨c.generation, none⟩ ∧
@@ -137,9 +149,16 @@ private theorem checkCallback (t : GuardTimer) : callbackSafety t := by
     exact retiredSilent t _ token later
       (retiredSuffix t (callback t p token now).1 token future spent)
 
-{{range $i,$d := .Hierarchy.Timers}}theorem guardedActivation{{$i}} : ownedActivation{{$i}} := by
-  refine ⟨?_, ?_, ?_, checkCallback _⟩
+{{if .HasInternalGuards}}private theorem keepSource (t : GuardTimer)
+    (silent : ∀ s e, retainsSource t s e = true → markers t s e = []) :
+    ∀ s e, retainsSource t s e = true → ∀ c now, (timedStep t (s,c) e now).2 = c := by
+  intro s e retained c now
+  simp [timedStep, silent s e retained, advanceClock]
+
+{{end}}{{range $i,$d := .Hierarchy.Timers}}theorem guardedActivation{{$i}} : ownedActivation{{$i}} := by
+  refine ⟨?_, {{if $.HasInternalGuards}}keepSource _ ?_, {{end}}?_, ?_, checkCallback _⟩
   · intro s e; cases s <;> cases e <;> decide +kernel
-  · intro s; cases s <;> decide +kernel
+{{if $.HasInternalGuards}}  · intro s e; cases s <;> cases e <;> decide +kernel
+{{end}}  · intro s; cases s <;> decide +kernel
   · intro c now; exact ⟨rfl,rfl,rfl,rfl⟩
 {{end}}{{end}}

@@ -364,9 +364,13 @@ The generated Lean contract checks paths and initial children, startup, membersh
 
 ### Combine tuple guards with hierarchical handlers
 
-Use [GuardedChart](tests/rules/upload.go) when a decision depends on both the active leaf and saved fields. Declare the legal data tuples in `Domain` and finite event payloads in `Inputs`. A `GuardedHandler` embeds a tuple rule and can stay, move to a target or resume a history owner. Call `Flatten()`, attach properties as needed, then generate the table.
+Use [GuardedChart](tests/rules/upload.go) when a decision depends on both the active leaf and saved fields. Declare the legal data tuples in `Domain` and finite event payloads in `Inputs`. A `GuardedHandler` embeds a tuple rule and can stay, move externally, move internally to a descendant or resume a history owner. Call `Flatten()`, attach properties as needed, then generate the table.
 
 Dispatch searches the active path from leaf to root. A failed comparison allows an ancestor to handle the same input. A matching `Refuse` stops the search, preserves the fields and history, and emits nothing. A matching `Stay` can update fields and emit actions without leaving the node. Multiple matching rows on one node are rejected. No match anywhere is a refusal.
+
+Set `Internal: true` to keep the declaring composite and its ancestors active. The target must be a proper descendant. The selected guard applies its assignments once. All active descendants exit from the leaf up, the transition actions run, then the target path enters through its initial children. The source keeps its history slot and timer. A descendant that exits and re-enters gets a fresh timer. `Internal`, `Stay`, `Resume` and `Refuse` are mutually exclusive.
+
+The [retry declaration](tests/guard-internal/cmd/main.go) lets a session restart a sending attempt. The generated `guardedInternalMove` claim checks the two path suffixes, source history, field updates and explicit refusals. The [Go test](tests/guard-internal/upload_test.go) checks that the handler receives attempts 1 and 2, the old attempt token is rejected and the original session deadline still fires after restore.
 
 The generated Lean contract compares the flattened trace with a leaf-first interpreter, including acceptance, data, remembered configuration and ordered effects. [The Go upload test](tests/rules/upload_test.go) distinguishes an old attempt from a different part and restores deep history after a pause. The finite domain shares one unsigned type. This declaration uses guarded handlers throughout and has no separate timer bindings.
 

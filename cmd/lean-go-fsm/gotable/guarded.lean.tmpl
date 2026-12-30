@@ -20,7 +20,7 @@ structure Candidate where
 
 def candidates : List Candidate := [{{range $i,$r := .Rules}}{{if $i}},{{end}}
   ⟨.{{ctor .Source}}, {{quote .Event}}, [{{range $j,$op := .When}}{{if $j}},{{end}}.{{$op}}{{end}}],
-    {{if .Refuse}}none{{else}}some ({{if .Stay}}.stay{{else}}.external (.{{if .Resume}}history{{else}}direct{{end}} .{{ctor .Target}}){{end}} {{template "labels" .Actions}}){{end}},
+    {{if .Refuse}}none{{else}}some ({{if .Stay}}.stay{{else if .Internal}}.internal .{{ctor .Target}}{{else}}.external (.{{if .Resume}}history{{else}}direct{{end}} .{{ctor .Target}}){{end}} {{template "labels" .Actions}}){{end}},
     [{{range $j,$a := .Set}}{{if $j}},{{end}}{{if eq .Op "constant"}}.constant {{.Value}}{{else if eq .Op "payload"}}.payload{{else}}.keep{{end}}{{end}}]⟩{{end}}]
 
 def eligible (xs : List Nat) (e : Event) (n : Node) :=
@@ -31,9 +31,11 @@ abbrev Full := Config × List Nat
 
 def full (s : State) : Full := (config s,saved s)
 
+def selectGuard (s : Full) (e : Event) : Option Candidate :=
+  (chart.path s.1.1).reverse.findSome? fun n => (eligible s.2 e n).head?
+
 def guarded (s : Full) (e : Event) : Full × Bool × List Action :=
-  let selected := (chart.path s.1.1).reverse.findSome? fun n => (eligible s.2 e n).head?
-  match selected with
+  match selectGuard s e with
   | none => (s,false,[])
   | some h =>
     match h.move with
@@ -67,7 +69,41 @@ def chartDispatch : Prop :=
   (∀ s n, inState s n = (chart.path (config s).1).contains n) ∧ guardAgreement
 def chartTraces : Prop := ∀ s es, actualChart s es = referenceChart (full s) es
 
-{{end}}{{if .Hierarchy.Guards.Bindings}}{{template "guard-capture-contract" .}}{{end}}{{end}}
+{{if $.HasInternalGuards}}/-- Inspect the two paths directly, independently of applyRule. A refusal
+stops at the selected node even if an ancestor also matches. -/
+def checkGuardedMove (s : State) (e : Event) : Bool :=
+  let r := stepResult s e
+  match selectGuard (full s) e with
+  | none => true
+  | some h =>
+    match h.move with
+    | none => decide (enabled s e = false ∧ r.state = s ∧ r.actions.toList = [])
+    | some (.internal target actions) =>
+      let old := chart.path (config s).1
+      let incoming := chart.path (chart.initialLeaf target)
+      let above := old.takeWhile (· != h.owner)
+      let exited := old.drop (above.length + 1)
+      let entered := incoming.drop (above.length + 1)
+      let history := fun state => (chart.slot h.owner).bind (fun i => (config state).2.get i)
+      decide (enabled s e = true ∧
+        old = above ++ h.owner :: exited ∧
+        incoming = above ++ h.owner :: entered ∧
+        (config r.state).1 = chart.initialLeaf target ∧
+        history r.state = history s ∧
+        saved r.state = replaceFields h.updates (saved s) (payload e).2 ∧
+        r.actions.toList = exited.reverse.flatMap chart.exitActions ++ actions ++ entered.flatMap chart.entry)
+    | _ => true
+
+/-- All internal targets are proper descendants, including shadowed declarations.
+A selected rule retains its source, updates fields once and runs only the suffixes. -/
+def guardedInternalLifecycle : Prop :=
+  (candidates.all fun h => match h.move with
+    | some (.internal target _) =>
+      ((chart.path (chart.initialLeaf target)).takeWhile (· != target)).contains h.owner
+    | _ => true) = true ∧
+  ∀ s e, checkGuardedMove s e = true
+
+{{end}}{{end}}{{if .Hierarchy.Guards.Bindings}}{{template "guard-capture-contract" .}}{{end}}{{end}}
 {{define "guard-proofs"}}
 theorem chartSteps : chartDispatch := by
   refine ⟨?_, by decide +kernel, ?_, ?_, ?_⟩
@@ -84,4 +120,9 @@ theorem chartRuns : chartTraces := by
     have stepEq := chartSteps.2.2.2.2 s e
     simp only [actualChart,referenceChart,← stepEq,ih]
 
-{{if .Hierarchy.Guards.Bindings}}{{template "guard-capture-proofs" .}}{{end}}{{end}}
+{{if .HasInternalGuards}}theorem guardedInternalMove : guardedInternalLifecycle := by
+  refine ⟨by decide +kernel, ?_⟩
+  intro s e
+  cases s <;> cases e <;> decide +kernel
+
+{{end}}{{if .Hierarchy.Guards.Bindings}}{{template "guard-capture-proofs" .}}{{end}}{{end}}

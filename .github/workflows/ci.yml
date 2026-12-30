@@ -181,6 +181,8 @@ jobs:
         run: bash tests/guard-payload/verify.sh
       - name: Check timer activation, guarded dispatch and restart
         run: bash tests/guard-timers/verify.sh
+      - name: Check guarded internal moves and both timer owners
+        run: bash tests/guard-internal/verify.sh
       - name: Verify two child calls share the owner transaction
         run: bash tests/child-executor/verify.sh
       - name: Keep parent state and re-arm the child timer across internal moves
