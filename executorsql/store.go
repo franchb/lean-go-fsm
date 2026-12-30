@@ -62,6 +62,14 @@ func OpenWithClock(ctx context.Context, db *sql.DB, now func() time.Time) (*Stor
             actions BYTEA NOT NULL, payload BYTEA,
             done BIGINT NOT NULL DEFAULT 0, total BIGINT NOT NULL,
             CHECK(done>=0 AND done<=total))`,
+		`CREATE TABLE IF NOT EXISTS fsm_executor_clocks (
+            workflow TEXT PRIMARY KEY NOT NULL REFERENCES fsm_executor_runs(workflow),
+            model TEXT NOT NULL, revision BIGINT NOT NULL CHECK(revision>=0), snapshot BYTEA NOT NULL)`,
+		`CREATE TABLE IF NOT EXISTS fsm_executor_due (
+            workflow TEXT NOT NULL REFERENCES fsm_executor_clocks(workflow),
+            event TEXT NOT NULL, due BIGINT NOT NULL, token BYTEA NOT NULL,
+            PRIMARY KEY(workflow,event))`,
+		`CREATE INDEX IF NOT EXISTS fsm_executor_due_order ON fsm_executor_due(due,workflow,event)`,
 		`CREATE TABLE IF NOT EXISTS fsm_executor_log (
             workflow TEXT NOT NULL REFERENCES fsm_executor_runs(workflow),
             operation TEXT NOT NULL, revision BIGINT NOT NULL CHECK(revision>0),
@@ -197,6 +205,10 @@ func (s *Store) Execute(ctx context.Context, q Request, stage Stage) (Result, er
 // ExecuteWithPolicy evaluates policy only for a fresh, disabled command.
 // A final rejection occupies the same logical operation slot as a decision.
 func (s *Store) ExecuteWithPolicy(ctx context.Context, q Request, stage Stage, policy RejectionPolicy) (Result, error) {
+	return s.execute(ctx, q, stage, policy, "")
+}
+
+func (s *Store) execute(ctx context.Context, q Request, stage Stage, policy RejectionPolicy, model string) (Result, error) {
 	if !valid(q.Workflow) || !valid(q.Operation) || !valid(q.Event) || stage == nil {
 		return Result{}, errors.New("executorsql: invalid command")
 	}
@@ -208,6 +220,9 @@ func (s *Store) ExecuteWithPolicy(ctx context.Context, q Request, stage Stage, p
 	defer tx.Rollback()
 	state, rev, err := lock(ctx, tx, q.Workflow)
 	if err != nil {
+		return Result{}, err
+	}
+	if err := checkTimedModel(ctx, tx, q.Workflow, model); err != nil {
 		return Result{}, err
 	}
 	if err := checkStartupID(ctx, tx, q); err != nil {
