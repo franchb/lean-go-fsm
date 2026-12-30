@@ -138,7 +138,7 @@ func (g *GuardLayout) checkTimer(d TimerSpec, marker func(string) bool) error {
 			return fmt.Errorf("timer markers reserved for entry and exit")
 		}
 		if h.Event == input.Kind {
-			if h.Source != d.Owner || h.Target != d.Target || h.Stay || h.Resume || h.Refuse ||
+			if h.Source != d.Owner || h.Target != d.Target || h.Stay || h.Resume || h.Internal || h.Refuse ||
 				len(h.Actions)+len(h.Set) != 0 || len(h.When) != len(g.Fields) ||
 				slices.ContainsFunc(h.When, func(c Compare) bool { return c != Any }) {
 				return fmt.Errorf("reserved timeout %q", d.Timeout)

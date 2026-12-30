@@ -28,6 +28,17 @@ type checkedTable struct {
 	Failure        *gotable.Violation
 }
 
+func (t checkedTable) HasInternalGuards() bool {
+	if t.Hierarchy != nil && t.Hierarchy.Guards != nil {
+		for _, h := range t.Hierarchy.Guards.Rules {
+			if h.Internal {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 type outcomeDomain struct {
 	Labels      []string
 	HasRefusals bool

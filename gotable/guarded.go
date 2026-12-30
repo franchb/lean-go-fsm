@@ -7,10 +7,13 @@ import (
 
 // GuardedHandler is tested at its declaring node before any ancestor.
 // A miss continues lookup. Refuse blocks fallback without consuming the event.
+// Internal keeps Source active and enters a proper descendant directly.
+// Stay, Resume, Internal and Refuse are mutually exclusive.
 type GuardedHandler[S, E, A ~string, D Number] struct {
 	TupleRule[S, E, A, D]
-	Stay   bool `json:"stay,omitempty"`
-	Resume bool `json:"resume,omitempty"`
+	Stay     bool `json:"stay,omitempty"`
+	Resume   bool `json:"resume,omitempty"`
+	Internal bool `json:"internal,omitempty"`
 }
 
 // GuardedChart combines one active hierarchy and finite unsigned fields.
@@ -61,7 +64,9 @@ func (c GuardedChart[S, E, A, D]) Flatten() (Table[string, string, string], erro
 		guards.Domain = append(guards.Domain, unsignedValues(v))
 	}
 	for _, h := range c.Handlers {
-		guards.Rules = append(guards.Rules, guardRule{unsignedRule(h.TupleRule), h.Stay, h.Resume})
+		guards.Rules = append(guards.Rules, guardRule{
+			TupleRule: unsignedRule(h.TupleRule), Stay: h.Stay, Resume: h.Resume, Internal: h.Internal,
+		})
 	}
 	l := &Layout{Nodes: normalizedNodes(c.Nodes), Initial: string(c.Initial), Limit: c.Limit, Guards: guards}
 	for _, timer := range c.Timers {
@@ -148,7 +153,7 @@ func (g graph) indexRule(r guardRule, known map[string]bool, domain map[string]b
 	if len(r.When) != len(d.Fields) {
 		return fmt.Errorf("wrong guard width")
 	}
-	if r.Refuse && (r.Stay || r.Resume || r.Target != "" || len(r.Actions)+len(r.Set) > 0) {
+	if r.Refuse && (r.Stay || r.Resume || r.Internal || r.Target != "" || len(r.Actions)+len(r.Set) > 0) {
 		return fmt.Errorf("refusal must be silent")
 	}
 	h := r.handler()
@@ -183,7 +188,10 @@ func (g graph) indexRule(r guardRule, known map[string]bool, domain map[string]b
 }
 
 func (r GuardedHandler[S, E, A, D]) handler() Handler[S, E, A] {
-	return Handler[S, E, A]{Source: r.Source, Event: r.Event, Target: r.Target, Actions: r.Actions, Stay: r.Stay || r.Refuse, Resume: r.Resume}
+	return Handler[S, E, A]{
+		Source: r.Source, Event: r.Event, Target: r.Target, Actions: r.Actions,
+		Stay: r.Stay || r.Refuse, Resume: r.Resume, Internal: r.Internal,
+	}
 }
 
 func withValues(s Configuration, v []uint64) Configuration {
