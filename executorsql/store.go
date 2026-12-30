@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"math"
 	"strings"
+	"time"
 	"unicode/utf8"
 )
 
@@ -22,10 +23,22 @@ var (
 )
 
 // Store is safe to share. Use one authoritative database for each workflow.
-type Store struct{ db *sql.DB }
+type Store struct {
+	db  *sql.DB
+	now func() time.Time
+}
 
 // Open installs the tables. The caller retains ownership of db.
 func Open(ctx context.Context, db *sql.DB) (*Store, error) {
+	return OpenWithClock(ctx, db, time.Now)
+}
+
+// OpenWithClock uses a shared authoritative clock for all lease decisions.
+// Sample time inside the serialized transaction, after taking its lock.
+func OpenWithClock(ctx context.Context, db *sql.DB, now func() time.Time) (*Store, error) {
+	if now == nil {
+		return nil, errors.New("executorsql: nil clock")
+	}
 	if db == nil {
 		return nil, errors.New("executorsql: nil database")
 	}
@@ -33,6 +46,10 @@ func Open(ctx context.Context, db *sql.DB) (*Store, error) {
 		`CREATE TABLE IF NOT EXISTS fsm_executor_runs (
             workflow TEXT PRIMARY KEY NOT NULL, state TEXT NOT NULL,
             revision BIGINT NOT NULL CHECK(revision>=0))`,
+		`CREATE TABLE IF NOT EXISTS fsm_executor_leases (
+            workflow TEXT PRIMARY KEY NOT NULL REFERENCES fsm_executor_runs(workflow),
+            operation TEXT NOT NULL, ordinal BIGINT NOT NULL CHECK(ordinal>=0),
+            generation BIGINT NOT NULL CHECK(generation>0), expires BIGINT NOT NULL CHECK(expires>=0))`,
 		`CREATE TABLE IF NOT EXISTS fsm_executor_startup (
             workflow TEXT PRIMARY KEY NOT NULL REFERENCES fsm_executor_runs(workflow),
             actions BYTEA NOT NULL, payload BYTEA,
@@ -55,7 +72,7 @@ func Open(ctx context.Context, db *sql.DB) (*Store, error) {
 			return nil, err
 		}
 	}
-	return &Store{db}, nil
+	return &Store{db: db, now: now}, nil
 }
 
 func valid(s string) bool { return s != "" && utf8.ValidString(s) && !strings.ContainsRune(s, 0) }

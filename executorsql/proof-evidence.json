@@ -1,0 +1,58 @@
+{
+  "assurance": "Kernel-replayed source statements; extraction and Go execution remain tested and trusted.",
+  "claims": [
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "DeliveryContract.advancement",
+      "name": "DeliveryProofs.exactAck",
+      "statement": "∀ (q : DeliveryModel.Queue) (c : DeliveryModel.Token) (now : UInt64), And (Eq Bool (DeliveryModel.authorized q c now) Bool.false → Eq DeliveryModel.Queue (DeliveryModel.ack q c now) q) (Eq Bool (DeliveryModel.authorized q c now) Bool.true → And (Eq (List DeliveryModel.Key) (DeliveryModel.Queue.pending q) (List.cons DeliveryModel.Key (DeliveryModel.Token.key c) (DeliveryModel.Queue.pending (DeliveryModel.ack q c now)))) (∀ (t : UInt64), Eq Bool (DeliveryModel.authorized (DeliveryModel.ack q c now) c t) Bool.false))"
+    },
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "DeliveryContract.ownership",
+      "name": "DeliveryProofs.exclusive",
+      "statement": "And (∀ (q : DeliveryModel.Queue) (c : DeliveryModel.Token) (now : UInt64), Iff (Eq Bool (DeliveryModel.authorized q c now) Bool.true) (And (Eq (Option DeliveryModel.Key) (List.head? DeliveryModel.Key (DeliveryModel.Queue.pending q)) (Option.some DeliveryModel.Key (DeliveryModel.Token.key c))) (And (Eq UInt64 (DeliveryModel.Token.epoch c) (DeliveryModel.Queue.epoch q)) (LT.lt UInt64 instLTUInt64 now (DeliveryModel.Queue.expires q))))) (∀ (q : DeliveryModel.Queue) (a : DeliveryModel.Token) (b : DeliveryModel.Token) (now : UInt64), Eq Bool (DeliveryModel.authorized q a now) Bool.true → Eq Bool (DeliveryModel.authorized q b now) Bool.true → Eq DeliveryModel.Token a b)"
+    },
+    {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "DeliveryContract.transfer",
+      "name": "DeliveryProofs.fence",
+      "statement": "∀ (q : DeliveryModel.Queue) (now : UInt64) (deadline : UInt64) (later : DeliveryModel.Queue) (c : DeliveryModel.Token), Eq (Option (Prod DeliveryModel.Queue DeliveryModel.Token)) (DeliveryModel.claim q now deadline) (Option.some (Prod DeliveryModel.Queue DeliveryModel.Token) (Prod.mk DeliveryModel.Queue DeliveryModel.Token later c)) → And (LE.le UInt64 instLEUInt64 (DeliveryModel.Queue.expires q) now) (And (Eq (List DeliveryModel.Key) (DeliveryModel.Queue.pending later) (DeliveryModel.Queue.pending q)) (And (Eq (Option DeliveryModel.Key) (List.head? DeliveryModel.Key (DeliveryModel.Queue.pending q)) (Option.some DeliveryModel.Key (DeliveryModel.Token.key c))) (And (LT.lt UInt64 instLTUInt64 (DeliveryModel.Queue.epoch q) (DeliveryModel.Queue.epoch later)) (And (Eq Bool (DeliveryModel.authorized later c now) Bool.true) (And (∀ (old : DeliveryModel.Token) (time : UInt64), LE.le UInt64 instLEUInt64 (DeliveryModel.Token.epoch old) (DeliveryModel.Queue.epoch q) → Eq Bool (DeliveryModel.authorized later old time) Bool.false) (∀ (t : UInt64) (d : UInt64), LT.lt UInt64 instLTUInt64 t deadline → Eq (Option (Prod DeliveryModel.Queue DeliveryModel.Token)) (DeliveryModel.claim later t d) (Option.none (Prod DeliveryModel.Queue DeliveryModel.Token))))))))"
+    }
+  ],
+  "contract_sha256": "50358e123dbd4136e862ec084bbb0a9c53ca953291fc2012dbae9e87f0cea507",
+  "generated_manifest_sha256": "f67142cc8f20d395266198cceb6b18c27ff418161bd3a64fd754fe72d3c7f07e",
+  "generated_mode": "native",
+  "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+  "lean_version": "4.36.0",
+  "module": "ExecutorDelivery",
+  "project_inputs": {
+    "proof/DeliveryContract.lean": "86b457543cabc0ffa6f03259dff9970c16659681b283225a505c222a4ef66ac4",
+    "proof/DeliveryModel.lean": "22329bd628895317e4ca4c45ffb106eebb1a6e22a93808defa043ec88c3a0def",
+    "proof/DeliveryProofs.lean": "50018fe2a5d1d98d0129e7fcafdac80fc0d5652acc70ca7d41d78b75c1c556a3",
+    "source/ExecutorDelivery.lean": "a9d4bad4d064c41f96da3a78e86a4f553e5423913f390b7c5de11dfd95f11a14"
+  },
+  "roots": [
+    "ExecutorDelivery.available",
+    "ExecutorDelivery.current"
+  ],
+  "schema": "lean-go-proof-evidence/v3",
+  "tool_inputs": {
+    "producer/LeanGo/Proofs/Check.lean": "18424adfd8114a2d3ded2f064a4be53199d3c3f2b06b2da3ab73d9394c3b3fbd",
+    "producer/lean-toolchain": "582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a",
+    "tool/lean-go/pipeline": "0ab58ea43c0002036916072da849b4880bc297598e8a2ce6fd23fa79e62cf335",
+    "tool/lean-go/proofcheck": "1028c76cec315fee431dec9519cfdca41e8cc8898ca2b1ccd4e7db57efed1ad7"
+  }
+}
