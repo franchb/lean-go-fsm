@@ -82,7 +82,7 @@ source_file="$work/augmented/source/Revocation.lean"
    `externalActions` or `releaseActions` before adding those names.
 2. The command copies the original source and proof modules, appends the
    executor definitions to the copy of the machine and writes two new proof
-   modules. It extends the v1 contract with the executor roots and 17
+   modules. It extends the v1 contract with the executor roots and 19
    theorem/expected-proposition pairs. Keep the generated project separate
    and regenerate it whenever the machine or phases change.
 3. `gen` extracts and validates the combined source and checks all claims.
@@ -99,7 +99,7 @@ legal under the executor rules. Review the expected propositions whenever
 the declaration changes.
 
 Run `bash tests/lean-executor/verify.sh` for the [standalone Go consumer](../tests/lean-executor).
-It compares actual calls with v2 and v3 fixtures, checks all 25 proof pairs
+It compares actual calls with v2 and v3 fixtures, checks all 27 proof pairs
 and their source and manifest hashes, and rejects missing handlers and
 altered proof contracts. Go behavior is tested. Handlers, truthful commit
 reports, persistence, recovery and provider deduplication belong to the
@@ -193,6 +193,9 @@ same key. The provider must deduplicate it for a single applied effect.
 The application owns record integrity, transaction isolation and worker
 coordination. Regenerate pre-release executor contracts with `import-go`
 to include the additional claims.
+
+For several in-flight plans, the [SQL executor store](executor-store.md)
+retains each revision and delivers in order on SQLite and PostgreSQL.
 
 ## Reconcile a lost commit response
 

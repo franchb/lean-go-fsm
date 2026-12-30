@@ -2,11 +2,11 @@
 
 namespace {{.Module}}Contract
 open {{.Module}}
-{{template "executor-contract" .}}{{template "durable-contract" .}}{{template "receipt-contract" .}}{{template "commit-contract" .}}{{template "plans-contract" .}}end {{.Module}}Contract
+{{template "executor-contract" .}}{{template "durable-contract" .}}{{template "receipt-contract" .}}{{template "commit-contract" .}}{{template "plans-contract" .}}{{template "ledger-contract" .}}end {{.Module}}Contract
 {{end}}
 {{define "lean-executor-proofs"}}import {{.Module}}ExecutorContract
 
 namespace {{.Module}}Proofs
 open {{.Module}} {{.Module}}Contract
-{{template "executor-proof" .}}{{template "durable-proofs" .}}{{template "receipt-proofs" .}}{{template "commit-proofs" .}}{{template "plans-proofs" .}}end {{.Module}}Proofs
+{{template "executor-proof" .}}{{template "durable-proofs" .}}{{template "receipt-proofs" .}}{{template "commit-proofs" .}}{{template "plans-proofs" .}}{{template "ledger-proofs" .}}end {{.Module}}Proofs
 {{end}}

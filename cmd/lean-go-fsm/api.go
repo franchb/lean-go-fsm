@@ -137,7 +137,7 @@ func writeAPI(stage, dest string, c contract, snapshots bool) error {
 		return err
 	}
 	if c.executor != noExecutor {
-		return writeExecutor(stage, path, c.Module, c.executor, roots["outcomeFor"])
+		return writeExecutor(stage, path, c.Module, c.executor, roots["outcomeFor"], states)
 	}
 	return nil
 }

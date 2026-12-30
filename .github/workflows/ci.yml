@@ -192,7 +192,7 @@ jobs:
       - name: Compare business outcomes with the compiled table and check upgrades
         run: bash tests/outcomes/verify.sh
       - name: Check typed dispatch, SQL retries and interrupted delivery
-        run: bash tests/executor/verify.sh
+        run: bash tests/postgres/with-cluster.sh bash tests/executor/verify.sh
       - name: Deliver saved named fields after the upload advances
         run: bash tests/typed-executor/verify.sh
       - name: Compare flat executor membership with Lean and preserve ordered fixtures

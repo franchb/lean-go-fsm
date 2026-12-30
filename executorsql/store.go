@@ -1,0 +1,226 @@
+// Package executorsql commits generated FSM decisions and per-revision
+// delivery plans on SQLite and PostgreSQL. The application owns the DB,
+// command encoding, transaction-bound handlers and idempotent providers.
+package executorsql
+
+import (
+	"bytes"
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"math"
+	"strings"
+	"unicode/utf8"
+)
+
+var (
+	ErrConflict = errors.New("executorsql: operation reused with different input")
+	ErrUnknown  = errors.New("executorsql: uncertain commit, reconcile by operation")
+	ErrNotHead  = errors.New("executorsql: acknowledgment does not match the pending head")
+)
+
+// Store is safe to share. Use one authoritative database for each workflow.
+type Store struct{ db *sql.DB }
+
+// Open installs the tables. The caller retains ownership of db.
+func Open(ctx context.Context, db *sql.DB) (*Store, error) {
+	if db == nil {
+		return nil, errors.New("executorsql: nil database")
+	}
+	for _, ddl := range []string{
+		`CREATE TABLE IF NOT EXISTS fsm_executor_runs (
+            workflow TEXT PRIMARY KEY NOT NULL, state TEXT NOT NULL,
+            revision BIGINT NOT NULL CHECK(revision>=0))`,
+		`CREATE TABLE IF NOT EXISTS fsm_executor_log (
+            workflow TEXT NOT NULL REFERENCES fsm_executor_runs(workflow),
+            operation TEXT NOT NULL, revision BIGINT NOT NULL CHECK(revision>0),
+            receipt BYTEA NOT NULL, payload BYTEA,
+            done BIGINT NOT NULL DEFAULT 0, total BIGINT NOT NULL,
+            PRIMARY KEY(workflow, operation), UNIQUE(workflow, revision),
+            CHECK(done>=0 AND done<=total))`,
+		`CREATE INDEX IF NOT EXISTS fsm_executor_pending ON fsm_executor_log(workflow,revision) WHERE done<total`,
+	} {
+		if _, err := db.ExecContext(ctx, ddl); err != nil {
+			return nil, err
+		}
+	}
+	return &Store{db}, nil
+}
+
+func valid(s string) bool { return s != "" && utf8.ValidString(s) && !strings.ContainsRune(s, 0) }
+
+// Create registers an already initialized workflow. State is the qualified
+// constructor name returned by State.String(). Handle startup separately.
+func (s *Store) Create(ctx context.Context, workflow, state string) error {
+	if !valid(workflow) || !valid(state) {
+		return errors.New("executorsql: invalid workflow or state")
+	}
+	_, err := s.db.ExecContext(ctx, "INSERT INTO fsm_executor_runs(workflow,state,revision) VALUES($1,$2,0)", workflow, state)
+	return err
+}
+
+// Request uses the qualified event name and a canonical encoding of all arguments.
+type Request struct {
+	Workflow, Operation, Event string
+	Input                      []byte
+}
+
+// Receipt has the layout of a generated CommandReceipt. Its last ExternalCount
+// actions form the immutable plan. Only the acknowledged cursor may change.
+type Receipt struct {
+	Workflow, Operation, Event string
+	Input                      []byte
+	Revision                   uint64
+	Before, State, Result      string
+	Actions                    []string
+	ExternalCount              int
+}
+
+// Proposal carries a fresh decision plus optional immutable application data,
+// such as the serialized named effect plan. A nil Receipt means disabled.
+type Proposal struct {
+	Receipt *Receipt
+	Payload []byte
+}
+
+// Stage must call the generated StageCommand with CanStage true. Use tx for
+// every local effect. Do not commit, roll back, or invoke providers here.
+type Stage func(tx *sql.Tx, state string, next uint64) (Proposal, error)
+
+// Result returns the original receipt on replay. A disabled command has no receipt.
+type Result struct {
+	Receipt *Receipt
+	Replay  bool
+}
+
+func (r Receipt) matches(q Request) bool {
+	return r.Workflow == q.Workflow && r.Operation == q.Operation && r.Event == q.Event && bytes.Equal(r.Input, q.Input)
+}
+
+func (r Receipt) validate() error {
+	if !valid(r.Workflow) || !valid(r.Operation) || !valid(r.Before) || !valid(r.State) || !valid(r.Event) ||
+		r.Revision == 0 || r.ExternalCount < 0 || r.ExternalCount > len(r.Actions) || !utf8.ValidString(r.Result) {
+		return errors.New("executorsql: invalid receipt")
+	}
+	for _, a := range r.Actions {
+		if !valid(a) {
+			return errors.New("executorsql: invalid action")
+		}
+	}
+	return nil
+}
+
+type queryer interface {
+	QueryRowContext(context.Context, string, ...any) *sql.Row
+}
+
+func read(row *sql.Row) (Receipt, error) {
+	var raw []byte
+	if err := row.Scan(&raw); err != nil {
+		return Receipt{}, err
+	}
+	var r Receipt
+	if err := json.Unmarshal(raw, &r); err != nil {
+		return Receipt{}, err
+	}
+	return r, r.validate()
+}
+
+func lookup(ctx context.Context, db queryer, w, op string) (Receipt, error) {
+	return read(db.QueryRowContext(ctx, "SELECT receipt FROM fsm_executor_log WHERE workflow=$1 AND operation=$2", w, op))
+}
+
+// Lookup and Revision return sql.ErrNoRows for missing decisions.
+func (s *Store) Lookup(ctx context.Context, workflow, operation string) (Receipt, error) {
+	return lookup(ctx, s.db, workflow, operation)
+}
+
+func (s *Store) Revision(ctx context.Context, workflow string, revision uint64) (Receipt, error) {
+	if revision > math.MaxInt64 {
+		return Receipt{}, sql.ErrNoRows
+	}
+	return read(s.db.QueryRowContext(ctx, "SELECT receipt FROM fsm_executor_log WHERE workflow=$1 AND revision=$2", workflow, revision))
+}
+
+// lock serializes writers before any read. A no-op UPDATE obtains a SQLite
+// writer lock or PostgreSQL row lock even when the next command is a replay.
+func lock(ctx context.Context, tx *sql.Tx, w string) (string, uint64, error) {
+	var state string
+	var rev uint64
+	err := tx.QueryRowContext(ctx, "UPDATE fsm_executor_runs SET revision=revision WHERE workflow=$1 RETURNING state, revision", w).Scan(&state, &rev)
+	return state, rev, err
+}
+
+// Execute runs stage only for a fresh operation. On an uncertain commit,
+// repeat the same request. The next locked read resolves whether it committed.
+func (s *Store) Execute(ctx context.Context, q Request, stage Stage) (Result, error) {
+	if !valid(q.Workflow) || !valid(q.Operation) || !valid(q.Event) || stage == nil {
+		return Result{}, errors.New("executorsql: invalid command")
+	}
+	q.Input = bytes.Clone(q.Input)
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return Result{}, err
+	}
+	defer tx.Rollback()
+	state, rev, err := lock(ctx, tx, q.Workflow)
+	if err != nil {
+		return Result{}, err
+	}
+	r, err := lookup(ctx, tx, q.Workflow, q.Operation)
+	if err == nil {
+		if !r.matches(q) {
+			return Result{}, ErrConflict
+		}
+		return Result{Receipt: &r, Replay: true}, nil
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
+		return Result{}, err
+	}
+	if rev == math.MaxInt64 {
+		return Result{}, errors.New("executorsql: revision exhausted")
+	}
+	p, err := stage(tx, state, rev+1)
+	if err != nil || p.Receipt == nil {
+		return Result{}, err
+	}
+	if err := persist(ctx, tx, q, p, state, rev+1); err != nil {
+		return Result{}, err
+	}
+	if err := tx.Commit(); err != nil {
+		return Result{}, errors.Join(ErrUnknown, err)
+	}
+	return Result{Receipt: p.Receipt}, nil
+}
+
+func persist(ctx context.Context, tx *sql.Tx, q Request, p Proposal, state string, revision uint64) error {
+	r := p.Receipt
+	if !r.matches(q) || r.Before != state || r.Revision != revision {
+		return ErrConflict
+	}
+	if err := r.validate(); err != nil {
+		return err
+	}
+	raw, err := json.Marshal(r)
+	if err != nil {
+		return err
+	}
+	if _, err = tx.ExecContext(ctx, `INSERT INTO fsm_executor_log(workflow,operation,revision,receipt,payload,total)
+        VALUES($1,$2,$3,$4,$5,$6)`, q.Workflow, q.Operation, revision, raw, p.Payload, r.ExternalCount); err != nil {
+		return err
+	}
+	res, err := tx.ExecContext(ctx, "UPDATE fsm_executor_runs SET state=$1,revision=$2 WHERE workflow=$3 AND revision=$4", r.State, revision, q.Workflow, revision-1)
+	if err != nil {
+		return err
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if n != 1 {
+		return fmt.Errorf("executorsql: expected one update, got %d", n)
+	}
+	return nil
+}
