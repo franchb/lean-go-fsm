@@ -1,0 +1,76 @@
+{{define "chart-start"}}{{if .HasCompletion}}settledStart{{else}}chart.start{{end}}{{end}}
+{{define "chart-step"}}{{if .HasCompletion}}settledStep{{else}}chart.step{{end}}{{end}}
+{{define "automatic-rules"}}{{range .}}if n == .{{ctor .Source}} then
+          some ({{if .Stay}}.stay{{else if .Internal}}.internal .{{ctor .Target}}{{else}}.external (.direct .{{ctor .Target}}){{end}} {{template "labels" .Actions}})
+        else {{end}}none{{end}}
+{{define "completion-contract"}}
+/-- Public handlers and automatic triggers inhabit separate alphabets. -/
+def workflow : LeanGoFsm.CompletionChart Leaf Node Event Action {{len .Owners}} where
+  chart := {
+    initial := chart.initial
+    path := chart.path
+    initialLeaf := chart.initialLeaf
+    slot := chart.slot
+    historyDepth := chart.historyDepth
+    entry := chart.entry
+    exitActions := chart.exitActions
+    handle := fun n trigger => match trigger with
+      | .input e => chart.handle n e
+      | .done =>
+        {{template "automatic-rules" .Done}}
+      | .always =>
+        {{template "automatic-rules" .Always}}
+  }
+  isFinal l := ({{template "labels" .Final}} : List Leaf).contains l
+
+abbrev Microstate := LeanGoFsm.CompletionChart.Internal Leaf Node {{len .Owners}}
+
+def automaticRank (i : Microstate) : Nat :=
+  match i.config.1 with
+  {{- range .Ranks}}
+  | .{{ctor .Leaf}} => if i.pending then {{.Pending}} else {{.Clear}}{{end}}
+
+/-- The generated rank must work for every memory, even outside the flat table. -/
+def automaticBound : Prop := ∀ i next actions,
+  workflow.micro i = some (next, actions) → automaticRank next < automaticRank i
+
+theorem rankCertificate : workflow.Decreases automaticRank := by
+  rintro ⟨⟨leaf, memory⟩, pending⟩
+  cases leaf <;> cases pending <;> rfl
+
+def settledStart := workflow.start automaticRank rankCertificate
+def settledStep := workflow.step automaticRank rankCertificate
+
+def initialDispatch : Microstate × List Action :=
+  let initial := chart.start
+  (⟨initial.1, workflow.isFinal initial.1.1⟩, initial.2)
+
+/-- Preserve the entire prefix and the unique ordered trace of internal steps. -/
+def settled (first : Microstate × List Action) (result : Config × List Action) : Prop :=
+  let boundary : Microstate := ⟨result.1, false⟩
+  ∃ tail, workflow.Settles first.1 boundary tail ∧ workflow.micro boundary = none ∧
+    result.2 = first.2 ++ tail ∧
+    ∀ other actions, workflow.Settles first.1 other actions → boundary = other ∧ tail = actions
+
+def settledResults : Prop :=
+  (∀ s, workflow.micro ⟨config s, false⟩ = none) ∧
+  settled initialDispatch (config startResult.state, startResult.actions.toList) ∧
+  ∀ s e, let r := stepResult s e
+    settled (workflow.dispatch (config s) e) (config r.state, r.actions.toList)
+
+{{end}}
+{{define "completion-proofs"}}theorem automaticDecreases : automaticBound := by
+  intro i next actions h
+  simpa [h] using rankCertificate i
+
+theorem uniqueSettlement : settledResults := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro s; cases s <;> rfl
+  · rw [chartStart]
+    exact workflow.finish_spec automaticRank rankCertificate initialDispatch
+  · intro s e
+    dsimp only
+    rw [(chartSteps.2 s e).2]
+    exact workflow.finish_spec automaticRank rankCertificate (workflow.dispatch (config s) e)
+
+{{end}}

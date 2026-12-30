@@ -16,7 +16,7 @@ def lifecyclePlans : Prop :=
 def lifecyclePlans : Prop := ∀ s e,
   (config (stepResult s e).state,
     (transactionalActions s e).toList ++ (externalActions s e).toList) =
-    chart.step (config s) e
+    {{template "chart-step" .Hierarchy}} (config s) e
 {{end}}
 /-- A saved configuration keeps its history and never replays startup. -/
 def startupPlans : Prop :=
@@ -41,7 +41,7 @@ def startupDispatch : Prop := ∀ fresh a,
   (if fresh = true ∧ tx.succeeded = true ∧ a.commit = .confirmed then
     exactCalls ((externalStartup fresh).toList.map declaredHandler) a.externalOK post ∧
     (post.succeeded = true →
-      tx.methods ++ post.methods = chart.start.2.map declaredHandler)
+      tx.methods ++ post.methods = {{template "chart-start" .Hierarchy}}.2.map declaredHandler)
   else post.methods = [])
 
 /-- A successful execution trace and the queue of unacknowledged effects.
@@ -79,7 +79,7 @@ def runWithRestore (workflow : String) (x : Lifecycle) : Option LifecycleTask �
 after dispatch and acknowledgement. The entire trace and keyed queue agree. -/
 def lifecycleReplay : Prop :=
   (∀ w op s, openLifecycle true w op ⟨s, [], [], []⟩ =
-    ⟨initialState, [], chart.start.2, enqueueLifecycle w op (externalStartup true)⟩) ∧
+    ⟨initialState, [], {{template "chart-start" .Hierarchy}}.2, enqueueLifecycle w op (externalStartup true)⟩) ∧
   (∀ w op x, openLifecycle false w op x = x) ∧
   ∀ w x (xs : List (Option LifecycleTask)),
     xs.foldl (runWithRestore w) x = (xs.filterMap id).foldl (runTask w) x
@@ -122,7 +122,7 @@ theorem dispatchStartup : startupDispatch := by
     · rename_i confirmed
       have post := prefixCalls ((externalStartup fresh).toList.map declaredHandler) a.externalOK
       refine ⟨post, fun ok => ?_⟩
-      have entries : startResult.actions.toList = chart.start.2 :=
+      have entries : startResult.actions.toList = {{template "chart-start" .Hierarchy}}.2 :=
         congrArg Prod.snd chartStart
       rw [fullCalls tx confirmed.2.1, fullCalls post ok, ← List.map_append, confirmed.1,
         openChart.2.1, entries]
@@ -135,7 +135,7 @@ theorem preserveLifecycle : lifecycleReplay := by
     simp [openLifecycle, h.1, h.2.2, enqueueLifecycle, Actions.toList]
   refine ⟨?_, restored, ?_⟩
   · intro w op s
-    have entries : startResult.actions.toList = chart.start.2 :=
+    have entries : startResult.actions.toList = {{template "chart-start" .Hierarchy}}.2 :=
       congrArg Prod.snd chartStart
     simp only [openLifecycle, openChart.1 s, initialActions.2.1, entries, List.nil_append]
   · intro w x xs

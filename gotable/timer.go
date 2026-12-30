@@ -76,16 +76,10 @@ func (l *Layout) checkTimers() error {
 
 func (l *Layout) checkTimer(d TimerSpec) error {
 	marker := func(a string) bool { return a == d.Arm || a == d.Cancel }
-	found := false
-	for _, n := range l.Nodes {
-		if n.ID == d.Owner {
-			found = true
-		}
-		if !validMarker(n.Entry, marker, d.Arm, n.ID == d.Owner) || !validMarker(n.Exit, marker, d.Cancel, n.ID == d.Owner) {
-			return fmt.Errorf("invalid lifecycle markers for timer %q", d.Timeout)
-		}
+	if err := l.checkLifecycleMarkers(d, marker); err != nil {
+		return err
 	}
-	if l.Guards != nil && found {
+	if l.Guards != nil {
 		return l.Guards.checkTimer(d, marker)
 	}
 	count := 0
@@ -100,7 +94,30 @@ func (l *Layout) checkTimer(d TimerSpec) error {
 			count++
 		}
 	}
-	if !found || count != 1 {
+	if count != 1 {
+		return fmt.Errorf("missing timer owner or handler for %q", d.Timeout)
+	}
+	return nil
+}
+
+func (l *Layout) checkLifecycleMarkers(d TimerSpec, marker func(string) bool) error {
+	found := false
+	for _, n := range l.Nodes {
+		if n.ID == d.Owner {
+			found = true
+		}
+		if !validMarker(n.Entry, marker, d.Arm, n.ID == d.Owner) || !validMarker(n.Exit, marker, d.Cancel, n.ID == d.Owner) {
+			return fmt.Errorf("invalid lifecycle markers for timer %q", d.Timeout)
+		}
+	}
+	for _, rules := range [][]Automatic[string, string]{l.Done, l.Always} {
+		for _, h := range rules {
+			if slices.ContainsFunc(h.Actions, marker) {
+				return fmt.Errorf("timer markers reserved for entry and exit")
+			}
+		}
+	}
+	if !found {
 		return fmt.Errorf("missing timer owner or handler for %q", d.Timeout)
 	}
 	return nil

@@ -41,6 +41,7 @@ func (g graph) step(s Configuration, e string) (Configuration, []string, bool) {
 			return s, h.Actions, true
 		}
 		next, actions := g.move(s, h, path[:i])
+		next, actions = g.settle(next, actions)
 		return next, actions, true
 	}
 	return s, nil, false
@@ -100,8 +101,9 @@ func expand[E, A ~string](t *Table[string, E, A], g graph) error {
 	if g.l.Guards != nil {
 		initial = withValues(initial, g.l.Guards.Initial)
 	}
+	initial, startup := g.settle(initial, g.enter(g.l.Paths[initial.Leaf]))
 	t.Initial = initial.Label
-	t.Startup = typedLabels[A](g.enter(g.l.Paths[initial.Leaf]))
+	t.Startup = typedLabels[A](startup)
 	g.l.Configs = []Configuration{initial}
 	seen := map[string]bool{initial.Label: true}
 	for i := 0; i < len(g.l.Configs); i++ {
@@ -131,7 +133,8 @@ func restoreLayout(t *Table[string, string, string]) error {
 	if l == nil {
 		return nil
 	}
-	chart := Chart[string, string, string]{Name: t.Name, Initial: l.Initial, Nodes: l.Nodes, Events: t.Events, Actions: t.Actions, Handlers: l.Handlers, Limit: l.Limit}
+	chart := Chart[string, string, string]{Name: t.Name, Initial: l.Initial, Nodes: l.Nodes, Events: t.Events, Actions: t.Actions, Handlers: l.Handlers, Limit: l.Limit,
+		Final: l.Final, Done: l.Done, Always: l.Always}
 	var actual Table[string, string, string]
 	var err error
 	if l.Guards != nil {
