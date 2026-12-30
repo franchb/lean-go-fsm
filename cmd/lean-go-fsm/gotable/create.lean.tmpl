@@ -1,0 +1,86 @@
+{{define "create-contract"}}
+/-- A serialized open is either initialization or a read of the existing
+journal. The commit flag describes the actual write, independent of whether
+the client received its response. -/
+def initialCalls (w : String) := enqueueLifecycle w "executor/startup/v1" (externalStartup true)
+
+structure InstanceLog where
+  creations : Nat
+  current : Option Journal
+
+inductive StoreEvent where
+  | start (a : Attempt)
+  | regular (e : JournalEvent)
+
+def storeStep (w : String) (x : InstanceLog) : StoreEvent → InstanceLog
+  | .start a =>
+    if x.current.isNone && (executeStartup true a).1.succeeded && decide (a.commit = .confirmed)
+    then ⟨x.creations+1, some ⟨[],[],initialCalls w⟩⟩ else x
+  | .regular e =>
+    match e with
+    | .command "executor/startup/v1" _ _ => x
+    | _ => { x with current := x.current.map fun j => journalStep w j e }
+
+def initialized (w : String) (x : InstanceLog) : Prop :=
+  match x.current with
+  | none => x.creations = 0
+  | some j => x.creations = 1 ∧
+      j.acknowledged ++ j.pending = initialCalls w ++ j.rows.flatMap (rowCalls w) ∧
+      (j.rows.map JournalRow.operation).Nodup
+
+/-- At most one initialization commits. Initial calls precede every
+ordinary revision, including when commands arrive before any delivery. -/
+def startupOrder : Prop := ∀ w (events : List StoreEvent),
+  initialized w (events.foldl (storeStep w) ⟨0,none⟩)
+
+/-- Failure leaves a fresh instance absent. Reopening is read-only,
+even after commands or partial delivery. Startup takes no decision slot. -/
+def creationBoundary : Prop := ∀ w a,
+  (∀ j, storeStep w ⟨1,some j⟩ (.start a) = ⟨1,some j⟩) ∧
+  (if (executeStartup true a).1.succeeded = true ∧ a.commit = .confirmed then
+    storeStep w ⟨0,none⟩ (.start a) = ⟨1,some ⟨[],[],initialCalls w⟩⟩
+  else storeStep w ⟨0,none⟩ (.start a) = ⟨0,none⟩)
+
+{{end}}
+{{define "create-proofs"}}
+theorem openOnce : creationBoundary := by
+  intro w a
+  constructor
+  · intro j
+    simp [storeStep]
+  · simp only [storeStep, Option.isNone_none, Bool.true_and, Bool.and_eq_true, decide_eq_true_eq]
+    split <;> rfl
+
+private theorem keepStartup (w : String) (x : InstanceLog) (e : StoreEvent)
+    (h : initialized w x) : initialized w (storeStep w x e) := by
+  rcases x with ⟨n, _ | j⟩
+  · change n = 0 at h
+    subst n
+    cases e with
+    | start a =>
+      have gate := (openOnce w a).2
+      split at gate <;> rw [gate] <;> simp [initialized]
+    | regular e =>
+      simp only [storeStep]
+      split <;> rfl
+  · change n = 1 ∧ _ at h
+    obtain ⟨rfl, order, unique⟩ := h
+    cases e with
+    | start a =>
+      rw [(openOnce w a).1]
+      exact ⟨rfl,order,unique⟩
+    | regular e =>
+      simp only [storeStep]
+      split
+      · exact ⟨rfl,order,unique⟩
+      · exact ⟨rfl,journalInvariant w (initialCalls w) j _ order unique⟩
+
+theorem orderedStartup : startupOrder := by
+  intro w events
+  suffices ∀ x, initialized w x → initialized w (events.foldl (storeStep w) x) from
+    this ⟨0,none⟩ rfl
+  induction events with
+  | nil => exact fun _ h => h
+  | cons e rest ih => exact fun x h => ih _ (keepStartup w x e h)
+
+{{end}}

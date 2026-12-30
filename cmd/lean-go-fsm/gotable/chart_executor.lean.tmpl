@@ -84,7 +84,7 @@ def lifecycleReplay : Prop :=
   ∀ w x (xs : List (Option LifecycleTask)),
     xs.foldl (runWithRestore w) x = (xs.filterMap id).foldl (runTask w) x
 
-{{end}}
+{{template "create-contract" .}}{{end}}
 {{define "chart-executor-proof"}}
 theorem splitLifecycle : lifecyclePlans := by
 {{if .Hierarchy.Guards}}  constructor
@@ -149,4 +149,4 @@ theorem preserveLifecycle : lifecycleReplay := by
         rw [restored, ih]
       | some task => exact ih (runTask w x task)
 
-{{end}}
+{{template "create-proofs" .}}{{end}}

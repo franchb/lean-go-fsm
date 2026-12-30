@@ -206,7 +206,7 @@ jobs:
       - name: Derive an executor from a Lean FSM and replay its domain proofs
         run: bash tests/lean-executor/verify.sh
       - name: Check chart startup, fallback, re-entry and deep history across the transaction boundary
-        run: bash tests/chart-executor/verify.sh
+        run: bash tests/postgres/with-cluster.sh bash tests/chart-executor/verify.sh
 
   verify:
     needs: [model-tests, upgrades, generated, go-rules, executors]

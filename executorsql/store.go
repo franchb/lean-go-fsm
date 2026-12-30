@@ -33,6 +33,11 @@ func Open(ctx context.Context, db *sql.DB) (*Store, error) {
 		`CREATE TABLE IF NOT EXISTS fsm_executor_runs (
             workflow TEXT PRIMARY KEY NOT NULL, state TEXT NOT NULL,
             revision BIGINT NOT NULL CHECK(revision>=0))`,
+		`CREATE TABLE IF NOT EXISTS fsm_executor_startup (
+            workflow TEXT PRIMARY KEY NOT NULL REFERENCES fsm_executor_runs(workflow),
+            actions BYTEA NOT NULL, payload BYTEA,
+            done BIGINT NOT NULL DEFAULT 0, total BIGINT NOT NULL,
+            CHECK(done>=0 AND done<=total))`,
 		`CREATE TABLE IF NOT EXISTS fsm_executor_log (
             workflow TEXT NOT NULL REFERENCES fsm_executor_runs(workflow),
             operation TEXT NOT NULL, revision BIGINT NOT NULL CHECK(revision>0),
@@ -56,7 +61,7 @@ func Open(ctx context.Context, db *sql.DB) (*Store, error) {
 func valid(s string) bool { return s != "" && utf8.ValidString(s) && !strings.ContainsRune(s, 0) }
 
 // Create registers an already initialized workflow. State is the qualified
-// constructor name returned by State.String(). Handle startup separately.
+// constructor name returned by State.String(). Use CreateOrRestore to stage entries.
 func (s *Store) Create(ctx context.Context, workflow, state string) error {
 	if !valid(workflow) || !valid(state) {
 		return errors.New("executorsql: invalid workflow or state")
@@ -181,6 +186,9 @@ func (s *Store) ExecuteWithPolicy(ctx context.Context, q Request, stage Stage, p
 	if err != nil {
 		return Result{}, err
 	}
+	if err := checkStartupID(ctx, tx, q); err != nil {
+		return Result{}, err
+	}
 	if out, err := replay(ctx, tx, q); err != nil || out.Replay {
 		return out, err
 	}
@@ -224,7 +232,10 @@ func persist(ctx context.Context, tx *sql.Tx, q Request, p Proposal, state strin
         VALUES($1,$2,$3,$4,$5,$6)`, q.Workflow, q.Operation, revision, raw, p.Payload, r.ExternalCount); err != nil {
 		return err
 	}
-	res, err := tx.ExecContext(ctx, "UPDATE fsm_executor_runs SET state=$1,revision=$2 WHERE workflow=$3 AND revision=$4", r.State, revision, q.Workflow, revision-1)
+	return oneRow(tx.ExecContext(ctx, "UPDATE fsm_executor_runs SET state=$1,revision=$2 WHERE workflow=$3 AND revision=$4", r.State, revision, q.Workflow, revision-1))
+}
+
+func oneRow(res sql.Result, err error) error {
 	if err != nil {
 		return err
 	}
