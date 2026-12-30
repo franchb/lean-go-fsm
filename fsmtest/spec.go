@@ -73,6 +73,10 @@ func parseFlat(data []byte, machine, initial string, events []string, outcomes b
 	if err != nil {
 		return nil, err
 	}
+	return file.validate(machine, initial, events, n, outcomes)
+}
+
+func (file flatFile) validate(machine, initial string, events []string, n int, outcomes bool) (*Spec, error) {
 	if machine == "" || file.Machine != machine ||
 		initial == "" || file.Initial != initial || len(events) == 0 || len(file.Cases) == 0 {
 		return nil, fmt.Errorf("fsmtest: expected complete cases for %q starting at %q with declared events", machine, initial)

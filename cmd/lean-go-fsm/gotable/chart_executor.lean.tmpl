@@ -44,6 +44,46 @@ def startupDispatch : Prop := ∀ fresh a,
       tx.methods ++ post.methods = chart.start.2.map declaredHandler)
   else post.methods = [])
 
+/-- A successful execution trace and the queue of unacknowledged effects.
+Keep ordered action occurrences, including those from initial entry. -/
+structure Lifecycle where
+  state : State
+  trace : List Observation
+  actions : List Action
+  pending : List Occurrence
+
+def enqueueLifecycle (workflow operation : String) (work : Actions) : List Occurrence :=
+  work.toList.mapIdx fun i effect => ⟨⟨workflow, operation, i⟩, effect⟩
+
+def openLifecycle (fresh : Bool) (workflow operation : String) (x : Lifecycle) : Lifecycle :=
+  let result := openResult fresh x.state
+  ⟨result.state, x.trace, x.actions ++ result.actions.toList,
+    x.pending ++ enqueueLifecycle workflow operation (externalStartup fresh)⟩
+
+inductive LifecycleTask where
+  | dispatch (operation : String) (input : Event)
+  | ack (key : DeliveryKey)
+
+def runTask (workflow : String) (x : Lifecycle) : LifecycleTask → Lifecycle
+  | .dispatch operation e =>
+    let result := stepResult x.state e
+    ⟨result.state, x.trace ++ [observed x.state e], x.actions ++ result.actions.toList,
+      x.pending ++ enqueueLifecycle workflow operation (externalActions x.state e)⟩
+  | .ack key => { x with pending := acknowledge x.pending key }
+
+def runWithRestore (workflow : String) (x : Lifecycle) : Option LifecycleTask → Lifecycle
+  | none => openLifecycle false workflow "" x
+  | some task => runTask workflow x task
+
+/-- Erase any number of restores, including consecutive ones before or
+after dispatch and acknowledgement. The entire trace and keyed queue agree. -/
+def lifecycleReplay : Prop :=
+  (∀ w op s, openLifecycle true w op ⟨s, [], [], []⟩ =
+    ⟨initialState, [], chart.start.2, enqueueLifecycle w op (externalStartup true)⟩) ∧
+  (∀ w op x, openLifecycle false w op x = x) ∧
+  ∀ w x (xs : List (Option LifecycleTask)),
+    xs.foldl (runWithRestore w) x = (xs.filterMap id).foldl (runTask w) x
+
 {{end}}
 {{define "chart-executor-proof"}}
 theorem splitLifecycle : lifecyclePlans := by
@@ -87,5 +127,26 @@ theorem dispatchStartup : startupDispatch := by
       rw [fullCalls tx confirmed.2.1, fullCalls post ok, ← List.map_append, confirmed.1,
         openChart.2.1, entries]
     · rfl
+
+theorem preserveLifecycle : lifecycleReplay := by
+  have restored : ∀ w op x, openLifecycle false w op x = x := by
+    intro w op x
+    have h := openChart.2.2.2.2 x.state
+    simp [openLifecycle, h.1, h.2.2, enqueueLifecycle, Actions.toList]
+  refine ⟨?_, restored, ?_⟩
+  · intro w op s
+    have entries : startResult.actions.toList = chart.start.2 :=
+      congrArg Prod.snd chartStart
+    simp only [openLifecycle, openChart.1 s, initialActions.2.1, entries, List.nil_append]
+  · intro w x xs
+    induction xs generalizing x with
+    | nil => rfl
+    | cons head rest ih =>
+      cases head with
+      | none =>
+        change rest.foldl (runWithRestore w) (openLifecycle false w "" x) =
+          (rest.filterMap id).foldl (runTask w) x
+        rw [restored, ih]
+      | some task => exact ih (runTask w x task)
 
 {{end}}

@@ -27,9 +27,12 @@ type flatFixtureMode struct {
 	IncludeRefused bool
 	TwoCommands    bool
 	Outcomes       bool
+	Lifecycle      bool
 }
 
 var (
+	lifecyclePairs     = flatFixtureMode{Version: "v5", IncludeRefused: true, TwoCommands: true, Lifecycle: true}
+	lifecycleFixtures  = flatFixtureMode{Version: "v5", IncludeRefused: true, Lifecycle: true}
 	outcomePairs       = flatFixtureMode{Version: "v4", IncludeRefused: true, TwoCommands: true, Outcomes: true}
 	outcomeFixtures    = flatFixtureMode{Version: "v4", IncludeRefused: true, Outcomes: true}
 	handledFixtures    = flatFixtureMode{Version: "v1"}
@@ -53,12 +56,19 @@ func flatFixtureArgs(args []string) (flatFixtureMode, bool) {
 			return completeFixtures, true
 		case "--two-commands":
 			return twoCommandFixtures, true
+		case "--lifecycle":
+			return lifecycleFixtures, true
 		case "--outcomes":
 			return outcomeFixtures, true
 		}
 	case 4:
-		if args[1] == "--outcomes" && args[2] == "--two-commands" {
-			return outcomePairs, true
+		if args[2] == "--two-commands" {
+			switch args[1] {
+			case "--lifecycle":
+				return lifecyclePairs, true
+			case "--outcomes":
+				return outcomePairs, true
+			}
 		}
 	}
 	return flatFixtureMode{}, false

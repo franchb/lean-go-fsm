@@ -6,6 +6,16 @@ notes and links to them. Generated packages, IR, validation reports and proof
 evidence are tied to the version that produced them; pair the CLI and examples
 from the same tag or commit.
 
+## v0.1.0-alpha.39 (2026-12-30)
+
+Go services can now retain every pending executor plan in SQL, record authorized final rejections and recover monitors from a workflow’s receipt history. [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.39)
+
+- The [SQL executor store](docs/executor-store.md) runs local writes in the same transaction as each decision and preserves delivery order across revisions. A [final rejection](docs/checkpoint.md#record-a-final-rejection) can close a disabled operation without creating a decision revision.
+- [Monitor catch-up](docs/executor.md#catch-up-a-strict-stream-in-bounded-pages) checks bounded pages and binds checkpoints to a workflow. [Guarded handlers](tests/guard-payload) can project arguments from different sources. [Guarded timers](tests/guard-timers) survive restart and reject stale callbacks.
+- [Reusable children](tests/child-executor) can share an executor with their caller. [Lifecycle fixtures](tests/chart-executor) check initial entry and restore in addition to commands.
+- Regenerate executor contracts and packages together. Use keyed literals for `GuardedChart` and `Subchart`. Upgrade all SQL writers before enabling terminal rejection.
+
+
 ## v0.1.0-alpha.38 (2026-12-28)
 
 Go consumers can now confirm source records from durable command receipts, transfer checkpoint ownership in SQL and verify redelivered monitor revisions. [Release notes](https://github.com/franchb/lean-go-fsm/releases/tag/v0.1.0-alpha.38)

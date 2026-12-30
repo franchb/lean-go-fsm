@@ -66,6 +66,8 @@ Add [business outcomes](docs/business-outcomes.md) to distinguish a handled refu
 
 Use the [typed effect executor](docs/executor.md) to run local handlers in your transaction and contact providers after a confirmed commit. For a hand-written Lean FSM, [derive the executor from its actions](docs/executor.md#start-from-a-lean-fsm) with `add-executor` and a phase file. The [SQLite consumer](tests/executor) tests retries, miswired handlers and recovery after process exit.
 
+For multiple pending revisions, use the [SQL executor store](docs/executor-store.md) with SQLite or PostgreSQL. The [recovery test](tests/executor/sql_test.go) kills a worker between provider success and acknowledgment. [Monitor catch-up](docs/executor.md#catch-up-a-strict-stream-in-bounded-pages) can read the same receipts in bounded pages.
+
 For durable delivery, store the plan and receipt from [StageCommand](docs/executor.md#reconcile-a-lost-commit-response) in the application transaction. Report confirmed revisions to a monitor pair. The [reservation tests](tests/outcomes/executor_test.go) compare actual handler calls and business replies together. The [upload](docs/typed-executor.md) captures named fields at dispatch. The [transfer chart](tests/chart-executor) runs startup, exits and entries across the same commit boundary.
 
 After a restart, [confirm source tickets from durable receipts](docs/checkpoint.md#confirm-a-source-command). For multiple workers, [claim the reader in SQL](docs/checkpoint.md#transfer-ownership-in-sql) to fence old writers. A [strict monitor](docs/executor.md#verify-redeliveries-against-retained-receipts) can compare each redelivery with the original decision. For typed commands, use [the generated request encoder](docs/typed-executor.md#reconcile-a-typed-command). The [guarded upload](tests/guard-executor) demonstrates rollback and parent fallback.
@@ -935,7 +937,7 @@ Lean proves that prepare keeps the source and emits only the approval request. W
 ## Generate and verify
 For application-owned state identifiers, see [generation without JSON snapshots](docs/generation-options.md).
 
-Install the CLI with `go install github.com/franchb/lean-go-fsm/cmd/lean-go-fsm@v0.1.0-alpha.38`. Generation requires Go 1.27.4 and Lean/Lake 4.36.0. The Go module pins the extractor to release `v0.1.0-alpha.20`. The generated packages use only Go and the standard library.
+Install the CLI with `go install github.com/franchb/lean-go-fsm/cmd/lean-go-fsm@v0.1.0-alpha.39`. Generation requires Go 1.27.4 and Lean/Lake 4.36.0. The Go module pins the extractor to release `v0.1.0-alpha.20`. The generated packages use only Go and the standard library.
 
 ```sh
 lake build
@@ -1008,7 +1010,7 @@ Each case in `lean-go-fsm/fixtures/v3` uses the same row fields as v2. Its final
 
 ### Use the Go conformance SDK
 
-A Go team can commit a complete v2 file or an ordered-pair v3 file and import [fsmtest](fsmtest) in its tests. For [business outcomes](docs/business-outcomes.md), export v4 with `fixtures --outcomes` or `fixtures --outcomes --two-commands` and use `ParseOutcomes` and `CheckOutcomes`. The package uses only the standard library. Give it the expected machine, initial state and **all** declared event names, including events the handler always refuses. A missing event column, a broken setup path or an inconsistent decision then fails before the handler runs.
+A Go team can commit a complete v2 file or an ordered-pair v3 file and import [fsmtest](fsmtest) in its tests. For [business outcomes](docs/business-outcomes.md), export v4 with `fixtures --outcomes` or `fixtures --outcomes --two-commands` and use `ParseOutcomes` and `CheckOutcomes`. For [chart executors](docs/executor.md#replay-creation-and-restore), export v5 with `fixtures --lifecycle` or `fixtures --lifecycle --two-commands` and use `ParseLifecycle` and `ReplayLifecycle`. The package uses only the standard library. Give it the expected machine, initial state and **all** declared event names, including events the handler always refuses. A missing event column, a broken setup path or an inconsistent decision then fails before the handler runs.
 
 ```go
 func TestCheckout(t *testing.T) {
