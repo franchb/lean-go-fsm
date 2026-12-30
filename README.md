@@ -409,6 +409,16 @@ Use `handshake.Rule()` with the [deadline runtime](#declare-a-state-owned-deadli
 
 Lean checks the generated chart's marker placement, lifecycle order and timeout routing. The one-shot deadline contract checks due and ownership tests and retirement. [The independent restart test](tests/rules/link_test.go) exercises these pieces together with a fake clock.
 
+### Keep a guarded upload timer across retries and restarts
+
+In [the upload declaration](tests/guard-timers/cmd/main.go), `GuardedChart.Timers` reserves a timeout kind and two action labels per timer. Include exactly one full-width tuple of that kind in `Inputs`, such as `timeout` with values `[0, 0]`. Use its concrete label `timeoutV0V0` in the flattened table. The owner handles this input unconditionally and keeps all saved fields. A child cannot shadow it or emit its markers.
+
+Pass the flattened table's `Write` document to `workflow, startup, err := gotable.StartTimedChart(doc, instance, now)`. Give each workflow a fresh identifier. The returned startup actions have already updated its timers. For ordinary inputs call `workflow.Dispatch(label, now)`. Schedule the token and absolute tick from `workflow.Pending("timeoutV0V0")`. Only `workflow.Deliver(token, now)` can route a timeout through this adapter. Direct calls to the generated machine expect an already authorized event.
+
+A refusal or stay preserves the activation even when a stay updates data. Exiting retires the token. Re-entering issues a fresh one even when the flattened state label is identical. Serialize access and commit `workflow.Checkpoint()` with application changes before scheduling. Resume the latest trusted checkpoint with `gotable.RestoreTimedChart(doc, instance, raw)` and use the same clock. The checksum detects corruption. Storage must prevent rollback.
+
+The generated Lean contract checks the selected guard's marker sequence, field preservation on timeout and one-shot callback behavior across arbitrary later events for one timer and workflow with unbounded logical ticks. The [Go consumer](tests/guard-timers/attempt_test.go) compares generated dispatch with the timer adapter after retry and restore. The Go tests also cover multiple owners and rollback on `uint64` exhaustion.
+
 ### Preserve rules across upgrades
 
 Use `effective, err := gotable.Upgrade(previous, candidate)` for an in-process check. To generate a proof project and checked package, call `candidate.GenerateUpgrade(ctx, previous, "upgrade", "revised")`. Keep the returned effective table as the next baseline. The [checkout example](tests/gotable/upgrade.go) adds a new way to decline payment without copying the old rules.

@@ -24,7 +24,10 @@ type GuardedChart[S, E, A ~string, D Number] struct {
 	Domain      [][]D
 	Inputs      []Tuple[E, D]
 	Handlers    []GuardedHandler[S, E, A, D]
-	Limit       int
+	// Timers reserve one input kind each, with exactly one concrete payload.
+	// The timeout inherits from Owner and preserves the saved fields.
+	Timers []Timer[S, E, A]
+	Limit  int
 	// Executor splits the lifecycle selected for each reachable data and history configuration.
 	Executor *Executor[A]
 	// Bindings declares phases and named projections instead of Executor.
@@ -61,6 +64,11 @@ func (c GuardedChart[S, E, A, D]) Flatten() (Table[string, string, string], erro
 		guards.Rules = append(guards.Rules, guardRule{unsignedRule(h.TupleRule), h.Stay, h.Resume})
 	}
 	l := &Layout{Nodes: normalizedNodes(c.Nodes), Initial: string(c.Initial), Limit: c.Limit, Guards: guards}
+	for _, timer := range c.Timers {
+		if err := l.addTimer(timer.spec()); err != nil {
+			return Table[string, string, string]{}, err
+		}
+	}
 	executor, err := c.bindGuards(guards)
 	if err != nil {
 		return Table[string, string, string]{}, err
@@ -69,10 +77,10 @@ func (c GuardedChart[S, E, A, D]) Flatten() (Table[string, string, string], erro
 }
 
 func (l *Layout) checkGuardLayout() error {
-	if len(l.Handlers) != 0 || len(l.Timers) != 0 || len(l.Guards.Fields) == 0 {
-		return fmt.Errorf("guarded chart requires fields and cannot mix unguarded handlers or timers")
+	if len(l.Handlers) != 0 || len(l.Guards.Fields) == 0 {
+		return fmt.Errorf("guarded chart requires fields and cannot mix unguarded handlers")
 	}
-	return nil
+	return l.checkTimers()
 }
 
 func (l *Layout) guardedTable(name string, actions []string, executor *Executor[string]) (Table[string, string, string], error) {

@@ -1,0 +1,145 @@
+{{define "guard-timer-contract"}}
+/-- One workflow and one timer, using unbounded logical ticks and generations.
+The generation survives cancellation, including when the data is unchanged. -/
+structure GuardTimer where
+  owner : Node
+  arm : Action
+  cancel : Action
+  timeout : Event
+  delay : Nat
+
+structure Activation where
+  generation : Nat
+  due : Option Nat
+
+def markers (t : GuardTimer) (s : State) (e : Event) : List Action :=
+  (stepResult s e).actions.toList.filter fun a => a == t.arm || a == t.cancel
+
+/-- Compare the selected declaration's transition domain independently of
+the emitted markers. Only strict ancestors of both endpoints are retained.
+A miss, refusal or stay leaves the activation untouched. -/
+def expectedMarkers (t : GuardTimer) (s : State) (e : Event) : List Action :=
+  let path := chart.path (config s).1
+  let selected := path.reverse.findSome? fun n => (eligible (saved s) e n).head?
+  match selected with
+  | none => []
+  | some h =>
+    match h.move with
+    | some (.external dest _) =>
+      let target := match dest with | .direct n | .history n => n
+      let incoming := chart.path (chart.initialLeaf target)
+      if (path.takeWhile (· != h.owner)).contains t.owner &&
+         (incoming.takeWhile (· != target)).contains t.owner then []
+      else
+        (if inState s t.owner then [t.cancel] else []) ++
+        (if inState (stepResult s e).state t.owner then [t.arm] else [])
+    | _ => []
+
+def advanceClock (t : GuardTimer) (c : Activation) (now : Nat) (log : List Action) : Activation :=
+  if log.contains t.arm then ⟨c.generation + 1, some (now + t.delay)⟩
+  else if log.contains t.cancel then ⟨c.generation, none⟩
+  else c
+
+def timedStep (t : GuardTimer) (p : State × Activation) (e : Event) (now : Nat) :=
+  ((stepResult p.1 e).state, advanceClock t p.2 now (markers t p.1 e))
+
+def timedSuffix (t : GuardTimer) (p : State × Activation) : List (Event × Nat) → State × Activation
+  | [] => p
+  | (e,now) :: rest => timedSuffix t (timedStep t p e now) rest
+
+def callback (t : GuardTimer) (p : State × Activation) (token now : Nat) :
+    (State × Activation) × List Action × Bool :=
+  if token = p.2.generation ∧ p.2.due.isSome = true ∧ p.2.due.getD 0 ≤ now ∧
+     inState p.1 t.owner = true then
+    let spent : Activation := ⟨p.2.generation, none⟩
+    (timedStep t (p.1,spent) t.timeout now, (stepResult p.1 t.timeout).actions.toList, true)
+  else (p,[],false)
+
+/-- Stale or early callbacks change neither chart nor clock. A successful
+callback cannot fire again after any suffix of dispatches and re-entries. -/
+def callbackSafety (t : GuardTimer) : Prop :=
+  (∀ p token now,
+    let r := callback t p token now
+    (r.2.2 = true ↔ token = p.2.generation ∧ p.2.due.isSome = true ∧
+      p.2.due.getD 0 ≤ now ∧ inState p.1 t.owner = true) ∧
+    (r.2.2 = false → r = (p,[],false)) ∧
+    (r.2.2 = true → r.1.1 = (stepResult p.1 t.timeout).state ∧
+      r.2.1 = (stepResult p.1 t.timeout).actions.toList)) ∧
+  ∀ p token now, (callback t p token now).2.2 = true → ∀ future later,
+    let last := timedSuffix t (callback t p token now).1 future
+    callback t last token later = (last,[],false)
+
+def activationBinding (t : GuardTimer) : Prop :=
+  (∀ s e, markers t s e = expectedMarkers t s e) ∧
+  (∀ s, saved (stepResult s t.timeout).state = saved s) ∧
+  (∀ c now,
+    advanceClock t c now [] = c ∧
+    advanceClock t c now [t.cancel] = ⟨c.generation, none⟩ ∧
+    advanceClock t c now [t.arm] = ⟨c.generation + 1, some (now + t.delay)⟩ ∧
+    advanceClock t c now [t.cancel,t.arm] = ⟨c.generation + 1, some (now + t.delay)⟩) ∧
+  callbackSafety t
+
+{{range $i,$d := .Hierarchy.Timers}}def ownedActivation{{$i}} : Prop :=
+  activationBinding ⟨.{{ctor .Owner}}, .{{ctor .Arm}}, .{{ctor .Cancel}}, .{{ctor .Timeout}}, {{.Delay}}⟩
+{{end}}{{end}}
+
+{{define "guard-timer-proofs"}}
+private def retired (token : Nat) (c : Activation) : Prop :=
+  token < c.generation ∨ (token = c.generation ∧ c.due = none)
+
+private theorem retiredStep (t : GuardTimer) (c : Activation) (token now : Nat)
+    (log : List Action) (old : retired token c) :
+    retired token (advanceClock t c now log) := by
+  unfold advanceClock
+  split
+  · have le : token ≤ c.generation := old.elim Nat.le_of_lt (fun h => Nat.le_of_eq h.1)
+    exact Or.inl (Nat.lt_succ_of_le le)
+  · split
+    · exact old.imp_right (fun h => ⟨h.1,rfl⟩)
+    · exact old
+
+private theorem retiredSuffix (t : GuardTimer) (p : State × Activation) (token : Nat)
+    (future : List (Event × Nat)) (old : retired token p.2) :
+    retired token (timedSuffix t p future).2 := by
+  induction future generalizing p with
+  | nil => exact old
+  | cons item rest ih =>
+    rcases item with ⟨e,now⟩
+    exact ih (timedStep t p e now) (retiredStep t p.2 token now (markers t p.1 e) old)
+
+private theorem retiredSilent (t : GuardTimer) (p : State × Activation) (token now : Nat)
+    (old : retired token p.2) : callback t p token now = (p,[],false) := by
+  unfold callback
+  split
+  · rename_i ok
+    rcases old with earlier | ⟨_,gone⟩
+    · exact False.elim (Nat.ne_of_lt earlier ok.1)
+    · have present := ok.2.1
+      rw [gone] at present
+      contradiction
+  · rfl
+
+private theorem checkCallback (t : GuardTimer) : callbackSafety t := by
+  constructor
+  · intro p token now
+    by_cases ok : token = p.2.generation ∧ p.2.due.isSome = true ∧
+        p.2.due.getD 0 ≤ now ∧ inState p.1 t.owner = true <;>
+      simp [callback,ok,timedStep]
+  · intro p token now fired future later
+    have spent : retired token (callback t p token now).1.2 := by
+      unfold callback at fired ⊢
+      split at fired
+      · rename_i ok
+        rw [ite_eq_left ok]
+        exact retiredStep t ⟨p.2.generation,none⟩ token now (markers t p.1 t.timeout)
+          (Or.inr ⟨ok.1,rfl⟩)
+      · contradiction
+    exact retiredSilent t _ token later
+      (retiredSuffix t (callback t p token now).1 token future spent)
+
+{{range $i,$d := .Hierarchy.Timers}}theorem guardedActivation{{$i}} : ownedActivation{{$i}} := by
+  refine ⟨?_, ?_, ?_, checkCallback _⟩
+  · intro s e; cases s <;> cases e <;> decide +kernel
+  · intro s; cases s <;> decide +kernel
+  · intro c now; exact ⟨rfl,rfl,rfl,rfl⟩
+{{end}}{{end}}

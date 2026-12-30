@@ -34,6 +34,9 @@ func New(owner string) Snapshot {
 	return Snapshot{owner: owner, phase: model.Initial()}
 }
 
+// Owner identifies the workflow and timer even while inactive.
+func (s Snapshot) Owner() string { return s.owner }
+
 // Active reports whether the owner is still in this activation, including after consumption.
 func (s Snapshot) Active() bool { return s.phase != model.StateInactive() }
 
