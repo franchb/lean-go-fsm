@@ -239,8 +239,9 @@ func generatePackage(machine, dest string, snapshots bool) error {
 	if err != nil {
 		return err
 	}
-	if c.executor == flatExecutor {
-		if _, err := runModelDriver(work, c, checkFlatSource); err != nil {
+	if c.executor == flatExecutor || c.executor == callExecutor {
+		driver := strings.ReplaceAll(checkFlatSource, "@COMPOSED@", fmt.Sprint(c.executor == callExecutor))
+		if _, err := runModelDriver(work, c, driver); err != nil {
 			return err
 		}
 	}

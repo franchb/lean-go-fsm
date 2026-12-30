@@ -37,6 +37,7 @@ type executorMode uint8
 const (
 	noExecutor executorMode = iota
 	flatExecutor
+	callExecutor
 	chartExecutor
 )
 
@@ -64,9 +65,18 @@ var executorClaims = [][2]string{
 	{"replayPages", "pagedReplay"},
 }
 
-var chartClaims = [][2]string{
-	{"validChart", "chartStructure"}, {"chartStart", "chartStartup"},
-	{"chartSteps", "chartDispatch"}, {"chartRuns", "chartTraces"},
+var treeClaim = [2]string{"validChart", "chartStructure"}
+
+var hierarchyClaims = [][2]string{
+	{"chartStart", "chartStartup"}, {"chartSteps", "chartDispatch"}, {"chartRuns", "chartTraces"},
+}
+
+var chartClaims = append([][2]string{treeClaim}, hierarchyClaims...)
+
+var callClaims = [][2]string{
+	{"callSteps", "callAgreement"}, {"callRuns", "callTraces"},
+	{"splitCallPlans", "inlinedPlans"}, {"childFirst", "childPriority"},
+	{"dispatchCall", "callDispatch"},
 }
 
 var startupClaims = [][2]string{
@@ -111,7 +121,17 @@ func (c *contract) checkExecutor() error {
 	mode := flatExecutor
 	required := append(slices.Clone(executorRoots), "enabled")
 	claims := slices.Clone(executorClaims)
-	if startup || c.mentionsClaim(startupClaims) || c.mentionsClaim(chartClaims) {
+	// Composed machines start in the flat parent. They share the tree
+	// proof with charts, but enter the child only on a call event.
+	if c.mentionsClaim(callClaims) {
+		if startup || c.mentionsClaim(startupClaims) || c.mentionsClaim(hierarchyClaims) {
+			return fmt.Errorf("subchart executor conflicts with chart startup or dispatch claims")
+		}
+		mode = callExecutor
+		required = append(required, "initialState", "startResult")
+		claims = append(claims, treeClaim)
+		claims = append(claims, callClaims...)
+	} else if startup || c.mentionsClaim(startupClaims) || c.mentionsClaim(chartClaims) {
 		mode = chartExecutor
 		required = append(required, "inState", "initialState", "startResult")
 		required = append(required, startupRoots...)

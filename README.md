@@ -384,6 +384,8 @@ Call `Flatten()` and generate the resulting table. The stored control includes t
 
 Lean checks the flat rows against inlining and relates every action trace to the [named-port interpreter](docs/statecharts.md#reuse-a-child-through-named-ports). [The external Go test](tests/rules/shared_test.go) restores the same child leaf at two sites, checks their distinct returns and exercises cancellation.
 
+Set `Subchart.Executor` to [execute child and owner actions in one transaction](docs/executor.md#run-a-child-in-its-owners-transaction). The [handshake consumer](tests/child-executor/session_test.go) checks that a failed local exit preserves the calling configuration and prevents provider calls.
+
 ### Time a reusable child invocation
 
 Declare timers in `Subchart.Child.Timers` using the child alphabet. Each timer owns its arm and cancel markers and timeout event. Parent actions and fallback commands cannot reuse them. The [timed handshake](tests/rules/timed.go) binds a five-tick deadline to a child with two callers.

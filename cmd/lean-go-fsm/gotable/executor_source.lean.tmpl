@@ -34,7 +34,10 @@ def openResult (fresh : Bool) (saved : State) : Result :=
 {{range $i, $p := $plans}}
 def {{if $i}}external{{else}}transactional{{end}}Startup (fresh : Bool) : Actions :=
   if fresh then {{template "effect-list" $p.Startup}} else .nil
-{{end}}{{end}}
+{{end}}{{end}}{{if .Calls}}
+def ownerTransactionPlan (s : State) (e : Event) : List Action :=
+  (transactionalActions s e).toList ++ (externalActions s e).toList
+{{end}}
 def releaseActions (confirmed : Bool) (pending : Actions) : Actions :=
   if confirmed then pending else .nil
 

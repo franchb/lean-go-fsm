@@ -88,6 +88,35 @@ def expanded (s : State) : List Event → List (Location × List Action)
 
 def callTraces : Prop := ∀ s es, expanded s es = delegated (decode s) es
 
+{{end}}{{if .Executor}}/-- Concatenating both phases must recover the complete inlined edge,
+including the child lifecycle, owner and caller-specific continuation. -/
+def inlinedPlans : Prop := ∀ s e,
+  let edge := component.inlineEdge caller (decode s) e
+  enabled s e = edge.isSome ∧
+  (decode (stepResult s e).state, ownerTransactionPlan s e) = edge.getD (decode s,[])
+
+/-- Replacing the owner's fallback cannot change a named child dispatch,
+even when that handler is a silent stay. -/
+def childPriority : Prop := ∀ s (site : Site) (cfg : Config) (e : Event)
+    (fallback : Site → Event → Option (Phase × List Action)),
+  decode s = .inr (site,cfg) →
+  (component.chart.nearestRule cfg.1 e component.chart.handle).isSome →
+  enabled s e = true ∧
+  (decode (stepResult s e).state, ownerTransactionPlan s e) =
+    component.dispatch {caller with ownerFallback := fallback} (.inr (site,cfg)) e
+
+/-- A complete execution agrees with the delegated dispatch. Local failure
+or an unconfirmed commit releases neither methods nor durable work. -/
+def callDispatch : Prop := ∀ e (a : Attempt),
+  let selected := component.dispatch caller (decode a.state) e
+  let tx := (executeAttempt e a).1
+  let post := (executeAttempt e a).2
+  if enabled a.state e = true ∧ tx.succeeded = true ∧ a.commit = .confirmed then
+    post.succeeded = true →
+      (decode (stepResult a.state e).state, tx.methods ++ post.methods) =
+        (selected.1, selected.2.map declaredHandler)
+  else post.methods = [] ∧ ∀ workflow operation, staged workflow operation e a = []
+
 {{end}}{{end}}
 {{define "calls-proofs"}}
 {{template "tree-proof" .}}
@@ -104,4 +133,43 @@ theorem callRuns : callTraces := by
     have h := (callSteps.2.2 s e).2.trans (component.inlineEdge_dispatch caller (decode s) e)
     simp only [expanded,delegated,← h,ih]
 
-{{end}}
+{{if .Executor}}theorem splitCallPlans : inlinedPlans := by
+  intro s e
+  rw [ownerTransactionPlan, (splitPlans s e).1]
+  exact callSteps.2.2 s e
+
+theorem childFirst : childPriority := by
+  intro s site cfg e fallback active named
+  obtain ⟨handled, plan⟩ := splitCallPlans s e
+  rw [active] at handled plan
+  constructor
+  · obtain ⟨⟨src, rule⟩, selected⟩ := Option.isSome_iff_exists.mp named
+    simp [handled, LeanGoFsm.Subchart.inlineEdge, LeanGoFsm.Subchart.activeRule, selected]
+  · rw [component.child_precedence caller site cfg e named fallback]
+    exact plan.trans (component.inlineEdge_dispatch caller (.inr (site,cfg)) e)
+
+theorem dispatchCall : callDispatch := by
+  intro e a
+  have gate := (dispatchInOrder e a).2.2
+  dsimp only
+  split
+  · rename_i confirmed
+    split at gate
+    · intro ok
+      have step := (callSteps.2.2 a.state e).2.trans
+        (component.inlineEdge_dispatch caller (decode a.state) e)
+      rw [← step]
+      exact congrArg (fun calls => (decode (stepResult a.state e).state, calls)) (gate.2 ok)
+    · rename_i no
+      exact False.elim (no confirmed)
+  · rename_i failed
+    refine ⟨?_, ?_⟩
+    · split at gate
+      · rename_i ok
+        exact False.elim (failed ok)
+      · exact gate
+    · intro workflow operation
+      have h := stageOnCommit workflow operation e a
+      simpa only [ite_eq_right failed] using h
+
+{{end}}{{end}}
