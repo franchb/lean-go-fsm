@@ -23,6 +23,11 @@
     {"theorem": "CheckpointProofs.cursor_monotone", "expected": "CheckpointContract.durableCounters"},
     {"theorem": "CheckpointProofs.reject_old_owner", "expected": "CheckpointContract.fencedUpdates"},
     {"theorem": "CheckpointProofs.fresh_attempt", "expected": "CheckpointContract.uniqueTickets"},
-    {"theorem": "CheckpointProofs.claim_settles_write", "expected": "CheckpointContract.takeoverRead"}
+    {"theorem": "CheckpointProofs.claim_settles_write", "expected": "CheckpointContract.takeoverRead"},
+    {"theorem": "CheckpointProofs.disabled_rejection", "expected": "CheckpointContract.refusalBoundary"},
+    {"theorem": "CheckpointProofs.handled_decision", "expected": "CheckpointContract.handledBoundary"},
+    {"theorem": "CheckpointProofs.replay_terminal", "expected": "CheckpointContract.terminalReplay"},
+    {"theorem": "CheckpointProofs.withhold_evidence", "expected": "CheckpointContract.withheldEvidence"},
+    {"theorem": "CheckpointProofs.saved_terminals", "expected": "CheckpointContract.terminalPrefix"}
   ]
 }

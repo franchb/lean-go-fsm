@@ -485,4 +485,63 @@ theorem claim_settles_write : takeoverRead := by
   exact ⟨same.1,same.2,by simp [fresh,writeRow,bound],by simp [fresh,writeRow,bound],
     reject_old_owner fresh s [] c older⟩
 
+theorem disabled_rejection : refusalBoundary := by
+  constructor
+  · intros; rfl
+  · intro policy q s reason written
+    cases written <;> cases h : authorized policy ⟨q, s, reason⟩ <;> simp [submitTerminal, h]
+
+theorem handled_decision : handledBoundary := by
+  intro policy q s target reply actions plan
+  rfl
+
+theorem replay_terminal : terminalReplay := by
+  intro policy t retries a later
+  have preserved : later = some t := by
+    unfold later
+    induction retries with
+    | nil => rfl
+    | cons x xs ih => exact ih
+  refine ⟨preserved, ?_, ?_⟩
+  · simp only [preserved, submitTerminal]
+  · intro d s r committed
+    rw [committed]
+    intro impossible
+    cases impossible
+
+theorem withhold_evidence : withheldEvidence := by
+  refine ⟨?_, ?_, ?_⟩
+  · intros; rfl
+  · intro policy q s written
+    cases written <;> rfl
+  · intro policy ledger stream expected t
+    constructor
+    · rintro read (rfl | rfl | rfl) <;> rfl
+    · intro read
+      rfl
+
+theorem saved_terminals : terminalPrefix := by
+  intro policy ledger stream expected g start history e log events s p moved
+  obtain ⟨before, pre, last, rest, sub, eq, pos, evidence⟩ :=
+    saved_commands stream expected g start log e moved
+  refine ⟨before, pre, last, rest, sub, eq, pos, ?_⟩
+  intro x hx
+  obtain ⟨r, member, accepted, key, request⟩ := evidence x hx
+  change _ ∈ history.map (projectLookup policy ledger) at member
+  obtain ⟨⟨event, read⟩, present, same⟩ := List.mem_map.mp member
+  cases read with
+  | verified op =>
+    cases stored : ledger op with
+    | none => simp [projectLookup, terminalRecord, stored] at same
+    | some t =>
+      simp [projectLookup, terminalRecord, stored] at same
+      obtain ⟨rfl, rfl⟩ := same
+      change op = (stream, g, x.occ) at key
+      subst op
+      refine ⟨present, ?_⟩
+      cases t with
+      | committed d after => exact .inl ⟨d, after, stored, request⟩
+      | rejected refusal => exact .inr ⟨refusal, stored, request, accepted⟩
+  | _ => simp [projectLookup, terminalRecord] at same
+
 end CheckpointProofs

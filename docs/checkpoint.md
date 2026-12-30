@@ -95,13 +95,53 @@ An uncommitted command, changed input, lookup error or stale ticket cannot
 fill the gap. Only confirm source records through this path when relying
 on the command evidence guarantee. The source must preserve workflow and
 input for each occurrence. A replacement requires a fresh occurrence ID.
-A disabled command without a durable decision stays unresolved.
+A disabled command without a durable decision stays unresolved by default.
+An explicit final rejection is available through the separate outcome API.
 
 After restart, submit the remaining source rows to the reader to obtain
 **new tickets**. Look up the original command by its stable operation ID.
 A committed record can confirm the new ticket. An old callback cannot.
 A saved source cursor acknowledges durable processing, even when provider
 calls are still pending. See the [SQLite worker test](../tests/executor/source_test.go).
+
+## Record a final rejection
+
+A disabled command can become valid later. Use the normal retry path unless
+the application explicitly authorizes a permanent refusal for this input.
+A handled business reply such as `SoldOut` is a regular committed decision.
+
+The [SQL adapter](executor-store.md) accepts a policy for disabled commands.
+
+```go
+policy := func(q executorsql.Request, state string, revision uint64) string {
+    if q.Event == machine.EventRetry().String() && state == machine.StateActive().String() && revision == 0 {
+        return "never-started"
+    }
+    return "" // leave this operation open for retry
+}
+result, err := store.ExecuteWithPolicy(ctx, request, stage, policy)
+if err != nil { return err }
+if result.Receipt == nil && result.Rejection == nil { return retryLater }
+return reader.ConfirmOutcome(ticket, command, store.Outcomes(ctx, policy))
+```
+
+Return an empty proposal only when generated dispatch is disabled. Always
+return an error for a failed or uncertain evaluation. A policy-approved
+rejection occupies the operation ID without changing the FSM revision or
+staging effects. Later retries return that same outcome, even after another
+command enables the event. A changed request conflicts. The original
+`ConfirmCommand` still requires a normal receipt.
+
+Reconcile a lost write response with an authoritative read. A verified
+outcome may be a decision or a final rejection, never both. The SQL lookup
+checks the stored reason against the policy using the original workflow
+state, revision and input. Missing evidence, a changed reason or a timeout
+cannot fill the gap. Custom lookups must enforce the same checks. Keep
+the policy deterministic across deployments, or retain its old version.
+
+The [recovery test](../tests/executor/rejection_test.go) saves 10 while
+20 is disabled, stops a process after the rejection write, and advances
+through 30 only after a new reader verifies all remaining outcomes.
 
 ## Resolve storage outcomes
 
@@ -194,6 +234,11 @@ preservation of the first serialized decision under retries and matching
 committed records for each member of a saved prefix, including readback.
 The model uses structured keys. The Go string encoding, lookup and actual
 transaction boundaries are tested separately.
+
+The final-outcome model checks refusal authorization, unchanged state and
+revision on a terminal refusal, mutually exclusive operation slots, replay
+and matching evidence across a saved prefix. It assumes truthful dispatch
+and atomic writes. It treats the policy and authoritative ledger as inputs.
 
 The SQL model assumes atomic, serially ordered row statements. Its
 contracts check monotone counters and positions, rejection of old owners

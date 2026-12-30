@@ -203,4 +203,96 @@ def writeRow (s : CursorRow) : Statement → CursorRow
     | .reserve => if s.issued < 2^64-1 then {s with issued := s.issued+1} else s
     | .advance p => if s.cursor < p then {s with cursor := p} else s
 
+/-- Serialized operation slots. The adapter supplies the actual command
+evaluation and the state and revision it read in that transaction. -/
+structure MachineImage where
+  control : String
+  revision : Nat
+
+structure FinalRejection where
+  request : Request
+  observed : MachineImage
+  reason : String
+
+abbrev FinalPolicy := Option (FinalRejection → Bool)
+
+def authorized : FinalPolicy → FinalRejection → Bool
+  | none, _ => false
+  | some allow, r => allow r && decide (r.reason ≠ "")
+
+/-- The decision owns a new revision. A rejection only records the
+observation under which the disabled command was rejected. -/
+inductive Terminal where
+  | committed (decision : Decision) (after : MachineImage)
+  | rejected (refusal : FinalRejection)
+
+def Terminal.request : Terminal → Request
+  | .committed d _ => d.request
+  | .rejected r => r.request
+
+inductive Evaluation where
+  | handled (target : String) (reply : List UInt8) (actions plan : List String)
+  | disabled (reason : String)
+  | unresolved
+
+structure CommandAttempt where
+  request : Request
+  observed : MachineImage
+  evaluation : Evaluation
+  written : Bool
+
+structure CommandUpdate where
+  slot : Option Terminal
+  reply : Option Terminal
+  after : MachineImage
+  actions : List String
+  plan : List String
+
+/-- One operation, serialized with its workflow. Written denotes the actual
+atomic storage outcome. A lost reply is modeled separately at lookup.
+Look up the slot before considering a new evaluation. -/
+def submitTerminal (policy : FinalPolicy) (slot : Option Terminal) (a : CommandAttempt) :
+    CommandUpdate :=
+  match slot with
+  | some t =>
+    ⟨some t, if a.request = t.request then some t else none, a.observed, [], []⟩
+  | none =>
+    let unchanged : CommandUpdate := ⟨none, none, a.observed, [], []⟩
+    if a.written then
+      match a.evaluation with
+      | .handled target reply actions plan =>
+        let next : MachineImage := ⟨target, a.observed.revision + 1⟩
+        let t := Terminal.committed ⟨a.request, reply, plan⟩ next
+        ⟨some t, some t, next, actions, plan⟩
+      | .disabled reason =>
+        let r : FinalRejection := ⟨a.request, a.observed, reason⟩
+        if authorized policy r then
+          ⟨some (.rejected r), some (.rejected r), a.observed, [], []⟩
+        else unchanged
+      | .unresolved => unchanged
+    else unchanged
+
+/-- The ledger is the immutable terminal outcome for each operation.
+Verified means an authoritative read after durability, including on
+takeover. Earlier missing or uncertain observations reveal no outcome. -/
+abbrev Ledger := Operation → Option Terminal
+
+inductive Lookup where
+  | verified (key : Operation)
+  | missing | uncertain | failed
+
+/-- Project only the evidence needed by the existing prefix proof.
+The bit here marks durability and admissibility of the terminal outcome. -/
+def terminalRecord (policy : FinalPolicy) (ledger : Ledger) : Lookup → Option Record
+  | .verified key => (ledger key).map fun t =>
+    let eligible := match t with
+      | .committed _ _ => true
+      | .rejected r => authorized policy r
+    ⟨key, t.request, eligible⟩
+  | _ => none
+
+def projectLookup (policy : FinalPolicy) (ledger : Ledger) (entry : Event × Lookup) :
+    Event × Option Record :=
+  (entry.1, terminalRecord policy ledger entry.2)
+
 end CheckpointModel

@@ -34,6 +34,14 @@ new state and revision with the receipt. Its final `ExternalCount` actions
 are the ordered delivery plan. Include any additional data needed for
 delivery in `Proposal.Payload`, for example a serialized named plan.
 
+Use [ExecuteWithPolicy](checkpoint.md#record-a-final-rejection) to record
+an explicitly authorized disabled command. The workflow lock serializes
+the decision and rejection tables as one operation slot. The adapter
+discards local writes on refusal before storing any rejection. For a
+rejected operation, even plain `Execute` returns the saved `Rejection`.
+Only decisions appear in the revision stream. Run schema initialization
+and upgrade all writers together before enabling terminal rejections.
+
 A matching retry returns the stored receipt with `Replay` true. A changed
 event or input returns `ErrConflict`. After `ErrUnknown`, resubmit the same
 command and ID to reconcile. Never infer rollback from a missing response.

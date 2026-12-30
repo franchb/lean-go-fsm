@@ -164,3 +164,8 @@ func (s *Session) Save(ctx context.Context, policy checkpoint.Policy) error {
 	}
 	return err
 }
+
+// ConfirmOutcome checks terminal evidence only on this session's stream.
+func (s *Session) ConfirmOutcome(t checkpoint.Ticket, q checkpoint.Command, lookup checkpoint.OutcomeLookup) error {
+	return s.ConfirmCommand(t, q, lookup.Verified)
+}
