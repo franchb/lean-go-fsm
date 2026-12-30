@@ -3,10 +3,13 @@
   "source_dir": "source",
   "proof_dir": "proof",
   "module": "ExecutorDelivery",
-  "roots": ["ExecutorDelivery.available", "ExecutorDelivery.current"],
+  "roots": ["ExecutorDelivery.available", "ExecutorDelivery.current", "ExecutorDelivery.permitted"],
   "claims": [
     {"theorem": "DeliveryProofs.exclusive", "expected": "DeliveryContract.ownership"},
     {"theorem": "DeliveryProofs.fence", "expected": "DeliveryContract.transfer"},
-    {"theorem": "DeliveryProofs.exactAck", "expected": "DeliveryContract.advancement"}
+    {"theorem": "DeliveryProofs.exactAck", "expected": "DeliveryContract.advancement"},
+    {"theorem": "DeliveryProofs.scheduledHead", "expected": "DeliveryContract.retryAdmission"},
+    {"theorem": "DeliveryProofs.reportFailure", "expected": "DeliveryContract.failureBoundary"},
+    {"theorem": "DeliveryProofs.requeueTicket", "expected": "DeliveryContract.requeueSafety"}
   ]
 }

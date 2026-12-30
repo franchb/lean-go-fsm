@@ -143,6 +143,45 @@ on valid acknowledgment. The Go worker uses the extracted availability
 and claim checks. The [race test](../tests/executor/sql_lease_test.go)
 holds an old claim while a second worker takes over on both databases.
 
+## Delay, park and resume a failed head
+
+Start with a retry policy on the first claim of each occurrence.
+
+```go
+policy := executorsql.RetryPolicy{
+    MaxAttempts: 4, InitialDelay: 2*time.Second, MaxDelay: 5*time.Second,
+}
+claim, err := store.ClaimReady(ctx, workflows, 30*time.Second, policy)
+if err != nil { return err }
+if err := send(claim); err != nil {
+    return store.Retry(ctx, claim, "provider unavailable")
+}
+return store.AckClaim(ctx, claim)
+```
+
+The first nonzero policy is durable for that key. `ClaimNextWithPolicy`
+targets one workflow. `ClaimReady` tries the supplied workflow IDs in
+order, skipping busy, empty, delayed or parked heads. Rotate the list for
+fairness. Use only IDs intended for leased delivery.
+
+With this policy the first three failures schedule retries after 2, 4 and
+5 seconds. The fourth parks the occurrence. Attempts count granted leases.
+If a worker disappears on the last attempt, the next claim after expiry
+records the park before sending anything. `Retry` records a failed
+attempt and releases its lease. `Park` requests an immediate operator hold.
+Keep reasons short and omit sensitive data. A zero policy allows manual
+parking and leaves automatic retry limits disabled.
+
+Inspect `ListParked` and pass the selected item to `Requeue`. Requeue
+resets the attempt budget without changing the head, its key or policy.
+A previous park ID returns `ErrStalePark` after a competing requeue or
+a new hold. Acknowledging the head clears that occurrence's policy.
+
+Upgrade all delivery workers before enabling this feature. The model checks
+admission at the saved deadline and cap, isolation of blocked workflows,
+failure without advancement and exact requeue identity. The [Go test](../tests/executor/sql_retry_test.go)
+checks the computed delays across restarts and races two operators.
+
 ## Check the behavior
 
 The executor proof contract checks that the acknowledged prefix followed

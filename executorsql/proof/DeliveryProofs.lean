@@ -49,4 +49,58 @@ theorem exactAck : advancement := by
     · intro t
       simp [authorized,current]
 
+theorem scheduledHead : retryAdmission := by
+  intro s now deadline
+  constructor
+  · intro blocked
+    have denied : canRun s now = false := by
+      rcases blocked with park | early | ⟨nz,limit⟩
+      · cases h : s.parked with
+        | none => contradiction
+        | some t => simp [canRun,h,permitted]
+      · have e : ¬s.ready ≤ now := fun le => UInt64.lt_irrefl _ (UInt64.lt_of_le_of_lt le early)
+        simp [canRun,permitted,available,e]
+      · simp [canRun,nz,Nat.not_lt.mpr limit]
+    simp [chooseWork,acquire,denied,Option.or]
+  · intro next t ok
+    unfold acquire at ok
+    split at ok
+    · rename_i enabled
+      obtain ⟨⟨q,u⟩,won,eq⟩ := Option.map_eq_some_iff.mp ok
+      have h := fence s.queue now deadline q u won
+      cases eq
+      refine ⟨h.2.2.1,h.2.1,rfl,?_⟩
+      have cap := (Bool.and_eq_true _ _).mp enabled
+      rcases of_decide_eq_true cap.2 with zero | within
+      · exact .inl zero
+      · exact .inr within
+    · contradiction
+
+theorem reportFailure : failureBoundary := by
+  intro s c now due stop
+  cases h : authorized s.queue c now
+  · simp [retryHead,h]
+  · simp only [retryHead,h,↓reduceIte]
+    split
+    · rename_i park
+      rcases park with yes | lim
+      · simp [authorized,current,yes]
+      · simp [authorized,current,Nat.not_lt.mpr lim]
+    · rename_i later
+      simp [later,authorized,current]
+
+theorem requeueTicket : requeueSafety := by
+  intro s ticket
+  have completed : ∀ c now, authorized s.queue c now = true →
+      requeue (finish s c now) ticket = finish s c now := by
+    intro c now ok
+    simp [finish,ok,requeue]
+  refine ⟨?_,?_,?_,completed⟩
+  · unfold requeue
+    split <;> rfl
+  · intro different
+    simp [requeue,different]
+  · intro same
+    simp [requeue,same]
+
 end DeliveryProofs

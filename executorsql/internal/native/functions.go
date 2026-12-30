@@ -18,3 +18,11 @@ func Current(sameKey bool, offered uint64, stored uint64, now uint64, expires ui
 	}
 	return sameKey
 }
+
+// Permitted is the Lean function ExecutorDelivery.permitted.
+func Permitted(parked bool, now uint64, due uint64) bool {
+	if parked {
+		return false
+	}
+	return due <= now
+}
