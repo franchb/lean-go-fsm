@@ -29,7 +29,7 @@ jq -e --slurpfile api "$manifest" --slurpfile spec augmented/proof-contract.json
   .roots == $api[0].program.roots and .roots == ($spec[0].roots | sort) and
   .project_inputs["source/Revocation.lean"] == $runtime and
   $api[0].program.inputs["source/Revocation.lean"] == $runtime and
-  (.claims | length) == 27' "$evidence"
+  (.claims | length) == 28' "$evidence"
 for file in augmented/proof/*.lean; do
   test "$(jq -r --arg name "${file#augmented/}" '.project_inputs[$name]' "$evidence")" = "$(sha "$file")"
 done
@@ -108,4 +108,4 @@ jq --slurpfile domain model/proof-contract.json \
   '.proof_dir = "dispatch" | .claims -= $domain[0].claims' \
   duplicate/proof-contract.json > generic/proof-contract.json
 ./fsm gen --snapshot=none "generic/$source" -o generic-machine
-jq -e '(.claims | length) == 19' generic-machine/proof-evidence.json
+jq -e '(.claims | length) == 20' generic-machine/proof-evidence.json

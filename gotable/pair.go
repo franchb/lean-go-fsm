@@ -37,6 +37,7 @@ type MonitorPair struct {
 	safety   *Monitor
 	progress *ProgressMonitor
 	position uint64
+	workflow string // bound by Commits and preserved on restore and migration
 }
 
 func StartMonitorPair(doc, state string, actions []string) (*MonitorPair, error) {
@@ -48,7 +49,7 @@ func StartMonitorPair(doc, state string, actions []string) (*MonitorPair, error)
 	if err != nil {
 		return nil, err
 	}
-	return &MonitorPair{s, p, 0}, nil
+	return &MonitorPair{safety: s, progress: p}, nil
 }
 
 func (m *MonitorPair) Position() uint64     { return m.position }
@@ -80,6 +81,7 @@ func (m *MonitorPair) ObserveDecision(d ObservedDecision) error {
 type pairedSnapshot struct {
 	Version  int             `json:"version"`
 	Position uint64          `json:"position"`
+	Workflow string          `json:"workflow,omitempty"`
 	Safety   json.RawMessage `json:"safety"`
 	Progress json.RawMessage `json:"progress"`
 	Digest   string          `json:"digest"`
@@ -102,7 +104,10 @@ func (m *MonitorPair) Checkpoint() ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := pairedSnapshot{1, m.position, safety, progress, ""}
+	s := pairedSnapshot{Version: 1, Position: m.position, Safety: safety, Progress: progress}
+	if m.workflow != "" {
+		s.Version, s.Workflow = 2, m.workflow
+	}
 	s.Digest = s.checksum()
 	return json.Marshal(s)
 }
@@ -124,7 +129,12 @@ func loadPair(previous, effective string, raw []byte, position uint64) (*Monitor
 	var snap pairedSnapshot
 	d := json.NewDecoder(bytes.NewReader(raw))
 	d.DisallowUnknownFields()
-	if d.Decode(&snap) != nil || d.Decode(new(any)) != io.EOF || snap.Version != 1 || snap.Digest != snap.checksum() || snap.Position != position {
+	if d.Decode(&snap) != nil || d.Decode(new(any)) != io.EOF || snap.Digest != snap.checksum() || snap.Position != position {
+		return nil, ErrCheckpoint
+	}
+	// Keep version 1 unbound pairs readable. A version 2 checkpoint must
+	// retain its workflow even when resumed through RestoreMonitorPair.
+	if !(snap.Version == 1 && snap.Workflow == "" || snap.Version == 2 && snap.Workflow != "") {
 		return nil, ErrCheckpoint
 	}
 	var s *Monitor
@@ -147,7 +157,7 @@ func loadPair(previous, effective string, raw []byte, position uint64) (*Monitor
 	if s.saved.State != p.saved.State {
 		return nil, ErrCheckpoint
 	}
-	return &MonitorPair{s, p, position}, nil
+	return &MonitorPair{safety: s, progress: p, position: position, workflow: snap.Workflow}, nil
 }
 
 const pairConstructors = `

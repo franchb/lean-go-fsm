@@ -61,6 +61,7 @@ var executorClaims = [][2]string{
 	{"preserveOperations", "uniqueOperations"},
 	{"journal_in_order", "journalOrder"},
 	{"journal_isolation", "journalIsolation"},
+	{"replayPages", "pagedReplay"},
 }
 
 var chartClaims = [][2]string{

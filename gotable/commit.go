@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"unicode/utf8"
 
 	"github.com/franchb/lean-go-fsm/internal/gofactory"
 )
@@ -54,9 +55,13 @@ func receiptNames(prefix string, labels []string) map[string]string {
 // zero. Resume the pair with the last observed revision after a restart.
 func (m *MonitorPair) Commits(workflow string) (*CommitStream, error) {
 	t := m.progress.table
-	if workflow == "" || t.Executor == nil {
+	if workflow == "" || !utf8.ValidString(workflow) || t.Executor == nil {
 		return nil, fmt.Errorf("expected a workflow ID and executor declaration")
 	}
+	if m.workflow != "" && m.workflow != workflow {
+		return nil, fmt.Errorf("%w: workflow mismatch", ErrCheckpoint)
+	}
+	m.workflow = workflow
 	module := t.Module()
 	return &CommitStream{
 		pair: m, workflow: workflow,
@@ -81,20 +86,30 @@ func (m *MonitorPair) StrictCommits(workflow string, lookup CommitLookup) (*Comm
 	return stream, nil
 }
 
-func (s *CommitStream) verifyRedelivery(r CommitRecord) error {
-	old, err := s.lookup(r.Workflow, r.Revision)
+func (s *CommitStream) readRevision(revision uint64) (*CommitRecord, error) {
+	r, err := s.lookup(s.workflow, revision)
 	if err != nil {
-		return fmt.Errorf("%w %d: %w", ErrUnverifiable, r.Revision, err)
+		return nil, fmt.Errorf("%w %d: %w", ErrUnverifiable, revision, err)
 	}
-	if old == nil {
-		return fmt.Errorf("%w %d", ErrUnverifiable, r.Revision)
+	if r == nil {
+		return nil, fmt.Errorf("%w %d", ErrUnverifiable, revision)
+	}
+	if r.Workflow != s.workflow {
+		return nil, fmt.Errorf("%w %d: workflow differs", ErrRevisionConflict, revision)
+	}
+	if r.Revision != revision {
+		return nil, fmt.Errorf("%w %d: revision differs", ErrRevisionConflict, revision)
+	}
+	return r, nil
+}
+
+func (s *CommitStream) verifyRedelivery(r CommitRecord) error {
+	old, err := s.readRevision(r.Revision)
+	if err != nil {
+		return err
 	}
 	var field string
 	switch {
-	case old.Workflow != r.Workflow:
-		field = "workflow"
-	case old.Revision != r.Revision:
-		field = "revision"
 	case old.Operation != r.Operation:
 		field = "operation"
 	case old.Before != r.Before:
@@ -141,4 +156,52 @@ func (s *CommitStream) ObserveCommit(workflow, operation string, revision uint64
 		o.Actions = append(o.Actions, s.actions[a])
 	}
 	return s.pair.ObserveDecision(ObservedDecision{Observation: o, Result: result})
+}
+
+// Position is the last successfully observed committed revision.
+func (s *CommitStream) Position() uint64 { return s.pair.Position() }
+
+// Memory returns the control state, safety flags and remaining progress budgets.
+func (s *CommitStream) Memory() Memory { return s.pair.Memory() }
+
+// Checkpoint binds the paired summaries and position to this workflow.
+// Persist the latest checkpoint and its position together in trusted storage.
+func (s *CommitStream) Checkpoint() ([]byte, error) { return s.pair.Checkpoint() }
+
+// RestoreCommitStream resumes a workflow-bound checkpoint with a fresh
+// authoritative lookup. Legacy unbound checkpoints carry no workflow evidence.
+func RestoreCommitStream(doc, workflow string, raw []byte, position uint64, lookup CommitLookup) (*CommitStream, error) {
+	pair, err := RestoreMonitorPair(doc, raw, position)
+	if err != nil {
+		return nil, err
+	}
+	if pair.workflow == "" || pair.workflow != workflow {
+		return nil, fmt.Errorf("%w: missing or different workflow", ErrCheckpoint)
+	}
+	return pair.StrictCommits(workflow, lookup)
+}
+
+// CatchUp reads at most limit authoritative decisions through the inclusive
+// target revision. Bind a lookup with StrictCommits first. On any error the
+// stream retains the verified prefix and returns its position. Checkpoint
+// between pages or retry from that position after the error is resolved.
+func (s *CommitStream) CatchUp(through uint64, limit int) (uint64, error) {
+	if s.lookup == nil {
+		return s.Position(), fmt.Errorf("%w: missing commit lookup", ErrUnverifiable)
+	}
+	if limit <= 0 {
+		return s.Position(), fmt.Errorf("expected a positive catch-up limit")
+	}
+	for s.Position() < through && limit > 0 {
+		rev := s.Position() + 1
+		r, err := s.readRevision(rev)
+		if err != nil {
+			return s.Position(), err
+		}
+		if err := s.ObserveCommit(r.Workflow, r.Operation, r.Revision, r.Before, r.Event, r.State, r.Result, r.Actions); err != nil {
+			return s.Position(), fmt.Errorf("revision %d: %w", rev, err)
+		}
+		limit--
+	}
+	return s.Position(), nil
 }

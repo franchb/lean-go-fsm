@@ -82,7 +82,7 @@ source_file="$work/augmented/source/Revocation.lean"
    `externalActions` or `releaseActions` before adding those names.
 2. The command copies the original source and proof modules, appends the
    executor definitions to the copy of the machine and writes two new proof
-   modules. It extends the v1 contract with the executor roots and 19
+   modules. It extends the v1 contract with the executor roots and 20
    theorem/expected-proposition pairs. Keep the generated project separate
    and regenerate it whenever the machine or phases change.
 3. `gen` extracts and validates the combined source and checks all claims.
@@ -99,7 +99,7 @@ legal under the executor rules. Review the expected propositions whenever
 the declaration changes.
 
 Run `bash tests/lean-executor/verify.sh` for the [standalone Go consumer](../tests/lean-executor).
-It compares actual calls with v2 and v3 fixtures, checks all 27 proof pairs
+It compares actual calls with v2 and v3 fixtures, checks all 28 proof pairs
 and their source and manifest hashes, and rejects missing handlers and
 altered proof contracts. Go behavior is tested. Handlers, truthful commit
 reports, persistence, recovery and provider deduplication belong to the
@@ -247,7 +247,9 @@ reply. The adapter translates qualified constructor names back to the
 declaration's labels. A missing revision returns `gotable.ErrRevisionGap`
 without advancing. Load the missing receipts in order before retrying.
 
-Save the pair's checkpoint under the workflow ID together with its position.
+Save the pair's checkpoint together with its position. Binding the pair to
+a workflow also records that identity in the checkpoint. A restored or
+migrated pair rejects another workflow, even at the same revision.
 Use this pair exclusively for committed decisions. Redelivery at or below
 the saved position is ignored, assuming an authoritative immutable log with
 one receipt per revision. Acknowledgments never consume monitor budget.
@@ -284,6 +286,45 @@ The Lean contract checks that covered deliveries preserve the modeled
 monitor memory and position, and that fresh contiguous receipts produce the
 same result as ordinary replay. The application supplies truthful commit
 reports, serializes observations and maintains the authoritative history.
+
+### Catch up a strict stream in bounded pages
+
+If revision 3 arrives first, `ReportCommit` returns `gotable.ErrRevisionGap`.
+Keep that receipt. For [executorsql](executor-store.md), supply
+`store.CommitLookup(ctx)` to `StrictCommits` and rebind a live context
+after opening a new database connection. Ask the strict stream to read through revision 2, then
+report revision 3 again. The target is inclusive and the positive limit
+counts lookups per call.
+
+```go
+position, err := stream.CatchUp(2, 1)
+if err != nil { return err }
+raw, err := stream.Checkpoint()
+if err != nil { return err }
+// Persist raw and position together. Rebind the lookup after restart.
+stream, err = gotable.RestoreCommitStream(doc, workflow, raw, position, lookup)
+if err != nil { return err }
+```
+
+Repeat until `position` reaches the target. Each page checks the lookup key,
+the next revision and the full observed decision. Missing evidence or a
+storage error returns `gotable.ErrUnverifiable`. A mismatched identity or
+decision stops the page before that revision. On error the returned
+position and checkpoint still include every earlier verified receipt.
+A target already covered requires no reads. Serialize catch-up with live
+observations and retain the authoritative log for redelivery checks.
+
+`RestoreCommitStream` requires a bound checkpoint and a fresh lookup.
+Existing unbound version 1 snapshots remain readable by
+`RestoreMonitorPair`. They carry no workflow evidence, so independently
+verify their origin before binding. Use trusted storage to prevent
+replacement or rollback.
+
+The Lean contract compares pages of arbitrary lengths with uninterrupted
+replay for any deterministic monitor update. It checks the first invalid
+or missing record and the workflow and position required for restore.
+The [SQLite consumer](../tests/executor/catchup_test.go) reads the executor
+journal by revision and reopens the database after each page.
 
 ## Upgrade while deliveries are pending
 

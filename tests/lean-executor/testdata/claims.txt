@@ -25,3 +25,4 @@ RevocationProofs.retainPending RevocationContract.pendingAgreement
 RevocationProofs.preserveOperations RevocationContract.uniqueOperations
 RevocationProofs.journal_in_order RevocationContract.journalOrder
 RevocationProofs.journal_isolation RevocationContract.journalIsolation
+RevocationProofs.replayPages RevocationContract.pagedReplay
